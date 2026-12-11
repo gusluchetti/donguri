@@ -451,6 +451,13 @@ function CatalogPage() {
       <div className="max-w-[1100px] mx-auto w-full px-g1 sm:px-g3 pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
         <div className="flex items-center justify-center gap-1.5 text-[0.7rem] text-dg-text-tertiary sm:hidden">
           <Link
+            to="/works"
+            className="no-underline text-dg-accent hover:text-dg-text-secondary transition-colors"
+          >
+            movies (new catalog)
+          </Link>
+          <span className="text-dg-text-tertiary">·</span>
+          <Link
             to="/news"
             className="no-underline text-dg-text-tertiary hover:text-dg-text-secondary transition-colors"
           >
