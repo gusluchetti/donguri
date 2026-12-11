@@ -58,16 +58,41 @@ jobs:
       - run: bun run db:migrate
       - run: bun run db:seed
       - run: bun run test:db:run
-      # A guard against gross slowdowns only: shared runners are too noisy for the real 50 ms
-      # budget, which is checked at full catalog size with scripts/bench-from-legacy.sh.
-      - run: bun run bench:search
+
+  bench:
+    name: Search benchmark
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
         env:
-          BENCH_BUDGET_MS: "150"
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: donguri_bench
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:password@localhost:5435/donguri_bench
+      BENCH_SKIP_CREATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
+      # Full-size made-up catalog, then time, pages-read and query-plan checks.
+      - run: bun run bench
 
   images:
     name: Build images
     runs-on: ubuntu-latest
-    needs: [check, test-db]
+    needs: [check, test-db, bench]
     permissions:
       contents: read
       packages: write

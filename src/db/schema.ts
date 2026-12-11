@@ -490,8 +490,13 @@ export const workSearch = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.workId, table.term] }),
-    // Prefix matches ("incep%"): a plain btree with pattern ops, independent of the collation.
-    index("idx_work_search_prefix").using("btree", table.term.op("text_pattern_ops")),
+    // Prefix matches ("incep%"): a btree with pattern ops, independent of the collation. The
+    // rank column lets an exact title ("the") return its best-known works without a sort.
+    index("idx_work_search_term").using(
+      "btree",
+      table.term.op("text_pattern_ops"),
+      table.rank.desc(),
+    ),
     // Typos and words in the middle of a title.
     index("idx_work_search_trgm").using("gin", table.term.op("gin_trgm_ops")),
     // One to three typed letters match a large share of the table. These let Postgres walk the

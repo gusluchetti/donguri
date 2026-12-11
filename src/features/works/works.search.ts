@@ -50,6 +50,10 @@ function filters({ kind, anime }: SearchFilter): SQL {
  * One to three letters match a large share of the table, so sorting every match is too slow.
  * Read the best-ranked matches straight off the (left(term, n), rank) index and stop early;
  * exact matches ("Up", "It") are fetched separately so a low rank cannot hide them.
+ *
+ * "nulls last" is not decoration: the indexes are declared that way, and Postgres will only
+ * walk an index in order when the query asks for exactly the order the index has. Without it
+ * every match is fetched and sorted (the benchmark's page count catches this).
  */
 function shortPrefixQuery(key: string, length: number, filter: SearchFilter, limit: number): SQL {
   return sql`
@@ -59,9 +63,10 @@ function shortPrefixQuery(key: string, length: number, filter: SearchFilter, lim
       from (
         (select work_id, term, rank from work_search
          where left(term, ${sql.raw(String(length))}) = ${key} ${filters(filter)}
-         order by rank desc limit ${limit * 4})
+         order by rank desc nulls last limit ${limit * 4})
         union all
-        (select work_id, term, rank from work_search where term = ${key} ${filters(filter)})
+        (select work_id, term, rank from work_search where term = ${key} ${filters(filter)}
+         order by rank desc nulls last limit ${limit})
       ) candidates
       order by work_id, (term = ${key}) desc, rank desc
     ) matches
@@ -95,30 +100,37 @@ function fuzzyQuery(key: string, filter: SearchFilter, limit: number): SQL {
     limit ${limit}`;
 }
 
+/** Called with each statement a search runs, so the benchmark can inspect its query plan. */
+export type SearchTrace = (step: "prefix" | "fuzzy", statement: SQL) => void;
+
 /** Work ids matching `query`, best first. Empty when the query has nothing searchable. */
 export async function searchWorkIds(
   db: Db,
   query: string,
   filter: SearchFilter = {},
+  trace?: SearchTrace,
 ): Promise<string[]> {
   const key = searchKey(query).slice(0, 100);
   if (!key) return [];
   const limit = Math.min(filter.limit ?? 50, MAX_SEARCH_RESULTS);
   const length = Array.from(key).length;
 
-  const prefix = await db.execute<{ work_id: string; rank: number; tier: number }>(
+  const prefixStatement =
     length <= SHORT_PREFIX_LENGTH
       ? shortPrefixQuery(key, length, filter, limit)
-      : prefixQuery(key, filter, limit),
-  );
+      : prefixQuery(key, filter, limit);
+  trace?.("prefix", prefixStatement);
+  const prefix = await db.execute<{ work_id: string; rank: number; tier: number }>(prefixStatement);
   const full = prefix.length >= limit;
   // Several words that already match the start of some titles: the user is still typing one of
   // them, and the trigram scan (the expensive step) would only add guesses.
   const midTitle = key.includes(" ") && prefix.length >= ENOUGH_PREFIX_HITS;
   if (full || midTitle || length < MIN_FUZZY_LENGTH) return prefix.map((row) => row.work_id);
 
+  const fuzzyStatement = fuzzyQuery(key, filter, limit);
+  trace?.("fuzzy", fuzzyStatement);
   const fuzzy = await db.execute<{ work_id: string; rank: number; similarity: number }>(
-    fuzzyQuery(key, filter, limit),
+    fuzzyStatement,
   );
   return mergeMatches(prefix, fuzzy).slice(0, limit);
 }

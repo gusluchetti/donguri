@@ -113,6 +113,13 @@
       "when": 1796958512864,
       "tag": "0015_accounts_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796962936822,
+      "tag": "0016_work_search_term_index",
+      "breakpoints": true
     }
   ]
 }
