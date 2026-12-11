@@ -232,7 +232,6 @@ function RootDocument({ children, theme }: { children: ReactNode; theme: string 
 
 const NAV_ITEMS: readonly { to: string; label: string; exact?: boolean }[] = [
   { to: "/catalog", label: "catalog", exact: false },
-  { to: "/works", label: "movies", exact: false },
   { to: "/news", label: "news", exact: false },
 ];
 

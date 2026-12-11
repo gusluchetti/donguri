@@ -1,19 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { eq, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { getDb } from "~/db";
+import type { Media } from "~/db/schema";
 import {
-  canonicalGenres,
-  canonicalPlatforms,
-  type Media,
-  media,
-  mediaGenres,
-  mediaPlatforms,
-  seasons,
-} from "~/db/schema";
-import { getSessionData } from "~/features/auth/auth.session";
-import { getMediaSource } from "./media-source";
+  getWorkWithIds,
+  listWorkRows,
+  randomWorkId,
+  searchWorkRows,
+} from "~/features/works/works.data";
+import { filterForMediaType, workToMedia } from "~/features/works/works-as-media";
 import { getCacheArrays } from "./popular-cache";
 
 export type PosterSize = "small" | "detail";
@@ -39,9 +33,6 @@ export function resolveMediaPoster<T extends { posterUrl: string | null }>(
   }
   return item;
 }
-
-const parentGenres = alias(canonicalGenres, "parent_genres");
-const parentPlatforms = alias(canonicalPlatforms, "parent_platforms");
 
 /** Return type of getMedia (defined explicitly to break circular inference). */
 type MediaDetail = Media & {
@@ -83,32 +74,28 @@ const GetMediaInput = z.object({
 
 /**
  * List media with cursor-based pagination, optional type filter and search.
- * Browse mode: keyset pagination sorted by popularity.
- * Search mode: fuzzy matching via pg_trgm with offset pagination sorted by relevance.
+ * Browse mode: keyset pagination, best known first.
+ * Search mode: one capped page from the two-step search in works.search.ts.
+ * Reads catalog v2 (`works`) and presents it in v1's `media` shape.
  */
 export const listMedia = createServerFn({ method: "GET" })
   .inputValidator(ListMediaInput)
   .handler(async ({ data }) => {
     const { cursor, limit, mediaType, search } = data;
     const trimmedSearch = search?.trim();
+    const filter = filterForMediaType(mediaType);
+    if (!filter) return { items: [], nextCursor: null };
 
-    const session = await getSessionData();
-    const source = getMediaSource(session);
-
-    const result = trimmedSearch
-      ? await source.search(trimmedSearch, { cursor, limit, mediaType })
-      : await source.list({ cursor, limit, mediaType });
-    return { ...result, items: result.items.map((m) => resolveMediaPoster(m, "small")) };
+    const page = trimmedSearch
+      ? await searchWorkRows(trimmedSearch, filter, limit)
+      : await listWorkRows(filter, { cursor, limit });
+    return { items: page.items.map((work) => workToMedia(work)), nextCursor: page.nextCursor };
   });
 
 /**
- * Get a random media wikidata ID. Works for both logged-in (DB) and logged-out (cache) users.
+ * Get a random work's Wikidata ID.
  */
-export const getRandomMediaId = createServerFn({ method: "GET" }).handler(async () => {
-  const session = await getSessionData();
-  const source = getMediaSource(session);
-  return source.randomId();
-});
+export const getRandomMediaId = createServerFn({ method: "GET" }).handler(() => randomWorkId());
 
 /**
  * Homepage sample: 2 per type = 8 items with posters.
@@ -149,141 +136,19 @@ export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(a
   return samples.map((m) => resolveMediaPoster(m, "detail"));
 });
 
-const mediaDetailCache = new Map<string, { data: MediaDetail; ts: number }>();
-const DETAIL_CACHE_TTL = 10 * 60 * 1000; // 10 min
-const DETAIL_CACHE_MAX = 200; // Reduced from 5000 to prevent memory buildup
-
-// Periodic sweep to remove expired entries and prevent unbounded growth
-const SWEEP_INTERVAL = 5 * 60 * 1000; // 5 minutes
-let sweepTimer: ReturnType<typeof setInterval> | null = null;
-
-function ensureSweep() {
-  if (sweepTimer) return;
-  sweepTimer = setInterval(() => {
-    const now = Date.now();
-    for (const [key, entry] of mediaDetailCache) {
-      if (now - entry.ts > DETAIL_CACHE_TTL) {
-        mediaDetailCache.delete(key);
-      }
-    }
-    if (mediaDetailCache.size === 0 && sweepTimer) {
-      clearInterval(sweepTimer);
-      sweepTimer = null;
-    }
-  }, SWEEP_INTERVAL);
-  // Don't block process shutdown
-  if (typeof sweepTimer === "object" && "unref" in sweepTimer) sweepTimer.unref();
-}
-
 /**
- * Get a single media item by Wikidata ID, including genres and platforms.
+ * Get a single work by Wikidata ID, in v1's media-detail shape. Genres, platforms and seasons
+ * are empty until their slices land.
  */
 export const getMedia = createServerFn({ method: "GET" })
   .inputValidator(GetMediaInput)
   .handler(async ({ data }): Promise<MediaDetail | null> => {
-    // Check server-side cache first
-    const cached = mediaDetailCache.get(data.wikidataId);
-    if (cached && Date.now() - cached.ts < DETAIL_CACHE_TTL) {
-      // Move accessed entry to end (LRU)
-      mediaDetailCache.delete(data.wikidataId);
-      mediaDetailCache.set(data.wikidataId, cached);
-      return cached.data;
-    }
-
-    const db = getDb();
-
-    // Step 1: fetch the media row to get its internal id
-    const items = await db
-      .select()
-      .from(media)
-      .where(eq(media.wikidataId, data.wikidataId))
-      .limit(1);
-
-    if (items.length === 0) return null;
-
-    // Step 2: use the resolved media.id for genres/platforms/seasons
-    // (no need to JOIN through media table — saves 3 DB connections)
-    const mediaId = items[0].id;
-    const [itemGenres, itemPlatforms, itemSeasons] = await Promise.all([
-      db
-        .select({
-          id: canonicalGenres.id,
-          slug: canonicalGenres.slug,
-          name: canonicalGenres.name,
-          parentId: canonicalGenres.parentId,
-          sortOrder: canonicalGenres.sortOrder,
-          parentName: parentGenres.name,
-        })
-        .from(mediaGenres)
-        .innerJoin(canonicalGenres, eq(mediaGenres.canonicalGenreId, canonicalGenres.id))
-        .leftJoin(parentGenres, eq(canonicalGenres.parentId, parentGenres.id))
-        .where(eq(mediaGenres.mediaId, mediaId))
-        .orderBy(canonicalGenres.sortOrder),
-      db
-        .select({
-          id: canonicalPlatforms.id,
-          slug: canonicalPlatforms.slug,
-          name: canonicalPlatforms.name,
-          parentId: canonicalPlatforms.parentId,
-          sortOrder: canonicalPlatforms.sortOrder,
-          parentName: parentPlatforms.name,
-        })
-        .from(mediaPlatforms)
-        .innerJoin(
-          canonicalPlatforms,
-          eq(mediaPlatforms.canonicalPlatformId, canonicalPlatforms.id),
-        )
-        .leftJoin(parentPlatforms, eq(canonicalPlatforms.parentId, parentPlatforms.id))
-        .where(eq(mediaPlatforms.mediaId, mediaId))
-        .orderBy(
-          sql`COALESCE(${parentPlatforms.sortOrder}, ${canonicalPlatforms.sortOrder})`,
-          canonicalPlatforms.sortOrder,
-        ),
-      db
-        .select({
-          id: seasons.id,
-          seasonNumber: seasons.seasonNumber,
-          episodeCount: seasons.episodeCount,
-          title: seasons.title,
-          dataSource: seasons.dataSource,
-        })
-        .from(seasons)
-        .where(eq(seasons.mediaId, mediaId))
-        .orderBy(seasons.seasonNumber),
-    ]);
-
-    // Hide episode tracking for non-consecutive seasons (e.g., anime with decimal season numbers)
-    const isConsecutive =
-      itemSeasons.length === 0 || itemSeasons.every((s, i) => s.seasonNumber === i + 1);
-
-    const result: MediaDetail = {
-      ...resolveMediaPoster(items[0], "detail"),
-      genres: itemGenres.map((g) => ({
-        id: g.id,
-        slug: g.slug,
-        name: g.name,
-        parentId: g.parentId,
-        sortOrder: g.sortOrder,
-        parentName: g.parentName ?? null,
-      })),
-      platforms: itemPlatforms.map((p) => ({
-        id: p.id,
-        slug: p.slug,
-        name: p.name,
-        parentId: p.parentId,
-        sortOrder: p.sortOrder,
-        parentName: p.parentName ?? null,
-      })),
-      seasons: isConsecutive ? itemSeasons : [],
+    const found = await getWorkWithIds(data.wikidataId);
+    if (!found) return null;
+    return {
+      ...workToMedia(found.work, found.externalIds),
+      genres: [],
+      platforms: [],
+      seasons: [],
     };
-
-    // Populate cache (LRU eviction at max size)
-    if (mediaDetailCache.size >= DETAIL_CACHE_MAX) {
-      const firstKey = mediaDetailCache.keys().next().value;
-      if (firstKey) mediaDetailCache.delete(firstKey);
-    }
-    mediaDetailCache.set(data.wikidataId, { data: result, ts: Date.now() });
-    ensureSweep();
-
-    return result;
   });
