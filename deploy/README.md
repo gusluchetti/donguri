@@ -71,6 +71,35 @@ and the service emails you when a run fails or when runs stop arriving. Separate
 `/api/status` reports the catalog's size and the last update, and answers 503 when no update
 has succeeded for 20 hours, so the uptime monitor that watches `/api/health` can watch it too.
 
+## Other sites on the same machine
+
+Caddy also serves any site described in `/opt/sites/conf/*.caddy`, with static files read from
+`/opt/sites/www` (mounted in the container as `/srv/sites`, read-only). Another project owns
+its files there; deploying Donguri never touches them, and the other way round.
+
+To add a site, point its DNS record at the VM, then:
+
+```bash
+mkdir -p /opt/sites/www/example
+cat > /opt/sites/conf/example.caddy <<'CADDY'
+example.donguri.app {
+	encode zstd gzip
+	root * /srv/sites/example
+	try_files {path} /index.html
+	file_server
+}
+CADDY
+cd /opt/donguri && docker compose -f docker-compose.prod.yml --env-file deploy/prod.env \
+  exec caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+Caddy gets the certificate on the first request. A site that needs its own server runs as a
+separate Compose project and is reached from its site file with `reverse_proxy`; publish its
+port on `127.0.0.1` only and proxy to `host.docker.internal:<port>` (add
+`extra_hosts: ["host.docker.internal:host-gateway"]` to the caddy service when the first such
+site arrives). A broken site file makes the reload fail and leaves the running configuration
+as it was.
+
 ## Backups
 
 `deploy/backup.sh` runs nightly from cron and keeps 14 days of dumps in `/var/backups/donguri`.

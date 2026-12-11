@@ -27,6 +27,9 @@ services:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/modes:/etc/caddy/modes:ro
       - ./deploy/placeholder:/srv/placeholder:ro
+      # Other sites hosted here: their Caddy site files and static files (deploy/README.md).
+      - ${SITES_DIR:-/opt/sites}/conf:/etc/caddy/sites:ro
+      - ${SITES_DIR:-/opt/sites}/www:/srv/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
