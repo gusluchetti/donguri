@@ -17,7 +17,7 @@ const dir = vi.hoisted(() => {
 });
 
 const { dumpEntities, parseDumpLine } = await import("./dump");
-const { acceptedTypes } = await import("./stages");
+const { acceptedTypes } = await import("./rules");
 const { Ingest } = await import("./ingest");
 const { paths, readJsonl } = await import("./files");
 

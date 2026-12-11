@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ClassifiedWork, classify, type Refs } from "./classify";
+import { type ClassifiedSeason, type ClassifiedWork, classify, type Refs } from "./classify";
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
 import { type Claim, durationMinutes, earliestDate, P, type WikidataEntity } from "./wikidata";
@@ -11,7 +11,15 @@ const refs = refsJson as Refs;
 function accepted(id: string, change?: (entity: WikidataEntity) => void): ClassifiedWork {
   const result = run(id, change);
   if (!result.ok) throw new Error(`${id} was rejected by ${result.rule}`);
+  if ("season" in result) throw new Error(`${id} is a season`);
   return result.work;
+}
+
+function season(id: string, change?: (entity: WikidataEntity) => void): ClassifiedSeason {
+  const result = run(id, change);
+  if (!result.ok) throw new Error(`${id} was rejected by ${result.rule}`);
+  if (!("season" in result)) throw new Error(`${id} is a work`);
+  return result.season;
 }
 
 function rejectedBy(id: string, change?: (entity: WikidataEntity) => void): string {
@@ -85,8 +93,7 @@ describe("movies: real entities", () => {
     expect(accepted("Q106639064").subkind).toBe("tv_film");
   });
 
-  it("rejects a TV series, a film series and a book series", () => {
-    expect(rejectedBy("Q1079")).toBe("no_accepted_type");
+  it("rejects a film series and a book series", () => {
     expect(rejectedBy("Q216930")).toBe("film_series");
     expect(rejectedBy("Q8337")).toBe("no_accepted_type");
   });
@@ -107,34 +114,34 @@ describe("movies: traps", () => {
     const both = (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item("Q11424"), item("Q5398426")]);
     expect(accepted("Q25188", both).kind).toBe("movie");
     expect(
-      rejectedBy("Q25188", (e) => {
+      accepted("Q25188", (e) => {
         both(e);
         set(e, P.EPISODE_COUNT, [quantity("+12")]);
-      }),
-    ).toBe("is_series");
+      }).kind,
+    ).toBe("tv");
     expect(
-      rejectedBy("Q25188", (e) => {
+      accepted("Q25188", (e) => {
         both(e);
         set(e, P.SEASON_COUNT, [quantity("+1")]);
-      }),
-    ).toBe("is_series");
+      }).kind,
+    ).toBe("tv");
   });
 
   it("generic 'anime' is a film only when nothing says it has episodes", () => {
     const generic = (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item("Q1107")]);
     expect(accepted("Q155653", generic)).toMatchObject({ kind: "movie", isAnime: true });
     expect(
-      rejectedBy("Q155653", (e) => {
+      accepted("Q155653", (e) => {
         generic(e);
         set(e, P.EPISODE_COUNT, [quantity("+26")]);
       }),
-    ).toBe("is_series");
+    ).toMatchObject({ kind: "tv", isAnime: true, episodeCount: 26 });
   });
 
   it("an OVA is not a movie even without an episode count", () => {
     expect(
-      rejectedBy("Q155653", (e) => set(e, P.INSTANCE_OF, [item("Q1107"), item("Q220898")])),
-    ).toBe("is_series");
+      accepted("Q155653", (e) => set(e, P.INSTANCE_OF, [item("Q1107"), item("Q220898")])),
+    ).toMatchObject({ kind: "tv", subkind: "ova", isAnime: true });
   });
 
   it("an anime id marks a plain 'film' as anime", () => {
@@ -174,6 +181,121 @@ describe("movies: traps", () => {
     const work = accepted("Q25188", (e) => set(e, P.COUNTRY_OF_ORIGIN, [item("Q30"), item("Q0")]));
     expect(work.countries).toEqual(["US"]);
     expect(work.unresolved).toEqual(["Q0"]);
+  });
+});
+
+describe("series: real entities", () => {
+  it("accepts a TV series with its run, counts and ids", () => {
+    const work = accepted("Q1079");
+    expect(work).toMatchObject({
+      kind: "tv",
+      subkind: null,
+      isAnime: false,
+      title: "Breaking Bad",
+      releaseDate: "2008-01-20",
+      releasePrecision: "day",
+      endDate: "2013-09-29",
+      episodeCount: 62,
+      seasonCount: 5,
+      countries: ["US"],
+    });
+    expect(work.externalIds).toEqual(
+      expect.arrayContaining([
+        { source: "imdb", value: "tt0903747" },
+        { source: "tmdb_tv", value: "1396" },
+      ]),
+    );
+  });
+
+  it("flags an anime series and marks a miniseries", () => {
+    expect(accepted("Q101244908")).toMatchObject({ kind: "tv", isAnime: true, episodeCount: 26 });
+    expect(accepted("Q48741246")).toMatchObject({
+      kind: "tv",
+      subkind: "miniseries",
+      episodeCount: 5,
+    });
+  });
+
+  it("leaves films without series fields", () => {
+    expect(accepted("Q25188")).toMatchObject({
+      kind: "movie",
+      endDate: null,
+      episodeCount: null,
+      seasonCount: null,
+    });
+  });
+});
+
+describe("series: traps", () => {
+  it("a television program is kept, marked as one unless it is also a series", () => {
+    const program = (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item("Q15416")]);
+    expect(accepted("Q1079", program)).toMatchObject({ kind: "tv", subkind: "program" });
+    expect(
+      accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q5398426")])).subkind,
+    ).toBeNull();
+    expect(
+      accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q1259759")])).subkind,
+    ).toBe("miniseries");
+  });
+
+  it("a single episode is not a series", () => {
+    expect(
+      rejectedBy("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q5398426"), item("Q21191270")])),
+    ).toBe("tv_episode");
+  });
+
+  it("ignores counts that are not whole positive numbers", () => {
+    const work = accepted("Q1079", (e) => {
+      set(e, P.EPISODE_COUNT, [quantity("+0")]);
+      set(e, P.SEASON_COUNT, [quantity("+2.5")]);
+    });
+    expect(work).toMatchObject({ episodeCount: null, seasonCount: null });
+  });
+
+  it("uses the publication date when a series has no start time", () => {
+    const work = accepted("Q1079", (e) => {
+      set(e, P.START_TIME, []);
+      set(e, P.PUBLICATION_DATE, [time("+2008-00-00T00:00:00Z", 9)]);
+    });
+    expect(work).toMatchObject({ releaseDate: "2008-01-01", releasePrecision: "year" });
+  });
+});
+
+describe("seasons", () => {
+  it("reads a season's series, number, episodes and start", () => {
+    expect(season("Q1582890")).toMatchObject({
+      kind: "season",
+      wikidataId: "Q1582890",
+      seriesWikidataId: "Q1079",
+      number: 1,
+      title: "Breaking Bad, season 1",
+      episodeCount: 7,
+      startDate: "2008-01-20",
+    });
+  });
+
+  it("finds the number on the item or in its English name when the link has none", () => {
+    const bare = (e: WikidataEntity) => set(e, P.PART_OF_SERIES, [item("Q1079")]);
+    expect(
+      season("Q1582890", (e) => {
+        bare(e);
+        set(e, P.SERIES_ORDINAL, [
+          {
+            rank: "normal",
+            mainsnak: { snaktype: "value", datavalue: { type: "string", value: "3" } },
+          },
+        ]);
+      }).number,
+    ).toBe(3);
+    expect(season("Q1582890", bare).number).toBe(1);
+  });
+
+  it("rejects a season it cannot place", () => {
+    // A real anime season item with no number and no English name.
+    expect(rejectedBy("Q71711995")).toBe("season_without_number");
+    expect(rejectedBy("Q1582890", (e) => set(e, P.PART_OF_SERIES, []))).toBe(
+      "season_without_series",
+    );
   });
 });
 

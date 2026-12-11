@@ -134,6 +134,13 @@
       "when": 1796997102909,
       "tag": "0018_import_pipeline",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797008341589,
+      "tag": "0019_series_and_seasons",
+      "breakpoints": true
     }
   ]
 }

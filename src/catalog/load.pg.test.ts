@@ -14,7 +14,7 @@ const IDS = ["Q25188", "Q155653"];
 
 function fixture(id: string): ClassifiedWork {
   const result = classify(entities[id], refsJson as Refs);
-  if (!result.ok) throw new Error(`${id} rejected`);
+  if (!result.ok || "season" in result) throw new Error(`${id} rejected`);
   return result.work;
 }
 

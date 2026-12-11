@@ -1,1 +1,8 @@
 *.sh text eol=lf
+
+# Machine-written files. "-diff" keeps their lines out of diffs and out of a pull request's
+# line totals; "linguist-generated" collapses them in GitHub's review view.
+drizzle/meta/*.json              -diff linguist-generated
+src/catalog/seed/*.qids.txt      -diff linguist-generated
+src/catalog/fixtures/*.json      linguist-generated
+bun.lock                         linguist-generated

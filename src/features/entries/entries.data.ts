@@ -1,7 +1,9 @@
 /** The library tables: reads and writes of `entries`. Server-side only, no request state. */
 import { and, desc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { getDb } from "~/db";
 import { ENTRY_STATUSES, type Entry, entries, type Work, works } from "~/db/schema";
+import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/media/media-types";
 
 type Db = ReturnType<typeof getDb>;
 
@@ -15,6 +17,29 @@ export interface EntryInput {
   replayCount?: number | null;
   /** YYYY-MM-DD */
   watchedOn?: string | null;
+  /**
+   * Series. Null or absent means "nothing known" and `{}` means "none watched": the
+   * difference matters when the entry is written to a PDS (see entries.pds.ts).
+   */
+  watchedEpisodes?: WatchedEpisodes | RunWatchedEpisodes | null;
+  episodeProgress?: number | null;
+}
+
+/** season number -> episode number -> the day it was watched. */
+const seasonMap = z.record(
+  z.string().regex(/^\d{1,3}$/),
+  z.record(z.string().regex(/^\d{1,4}$/), z.string().max(30)),
+);
+/** One watch-through, or several (a rewatch starts a new run). */
+export const watchedEpisodesSchema = z.union([
+  z.object({ runs: z.array(seasonMap).max(50) }).strict(),
+  seasonMap,
+]);
+
+/** Episode data from outside (a form, a PDS record), or null when it is not that. */
+export function parseWatchedEpisodes(raw: unknown): WatchedEpisodes | RunWatchedEpisodes | null {
+  const parsed = watchedEpisodesSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -77,6 +102,8 @@ export async function saveEntry(
     isFavorite: input.isFavorite ?? false,
     replayCount: input.replayCount ?? 0,
     watchedOn: input.watchedOn && ISO_DAY.test(input.watchedOn) ? input.watchedOn : null,
+    watchedEpisodes: input.watchedEpisodes ?? null,
+    episodeProgress: input.episodeProgress ?? null,
     completedAt,
     updatedAt: at,
   };

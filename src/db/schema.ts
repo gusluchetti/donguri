@@ -135,7 +135,7 @@ export type NewSubscription = typeof subscriptions.$inferInsert;
 // ═══ Catalog v2 ═════════════════════════════════════════════════════════════
 // Tables are added by the slice that first needs them.
 
-export const WORK_KINDS = ["movie"] as const;
+export const WORK_KINDS = ["movie", "tv"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 
 export const works = pgTable(
@@ -160,6 +160,10 @@ export const works = pgTable(
     releaseDate: date("release_date", { mode: "string" }),
     releasePrecision: text("release_precision", { enum: ["year", "month", "day"] }),
     runtimeMinutes: integer("runtime_minutes"),
+    /** Series only: when it ended, and how many episodes and seasons Wikidata counts. */
+    endDate: date("end_date", { mode: "string" }),
+    episodeCount: integer("episode_count"),
+    seasonCount: integer("season_count"),
     /** ISO 3166-1 alpha-2 codes, in Wikidata's order. */
     countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
 
@@ -204,6 +208,28 @@ export const workExternalIds = pgTable(
 );
 
 export type Work = typeof works.$inferSelect;
+
+/**
+ * Seasons of a series, from Wikidata's season items. Tied to the series by Wikidata id, like
+ * library entries, so a season and its series can arrive in either order. Only a minority of
+ * series have season items; the rest show their episodes as a single run.
+ */
+export const seasons = pgTable(
+  "seasons",
+  {
+    wikidataId: text("wikidata_id").primaryKey(),
+    seriesWikidataId: text("series_wikidata_id").notNull(),
+    number: integer("number").notNull(),
+    title: text("title"),
+    episodeCount: integer("episode_count"),
+    startDate: date("start_date", { mode: "string" }),
+    importHash: text("import_hash"),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [index("idx_seasons_series").on(table.seriesWikidataId, table.number)],
+);
+
+export type Season = typeof seasons.$inferSelect;
 
 /**
  * One row per searchable title of a work, already normalised (see `searchKey`). Narrow on
@@ -356,6 +382,10 @@ export const entries = pgTable(
     replayCount: integer("replay_count").notNull().default(0),
     /** The day the user says they watched it. */
     watchedOn: date("watched_on"),
+    /** Series: which episodes were watched and when, per season; see media-types.ts. */
+    watchedEpisodes: jsonb("watched_episodes").$type<WatchedEpisodes | RunWatchedEpisodes>(),
+    /** Series without episode-level data: how many episodes in. */
+    episodeProgress: integer("episode_progress"),
     /** When the entry first became "completed". */
     completedAt: timestamp("completed_at"),
     /** AT Protocol users: when this row was last written to their PDS. Null = not yet. */

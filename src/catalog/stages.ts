@@ -15,7 +15,7 @@
  */
 import { existsSync } from "node:fs";
 import { apiStats, BATCH_SIZE, getEntities, selectItems } from "./api";
-import { classify, type Refs } from "./classify";
+import { classify, isSeason, type Refs } from "./classify";
 import {
   JsonlWriter,
   paths,
@@ -26,7 +26,7 @@ import {
   writeText,
 } from "./files";
 import { chunks, Ingest } from "./ingest";
-import { RULES } from "./rules";
+import { acceptedTypes, RULES } from "./rules";
 import type { WikidataEntity } from "./wikidata";
 
 export interface StageOptions {
@@ -48,14 +48,6 @@ export type Counts = Record<string, number | string | Record<string, number>>;
  * Every item of an accepted type. With --limit, only the best-known ones by number of
  * Wikipedia editions: a small, recognisable catalog for fixtures and development.
  */
-/** Every "instance of" value that can make an entity a work. */
-export function acceptedTypes(): string[] {
-  return RULES.flatMap((rule) => [
-    ...Object.keys(rule.accept),
-    ...Object.keys(rule.acceptIfNotEpisodic),
-  ]);
-}
-
 export async function select(options: StageOptions): Promise<Counts> {
   const types = acceptedTypes();
   const ids = new Set<string>();
@@ -86,8 +78,9 @@ export async function select(options: StageOptions): Promise<Counts> {
 }
 
 export async function fetchStage(options: StageOptions): Promise<Counts> {
-  const source = options.only ? null : existsSync(paths.qids) ? paths.qids : paths.pinnedQids;
-  const ids = options.only ?? readLines(source as string).slice(0, options.limit);
+  const sources = options.only ? [] : existsSync(paths.qids) ? [paths.qids] : paths.pinnedQids;
+  const source = sources.join(", ") || null;
+  const ids = options.only ?? sources.flatMap((file) => readLines(file)).slice(0, options.limit);
   const resume = Boolean(options.resume) && !options.only;
   const ingest = await Ingest.open({ resume, dryRun: Boolean(options.only) });
   const todo = ids.filter((id) => !ingest.written.has(id));
@@ -157,13 +150,14 @@ export async function classifyStage(options: StageOptions): Promise<Counts> {
     const result = classify(entity, refs);
     if (result.ok) {
       accepted++;
-      const key = result.work.subkind
-        ? `${result.work.kind}/${result.work.subkind}`
-        : result.work.kind;
+      const item = "season" in result ? result.season : result.work;
+      const key = !isSeason(item) && item.subkind ? `${item.kind}/${item.subkind}` : item.kind;
       byKind[key] = (byKind[key] ?? 0) + 1;
-      for (const qid of result.work.unresolved) unresolved[qid] = (unresolved[qid] ?? 0) + 1;
-      if (works) works.write(result.work);
-      else options.log(JSON.stringify(result.work, null, 2));
+      if (!isSeason(item)) {
+        for (const qid of item.unresolved) unresolved[qid] = (unresolved[qid] ?? 0) + 1;
+      }
+      if (works) works.write(item);
+      else options.log(JSON.stringify(item, null, 2));
     } else {
       rejected++;
       byRule[result.rule] = (byRule[result.rule] ?? 0) + 1;
