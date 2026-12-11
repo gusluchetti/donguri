@@ -33,7 +33,15 @@ if (real < 1000) {
   process.exit(1);
 }
 
+// Building five indexes row by row is most of the cost of a million inserts. Take the secondary
+// ones off, insert, and put back exactly what the migrations had defined.
+const indexes = await db.execute<{ name: string; definition: string }>(sql`
+  select indexname as name, indexdef as definition from pg_indexes
+  where tablename = 'work_search' and indexname <> 'work_search_work_id_term_pk'`);
+
 await db.transaction(async (tx) => {
+  for (const index of indexes) await tx.execute(sql.raw(`drop index "${index.name}"`));
+
   // A non-negative number derived from a string. Stable across machines and Postgres versions.
   await tx.execute(sql`
     create function pg_temp.h(text) returns int language sql immutable as
@@ -92,12 +100,17 @@ await db.transaction(async (tx) => {
            pg_temp.h(n || ':anime') % 20 = 0, term,
            (250.0 / (1 + pg_temp.h(n || ':rank') % 2000))::int
     from bench_terms where v = 0`);
+  // Same id, flag and rank expressions as above, so no join back to works is needed; sorted
+  // so the primary-key index is filled in order rather than at random.
   await tx.execute(sql`
     insert into work_search (work_id, term, kind, is_anime, rank)
-    select w.id, left(t.term, 200), 'movie', w.is_anime, w.sitelinks
-    from bench_terms t
-    join works w on w.id = 'SYN' || lpad(t.n::text, 23, '0')
-    on conflict do nothing`);
+    select 'SYN' || lpad(n::text, 23, '0'), term, 'movie',
+           pg_temp.h(n || ':anime') % 20 = 0,
+           (250.0 / (1 + pg_temp.h(n || ':rank') % 2000))::int
+    from (select distinct n, left(term, 200) as term from bench_terms) t
+    order by n, term`);
+  await tx.execute(sql`set local maintenance_work_mem = '256MB'`);
+  for (const index of indexes) await tx.execute(sql.raw(index.definition));
 });
 
 await db.execute(sql`vacuum analyze works, work_search`);
