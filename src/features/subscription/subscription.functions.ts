@@ -14,7 +14,7 @@ export const getSubscription = createServerFn({ method: "GET" }).handler(async (
 });
 
 export const createCheckoutUrl = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     z.object({
       plan: z.enum(["monthly", "annual", "lifetime"]),
       countryCode: z.string().optional(),
@@ -76,7 +76,7 @@ export const cancelCurrentSubscription = createServerFn({ method: "POST" }).hand
 });
 
 export const switchSubscriptionPlan = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ plan: z.enum(["monthly", "annual"]) }))
+  .validator(z.object({ plan: z.enum(["monthly", "annual"]) }))
   .handler(async ({ data }) => {
     const auth = await requireAuth();
     const sub = await getUserSubscription(auth.userId);

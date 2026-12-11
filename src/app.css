@@ -216,13 +216,13 @@ textarea {
   .dg-press {
     cursor: pointer;
     transition: all 50ms;
-    &:active:not(:disabled) {
-      transform: scale(0.97);
-      opacity: 0.8;
-    }
     &:disabled {
       opacity: 0.4;
       cursor: not-allowed;
+    }
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+      opacity: 0.8;
     }
   }
 }

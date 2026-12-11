@@ -34,6 +34,13 @@ export const idbPersister =
       })
     : undefined;
 
+/**
+ * What a query passes as `persister`. Typed as absent on purpose: the persister stores whatever
+ * the query returns, and with its real (generic) type TypeScript stops inferring the query's data
+ * type from `queryFn`.
+ */
+export const persister = idbPersister?.persisterFn as undefined;
+
 // Root loader fetches a lightweight fingerprint (count + max updated_at) on every
 // navigation. If it differs from the last seen value, all ["user"] queries are
 // invalidated so child loaders/components get fresh data.

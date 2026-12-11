@@ -41,7 +41,7 @@ function describeError(err: unknown): string {
 }
 
 export const initiateLogin = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ handle: z.string().trim().min(1).max(253).optional() }))
+  .validator(z.object({ handle: z.string().trim().min(1).max(253).optional() }))
   .handler(async ({ data }) => {
     try {
       const client = await getOAuthClient();
@@ -65,7 +65,7 @@ export const initiateLogin = createServerFn({ method: "POST" })
   });
 
 export const handleOAuthCallback = createServerFn({ method: "GET" })
-  .inputValidator(
+  .validator(
     z.object({
       code: z.string().optional(),
       state: z.string().optional(),
@@ -127,7 +127,7 @@ export const getSignInMethods = createServerFn({ method: "GET" }).handler(() => 
 }));
 
 export const initiateOAuthLogin = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ provider: providerSchema }))
+  .validator(z.object({ provider: providerSchema }))
   .handler(async ({ data }) => {
     const envVar = ENV_FOR_PROVIDER[data.provider];
     if (!cleanEnv(process.env[envVar])) throw new Error(`${envVar} is not configured`);
@@ -137,7 +137,7 @@ export const initiateOAuthLogin = createServerFn({ method: "POST" })
   });
 
 export const handleOAuthProviderCallback = createServerFn({ method: "GET" })
-  .inputValidator(z.object({ provider: providerSchema, code: z.string(), state: z.string() }))
+  .validator(z.object({ provider: providerSchema, code: z.string(), state: z.string() }))
   .handler(async ({ data }) => {
     if (!oauthStateMatches(takeOAuthState(), data.provider, data.state)) {
       throw new Error("Sign-in did not start in this browser. Please try again.");

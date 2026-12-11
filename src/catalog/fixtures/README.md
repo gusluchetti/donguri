@@ -3,16 +3,16 @@
 `entities.json` holds real Wikidata entities, trimmed to the properties the classifier reads and
 to a few languages. `refs.json` is the country and language code table from the same import.
 
-| QID | What it is | Why it is here |
-|---|---|---|
-| Q25188 | Inception | Plain feature film |
-| Q155653 | Spirited Away | Anime film with an original title |
-| Q1070468 | The Immigrant (1917) | Short film, year-only date |
-| Q106639064 | Friends: The Reunion | Television film |
-| Q4444 | Wanted | Film with five countries of origin |
-| Q1079 | Breaking Bad | TV series: must be rejected |
-| Q216930 | Harry Potter (film series) | Film series: must be rejected |
-| Q8337 | Harry Potter (novel series) | Not a film at all |
+| QID        | What it is                  | Why it is here                     |
+| ---------- | --------------------------- | ---------------------------------- |
+| Q25188     | Inception                   | Plain feature film                 |
+| Q155653    | Spirited Away               | Anime film with an original title  |
+| Q1070468   | The Immigrant (1917)        | Short film, year-only date         |
+| Q106639064 | Friends: The Reunion        | Television film                    |
+| Q4444      | Wanted                      | Film with five countries of origin |
+| Q1079      | Breaking Bad                | TV series: must be rejected        |
+| Q216930    | Harry Potter (film series)  | Film series: must be rejected      |
+| Q8337      | Harry Potter (novel series) | Not a film at all                  |
 
 To look at how any entity travels through the importer:
 

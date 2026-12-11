@@ -77,7 +77,7 @@ const GetMediaInput = z.object({
  * Reads catalog v2 (`works`) and presents it in v1's `media` shape.
  */
 export const listMedia = createServerFn({ method: "GET" })
-  .inputValidator(ListMediaInput)
+  .validator(ListMediaInput)
   .handler(async ({ data }) => {
     const { cursor, limit, mediaType, search } = data;
     const trimmedSearch = search?.trim();
@@ -122,7 +122,7 @@ export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(a
  * are empty until their slices land.
  */
 export const getMedia = createServerFn({ method: "GET" })
-  .inputValidator(GetMediaInput)
+  .validator(GetMediaInput)
   .handler(async ({ data }): Promise<MediaDetail | null> => {
     const found = await getWorkWithIds(data.wikidataId);
     if (!found) return null;
