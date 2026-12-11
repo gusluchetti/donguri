@@ -1,165 +1,117 @@
 /**
  * Network and file stages of the catalog importer. Each reads the previous stage's artefact and
- * writes its own, so any of them can be re-run alone.
+ * writes its own, so any of them can be re-run alone. Nothing here holds the catalog in memory.
  *
- *   select    SPARQL            -> qids.txt
- *   fetch     qids.txt          -> entities.jsonl, redirects.json, refs.json
- *   classify  entities + refs   -> works.jsonl, rejects.jsonl
- *   load      works + rejects   -> database            (load.ts)
+ *   select    query service      -> qids.txt
+ *   fetch     qids.txt + API     -> entities.jsonl, redirects.jsonl, refs.json
+ *   dump      the full dump      -> entities.jsonl, refs.json            (dump.ts)
+ *   classify  entities + refs    -> works.jsonl, rejects.jsonl
+ *   load      works + rejects    -> database                             (load.ts)
  */
 import { existsSync } from "node:fs";
 import { BATCH_SIZE, getEntities, selectItems } from "./api";
-import { type ClassifiedWork, classify, type Refs } from "./classify";
-import { paths, readJson, readJsonl, readLines, requireFile, writeJsonl, writeText } from "./files";
-import { MOVIE, RULES, TITLE_LANGUAGES } from "./rules";
-import { type Claim, entityIds, P, strings, type WikidataEntity } from "./wikidata";
+import { classify, type Refs } from "./classify";
+import {
+  JsonlWriter,
+  paths,
+  readJson,
+  readLines,
+  requireFile,
+  streamJsonl,
+  writeText,
+} from "./files";
+import { chunks, Ingest } from "./ingest";
+import { RULES } from "./rules";
+import type { WikidataEntity } from "./wikidata";
 
 export interface StageOptions {
   /** Trace only these QIDs through the stage. */
   only?: string[];
   limit?: number;
+  /** fetch: continue an interrupted run instead of starting over. */
+  resume?: boolean;
   log: (message: string) => void;
 }
 
 export type Counts = Record<string, number | Record<string, number>>;
 
-/** Best-known films by number of Wikipedia editions: a small, recognisable test catalog. */
+/**
+ * Every item of an accepted type. With --limit, only the best-known ones by number of
+ * Wikipedia editions: a small, recognisable catalog for fixtures and development.
+ */
 export async function select(options: StageOptions): Promise<Counts> {
-  const limit = options.limit ?? 2000;
-  const types = Object.keys(MOVIE.accept)
-    .map((q) => `wd:${q}`)
-    .join(" ");
-  const ids = await selectItems(`
-    SELECT ?item ?sitelinks WHERE {
-      VALUES ?type { ${types} }
-      ?item wdt:P31 ?type ; wikibase:sitelinks ?sitelinks .
-      FILTER(?sitelinks >= 25)
+  const types = RULES.flatMap((rule) => [
+    ...Object.keys(rule.accept),
+    ...Object.keys(rule.acceptIfNotEpisodic),
+  ]);
+  const ids = new Set<string>();
+  if (options.limit) {
+    const values = types.map((q) => `wd:${q}`).join(" ");
+    for (const id of await selectItems(`
+      SELECT ?item ?sitelinks WHERE {
+        VALUES ?type { ${values} }
+        ?item wdt:P31 ?type ; wikibase:sitelinks ?sitelinks .
+        FILTER(?sitelinks >= 25)
+      }
+      GROUP BY ?item ?sitelinks
+      ORDER BY DESC(?sitelinks) ?item
+      LIMIT ${options.limit}`)) {
+      ids.add(id);
     }
-    GROUP BY ?item ?sitelinks
-    ORDER BY DESC(?sitelinks) ?item
-    LIMIT ${limit}`);
-  writeText(paths.qids, `${ids.join("\n")}\n`);
-  options.log(`wrote ${ids.length} QIDs to ${paths.qids}`);
-  return { selected: ids.length };
-}
-
-/**
- * Keep what any stage reads and drop the bulk: references, qualifiers, sitelink titles, and
- * labels, descriptions and aliases in languages we don't store.
- */
-function slim(entity: WikidataEntity, originalLanguages: Set<string>): WikidataEntity {
-  const keep = new Set<string>([...TITLE_LANGUAGES, ...originalLanguages]);
-  const pick = <T>(record: Record<string, T> | undefined) =>
-    Object.fromEntries(Object.entries(record ?? {}).filter(([language]) => keep.has(language)));
-  const claims: Record<string, Claim[]> = {};
-  for (const [property, list] of Object.entries(entity.claims ?? {})) {
-    claims[property] = list.map((c) => ({
-      rank: c.rank,
-      mainsnak: { snaktype: c.mainsnak.snaktype, datavalue: c.mainsnak.datavalue },
-    }));
+  } else {
+    // One plain query per type: each answers in seconds, where a combined one can time out.
+    for (const type of types) {
+      const found = await selectItems(`SELECT ?item WHERE { ?item wdt:P31 wd:${type} }`);
+      for (const id of found) ids.add(id);
+      options.log(`  ${type}: ${found.length}`);
+    }
   }
-  return {
-    id: entity.id,
-    type: entity.type,
-    lastrevid: entity.lastrevid,
-    labels: pick(entity.labels),
-    descriptions: entity.descriptions?.en ? { en: entity.descriptions.en } : {},
-    aliases: pick(entity.aliases),
-    claims,
-    sitelinks: Object.fromEntries(Object.keys(entity.sitelinks ?? {}).map((site) => [site, 1])),
-  };
-}
-
-/**
- * A code claim of any rank, current ones first. Wikidata deprecates the code on entities such
- * as "Netherlands" (the constituent country) and on dissolved states, but it is still the code
- * people know them by.
- */
-function anyRank(entity: WikidataEntity, property: string): string | null {
-  const current = strings(entity, property)[0];
-  if (current) return current;
-  for (const claim of entity.claims?.[property] ?? []) {
-    const dv = claim.mainsnak.datavalue;
-    if (dv?.type === "string") return dv.value;
-  }
-  return null;
-}
-
-/** Dissolved states with no ISO code of their own on Wikidata. */
-const COUNTRY_OVERRIDES: Record<string, string> = {
-  Q713750: "DE", // West Germany
-  Q16957: "DD", // East Germany
-};
-
-function countryCode(entity: WikidataEntity): string | null {
-  const code =
-    COUNTRY_OVERRIDES[entity.id] ??
-    anyRank(entity, P.ISO_3166_1_ALPHA_2) ??
-    // ISO 3166-3 (former countries): the first two letters are the retired alpha-2 code.
-    anyRank(entity, P.ISO_3166_3)?.slice(0, 2);
-  return code ? code.toUpperCase() : null;
-}
-
-function chunks<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-  return out;
+  writeText(paths.qids, `${[...ids].join("\n")}\n`);
+  options.log(`wrote ${ids.size} QIDs to ${paths.qids}`);
+  return { selected: ids.size };
 }
 
 export async function fetchStage(options: StageOptions): Promise<Counts> {
   const source = options.only ? null : existsSync(paths.qids) ? paths.qids : paths.pinnedQids;
   const ids = options.only ?? readLines(source as string).slice(0, options.limit);
-  options.log(`fetching ${ids.length} entities${source ? ` listed in ${source}` : ""}`);
+  const resume = Boolean(options.resume) && !options.only;
+  const ingest = await Ingest.open({ resume, dryRun: Boolean(options.only) });
+  const todo = ids.filter((id) => !ingest.written.has(id));
+  options.log(
+    `fetching ${todo.length} entities${source ? ` listed in ${source}` : ""}` +
+      (resume ? ` (${ids.length - todo.length} already here)` : ""),
+  );
 
-  const raw: WikidataEntity[] = [];
-  const redirects: Record<string, string> = {};
-  const missing: string[] = [];
-  for (const batch of chunks(ids, BATCH_SIZE)) {
+  const redirects = options.only ? null : new JsonlWriter(paths.redirects, { append: resume });
+  let fetched = 0;
+  let redirected = 0;
+  let missing = 0;
+  let nextReport = 5000;
+  for (const batch of chunks(todo, BATCH_SIZE)) {
     const result = await getEntities(batch, "info|labels|descriptions|aliases|claims|sitelinks");
-    raw.push(...result.entities);
-    Object.assign(redirects, result.redirects);
-    missing.push(...result.missing);
-    if (raw.length % 500 < BATCH_SIZE) options.log(`  ${raw.length}/${ids.length}`);
-  }
-
-  // Country and language entities the works point at, resolved to ISO codes.
-  const countryIds = new Set<string>();
-  const languageIds = new Set<string>();
-  for (const entity of raw) {
-    for (const id of entityIds(entity, P.COUNTRY_OF_ORIGIN)) countryIds.add(id);
-    for (const id of entityIds(entity, P.ORIGINAL_LANGUAGE)) languageIds.add(id);
-  }
-  const refs: Refs = { languages: {}, countries: {} };
-  for (const batch of chunks([...countryIds, ...languageIds], BATCH_SIZE)) {
-    for (const ref of (await getEntities(batch, "claims")).entities) {
-      const country = countryCode(ref);
-      const language = anyRank(ref, P.ISO_639_1) ?? anyRank(ref, P.ISO_639_3);
-      if (country && countryIds.has(ref.id)) refs.countries[ref.id] = country;
-      if (language && languageIds.has(ref.id)) refs.languages[ref.id] = language;
+    const added = await ingest.add(result.entities);
+    fetched += added.length;
+    missing += result.missing.length;
+    for (const [from, to] of Object.entries(result.redirects)) {
+      redirects?.write({ from, to });
+      redirected++;
+    }
+    if (options.only) for (const entity of added) options.log(JSON.stringify(entity));
+    if (fetched >= nextReport) {
+      options.log(`  ${fetched}/${todo.length}`);
+      nextReport += 5000;
     }
   }
+  redirects?.close();
+  ingest.close();
 
-  const originalLanguages = new Set(Object.values(refs.languages));
-  const seen = new Set<string>();
-  const entities = raw
-    .filter((e) => !seen.has(e.id) && seen.add(e.id))
-    .map((e) => slim(e, originalLanguages));
-
-  // A trace run must not clobber the full artefacts.
-  if (options.only) {
-    for (const entity of entities) options.log(JSON.stringify(entity));
-  } else {
-    writeJsonl(paths.entities, entities);
-    writeText(paths.redirects, `${JSON.stringify(redirects, null, 2)}\n`);
-    writeText(paths.refs, `${JSON.stringify(refs, null, 2)}\n`);
-  }
   return {
-    requested: ids.length,
-    fetched: entities.length,
-    redirected: Object.keys(redirects).length,
-    missing: missing.length,
-    countries: Object.keys(refs.countries).length,
-    languages: Object.keys(refs.languages).length,
+    requested: todo.length,
+    fetched,
+    redirected,
+    missing,
+    countries: Object.keys(ingest.refs.countries).length,
+    languages: Object.keys(ingest.refs.languages).length,
   };
 }
 
@@ -170,52 +122,55 @@ export interface Reject {
   title?: string;
 }
 
-export function classifyStage(options: StageOptions): Counts {
+export async function classifyStage(options: StageOptions): Promise<Counts> {
   requireFile(paths.entities, "fetch");
   requireFile(paths.refs, "fetch");
   const refs = readJson<Refs>(paths.refs);
-  let entities = readJsonl<WikidataEntity>(paths.entities);
-  if (options.only) entities = entities.filter((e) => options.only?.includes(e.id));
+  const works = options.only ? null : new JsonlWriter(paths.works);
+  const rejects = options.only ? null : new JsonlWriter(paths.rejects);
 
-  const works: ClassifiedWork[] = [];
-  const rejects: Reject[] = [];
+  let entities = 0;
+  let accepted = 0;
+  let rejected = 0;
   const byRule: Record<string, number> = {};
   const byKind: Record<string, number> = {};
   const unresolved: Record<string, number> = {};
-  for (const entity of entities) {
+  for await (const entity of streamJsonl<WikidataEntity>(paths.entities)) {
+    if (options.only && !options.only.includes(entity.id)) continue;
+    entities++;
     const result = classify(entity, refs);
     if (result.ok) {
-      works.push(result.work);
+      accepted++;
       const key = result.work.subkind
         ? `${result.work.kind}/${result.work.subkind}`
         : result.work.kind;
       byKind[key] = (byKind[key] ?? 0) + 1;
       for (const qid of result.work.unresolved) unresolved[qid] = (unresolved[qid] ?? 0) + 1;
+      if (works) works.write(result.work);
+      else options.log(JSON.stringify(result.work, null, 2));
     } else {
-      rejects.push({
+      rejected++;
+      byRule[result.rule] = (byRule[result.rule] ?? 0) + 1;
+      const reject: Reject = {
         wikidataId: result.wikidataId,
         rule: result.rule,
         detail: result.detail,
         title: entity.labels?.en?.value,
-      });
-      byRule[result.rule] = (byRule[result.rule] ?? 0) + 1;
+      };
+      if (rejects) rejects.write(reject);
+      else options.log(`rejected: ${JSON.stringify(reject)}`);
     }
   }
+  works?.close();
+  rejects?.close();
 
-  if (options.only) {
-    for (const work of works) options.log(JSON.stringify(work, null, 2));
-    for (const reject of rejects) options.log(`rejected: ${JSON.stringify(reject)}`);
-  } else {
-    writeJsonl(paths.works, works);
-    writeJsonl(paths.rejects, rejects);
-  }
   return {
-    entities: entities.length,
-    accepted: works.length,
-    rejected: rejects.length,
+    entities,
+    accepted,
+    rejected,
     kinds: RULES.length,
     byKind,
     byRule,
-    unresolvedRefs: unresolved,
+    unresolvedRefs: Object.keys(unresolved).length,
   };
 }

@@ -23,8 +23,9 @@ ENV NODE_ENV=production
 COPY --from=build /app/dist ./dist
 COPY drizzle ./drizzle
 COPY scripts/start.ts ./scripts/start.ts
-# The importer keeps its working files here unless DATA_DIR points elsewhere.
-RUN mkdir data && chown bun:bun data
+# GNU grep: the dump stage filters about a terabyte of text through it, and BusyBox grep is slow.
+# The importer keeps its working files in data unless DATA_DIR points elsewhere.
+RUN apk add --no-cache grep && mkdir data && chown bun:bun data
 
 USER bun
 EXPOSE 3000

@@ -1,6 +1,16 @@
 /** Where each stage keeps its artefact, and line-delimited JSON helpers. */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
 import { gunzipSync } from "node:zlib";
 
 const dataDir = join(process.env.DATA_DIR || "./data", "catalog");
@@ -13,11 +23,11 @@ export const paths = {
   seedWorks: join(import.meta.dirname, "seed", "works.jsonl.gz"),
   qids: join(dataDir, "qids.txt"),
   entities: join(dataDir, "entities.jsonl"),
-  redirects: join(dataDir, "redirects.json"),
+  redirects: join(dataDir, "redirects.jsonl"),
   refs: join(dataDir, "refs.json"),
   works: join(dataDir, "works.jsonl"),
   rejects: join(dataDir, "rejects.jsonl"),
-  runs: join(dataDir, "runs.jsonl"),
+  dumpPatterns: join(dataDir, "dump-patterns.txt"),
 };
 
 export function readLines(path: string): string[] {
@@ -30,8 +40,32 @@ export function readLines(path: string): string[] {
     .filter((line) => line && !line.startsWith("#"));
 }
 
+/** Whole file in memory: only for small files (fixtures, the seed catalog, ID lists). */
 export function readJsonl<T>(path: string): T[] {
   return readLines(path).map((line) => JSON.parse(line) as T);
+}
+
+/** One line at a time, so a full catalog never has to fit in memory. */
+export async function* streamLines(path: string): AsyncGenerator<string> {
+  const lines = createInterface({ input: createReadStream(path), crlfDelay: Infinity });
+  for await (const line of lines) if (line) yield line;
+}
+
+export async function* streamJsonl<T>(path: string): AsyncGenerator<T> {
+  for await (const line of streamLines(path)) yield JSON.parse(line) as T;
+}
+
+/** Yield the items of a stream in arrays of at most `size`. */
+export async function* inBatches<T>(items: AsyncIterable<T>, size: number): AsyncGenerator<T[]> {
+  let batch: T[] = [];
+  for await (const item of items) {
+    batch.push(item);
+    if (batch.length >= size) {
+      yield batch;
+      batch = [];
+    }
+  }
+  if (batch.length > 0) yield batch;
 }
 
 export function readJson<T>(path: string): T {
@@ -47,22 +81,28 @@ export function writeJsonl(path: string, rows: unknown[]): void {
   writeText(path, rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
 }
 
+/** Writes rows as they come. `append` continues an existing file instead of replacing it. */
+export class JsonlWriter {
+  private readonly fd: number;
+  rows = 0;
+
+  constructor(path: string, options: { append?: boolean } = {}) {
+    mkdirSync(dirname(path), { recursive: true });
+    this.fd = openSync(path, options.append ? "a" : "w");
+  }
+
+  write(row: unknown): void {
+    writeSync(this.fd, `${JSON.stringify(row)}\n`);
+    this.rows++;
+  }
+
+  close(): void {
+    closeSync(this.fd);
+  }
+}
+
 export function requireFile(path: string, producedBy: string): void {
   if (!existsSync(path)) {
     throw new Error(`${path} is missing; run the "${producedBy}" stage first`);
   }
-}
-
-export interface RunRecord {
-  stage: string;
-  startedAt: string;
-  seconds: number;
-  ok: boolean;
-  counts: Record<string, number | Record<string, number>>;
-  error?: string;
-}
-
-export function recordRun(run: RunRecord): void {
-  mkdirSync(dataDir, { recursive: true });
-  appendFileSync(paths.runs, `${JSON.stringify(run)}\n`);
 }
