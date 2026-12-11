@@ -10,19 +10,14 @@ const STATUS_COLOR_MAP: Record<StatusValue, string> = {
   dropped: "var(--color-dg-dropped)",
 };
 
-/**
- * Clickable status indicator with icon + label.
- * Fires `stampDown` CSS animation when `animating` is true.
- */
+/** Clickable status indicator with icon + label. */
 export function StatusBadge({
   status,
   compact,
-  animating,
   onClick,
 }: {
   status: StatusValue;
   compact?: boolean;
-  animating?: boolean;
   onClick?: () => void;
 }) {
   const color = STATUS_COLOR_MAP[status];
@@ -41,8 +36,6 @@ export function StatusBadge({
         padding: compact ? "1px 6px 0" : "4px 12px 3px",
         background: "var(--stamp-bg)",
         cursor: onClick ? "pointer" : "default",
-        transition: "all 120ms var(--ease-spring)",
-        animation: animating ? "stampDown 50ms var(--ease-smooth) both" : "none",
       }}
     >
       <span

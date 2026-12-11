@@ -1,7 +1,6 @@
 export function Spinner({ size = 20 }: { size?: number }) {
   return (
     <div
-      className="dg-spinner"
       style={{
         width: size,
         height: size,

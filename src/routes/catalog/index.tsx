@@ -238,7 +238,7 @@ const SearchBar = forwardRef<
     <div className="relative flex gap-1.5">
       <div className="relative flex-1">
         <div
-          className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors duration-50"
+          className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
           style={{ color: focused ? "var(--color-dg-accent)" : "var(--color-dg-text-tertiary)" }}
         >
           <MagnifyingGlass size={14} weight="bold" />
@@ -258,7 +258,7 @@ const SearchBar = forwardRef<
             setFocused(false);
             onFocusChange?.(false);
           }}
-          className="w-full py-2 sm:py-2.5 pl-9 pr-8 bg-dg-bg border rounded-sm text-dg-text font-body text-[0.85rem] sm:text-[0.85rem] outline-none box-border transition-all duration-50"
+          className="w-full py-2 sm:py-2.5 pl-9 pr-8 bg-dg-bg border rounded-sm text-dg-text font-body text-[0.85rem] sm:text-[0.85rem] outline-none box-border"
           style={{
             borderColor: focused ? "var(--color-dg-accent)" : "var(--color-dg-border)",
             boxShadow: focused ? "0 0 0 2px var(--color-dg-accent-glow)" : "none",
@@ -268,7 +268,7 @@ const SearchBar = forwardRef<
           <button
             type="button"
             onClick={handleClear}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-dg-elevated border-none rounded-sm w-4 h-4 flex items-center justify-center cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary transition-colors"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-dg-elevated border-none rounded-sm w-4 h-4 flex items-center justify-center cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary"
           >
             <X size={10} />
           </button>
@@ -300,15 +300,6 @@ function CatalogPage() {
     });
   const isSearching = isFetching && !isFetchingNextPage && isPlaceholderData;
   const allItems = data?.pages.flatMap((p) => p.items) ?? [];
-
-  // Only animate items when data is genuinely new — not when returning with cached results
-  const seenQueryKeys = useRef(new Set<string>());
-  const currentQueryKey = `${mediaType ?? ""}|${q ?? ""}`;
-  const isNewData =
-    !seenQueryKeys.current.has(currentQueryKey) && !isPlaceholderData && allItems.length > 0;
-  useEffect(() => {
-    if (!isPlaceholderData && allItems.length > 0) seenQueryKeys.current.add(currentQueryKey);
-  }, [currentQueryKey, isPlaceholderData, allItems.length]);
 
   const { quickAddState, handleQuickAdd } = useQuickAdd();
   const parentRef = useRef<HTMLDivElement>(null);
@@ -453,7 +444,7 @@ function CatalogPage() {
           <button
             type="button"
             onClick={() => setShowFeedback(true)}
-            className="bg-transparent border-none p-0 cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary transition-colors"
+            className="bg-transparent border-none p-0 cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary"
           >
             feedback
           </button>
@@ -502,7 +493,7 @@ function CatalogPage() {
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         <div className="max-w-[1100px] mx-auto w-full px-g1 sm:px-g3 pb-4 flex-1 flex flex-col min-h-0">
           <div
-            className="relative flex-1 min-h-0 border border-dg-border rounded-md overflow-hidden flex flex-col transition-opacity duration-50 bg-dg-surface"
+            className="relative flex-1 min-h-0 border border-dg-border rounded-md overflow-hidden flex flex-col bg-dg-surface"
             style={{ opacity: isPlaceholderData ? 0.6 : 1 }}
           >
             {isSearching && (
@@ -554,12 +545,6 @@ function CatalogPage() {
                         ["--type-color" as string]:
                           STAMP_COLORS[displayMediaType(item.mediaType, item.animationOrigin)] ??
                           "var(--color-dg-accent)",
-                        animationName: isNewData ? "fadeIn" : "none",
-                        animationDuration: "50ms",
-                        animationTimingFunction: "var(--ease-smooth)",
-                        animationFillMode: "both",
-                        animationDelay:
-                          isNewData && virtualRow.index < 20 ? `${virtualRow.index * 8}ms` : "0ms",
                       }}
                       onClick={() => SoundEngine.navForward()}
                       onMouseEnter={() => SoundEngine.tick()}
@@ -658,12 +643,12 @@ const MediaRow = memo(function MediaRow({
       onTouchEnd={handleTouchEnd}
     >
       <div
-        className="absolute left-0 top-0 bottom-0 w-[2.5px] opacity-0 group-hover:opacity-100 transition-opacity duration-50"
+        className="absolute left-0 top-0 bottom-0 w-[2.5px] opacity-0 group-hover:opacity-100"
         style={{ backgroundColor: "var(--type-color)" }}
       />
 
       <div
-        className="grid items-center flex-1 min-w-0 gap-1.5 sm:gap-2 py-1.5 px-2 sm:px-3 group-hover:bg-dg-row-hover transition-colors duration-50"
+        className="grid items-center flex-1 min-w-0 gap-1.5 sm:gap-2 py-1.5 px-2 sm:px-3 group-hover:bg-dg-row-hover"
         style={{ gridTemplateColumns: "36px auto 1fr auto" }}
       >
         <CoverThumb
@@ -712,7 +697,7 @@ const MediaRow = memo(function MediaRow({
 
       {showAdd && (
         <div
-          className={`shrink-0 overflow-hidden transition-[width] duration-150 ease-out h-full flex items-center ${panelOpen ? "w-10" : "w-0 group-hover:w-10"}`}
+          className={`shrink-0 overflow-hidden h-full flex items-center ${panelOpen ? "w-10" : "w-0 group-hover:w-10"}`}
         >
           <div
             className="w-10 h-full flex items-center justify-center"
@@ -724,7 +709,7 @@ const MediaRow = memo(function MediaRow({
             <button
               type="button"
               onClick={handleQuickAddClick}
-              className="w-full h-full flex items-center justify-center bg-transparent border-none cursor-pointer transition-colors duration-50"
+              className="w-full h-full flex items-center justify-center bg-transparent border-none cursor-pointer"
               style={{
                 color:
                   addState === "done" ? "var(--color-dg-stamped)" : "var(--color-dg-text-tertiary)",

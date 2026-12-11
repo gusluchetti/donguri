@@ -161,8 +161,8 @@ How pages get their data, so that navigation stays instant. Follow these when ad
   moment the page is ready; there is no minimum time on screen.
 - **One build id** (`BUILD_ID`, set once in `vite.config.ts`) is part of every query key and is
   the same in the server and browser bundles, so the browser keeps what the server rendered.
-- **Motion is off** (one block at the end of `src/app.css`), spinners excepted. Bring an
-  animation back deliberately, with a reason.
+- **No animations or transitions**, spinners excepted. They were removed, not disabled; the
+  design pass brings back the ones that earn it.
 
 `bun run check:pages` (after a build, against a seeded database) holds the first and fifth
 rule and a render-time and HTML-size budget per page; `bun run check:size` holds the script

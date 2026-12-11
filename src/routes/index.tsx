@@ -9,7 +9,7 @@ import { CoverThumb } from "~/features/catalog/components/CoverThumb";
 import { StampBadge } from "~/features/catalog/components/StampBadge";
 import { StatusIcon } from "~/features/catalog/components/StatusIcon";
 import { AcornIcon } from "~/features/media/components/AcornIcon";
-import { InfiniteCarousel } from "~/features/media/components/InfiniteCarousel";
+import { MediaCard } from "~/features/media/components/MediaCard";
 import { SectionHeader } from "~/features/media/components/SectionHeader";
 import { homepageSampleOptions } from "~/features/media/media.queries";
 import {
@@ -128,7 +128,7 @@ const GRID_STATUSES = new Set<string>(["completed", "mastered"]);
 
 function EmptyLibrary() {
   return (
-    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body grid place-items-center">
+    <div className="text-dg-text flex-1 overflow-y-auto font-body grid place-items-center">
       <div className="max-w-[420px] px-g3 py-10 text-center">
         <h1 className="font-display text-[1.6rem] font-normal m-0">your library is empty</h1>
         <p className="text-[0.9rem] text-dg-text-secondary mt-2 mb-5 leading-relaxed">
@@ -136,7 +136,7 @@ function EmptyLibrary() {
         </p>
         <Link
           to="/catalog"
-          className="inline-block border border-dg-accent text-dg-accent rounded px-4 py-2 text-[0.85rem] no-underline hover:bg-dg-accent-soft transition-colors"
+          className="inline-block border border-dg-accent text-dg-accent rounded px-4 py-2 text-[0.85rem] no-underline hover:bg-dg-accent-soft"
         >
           browse the catalog
         </Link>
@@ -158,7 +158,7 @@ function HomePage() {
   }
 
   return (
-    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body">
+    <div className="text-dg-text flex-1 overflow-y-auto font-body">
       <div className="max-w-[1100px] mx-auto px-g3 py-4 sm:py-6">
         <LoggedInView />
       </div>
@@ -178,7 +178,7 @@ const AT_LINK = (
     href="https://atproto.com"
     target="_blank"
     rel="noopener noreferrer"
-    className="text-dg-text-secondary hover:text-dg-accent transition-colors duration-50 underline decoration-dg-border-strong underline-offset-2"
+    className="text-dg-text-secondary hover:text-dg-accent underline decoration-dg-border-strong underline-offset-2"
   >
     AT Protocol
   </a>
@@ -209,7 +209,7 @@ const STEPS = [
 
 function LoggedOutView() {
   return (
-    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body">
+    <div className="text-dg-text flex-1 overflow-y-auto font-body">
       {/* Hero */}
       <section className="pt-3 sm:pt-6 pb-5 sm:pb-8 text-center">
         <h1 className="font-display text-[2.5rem] sm:text-[3.5rem] font-normal tracking-[-0.04em] mb-3 text-dg-text flex items-center justify-center">
@@ -235,7 +235,7 @@ function LoggedOutView() {
             href="https://atproto.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-dg-text-secondary hover:text-dg-accent transition-colors duration-50 underline decoration-dg-border-strong underline-offset-2"
+            className="text-dg-text-secondary hover:text-dg-accent underline decoration-dg-border-strong underline-offset-2"
           >
             AT Protocol
           </a>{" "}
@@ -308,7 +308,7 @@ function LoggedOutView() {
                 href="https://atproto.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-dg-text-secondary hover:text-dg-accent transition-colors duration-50 underline decoration-dg-border-strong underline-offset-2"
+                className="text-dg-text-secondary hover:text-dg-accent underline decoration-dg-border-strong underline-offset-2"
               >
                 AT Protocol
               </a>
@@ -362,7 +362,11 @@ function CarouselSection() {
           Browse all →
         </Link>
       </div>
-      <InfiniteCarousel items={samples} />
+      <div className="flex gap-3 overflow-x-auto pb-1">
+        {samples.map((item, index) => (
+          <MediaCard key={item.id} item={item} index={index} />
+        ))}
+      </div>
     </section>
   );
 }
@@ -435,12 +439,9 @@ function WatchlistGrid({ items }: { items: CatalogEntryRow[] }) {
           params={{ wikidataId: item.mediaWikidataId }}
           className="no-underline text-inherit cursor-pointer group"
           onClick={() => SoundEngine.navForward()}
-          style={{
-            animation: `fadeIn 50ms var(--ease-smooth) both ${i * 8}ms`,
-          }}
         >
           <div className="w-full aspect-[2/3] rounded overflow-hidden relative">
-            <div className="w-full h-full transition-transform duration-50 ease-out group-hover:scale-[1.03]">
+            <div className="w-full h-full group-hover:scale-[1.03]">
               <CoverThumb
                 title={item.mediaTitle ?? "?"}
                 mediaType={
@@ -454,7 +455,7 @@ function WatchlistGrid({ items }: { items: CatalogEntryRow[] }) {
               />
             </div>
           </div>
-          <div className="mt-1 text-xs font-medium text-dg-text truncate transition-colors duration-50 group-hover:text-dg-accent">
+          <div className="mt-1 text-xs font-medium text-dg-text truncate group-hover:text-dg-accent">
             {item.isFavorite && (
               <Star size={10} weight="fill" className="text-dg-accent mr-0.5 inline-block" />
             )}
@@ -502,17 +503,16 @@ function WatchlistListItem({ item, index }: { item: CatalogEntryRow; index: numb
       key={item.id}
       to="/catalog/$wikidataId"
       params={{ wikidataId: item.mediaWikidataId }}
-      className="flex items-center gap-3 px-3 sm:px-g3 py-3 sm:py-2.5 no-underline text-inherit transition-all duration-50 relative group hover:bg-dg-row-hover hover:translate-x-[3px]"
+      className="flex items-center gap-3 px-3 sm:px-g3 py-3 sm:py-2.5 no-underline text-inherit relative group hover:bg-dg-row-hover hover:translate-x-[3px]"
       onClick={() => SoundEngine.navForward()}
       onMouseEnter={() => SoundEngine.tick()}
       style={
         {
-          animation: `fadeIn 50ms var(--ease-smooth) both ${index * 8}ms`,
           "--line-color": typeColor,
         } as React.CSSProperties
       }
     >
-      <div className="absolute left-0 top-[15%] bottom-[15%] w-[2.5px] rounded-r-sm bg-transparent group-hover:bg-[var(--line-color)] transition-all duration-50 group-hover:shadow-[0_0_8px_var(--line-color)]" />
+      <div className="absolute left-0 top-[15%] bottom-[15%] w-[2.5px] rounded-r-sm bg-transparent group-hover:bg-[var(--line-color)] group-hover:shadow-[0_0_8px_var(--line-color)]" />
       <StampBadge
         type={displayMediaType(item.mediaType ?? "", item.animationOrigin)}
         index={index}

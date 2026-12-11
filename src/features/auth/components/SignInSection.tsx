@@ -85,7 +85,7 @@ function BlueskyLoginForm() {
           href="https://atproto.com"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-inherit no-underline hover:text-dg-accent transition-colors duration-50"
+          className="text-inherit no-underline hover:text-dg-accent"
         >
           AT Protocol
         </a>
@@ -141,7 +141,7 @@ function BlueskyLoginForm() {
           setUseHandle(!useHandle);
           setError(null);
         }}
-        className="mt-3 p-0 bg-transparent border-0 cursor-pointer text-[0.75rem] text-dg-text-secondary underline hover:text-dg-accent transition-colors"
+        className="mt-3 p-0 bg-transparent border-0 cursor-pointer text-[0.75rem] text-dg-text-secondary underline hover:text-dg-accent"
       >
         {useHandle ? "Sign in with Bluesky instead" : "Account on another server? Use your handle"}
       </button>

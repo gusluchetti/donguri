@@ -6,7 +6,6 @@ import { Button } from "~/components/Button";
 import { IconButton } from "~/components/IconButton";
 import { Spinner } from "~/components/Spinner";
 import type { CatalogEntry } from "~/db/schema";
-import { onStatusTransition } from "~/features/catalog/catalog.effects";
 import { getCatalogEntry, setCatalogEntry } from "~/features/catalog/catalog.functions";
 import { useRemoveCatalogEntry } from "~/features/catalog/catalog.mutations";
 import { catalogEntryOptions } from "~/features/catalog/catalog.queries";
@@ -166,7 +165,6 @@ type StatusButtonsProps = {
   statuses: StatusValue[];
   localStatus: string | null;
   localReplayCount: number;
-  statusAnimating: boolean;
   mediaType?: string;
   completedDisabled?: boolean;
   onStatusChange: (s: string) => void;
@@ -176,7 +174,6 @@ function StatusButtons({
   statuses,
   localStatus,
   localReplayCount,
-  statusAnimating,
   mediaType,
   completedDisabled,
   onStatusChange,
@@ -203,10 +200,6 @@ function StatusButtons({
                 ? colorClass
                 : `${STATUS_BUTTON_INACTIVE[s]} text-dg-text-secondary bg-transparent hover:brightness-110`,
             )}
-            style={{
-              animation:
-                isActive && statusAnimating ? "stampDown 50ms var(--ease-smooth) both" : "none",
-            }}
           >
             <Icon
               size={15}
@@ -271,7 +264,7 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
   const dragStartX = useRef(0);
   const dragStartValue = useRef(0);
   const lastValue = useRef<number>(-1);
-  const [isDragging, setIsDragging] = useState(false);
+  const [_isDragging, setIsDragging] = useState(false);
   const [isTouchDragging, setIsTouchDragging] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState("");
@@ -385,14 +378,6 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
 
   const svgFull = size;
 
-  // Disable transitions while dragging for immediate response
-  const arcTransition = isDragging
-    ? "none"
-    : "stroke-dasharray 150ms ease-out, stroke 150ms ease-out";
-  const thumbTransition = isDragging
-    ? "fill 150ms ease-out"
-    : "cx 150ms ease-out, cy 150ms ease-out, fill 150ms ease-out";
-
   const cx = size / 2;
   const cy = size / 2;
 
@@ -434,16 +419,9 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
             strokeWidth={KNOB_STROKE}
             strokeLinecap="round"
             strokeDasharray={`${dashVisible} ${dashHidden}`}
-            style={{ transition: arcTransition }}
           />
           {value != null && value > 0 && (
-            <circle
-              cx={thumbX}
-              cy={thumbY}
-              r={KNOB_STROKE / 2 + 1.5}
-              fill={color}
-              style={{ transition: thumbTransition }}
-            />
+            <circle cx={thumbX} cy={thumbY} r={KNOB_STROKE / 2 + 1.5} fill={color} />
           )}
           {!editing && (
             /* biome-ignore lint/a11y/noStaticElementInteractions: SVG text can't be a <button> */
@@ -458,7 +436,6 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
                 fontSize: isTouchDragging ? size * 0.45 : size * 0.3,
                 cursor: "pointer",
                 pointerEvents: "auto",
-                transition: "font-size 0.15s ease-out",
               }}
               onDoubleClick={startEditing}
             >
@@ -489,11 +466,7 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
         )}
       </div>
 
-      {ratingMode && (
-        <p className="text-[0.625rem] text-dg-accent m-0 mt-1">
-          = <span className="animate-pulse">_</span>
-        </p>
-      )}
+      {ratingMode && <p className="text-[0.625rem] text-dg-accent m-0 mt-1">= _</p>}
     </div>
   );
 }
@@ -629,16 +602,10 @@ export function TrackingPanel({
   );
 
   const prevStatusRef = useRef(localStatus);
-  const [statusAnimating, setStatusAnimating] = useState(false);
 
   useEffect(() => {
     if (localStatus !== prevStatusRef.current && prevStatusRef.current !== null) {
       SoundEngine.stamp();
-      if (localStatus) onStatusTransition(prevStatusRef.current, localStatus);
-      setStatusAnimating(true);
-      const t = setTimeout(() => setStatusAnimating(false), 350);
-      prevStatusRef.current = localStatus;
-      return () => clearTimeout(t);
     }
     prevStatusRef.current = localStatus;
   }, [localStatus]);
@@ -924,7 +891,6 @@ export function TrackingPanel({
         statuses={statuses}
         localStatus={localStatus}
         localReplayCount={localReplayCount}
-        statusAnimating={statusAnimating}
         mediaType={mediaType}
         completedDisabled={false}
         onStatusChange={handleStatusChange}
@@ -937,14 +903,14 @@ export function TrackingPanel({
             <button
               type="button"
               onClick={handleMarkAllEpisodes}
-              className="text-[0.7rem] px-3 py-1.5 bg-dg-accent text-dg-bg rounded-sm border-none cursor-pointer hover:brightness-110 transition-all"
+              className="text-[0.7rem] px-3 py-1.5 bg-dg-accent text-dg-bg rounded-sm border-none cursor-pointer hover:brightness-110"
             >
               Yes, mark all
             </button>
             <button
               type="button"
               onClick={handleCancelMarkAll}
-              className="text-[0.7rem] px-3 py-1.5 bg-dg-surface text-dg-text rounded-sm border border-dg-border cursor-pointer hover:bg-dg-elevated transition-all"
+              className="text-[0.7rem] px-3 py-1.5 bg-dg-surface text-dg-text rounded-sm border border-dg-border cursor-pointer hover:bg-dg-elevated"
             >
               No, just complete
             </button>
@@ -962,7 +928,7 @@ export function TrackingPanel({
             value={localWatchedAt ?? ""}
             max={today}
             onChange={(e) => setLocalWatchedAt(e.target.value || null)}
-            className="text-[0.8rem] font-mono bg-dg-bg border border-dg-border rounded-sm px-2 py-1.5 text-dg-text outline-none focus:border-dg-accent hover:border-dg-border-strong transition-colors"
+            className="text-[0.8rem] font-mono bg-dg-bg border border-dg-border rounded-sm px-2 py-1.5 text-dg-text outline-none focus:border-dg-accent hover:border-dg-border-strong"
           />
         </div>
       )}

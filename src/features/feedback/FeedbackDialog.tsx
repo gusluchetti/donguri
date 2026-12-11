@@ -89,7 +89,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
                   key={t}
                   type="button"
                   onClick={() => setType(t)}
-                  className={`dg-press flex-1 text-[0.7rem] uppercase tracking-wider py-1.5 px-1 rounded-sm border font-body transition-colors ${
+                  className={`dg-press flex-1 text-[0.7rem] uppercase tracking-wider py-1.5 px-1 rounded-sm border font-body ${
                     type === t
                       ? "bg-dg-accent-soft border-dg-accent text-dg-accent font-semibold"
                       : "bg-transparent border-dg-border-subtle text-dg-text-tertiary hover:text-dg-text-secondary"

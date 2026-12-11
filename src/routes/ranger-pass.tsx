@@ -103,7 +103,7 @@ function RangerPassPage() {
   };
 
   return (
-    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body">
+    <div className="text-dg-text flex-1 overflow-y-auto font-body">
       <div className="max-w-[700px] mx-auto px-g3 py-g4 sm:py-g6 flex flex-col gap-g6">
         <div className="flex flex-col items-center gap-g3 text-center">
           <RangerPassCard {...cardProps} maxWidth={340} />
@@ -118,11 +118,10 @@ function RangerPassPage() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {FEATURES.map((feat, i) => (
+          {FEATURES.map((feat, _i) => (
             <div
               key={feat.title}
               className="bg-dg-surface border border-dg-border-subtle rounded p-3 flex flex-col gap-2 relative overflow-hidden opacity-70"
-              style={{ animation: `fadeIn 50ms ${20 * i}ms both` }}
             >
               <span className="absolute top-2 right-2 font-mono text-[0.55rem] tracking-wider uppercase text-dg-text-tertiary border border-dg-border-subtle rounded-sm px-1 py-px">
                 soon
@@ -468,7 +467,7 @@ function SubscriptionManagement({
               from the date of purchase. To exercise this right, contact us at{" "}
               <a
                 href="mailto:support@donguri.app"
-                className="underline hover:text-dg-text-tertiary transition-colors"
+                className="underline hover:text-dg-text-tertiary"
               >
                 support@donguri.app
               </a>
@@ -483,7 +482,7 @@ function SubscriptionManagement({
           type="button"
           onClick={handlePortal}
           disabled={portalLoading}
-          className="self-start font-mono text-[0.65rem] text-dg-text-tertiary hover:text-dg-text-secondary transition-colors duration-150 border-none bg-transparent cursor-pointer"
+          className="self-start font-mono text-[0.65rem] text-dg-text-tertiary hover:text-dg-text-secondary border-none bg-transparent cursor-pointer"
         >
           {portalLoading ? "Loading..." : "Manage billing & invoices →"}
         </button>

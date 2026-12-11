@@ -32,7 +32,7 @@ export function AuthCallbackError({ error }: ErrorComponentProps) {
             </Link>
             <Link
               to="/"
-              className="text-[0.85rem] text-dg-text-tertiary no-underline hover:text-dg-text-secondary transition-colors"
+              className="text-[0.85rem] text-dg-text-tertiary no-underline hover:text-dg-text-secondary"
             >
               Back to home
             </Link>

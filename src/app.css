@@ -42,10 +42,6 @@ textarea {
   --spacing-g6: 48px;
   --spacing-g8: 64px;
 
-  /* Animation easings */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
-
   /* Dark theme (default) — OLED dark base, hsl(194) teal-blue tint, +2% blue */
   --color-dg-bg: #060e13;
   --color-dg-surface: #0b171e;
@@ -215,7 +211,6 @@ textarea {
 
   .dg-press {
     cursor: pointer;
-    transition: all 50ms;
     &:disabled {
       opacity: 0.4;
       cursor: not-allowed;
@@ -229,119 +224,7 @@ textarea {
 
 /* ─── Keyframes ─────────────────────────────────────────────────── */
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes carouselScroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@keyframes stampDown {
-  0% {
-    transform: scale(1.35) rotate(var(--stamp-r, -1deg));
-    opacity: 0;
-  }
-  50% {
-    transform: scale(0.93) rotate(var(--stamp-r, -1deg));
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1) rotate(var(--stamp-r, -1deg));
-    opacity: 1;
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.4;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -200% center;
-  }
-  100% {
-    background-position: 200% center;
-  }
-}
-
-@keyframes sealPop {
-  0% {
-    transform: scale(0);
-    opacity: 0;
-  }
-  60% {
-    transform: scale(1.15);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
 /* ─── Episode grid ─────────────────────────────────────────────── */
-
-@keyframes slideL {
-  from {
-    transform: translateX(40%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideR {
-  from {
-    transform: translateX(-40%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes popIn {
-  from {
-    transform: translateY(4px) scale(0.96);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes epGlow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-  50% {
-    box-shadow: 0 0 6px 1px color-mix(in srgb, var(--color-dg-accent) 35%, transparent);
-  }
-}
 
 .ep-grid {
   display: grid;
@@ -355,12 +238,6 @@ textarea {
   }
 }
 
-.ep-cell {
-  transition:
-    background 120ms ease,
-    border-color 120ms ease,
-    filter 80ms ease;
-}
 .ep-cell:hover {
   filter: brightness(1.25);
 }
@@ -469,90 +346,13 @@ textarea {
   outline-offset: -1px;
 }
 
-/* Ellipsis loading animation */
 .dg-ellipsis::after {
-  content: "";
-  animation: ellipsis 1.2s steps(4) infinite;
-}
-
-@keyframes ellipsis {
-  0% {
-    content: "";
-  }
-  25% {
-    content: ".";
-  }
-  50% {
-    content: "..";
-  }
-  75% {
-    content: "...";
-  }
-}
-
-/* ─── Navigation progress bar ──────────────────────────────────────────────── */
-
-.dg-nav-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 9998;
-  background: var(--color-dg-accent);
-  transform-origin: left;
-  transform: scaleX(0);
-  animation: nav-progress 8s cubic-bezier(0.1, 0.4, 0.2, 0.9) forwards;
-}
-
-.dg-nav-progress-done {
-  animation: none;
-  transform: scaleX(1);
-  opacity: 0;
-  transition: opacity 50ms ease-out;
-}
-
-@keyframes nav-progress {
-  0% {
-    transform: scaleX(0);
-  }
-  100% {
-    transform: scaleX(0.95);
-  }
+  content: "...";
 }
 
 @keyframes dg-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-/* ─── Card shine ───────────────────────────────────────────────────────────── */
-
-.dg-card-shine::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.06) 40%,
-    rgba(255, 255, 255, 0.14) 50%,
-    rgba(255, 255, 255, 0.06) 60%,
-    transparent 70%
-  );
-  transform: translateX(-120%);
-  transition: none;
-  pointer-events: none;
-  z-index: 1;
-}
-.dg-card-shine:hover::after {
-  animation: cardShine 600ms ease-out forwards;
-}
-
-@keyframes cardShine {
-  to {
-    transform: translateX(120%);
   }
 }
 
@@ -581,7 +381,6 @@ textarea {
   background: var(--color-dg-accent);
   border: 2px solid var(--color-dg-border-strong);
   cursor: pointer;
-  transition: box-shadow 120ms ease;
 }
 .dg-range::-webkit-slider-thumb:hover {
   box-shadow: 0 0 0 3px var(--color-dg-accent-glow);
@@ -631,44 +430,4 @@ textarea {
 }
 .dg-scrollbar::-webkit-scrollbar-thumb:hover {
   background: var(--color-dg-text-muted);
-}
-
-/* ─── Motion is off ────────────────────────────────────────────────────────── */
-/*
- * Nothing animates or eases for now: the interface answers at once, and motion comes back on
- * purpose, one piece at a time, each with a reason. Delete a selector from the exceptions, or
- * this whole block, to restore what the rules above describe. Spinners keep turning because
- * they say "working", which is information, not decoration.
- */
-*,
-*::before,
-*::after {
-  animation: none !important;
-  transition: none !important;
-}
-
-.animate-spin,
-.dg-spinner {
-  animation: dg-spin 0.8s linear infinite !important;
-}
-
-.dg-ellipsis::after {
-  content: "...";
-}
-
-/* ─── Reduced motion ───────────────────────────────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  /* Remove animations entirely so fill-mode: both doesn't hold opacity: 0 */
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0ms !important;
-  }
-
-  /* Restore ellipsis loader content (animation: none loses the ::after content) */
-  .dg-ellipsis::after {
-    content: "...";
-  }
 }

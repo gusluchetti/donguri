@@ -189,7 +189,7 @@ function MediaDetailSkeleton() {
     <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
       <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
         <NavButtons onBack={handleBack} onShuffle={handleShuffle} />
-        <InfoCard posterSlot={<div className="w-full h-full bg-dg-elevated animate-pulse" />}>
+        <InfoCard posterSlot={<div className="w-full h-full bg-dg-elevated" />}>
           <div className="flex items-center justify-center h-full">
             <Spinner />
           </div>
@@ -244,7 +244,7 @@ function MediaStubPage({
               href={`https://www.wikidata.org/wiki/${stub.wikidataId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-dg-accent/70 no-underline py-1 px-2 border border-dg-accent/15 rounded-sm transition-all duration-50 lowercase"
+              className="text-xs text-dg-accent/70 no-underline py-1 px-2 border border-dg-accent/15 rounded-sm lowercase"
             >
               Wikidata {"\u2197"}
             </a>
@@ -554,7 +554,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-mono text-dg-accent/70 no-underline py-1 px-2 border border-dg-accent/15 rounded-sm transition-all duration-50 lowercase"
+                className="text-xs font-mono text-dg-accent/70 no-underline py-1 px-2 border border-dg-accent/15 rounded-sm lowercase"
               >
                 {link.label} {"\u2197"}
               </a>

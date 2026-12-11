@@ -227,7 +227,7 @@ export function RangerPassCard({
 
   return (
     <div
-      className="dg-card-shine select-none"
+      className="select-none"
       style={{
         maxWidth,
         width: "100%",
@@ -266,7 +266,7 @@ export function UpsellBanner() {
       onClick={() => SoundEngine.navForward()}
     >
       <div
-        className="relative overflow-hidden rounded-lg border select-none transition-all duration-200 group-hover:border-dg-accent/40 mx-auto"
+        className="relative overflow-hidden rounded-lg border select-none group-hover:border-dg-accent/40 mx-auto"
         style={{
           background: "var(--dg-upsell-banner-bg)",
           borderColor: "var(--color-dg-border-subtle)",
@@ -289,17 +289,17 @@ export function UpsellBanner() {
         <div className="relative flex items-center justify-between px-4 py-2.5 gap-4">
           <div className="flex items-center gap-2 min-w-0">
             <span
-              className="font-display text-[0.75rem] font-semibold tracking-wide opacity-50 group-hover:opacity-100 transition-opacity duration-200"
+              className="font-display text-[0.75rem] font-semibold tracking-wide opacity-50 group-hover:opacity-100"
               style={{ color: accent }}
             >
               RANGER PASS
             </span>
-            <span className="font-body text-[0.75rem] text-dg-text-tertiary group-hover:text-dg-text-secondary transition-colors duration-200">
+            <span className="font-body text-[0.75rem] text-dg-text-tertiary group-hover:text-dg-text-secondary">
               Unlock the full experience
             </span>
           </div>
           <span
-            className="font-mono text-[0.7rem] font-semibold tracking-wide opacity-0 group-hover:opacity-100 transition-opacity duration-200 shrink-0"
+            className="font-mono text-[0.7rem] font-semibold tracking-wide opacity-0 group-hover:opacity-100 shrink-0"
             style={{ color: accent }}
           >
             Learn more &rarr;
