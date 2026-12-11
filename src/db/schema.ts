@@ -238,6 +238,23 @@ export const seasons = pgTable(
 
 export type Season = typeof seasons.$inferSelect;
 
+/**
+ * The episodes of a season, from Wikidata's episode items: name, number within the season and
+ * first air date. Written by the `episodes` stage, a season at a time. Not every season has
+ * them, and an episode without a number cannot be placed, so readers skip those.
+ */
+export const episodes = pgTable(
+  "episodes",
+  {
+    wikidataId: text("wikidata_id").primaryKey(),
+    seasonWikidataId: text("season_wikidata_id").notNull(),
+    number: integer("number"),
+    title: text("title"),
+    airDate: date("air_date", { mode: "string" }),
+  },
+  (table) => [index("idx_episodes_season").on(table.seasonWikidataId, table.number)],
+);
+
 export const COLLECTION_KINDS = ["series", "franchise", "universe"] as const;
 
 /**

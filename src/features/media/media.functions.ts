@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
 import { platformRows } from "~/db/platform-data";
 import {
+  episodesOfSeason,
   getWorkWithIds,
   listWorkRows,
   randomWorkId,
@@ -136,6 +137,11 @@ export const getMedia = createServerFn({ method: "GET" })
       related: await relatedTo(found.work),
     };
   });
+
+/** The named, numbered episodes of one season. */
+export const getSeasonEpisodes = createServerFn({ method: "GET" })
+  .validator(z.object({ seasonId: z.string().check(z.regex(/^Q\d+$/)) }))
+  .handler(({ data }) => episodesOfSeason(data.seasonId));
 
 /** A series, franchise or universe with the catalog works in it, in order. */
 export const getCollectionDetail = createServerFn({ method: "GET" })

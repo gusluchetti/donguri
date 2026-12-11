@@ -18,6 +18,7 @@ import {
   collectionMembers,
   collections,
   entries,
+  episodes,
   seasons,
   wikidataRedirects,
   workExternalIds,
@@ -415,6 +416,8 @@ async function removeLinks(
 ): Promise<void> {
   await db.delete(collectionMembers).where(inArray(collectionMembers.workWikidataId, wikidataIds));
   await db.delete(workRelations).where(inArray(workRelations.fromWikidataId, wikidataIds));
+  // Episodes go with their season.
+  await db.delete(episodes).where(inArray(episodes.seasonWikidataId, wikidataIds));
 }
 
 /** Remove works, seasons or collections that are gone from Wikidata or no longer qualify. */
@@ -491,7 +494,7 @@ export async function finish(tally: Tally): Promise<Counts> {
   const db = getDb();
   // Fresh statistics, or the planner keeps treating a just-filled table as empty.
   await db.execute(
-    sql`analyze works, work_titles, work_external_ids, work_search, seasons, collections, collection_members, work_relations`,
+    sql`analyze works, work_titles, work_external_ids, work_search, seasons, episodes, collections, collection_members, work_relations`,
   );
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
   return { ...tally, worksInDatabase: total };

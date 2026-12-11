@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_REMOVAL_SHARE, planReconcile } from "./update";
+import { episodeRows, MAX_REMOVAL_SHARE, planReconcile } from "./update";
 
 const ids = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `Q${from + i}`);
 
@@ -31,5 +31,47 @@ describe("planReconcile", () => {
 
   it("has nothing to check in an empty catalog", () => {
     expect(planReconcile([], new Set())).toEqual([]);
+  });
+});
+
+describe("episodeRows", () => {
+  const wd = (id: string) => `http://www.wikidata.org/entity/${id}`;
+  const row = (over: Record<string, string>) => ({ episode: wd("Q1"), season: wd("Q9"), ...over });
+
+  it("folds an episode's repeated rows into one: English name, earliest date", () => {
+    expect(
+      episodeRows([
+        row({ number: "4", title: "Cancer Man", lang: "mul", date: "2010-10-16T00:00:00Z" }),
+        row({ number: "4", title: "Cancer Man (en)", lang: "en", date: "2008-02-17T00:00:00Z" }),
+        row({ number: "4", title: "Ignored", lang: "mul", date: "2012-01-05T00:00:00Z" }),
+      ]),
+    ).toEqual([
+      {
+        wikidataId: "Q1",
+        seasonWikidataId: "Q9",
+        number: 4,
+        title: "Cancer Man (en)",
+        airDate: "2008-02-17",
+      },
+    ]);
+  });
+
+  it("keeps an episode with no name, number or date, and drops numbers that are not plain", () => {
+    expect(
+      episodeRows([
+        row({}),
+        row({ episode: wd("Q2"), number: "5-6" }),
+        row({ episode: wd("Q3"), number: "12a", date: "-0044-03-15T00:00:00Z" }),
+        row({ episode: "not an item" }),
+      ]),
+    ).toEqual(
+      ["Q1", "Q2", "Q3"].map((wikidataId) => ({
+        wikidataId,
+        seasonWikidataId: "Q9",
+        number: null,
+        title: null,
+        airDate: null,
+      })),
+    );
   });
 });

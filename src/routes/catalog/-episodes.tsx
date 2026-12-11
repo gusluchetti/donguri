@@ -1,5 +1,7 @@
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { seasonEpisodesOptions } from "~/features/media/media.queries";
 import {
   clearSeasonFrom,
   countSeasonWatched,
@@ -102,6 +104,7 @@ function SeriesBar({
 
 function EpisodePopover({
   epNumber,
+  name,
   date,
   seasonEpCount,
   onUnmarkSingle,
@@ -109,6 +112,7 @@ function EpisodePopover({
   onClose,
 }: {
   epNumber: number;
+  name?: string | null;
   date: string;
   seasonEpCount: number;
   onUnmarkSingle: () => void;
@@ -135,6 +139,7 @@ function EpisodePopover({
       className="absolute bottom-full left-1/2 mb-1.5 z-50 w-[180px] p-2.5 rounded border border-dg-border-subtle bg-dg-surface text-xs shadow-lg"
       style={{ transform: "translateX(-50%)" }}
     >
+      {name && <div className="text-dg-text mb-1 font-body leading-snug">{name}</div>}
       <div className="text-dg-text-secondary mb-2 font-mono tabular-nums">
         ep {epNumber} &middot; {fmtDate(date)}
       </div>
@@ -199,6 +204,7 @@ function cellStyles(state: CellState) {
 
 function EpCell({
   epNumber,
+  info,
   state,
   date,
   seasonEpCount,
@@ -210,6 +216,7 @@ function EpCell({
   onClosePopover,
 }: {
   epNumber: number;
+  info?: { title: string | null; airDate: string | null };
   state: CellState;
   date?: string;
   seasonEpCount: number;
@@ -223,11 +230,16 @@ function EpCell({
   const isWatched = state === "watched" || state === "complete";
   const isNext = state === "next";
   const { bg, borderColor, textColor } = cellStyles(state);
+  // What the episode is, on hover: "Cancer Man · aired Feb 17, 2008".
+  const hint = [info?.title, info?.airDate && `aired ${fmtDate(info.airDate)}`]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="relative">
       <button
         type="button"
+        title={hint || undefined}
         onClick={() => {
           vibrate();
           if (isWatched) onClickWatched();
@@ -246,6 +258,7 @@ function EpCell({
       {popoverOpen && date && (
         <EpisodePopover
           epNumber={epNumber}
+          name={info?.title}
           date={date}
           seasonEpCount={seasonEpCount}
           onUnmarkSingle={onUnmarkSingle}
@@ -274,6 +287,11 @@ function EpisodeGrid({
   onMarkThrough: (season: number, ep: number, date: string) => void;
   onUnmarkFrom: (season: number, fromEp: number, toEp: number) => void;
 }) {
+  // Names and air dates arrive after the grid is drawn; only season items have them.
+  const { data: named } = useQuery({
+    ...seasonEpisodesOptions(season.id),
+    enabled: season.dataSource === "wikidata",
+  });
   const epCount = season.episodeCount ?? 0;
   if (epCount === 0) {
     return (
@@ -288,6 +306,7 @@ function EpisodeGrid({
   const consecutive = highestConsecutiveEpisode(watched, sn);
   const seasonWatched = countSeasonWatched(watched, sn);
   const isComplete = seasonWatched >= epCount;
+  const known = new Map(named?.map((episode) => [episode.number, episode]));
 
   const cells = Array.from({ length: epCount }, (_, i) => {
     const ep = i + 1;
@@ -310,6 +329,7 @@ function EpisodeGrid({
         <EpCell
           key={ep}
           epNumber={ep}
+          info={known.get(ep)}
           state={state}
           date={date}
           seasonEpCount={epCount}

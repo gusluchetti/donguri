@@ -1,15 +1,15 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
-import { entries, seasons, users, works } from "~/db/schema";
+import { entries, episodes, seasons, users, works } from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import { getEntry, saveEntry } from "~/features/entries/entries.data";
-import { seasonsOf } from "~/features/works/works.data";
+import { episodesOfSeason, seasonsOf } from "~/features/works/works.data";
 import { type Classified, type ClassifiedSeason, classify, type Refs } from "./classify";
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
 import { loadWorks, newTally, removeWorks } from "./load";
-import { applyEpisodeItems } from "./update";
+import { applyEpisodeItems, type EpisodeRow, replaceEpisodes } from "./update";
 import type { WikidataEntity } from "./wikidata";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
@@ -41,6 +41,7 @@ const cleanup = async () => {
   const db = getDb();
   await db.delete(works).where(inArray(works.wikidataId, [SERIES, ANIME]));
   await db.delete(seasons).where(inArray(seasons.wikidataId, [SEASON_1, ...MADE_UP]));
+  await db.delete(episodes).where(inArray(episodes.seasonWikidataId, MADE_UP));
 };
 
 describe("series and seasons", () => {
@@ -116,11 +117,46 @@ describe("series and seasons", () => {
     ).toBe(0);
   });
 
-  it("removes a season that is gone from Wikidata", async () => {
+  it("lists a season's episodes by number, and replaces them a season at a time", async () => {
+    const episode = (n: number, over: Partial<EpisodeRow> = {}): EpisodeRow => ({
+      wikidataId: `Q9900000008${String(n).padStart(2, "0")}`,
+      seasonWikidataId: MADE_UP[2],
+      number: n,
+      title: `Episode ${n}`,
+      airDate: `2008-01-${String(n).padStart(2, "0")}`,
+      ...over,
+    });
+    await replaceEpisodes(
+      [MADE_UP[2]],
+      [
+        episode(2),
+        episode(1),
+        // Two items claiming number 2, and one that cannot be placed.
+        episode(12, { number: 2, title: "Duplicate" }),
+        episode(13, { number: null, title: "Unnumbered" }),
+      ],
+    );
+    expect(await episodesOfSeason(MADE_UP[2])).toEqual([
+      { number: 1, title: "Episode 1", airDate: "2008-01-01" },
+      { number: 2, title: "Episode 2", airDate: "2008-01-02" },
+    ]);
+    expect(await episodesOfSeason(SEASON_1)).toEqual([]);
+
+    // Wikidata now lists one episode, renamed: the rest go.
+    await replaceEpisodes([MADE_UP[2]], [episode(1, { title: "Pilot", airDate: null })]);
+    expect(await episodesOfSeason(MADE_UP[2])).toEqual([
+      { number: 1, title: "Pilot", airDate: null },
+    ]);
+  });
+
+  it("removes a season that is gone from Wikidata, with its episodes", async () => {
     const tally = newTally();
     await removeWorks([MADE_UP[1], MADE_UP[2]], tally);
     expect(tally.removed).toBe(2);
     expect((await seasonsOf(await work(SERIES))).map((s) => s.seasonNumber)).toEqual([1, 2]);
+    expect(
+      await getDb().select().from(episodes).where(eq(episodes.seasonWikidataId, MADE_UP[2])),
+    ).toEqual([]);
   });
 });
 

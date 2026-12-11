@@ -6,7 +6,8 @@
  * Filling a catalog: select, fetch, dump, classify, load, seed (load the checked-in fixture
  * catalog). Chains: all (fetch → classify → load) and bootstrap (dump → classify → load).
  * Keeping it current: update (changes since the last run), reconcile (deletions and merges),
- * episodes (per-season episode counts from Wikidata's episode items; also run by update).
+ * episodes (per-season episode counts, and episode names, numbers and air dates, from
+ * Wikidata's episode items; also run by update and reconcile).
  * status prints the last run of each stage.
  */
 import { dumpStage } from "./dump";
@@ -28,7 +29,7 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   seed: (options) => loadStage(options, paths.seedWorks),
   update: updateStage,
   reconcile: reconcileStage,
-  episodes: episodesStage,
+  episodes: (options) => episodesStage(options),
 };
 const CHAINS: Record<string, string[]> = {
   all: ["fetch", "classify", "load", "episodes"],
