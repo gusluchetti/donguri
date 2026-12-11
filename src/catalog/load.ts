@@ -1,5 +1,5 @@
 /**
- * Load stage: write classified works to the database.
+ * Load stage: write classified works, and the seasons of series, to the database.
  *
  * The database ends up saying what the classified file says. Fields Wikidata dropped are
  * cleared (v1 kept stale values through COALESCE), child rows are replaced, and a work that now
@@ -15,6 +15,7 @@ import { inArray, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import {
   entries,
+  seasons,
   wikidataRedirects,
   workExternalIds,
   workSearch,
@@ -22,7 +23,7 @@ import {
   workTitles,
 } from "~/db/schema";
 import { searchTerms } from "~/features/works/works.search";
-import type { ClassifiedWork } from "./classify";
+import { type Classified, type ClassifiedSeason, type ClassifiedWork, isSeason } from "./classify";
 import { inBatches, paths, readJsonl, requireFile, streamJsonl } from "./files";
 import type { Counts, Reject, StageOptions } from "./stages";
 
@@ -31,6 +32,7 @@ const BATCH = 500;
 export interface Tally {
   upserted: number;
   unchanged: number;
+  seasons: number;
   titles: number;
   externalIds: number;
   searchTerms: number;
@@ -40,6 +42,7 @@ export interface Tally {
 export const newTally = (): Tally => ({
   upserted: 0,
   unchanged: 0,
+  seasons: 0,
   titles: 0,
   externalIds: 0,
   searchTerms: 0,
@@ -47,11 +50,65 @@ export const newTally = (): Tally => ({
   redirects: 0,
 });
 
-/** Changes whenever anything the importer would write for this work changes. */
-const contentHash = (work: ClassifiedWork) =>
-  createHash("sha1").update(JSON.stringify(work)).digest("hex");
+/** Changes whenever anything the importer would write for this item changes. */
+const contentHash = (item: Classified) =>
+  createHash("sha1").update(JSON.stringify(item)).digest("hex");
 
-export async function upsertBatch(all: ClassifiedWork[], tally: Tally): Promise<void> {
+/** Write a batch of classified lines: works, and seasons of series. */
+export async function upsertBatch(items: Classified[], tally: Tally): Promise<void> {
+  await upsertSeasons(items.filter(isSeason), tally);
+  await upsertWorks(
+    items.filter((item): item is ClassifiedWork => !isSeason(item)),
+    tally,
+  );
+}
+
+async function upsertSeasons(all: ClassifiedSeason[], tally: Tally): Promise<void> {
+  if (all.length === 0) return;
+  const db = getDb();
+  const hashes = new Map(all.map((s) => [s.wikidataId, contentHash(s)]));
+  const stored = await db
+    .select({ wikidataId: seasons.wikidataId, importHash: seasons.importHash })
+    .from(seasons)
+    .where(inArray(seasons.wikidataId, [...hashes.keys()]));
+  const same = new Set(
+    stored.filter((s) => s.importHash === hashes.get(s.wikidataId)).map((s) => s.wikidataId),
+  );
+  const batch = [...new Map(all.map((s) => [s.wikidataId, s])).values()].filter(
+    (s) => !same.has(s.wikidataId),
+  );
+  tally.unchanged += same.size;
+  if (batch.length === 0) return;
+  await db
+    .insert(seasons)
+    .values(
+      batch.map((s) => ({
+        wikidataId: s.wikidataId,
+        seriesWikidataId: s.seriesWikidataId,
+        number: s.number,
+        title: s.title,
+        episodeCount: s.episodeCount,
+        startDate: s.startDate,
+        importHash: hashes.get(s.wikidataId),
+      })),
+    )
+    .onConflictDoUpdate({
+      target: seasons.wikidataId,
+      set: {
+        seriesWikidataId: sql`excluded.series_wikidata_id`,
+        number: sql`excluded.number`,
+        title: sql`excluded.title`,
+        episodeCount: sql`excluded.episode_count`,
+        startDate: sql`excluded.start_date`,
+        importHash: sql`excluded.import_hash`,
+        updatedAt: sql`now()`,
+      },
+    });
+  tally.seasons += batch.length;
+}
+
+async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
+  if (all.length === 0) return;
   const db = getDb();
   const hashes = new Map(all.map((w) => [w.wikidataId, contentHash(w)]));
   const stored = await db
@@ -84,6 +141,9 @@ export async function upsertBatch(all: ClassifiedWork[], tally: Tally): Promise<
           releaseDate: w.releaseDate,
           releasePrecision: w.releasePrecision,
           runtimeMinutes: w.runtimeMinutes,
+          endDate: w.endDate ?? null,
+          episodeCount: w.episodeCount ?? null,
+          seasonCount: w.seasonCount ?? null,
           countries: w.countries,
           sitelinks: w.sitelinks,
           wikidataRevision: w.wikidataRevision,
@@ -103,6 +163,9 @@ export async function upsertBatch(all: ClassifiedWork[], tally: Tally): Promise<
           releaseDate: sql`excluded.release_date`,
           releasePrecision: sql`excluded.release_precision`,
           runtimeMinutes: sql`excluded.runtime_minutes`,
+          endDate: sql`excluded.end_date`,
+          episodeCount: sql`excluded.episode_count`,
+          seasonCount: sql`excluded.season_count`,
           countries: sql`excluded.countries`,
           sitelinks: sql`excluded.sitelinks`,
           wikidataRevision: sql`excluded.wikidata_revision`,
@@ -150,13 +213,19 @@ export async function upsertBatch(all: ClassifiedWork[], tally: Tally): Promise<
   });
 }
 
+/** Remove works, or seasons, that are gone from Wikidata or no longer qualify. */
 export async function removeWorks(wikidataIds: string[], tally: Tally): Promise<void> {
   if (wikidataIds.length === 0) return;
-  const gone = await getDb()
+  const db = getDb();
+  const gone = await db
     .delete(works)
     .where(inArray(works.wikidataId, wikidataIds))
     .returning({ id: works.id });
-  tally.removed += gone.length;
+  const goneSeasons = await db
+    .delete(seasons)
+    .where(inArray(seasons.wikidataId, wikidataIds))
+    .returning({ id: seasons.wikidataId });
+  tally.removed += gone.length + goneSeasons.length;
 }
 
 /**
@@ -199,6 +268,7 @@ export async function applyRedirects(
         .delete(works)
         .where(inArray(works.wikidataId, from))
         .returning({ id: works.id });
+      await tx.delete(seasons).where(inArray(seasons.wikidataId, from));
       tally.removed += gone.length;
     });
     tally.redirects += batch.length;
@@ -209,14 +279,14 @@ export async function applyRedirects(
 export async function finish(tally: Tally): Promise<Counts> {
   const db = getDb();
   // Fresh statistics, or the planner keeps treating a just-filled table as empty.
-  await db.execute(sql`analyze works, work_titles, work_external_ids, work_search`);
+  await db.execute(sql`analyze works, work_titles, work_external_ids, work_search, seasons`);
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
   return { ...tally, worksInDatabase: total };
 }
 
 /** Load works held in memory: the seed catalog, fixtures, tests. */
 export async function loadWorks(
-  classified: ClassifiedWork[],
+  classified: Classified[],
   rejectedIds: string[] = [],
 ): Promise<Counts> {
   const tally = newTally();
@@ -235,7 +305,7 @@ export async function loadStage(options: StageOptions, source = paths.works): Pr
 
   // The seed catalog is a small compressed file with nothing to remove.
   if (source !== paths.works) {
-    const classified = readJsonl<ClassifiedWork>(source).filter((w) => wanted(w.wikidataId));
+    const classified = readJsonl<Classified>(source).filter((w) => wanted(w.wikidataId));
     options.log(`loading ${classified.length} works from ${source}`);
     return loadWorks(classified);
   }
@@ -245,7 +315,7 @@ export async function loadStage(options: StageOptions, source = paths.works): Pr
   const tally = newTally();
   let seen = 0;
   let nextReport = 50_000;
-  for await (const batch of inBatches(streamJsonl<ClassifiedWork>(source), BATCH)) {
+  for await (const batch of inBatches(streamJsonl<Classified>(source), BATCH)) {
     await upsertBatch(
       batch.filter((w) => wanted(w.wikidataId)),
       tally,

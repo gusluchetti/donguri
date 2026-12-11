@@ -1,0 +1,131 @@
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { getDb } from "~/db";
+import { entries, seasons, users, works } from "~/db/schema";
+import { signInWithIdentity } from "~/features/auth/auth.store";
+import { getEntry, saveEntry } from "~/features/entries/entries.data";
+import { seasonsOf } from "~/features/works/works.data";
+import { type Classified, type ClassifiedSeason, classify, type Refs } from "./classify";
+import entitiesJson from "./fixtures/entities.json";
+import refsJson from "./fixtures/refs.json";
+import { loadWorks, newTally, removeWorks } from "./load";
+import type { WikidataEntity } from "./wikidata";
+
+const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
+const SERIES = "Q1079";
+const ANIME = "Q101244908";
+const SEASON_1 = "Q1582890";
+const MADE_UP = ["Q990000000031", "Q990000000032", "Q990000000033"];
+
+function fixture(id: string): Classified {
+  const result = classify(entities[id], refsJson as Refs);
+  if (!result.ok) throw new Error(`${id} rejected`);
+  return "season" in result ? result.season : result.work;
+}
+const season = (over: Partial<ClassifiedSeason>): ClassifiedSeason => ({
+  ...(fixture(SEASON_1) as ClassifiedSeason),
+  ...over,
+});
+const work = async (id: string) => {
+  const [row] = await getDb().select().from(works).where(eq(works.wikidataId, id));
+  return row;
+};
+
+const cleanup = async () => {
+  const db = getDb();
+  await db.delete(works).where(inArray(works.wikidataId, [SERIES, ANIME]));
+  await db.delete(seasons).where(inArray(seasons.wikidataId, [SEASON_1, ...MADE_UP]));
+};
+
+describe("series and seasons", () => {
+  beforeAll(cleanup);
+  afterAll(cleanup);
+
+  it("loads a series with its counts and run, and a season that arrived first", async () => {
+    // The season comes before its series, as it can in a dump.
+    const counts = await loadWorks([fixture(SEASON_1), fixture(SERIES), fixture(ANIME)]);
+    expect(counts).toMatchObject({ upserted: 2, seasons: 1 });
+    expect(await work(SERIES)).toMatchObject({
+      kind: "tv",
+      title: "Breaking Bad",
+      releaseDate: "2008-01-20",
+      endDate: "2013-09-29",
+      episodeCount: 62,
+      seasonCount: 5,
+    });
+
+    const again = await loadWorks([fixture(SEASON_1), fixture(SERIES), fixture(ANIME)]);
+    expect(again).toMatchObject({ upserted: 0, seasons: 0, unchanged: 3 });
+  });
+
+  it("lists seasons in order, one per number, preferring the one that counts episodes", async () => {
+    await loadWorks([
+      season({ wikidataId: MADE_UP[0], number: 2, episodeCount: 13, title: "Season 2" }),
+      season({ wikidataId: MADE_UP[1], number: 2, episodeCount: null, title: "Duplicate" }),
+      season({ wikidataId: MADE_UP[2], number: 0, episodeCount: null, title: "Specials" }),
+    ]);
+    const listed = await seasonsOf(await work(SERIES));
+    expect(listed.map((s) => [s.seasonNumber, s.episodeCount, s.dataSource])).toEqual([
+      [0, null, "wikidata"],
+      [1, 7, "wikidata"],
+      [2, 13, "wikidata"],
+    ]);
+  });
+
+  it("offers a series without season items as one run of its episodes", async () => {
+    expect(await seasonsOf(await work(ANIME))).toEqual([
+      {
+        id: `${ANIME}-all`,
+        seasonNumber: 1,
+        episodeCount: 26,
+        title: null,
+        dataSource: "total",
+      },
+    ]);
+  });
+
+  it("removes a season that is gone from Wikidata", async () => {
+    const tally = newTally();
+    await removeWorks([MADE_UP[1], MADE_UP[2]], tally);
+    expect(tally.removed).toBe(2);
+    expect((await seasonsOf(await work(SERIES))).map((s) => s.seasonNumber)).toEqual([1, 2]);
+  });
+});
+
+describe("episode progress on an entry", () => {
+  let userId: string;
+  beforeAll(async () => {
+    userId = (
+      await signInWithIdentity(getDb(), {
+        provider: "google",
+        subject: `series-test-${crypto.randomUUID()}`,
+        handle: "bea",
+      })
+    ).userId;
+  });
+  afterAll(async () => {
+    await getDb().delete(users).where(eq(users.id, userId));
+  });
+
+  it("stores which episodes were watched, and clears them", async () => {
+    const db = getDb();
+    const watched = { "1": { "1": "2024-05-01", "2": "2024-05-02" } };
+    await saveEntry(db, userId, {
+      wikidataId: SERIES,
+      status: "in_progress",
+      watchedEpisodes: watched,
+      episodeProgress: 2,
+    });
+    expect(await getEntry(db, userId, SERIES)).toMatchObject({
+      watchedEpisodes: watched,
+      episodeProgress: 2,
+    });
+
+    await saveEntry(db, userId, { wikidataId: SERIES, status: "in_progress", watchedEpisodes: {} });
+    expect(await getEntry(db, userId, SERIES)).toMatchObject({
+      watchedEpisodes: {},
+      episodeProgress: null,
+    });
+    expect((await db.select().from(entries).where(eq(entries.userId, userId))).length).toBe(1);
+  });
+});

@@ -12,6 +12,7 @@ import {
   getEntry,
   libraryFingerprint,
   listEntries,
+  parseWatchedEpisodes,
   removeEntry,
   saveEntry,
   trackedStatuses,
@@ -19,6 +20,7 @@ import {
 } from "~/features/entries/entries.data";
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
 import { STATUS_ORDER } from "~/features/media/media-types";
+import { mediaTypeOf } from "~/features/works/works-as-media";
 
 function toCatalogEntry(entry: Entry, work: Work | null): CatalogEntry {
   return {
@@ -26,15 +28,15 @@ function toCatalogEntry(entry: Entry, work: Work | null): CatalogEntry {
     userId: entry.userId,
     mediaWikidataId: entry.wikidataId,
     mediaTitle: work?.title ?? null,
-    mediaType: work ? "movie" : null,
+    mediaType: work ? mediaTypeOf(work.kind) : null,
     animationOrigin: work?.isAnime ? "anime" : null,
     status: entry.status,
     rating: entry.rating,
-    episodeProgress: null,
+    episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
     replayCount: entry.replayCount,
     completedAt: entry.completedAt,
-    watchedEpisodes: null,
+    watchedEpisodes: entry.watchedEpisodes,
     watchedAt: entry.watchedOn,
     rkey: entry.wikidataId,
     syncedAt: entry.syncedAt,
@@ -79,16 +81,16 @@ export const getUserCatalogEntries = createServerFn({ method: "GET" }).handler(a
     mediaWikidataId: entry.wikidataId,
     status: entry.status,
     rating: entry.rating,
-    episodeProgress: null as number | null,
+    episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
     replayCount: entry.replayCount,
     updatedAt: entry.updatedAt,
     mediaTitle: work.title as string | null,
-    mediaType: "movie" as string | null,
+    mediaType: mediaTypeOf(work.kind) as string | null,
     animationOrigin: work.isAnime ? "anime" : null,
-    watchedEpisodes: null,
-    episodeCount: null as number | null,
-    seasonCount: null as number | null,
+    watchedEpisodes: entry.watchedEpisodes,
+    episodeCount: work.episodeCount,
+    seasonCount: work.seasonCount,
     posterUrl: null as string | null,
     mediaUpdatedAt: work.updatedAt,
   }));
@@ -108,8 +110,7 @@ export const setCatalogEntry = createServerFn({ method: "POST" })
       isFavorite: z.boolean().nullish(),
       replayCount: z.number().int().min(0).nullish(),
       watchedAt: z.string().max(10).nullish(),
-      // Sent by the tracking panel; nothing with episodes is in the catalog yet.
-      episodeProgress: z.unknown().optional(),
+      episodeProgress: z.number().int().min(0).max(100_000).nullish(),
       watchedEpisodes: z.unknown().optional(),
     }),
   )
@@ -125,6 +126,9 @@ export const setCatalogEntry = createServerFn({ method: "POST" })
       isFavorite: data.isFavorite,
       replayCount: data.replayCount,
       watchedOn: data.watchedAt,
+      // The panel leaves this out when no episode is ticked: store that as "none watched".
+      watchedEpisodes: parseWatchedEpisodes(data.watchedEpisodes) ?? {},
+      episodeProgress: data.episodeProgress,
     });
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
     return { ok: true };

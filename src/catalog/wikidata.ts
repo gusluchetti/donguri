@@ -14,12 +14,16 @@ export interface WikidataEntity {
   sitelinks?: Record<string, unknown>;
 }
 
+export interface Snak {
+  snaktype: "value" | "novalue" | "somevalue";
+  datavalue?: DataValue;
+}
+
 export interface Claim {
   rank: "preferred" | "normal" | "deprecated";
-  mainsnak: {
-    snaktype: "value" | "novalue" | "somevalue";
-    datavalue?: DataValue;
-  };
+  mainsnak: Snak;
+  /** Kept only where a stage reads them (see `slim`). */
+  qualifiers?: Record<string, Snak[]>;
 }
 
 export type DataValue =
@@ -35,6 +39,10 @@ export const P = {
   ORIGINAL_LANGUAGE: "P364",
   COUNTRY_OF_ORIGIN: "P495",
   PUBLICATION_DATE: "P577",
+  START_TIME: "P580",
+  END_TIME: "P582",
+  PART_OF_SERIES: "P179",
+  SERIES_ORDINAL: "P1545",
   DURATION: "P2047",
   EPISODE_COUNT: "P1113",
   SEASON_COUNT: "P2437",
@@ -134,6 +142,18 @@ export function earliestDate(entity: WikidataEntity, property: string): PartialD
     else if (parsed.date === earliest.date && rank(parsed) > rank(earliest)) earliest = parsed;
   }
   return earliest;
+}
+
+/** Latest date among the best-ranked claims of a property. */
+export function latestDate(entity: WikidataEntity, property: string): PartialDate | null {
+  let latest: PartialDate | null = null;
+  for (const claim of bestClaims(entity, property)) {
+    const dv = claim.mainsnak.datavalue;
+    if (dv?.type !== "time") continue;
+    const parsed = parseTime(dv.value);
+    if (parsed && (!latest || parsed.date > latest.date)) latest = parsed;
+  }
+  return latest;
 }
 
 function rank(d: PartialDate): number {

@@ -11,8 +11,9 @@ import { TITLE_LANGUAGES } from "./rules";
 import { type Claim, entityIds, P, strings, type WikidataEntity } from "./wikidata";
 
 /**
- * Keep what any stage reads and drop the bulk: references, qualifiers, sitelink titles, and
- * labels, descriptions and aliases in languages we don't store.
+ * Keep what any stage reads and drop the bulk: references, qualifiers (all but a season's number
+ * within its series), sitelink titles, and labels, descriptions and aliases in languages we
+ * don't store.
  */
 export function slim(entity: WikidataEntity, originalLanguages: Set<string>): WikidataEntity {
   const keep = new Set<string>([...TITLE_LANGUAGES, ...originalLanguages]);
@@ -20,10 +21,22 @@ export function slim(entity: WikidataEntity, originalLanguages: Set<string>): Wi
     Object.fromEntries(Object.entries(record ?? {}).filter(([language]) => keep.has(language)));
   const claims: Record<string, Claim[]> = {};
   for (const [property, list] of Object.entries(entity.claims ?? {})) {
-    claims[property] = list.map((c) => ({
-      rank: c.rank,
-      mainsnak: { snaktype: c.mainsnak.snaktype, datavalue: c.mainsnak.datavalue },
-    }));
+    claims[property] = list.map((c) => {
+      const claim: Claim = {
+        rank: c.rank,
+        mainsnak: { snaktype: c.mainsnak.snaktype, datavalue: c.mainsnak.datavalue },
+      };
+      const ordinal = property === P.PART_OF_SERIES && c.qualifiers?.[P.SERIES_ORDINAL];
+      if (ordinal) {
+        claim.qualifiers = {
+          [P.SERIES_ORDINAL]: ordinal.map((q) => ({
+            snaktype: q.snaktype,
+            datavalue: q.datavalue,
+          })),
+        };
+      }
+      return claim;
+    });
   }
   return {
     id: entity.id,

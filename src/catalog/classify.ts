@@ -4,16 +4,20 @@ import {
   MAX_ALIASES,
   MAX_TITLE_LENGTH,
   RULES,
+  SEASON_TYPES,
   TITLE_LANGUAGES,
 } from "./rules";
 import {
+  bestClaims,
   type DatePrecision,
   durationMinutes,
   earliestDate,
   entityIds,
   firstQuantity,
+  latestDate,
   monolingualText,
   P,
+  type PartialDate,
   strings,
   type WikidataEntity,
 } from "./wikidata";
@@ -35,7 +39,12 @@ export interface ClassifiedWork {
   description: string | null;
   releaseDate: string | null;
   releasePrecision: DatePrecision | null;
+  /** A film's length; for a series, the length of an episode. */
   runtimeMinutes: number | null;
+  /** Series only. */
+  endDate: string | null;
+  episodeCount: number | null;
+  seasonCount: number | null;
   countries: string[];
   sitelinks: number;
   wikidataRevision: number | null;
@@ -45,9 +54,28 @@ export interface ClassifiedWork {
   unresolved: string[];
 }
 
+/** A season of a series. Not a work: it hangs off the series by Wikidata id. */
+export interface ClassifiedSeason {
+  kind: "season";
+  wikidataId: string;
+  seriesWikidataId: string;
+  /** 0 is how Wikidata numbers specials. */
+  number: number;
+  title: string | null;
+  episodeCount: number | null;
+  startDate: string | null;
+  wikidataRevision: number | null;
+}
+
+/** What the classified file holds, one per line. */
+export type Classified = ClassifiedWork | ClassifiedSeason;
+
 export type Classification =
   | { ok: true; work: ClassifiedWork }
+  | { ok: true; season: ClassifiedSeason }
   | { ok: false; wikidataId: string; rule: string; detail?: string };
+
+export const isSeason = (item: Classified): item is ClassifiedSeason => item.kind === "season";
 
 export function classify(entity: WikidataEntity, refs: Refs): Classification {
   const reject = (rule: string, detail?: string): Classification => ({
@@ -88,7 +116,10 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
     }
 
     const original = originalTitle(entity, title, refs, unresolved);
-    const release = earliestDate(entity, P.PUBLICATION_DATE);
+    // Series say when they started airing far more often than when they were "published".
+    const release = rule.episodic
+      ? earlier(earliestDate(entity, P.PUBLICATION_DATE), earliestDate(entity, P.START_TIME))
+      : earliestDate(entity, P.PUBLICATION_DATE);
 
     return {
       ok: true,
@@ -104,6 +135,9 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         releaseDate: release?.date ?? null,
         releasePrecision: release?.precision ?? null,
         runtimeMinutes: durationMinutes(entity, P.DURATION),
+        endDate: rule.episodic ? (latestDate(entity, P.END_TIME)?.date ?? null) : null,
+        episodeCount: rule.episodic ? count(entity, P.EPISODE_COUNT) : null,
+        seasonCount: rule.episodic ? count(entity, P.SEASON_COUNT) : null,
         countries,
         sitelinks,
         wikidataRevision: entity.lastrevid ?? null,
@@ -114,7 +148,54 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
     };
   }
 
+  if (types.some((type) => SEASON_TYPES.includes(type))) return classifySeason(entity, reject);
   return lastReason;
+}
+
+function earlier(a: PartialDate | null, b: PartialDate | null): PartialDate | null {
+  if (!a || !b) return a ?? b;
+  return b.date < a.date ? b : a;
+}
+
+/** A whole, positive count, or null: Wikidata holds the odd 0 and 12.5. */
+function count(entity: WikidataEntity, property: string): number | null {
+  const value = firstQuantity(entity, property);
+  return value !== null && Number.isInteger(value) && value > 0 && value < 100_000 ? value : null;
+}
+
+function classifySeason(
+  entity: WikidataEntity,
+  reject: (rule: string, detail?: string) => Classification,
+): Classification {
+  for (const claim of bestClaims(entity, P.PART_OF_SERIES)) {
+    const series = claim.mainsnak.datavalue;
+    if (series?.type !== "wikibase-entityid") continue;
+    // The number is a qualifier on the link to the series; older items carry it on the item, and some only in their name ("series 9" in British usage).
+    const qualifier = claim.qualifiers?.[P.SERIES_ORDINAL]?.[0]?.datavalue;
+    const ordinal =
+      (qualifier?.type === "string" ? qualifier.value : null) ??
+      strings(entity, P.SERIES_ORDINAL)[0] ??
+      /\b(?:season|series) (\d+)\b/i.exec(entity.labels?.en?.value ?? "")?.[1];
+    if (!ordinal || !/^\d{1,3}$/.test(ordinal.trim())) {
+      return reject("season_without_number", ordinal);
+    }
+    return {
+      ok: true,
+      season: {
+        kind: "season",
+        wikidataId: entity.id,
+        seriesWikidataId: series.value.id,
+        number: Number.parseInt(ordinal, 10),
+        title: bestTitle(entity),
+        episodeCount: count(entity, P.EPISODE_COUNT),
+        startDate:
+          earlier(earliestDate(entity, P.START_TIME), earliestDate(entity, P.PUBLICATION_DATE))
+            ?.date ?? null,
+        wikidataRevision: entity.lastrevid ?? null,
+      },
+    };
+  }
+  return reject("season_without_series");
 }
 
 type KindMatch =

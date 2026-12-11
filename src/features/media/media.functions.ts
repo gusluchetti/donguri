@@ -5,6 +5,7 @@ import {
   listWorkRows,
   randomWorkId,
   searchWorkRows,
+  seasonsOf,
 } from "~/features/works/works.data";
 import { filterForMediaType, type Media, workToMedia } from "~/features/works/works-as-media";
 
@@ -118,8 +119,8 @@ export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(a
 });
 
 /**
- * Get a single work by Wikidata ID, in v1's media-detail shape. Genres, platforms and seasons
- * are empty until their slices land.
+ * Get a single work by Wikidata ID, in v1's media-detail shape. Genres and platforms are empty
+ * until their slices land.
  */
 export const getMedia = createServerFn({ method: "GET" })
   .validator(GetMediaInput)
@@ -130,6 +131,6 @@ export const getMedia = createServerFn({ method: "GET" })
       ...workToMedia(found.work, found.externalIds),
       genres: [],
       platforms: [],
-      seasons: [],
+      seasons: await seasonsOf(found.work),
     };
   });

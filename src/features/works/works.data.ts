@@ -1,7 +1,14 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
-import { and, desc, eq, inArray, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { type Work, type WorkKind, wikidataRedirects, workExternalIds, works } from "~/db/schema";
+import {
+  seasons,
+  type Work,
+  type WorkKind,
+  wikidataRedirects,
+  workExternalIds,
+  works,
+} from "~/db/schema";
 import { searchWorkIds } from "./works.search";
 
 export interface WorkFilter {
@@ -88,6 +95,58 @@ export async function getWorkWithIds(
     .from(workExternalIds)
     .where(eq(workExternalIds.workId, work.id));
   return { work, externalIds };
+}
+
+/** A season as the episode tracker draws it. */
+export interface SeasonRow {
+  id: string;
+  seasonNumber: number;
+  episodeCount: number | null;
+  title: string | null;
+  /** "wikidata": a season item. "total": the series' episode count shown as one run. */
+  dataSource: string;
+}
+
+/**
+ * The seasons of a series, in order. Wikidata has season items for a minority of series, and
+ * episode counts on fewer still; where they cannot say how many episodes there are, the
+ * series' own episode count is offered as a single run so progress can still be tracked.
+ */
+export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
+  if (work.kind !== "tv") return [];
+  const rows = await getDb()
+    .select()
+    .from(seasons)
+    .where(eq(seasons.seriesWikidataId, work.wikidataId))
+    .orderBy(asc(seasons.number), asc(seasons.wikidataId));
+  // Two items claiming the same season number: keep the one that knows its episodes.
+  const byNumber = new Map<number, (typeof rows)[number]>();
+  for (const row of rows) {
+    const kept = byNumber.get(row.number);
+    if (!kept || (kept.episodeCount === null && row.episodeCount !== null)) {
+      byNumber.set(row.number, row);
+    }
+  }
+  const listed = [...byNumber.values()];
+  if (listed.some((season) => season.episodeCount !== null)) {
+    return listed.map((season) => ({
+      id: season.wikidataId,
+      seasonNumber: season.number,
+      episodeCount: season.episodeCount,
+      title: season.title,
+      dataSource: "wikidata",
+    }));
+  }
+  if (!work.episodeCount) return [];
+  return [
+    {
+      id: `${work.wikidataId}-all`,
+      seasonNumber: 1,
+      episodeCount: work.episodeCount,
+      title: null,
+      dataSource: "total",
+    },
+  ];
 }
 
 /** A random work's QID. A full shuffle is fine for a button pressed now and then. */

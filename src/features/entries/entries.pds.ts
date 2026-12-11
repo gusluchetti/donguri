@@ -9,7 +9,14 @@ import type { Agent } from "@atproto/api";
 import { eq } from "drizzle-orm";
 import { getDb } from "~/db";
 import { type Entry, entries, type Work } from "~/db/schema";
-import { isEntryStatus, markSynced, saveEntry, workFor } from "./entries.data";
+import { mediaTypeOf } from "~/features/works/works-as-media";
+import {
+  isEntryStatus,
+  markSynced,
+  parseWatchedEpisodes,
+  saveEntry,
+  workFor,
+} from "./entries.data";
 
 export const COLLECTION = "app.donguri.catalog.entry";
 
@@ -21,6 +28,8 @@ export interface EntryRecord {
   isFavorite?: boolean;
   replayCount?: number;
   watchedAt?: string;
+  watchedEpisodes?: unknown;
+  episodeProgress?: number;
   title?: string;
   mediaType?: string;
   animationOrigin?: string;
@@ -38,7 +47,11 @@ const LEGACY_STATUS: Record<string, string> = {
 
 /**
  * The record for an entry. `previous` is what the PDS holds now: fields this app does not
- * model (episode progress written by v1, anything another client added) are carried over.
+ * model (anything another client added) are carried over.
+ *
+ * Episode data is carried over too while the entry holds none (null): entries copied in before
+ * episodes were stored here must not wipe what v1 wrote to the PDS. An entry that says "no
+ * episodes watched" holds `{}`, and that does clear the record.
  */
 export function toRecord(entry: Entry, work: Work | null, previous?: EntryRecord): EntryRecord {
   const record: EntryRecord = {
@@ -55,9 +68,16 @@ export function toRecord(entry: Entry, work: Work | null, previous?: EntryRecord
   else record.rating = entry.rating;
   if (entry.watchedOn === null) delete record.watchedAt;
   else record.watchedAt = entry.watchedOn;
+  if (entry.watchedEpisodes !== null) {
+    const runs = "runs" in entry.watchedEpisodes ? entry.watchedEpisodes.runs : null;
+    const empty = runs ? runs.length === 0 : Object.keys(entry.watchedEpisodes).length === 0;
+    if (empty) delete record.watchedEpisodes;
+    else record.watchedEpisodes = entry.watchedEpisodes;
+  }
+  if (entry.episodeProgress !== null) record.episodeProgress = entry.episodeProgress;
   if (work) {
     record.title = work.title;
-    record.mediaType = work.kind;
+    record.mediaType = mediaTypeOf(work.kind);
     if (work.isAnime) record.animationOrigin = "anime";
   }
   return record;
@@ -80,6 +100,11 @@ export function fromRecord(record: EntryRecord) {
     replayCount:
       typeof record.replayCount === "number" ? Math.max(0, Math.round(record.replayCount)) : 0,
     watchedOn: typeof record.watchedAt === "string" ? record.watchedAt : null,
+    watchedEpisodes: parseWatchedEpisodes(record.watchedEpisodes),
+    episodeProgress:
+      typeof record.episodeProgress === "number" && record.episodeProgress >= 0
+        ? Math.round(record.episodeProgress)
+        : null,
   };
 }
 

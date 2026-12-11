@@ -1,19 +1,23 @@
 /**
  * Classification rules, one entry per kind. Adding a kind means adding an entry here (and its
- * fixtures), not new branching in the classifier.
+ * fixtures), not new branching in the classifier. Rules are tried in order and the first that
+ * accepts an entity wins, so a film that is also typed as a series is a film unless it has
+ * episodes.
  */
 
-export type Kind = "movie";
+export type Kind = "movie" | "tv";
+
+type Traits = { subkind?: string; anime?: boolean };
 
 export interface KindRule {
   kind: Kind;
   /** An entity needs at least one of these P31 values to be considered. */
-  accept: Record<string, { subkind?: string; anime?: boolean }>;
+  accept: Record<string, Traits>;
   /**
    * P31 values accepted only when nothing says the entity is episodic. Wikidata's generic
    * "anime" type covers both films and series.
    */
-  acceptIfNotEpisodic: Record<string, { subkind?: string; anime?: boolean }>;
+  acceptIfNotEpisodic: Record<string, Traits>;
   /** P31 values that reject the entity outright, with the reason recorded. */
   exclude: Record<string, string>;
   /** P31 values that reject the entity when it also has episodes or seasons. */
@@ -22,7 +26,12 @@ export interface KindRule {
   externalIds: Record<string, string>;
   /** Sources whose presence marks a work as anime even when its P31 doesn't say so. */
   animeSources: string[];
+  /** Whether works of this kind run over time and are counted in episodes and seasons. */
+  episodic: boolean;
 }
+
+const ANIME_IDS = { mal: "P4086", anilist: "P8729", anidb: "P5646", ann: "P1985" };
+const ANIME_SOURCES = Object.keys(ANIME_IDS);
 
 export const MOVIE: KindRule = {
   kind: "movie",
@@ -49,18 +58,68 @@ export const MOVIE: KindRule = {
     "Q220898", // OVA
     "Q1047299", // ONA
   ],
-  externalIds: {
-    imdb: "P345",
-    tmdb_movie: "P4947",
-    mal: "P4086",
-    anilist: "P8729",
-    anidb: "P5646",
-    ann: "P1985",
-  },
-  animeSources: ["mal", "anilist", "anidb", "ann"],
+  externalIds: { imdb: "P345", tmdb_movie: "P4947", ...ANIME_IDS },
+  animeSources: ANIME_SOURCES,
+  episodic: false,
 };
 
-export const RULES: KindRule[] = [MOVIE];
+/**
+ * Series. Wikidata's "television program" (talk shows, news, game shows: 62,000 items) is
+ * deliberately not accepted on its own; a program that is also typed as a series comes in
+ * through that type.
+ */
+export const TV: KindRule = {
+  kind: "tv",
+  accept: {
+    Q5398426: {}, // television series
+    Q117467246: {}, // animated television series
+    Q581714: {}, // animated series
+    Q63952888: { anime: true }, // anime television series
+    Q11086742: { anime: true }, // anime television series (alt)
+    Q1107: { anime: true }, // anime (generic); the movie rule has already taken the films
+    Q1259759: { subkind: "miniseries" },
+    Q526877: { subkind: "web" }, // web series
+    Q117467240: { subkind: "web" }, // animated web series
+    Q220898: { subkind: "ova", anime: true }, // original video animation
+    Q113687694: { subkind: "ova", anime: true }, // original video animation series
+    Q1047299: { subkind: "ona", anime: true }, // original net animation
+  },
+  acceptIfNotEpisodic: {},
+  exclude: {
+    Q21191270: "tv_episode",
+  },
+  episodicTypes: [],
+  externalIds: {
+    imdb: "P345",
+    tmdb_tv: "P4983",
+    tvdb: "P4835",
+    tvmaze: "P4372",
+    ...ANIME_IDS,
+  },
+  animeSources: ANIME_SOURCES,
+  episodic: true,
+};
+
+export const RULES: KindRule[] = [MOVIE, TV];
+
+/** Seasons are not works: they are stored against the series they belong to. */
+export const SEASON_TYPES = [
+  "Q3464665", // television series season
+  "Q100269041", // anime television series season
+];
+
+/** Every "instance of" value the importer wants to see: works of any kind, and seasons. */
+export function acceptedTypes(): string[] {
+  return [
+    ...new Set([
+      ...RULES.flatMap((rule) => [
+        ...Object.keys(rule.accept),
+        ...Object.keys(rule.acceptIfNotEpisodic),
+      ]),
+      ...SEASON_TYPES,
+    ]),
+  ];
+}
 
 /** Languages whose labels and aliases are kept for search, in priority order (from v1). */
 export const TITLE_LANGUAGES = ["en", "mul", "ja", "ko", "zh", "fr", "es", "pt", "de"] as const;

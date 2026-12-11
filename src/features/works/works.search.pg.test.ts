@@ -34,7 +34,7 @@ describe("title search", () => {
     await loadWorks(
       IDS.map((id) => {
         const result = classify(entities[id], refsJson as Refs);
-        if (!result.ok) throw new Error(`${id} rejected`);
+        if (!result.ok || "season" in result) throw new Error(`${id} rejected`);
         return result.work;
       }),
     );

@@ -17,7 +17,8 @@ import { createReadStream } from "node:fs";
 import type { Writable } from "node:stream";
 import { paths, writeText } from "./files";
 import { Ingest } from "./ingest";
-import { acceptedTypes, type Counts, type StageOptions } from "./stages";
+import { acceptedTypes } from "./rules";
+import type { Counts, StageOptions } from "./stages";
 import { entityIds, P, type WikidataEntity } from "./wikidata";
 
 const DEFAULT_URL =

@@ -8,7 +8,7 @@
  */
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { importRuns, works } from "~/db/schema";
+import { importRuns, seasons, works } from "~/db/schema";
 import {
   apiStats,
   BATCH_SIZE,
@@ -17,10 +17,11 @@ import {
   queryServiceTime,
   selectItems,
 } from "./api";
-import { type ClassifiedWork, classify } from "./classify";
+import { type Classified, classify } from "./classify";
 import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
-import { acceptedTypes, type Counts, type StageOptions } from "./stages";
+import { acceptedTypes } from "./rules";
+import type { Counts, StageOptions } from "./stages";
 
 const ENTITY_PROPS = "info|labels|descriptions|aliases|claims|sitelinks";
 /** Re-read this much before the cursor, so an edit made right at the boundary is never lost. */
@@ -55,11 +56,11 @@ export async function applyChanges(ids: string[], deps: ApplyDeps): Promise<Appl
   let rejected = 0;
   for (const batch of chunks([...new Set(ids)], BATCH_SIZE)) {
     const result = await deps.getEntities(batch, ENTITY_PROPS);
-    const accepted: ClassifiedWork[] = [];
+    const accepted: Classified[] = [];
     const gone: string[] = [...result.missing];
     for (const entity of await ingest.add(result.entities)) {
       const outcome = classify(entity, ingest.refs);
-      if (outcome.ok) accepted.push(outcome.work);
+      if (outcome.ok) accepted.push("season" in outcome ? outcome.season : outcome.work);
       else gone.push(outcome.wikidataId);
     }
     missing += result.missing.length;
@@ -173,7 +174,11 @@ export async function reconcileStage(options: StageOptions): Promise<Counts> {
       listed.add(id);
     }
   }
-  const stored = (await getDb().select({ id: works.wikidataId }).from(works)).map((w) => w.id);
+  const db = getDb();
+  const stored = [
+    ...(await db.select({ id: works.wikidataId }).from(works)),
+    ...(await db.select({ id: seasons.wikidataId }).from(seasons)),
+  ].map((row) => row.id);
   const gone = planReconcile(stored, listed, { force: options.force });
   options.log(`${gone.length} of ${stored.length} works are no longer listed; checking each`);
 

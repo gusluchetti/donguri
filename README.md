@@ -133,8 +133,9 @@ when a search reads more than 8,000 pages, or when one scans the whole search ta
 with the machine; pages read and plan shape do not, so those two catch a regression even on a
 noisy CI runner.
 
-Without a `qids.txt`, `fetch` uses the pinned list in `src/catalog/seed/`. Only movies are
-supported so far; the other kinds are the next steps of slice 5. On the VM, `update` runs every
+Without a `qids.txt`, `fetch` uses the pinned lists in `src/catalog/seed/` (the seed catalog is
+the classified result of those, gzipped). Films and series are supported so far, series with
+their seasons where Wikidata has season items; games are the next step of slice 5. On the VM, `update` runs every
 8 hours and `reconcile` nightly (see `deploy/README.md`).
 
 ## Checks

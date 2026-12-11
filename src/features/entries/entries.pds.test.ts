@@ -12,6 +12,8 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   isFavorite: true,
   replayCount: 2,
   watchedOn: "2024-03-02",
+  watchedEpisodes: null,
+  episodeProgress: null,
   completedAt: at("2024-03-02T20:00:00Z"),
   syncedAt: null,
   createdAt: at("2024-03-01T10:00:00Z"),
@@ -89,6 +91,25 @@ describe("toRecord", () => {
     expect(record).not.toHaveProperty("rating");
     expect(record).not.toHaveProperty("watchedAt");
   });
+
+  it("writes episode data, and clears it only when the entry says none were watched", () => {
+    const previous = remote({ watchedEpisodes: { 1: { 1: "2020-01-01" } }, episodeProgress: 1 });
+    const watched = { 1: { 1: "2020-01-01", 2: "2020-01-02" } };
+    const written = toRecord(
+      entry({ watchedEpisodes: watched, episodeProgress: 2 }),
+      null,
+      previous,
+    );
+    expect(written).toMatchObject({ watchedEpisodes: watched, episodeProgress: 2 });
+    expect(toRecord(entry({ watchedEpisodes: {} }), null, previous)).not.toHaveProperty(
+      "watchedEpisodes",
+    );
+  });
+
+  it("names a series the way v1 records did", () => {
+    const series = { title: "Breaking Bad", kind: "tv", isAnime: false } as Work;
+    expect(toRecord(entry(), series).mediaType).toBe("tv_series");
+  });
 });
 
 describe("fromRecord", () => {
@@ -100,7 +121,22 @@ describe("fromRecord", () => {
       isFavorite: true,
       replayCount: 0,
       watchedOn: null,
+      watchedEpisodes: null,
+      episodeProgress: null,
     });
+  });
+
+  it("reads episode data in either of v1's shapes and ignores anything else", () => {
+    const season = { "1": { "1": "2020-01-01", "2": "2020-01-02" } };
+    expect(fromRecord(remote({ watchedEpisodes: season, episodeProgress: 2 }))).toMatchObject({
+      watchedEpisodes: season,
+      episodeProgress: 2,
+    });
+    expect(
+      fromRecord(remote({ watchedEpisodes: { runs: [season, {}] } }))?.watchedEpisodes,
+    ).toEqual({ runs: [season, {}] });
+    expect(fromRecord(remote({ watchedEpisodes: "all of them" }))?.watchedEpisodes).toBeNull();
+    expect(fromRecord(remote({ watchedEpisodes: { one: { a: 1 } } }))?.watchedEpisodes).toBeNull();
   });
 
   it("rejects records it cannot store and drops out-of-range ratings", () => {
