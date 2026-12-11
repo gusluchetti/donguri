@@ -1,6 +1,6 @@
 import { Agent } from "@atproto/api";
 import { getOAuthClient } from "./auth.oauth";
-import { clearSessionCookie } from "./auth.session";
+import { endSession } from "./auth.session";
 
 /** Detect AT Protocol TokenRefreshError (session deleted/revoked on PDS). */
 export function isSessionExpired(err: unknown): boolean {
@@ -12,15 +12,15 @@ export function isSessionExpired(err: unknown): boolean {
   );
 }
 
+/** An agent acting as the user on their PDS. Signs the user out here if the PDS has. */
 export async function getAuthenticatedAgent(did: string): Promise<Agent> {
   try {
     const client = await getOAuthClient();
-    const session = await client.restore(did as `did:${string}:${string}`);
-    return new Agent(session);
+    return new Agent(await client.restore(did));
   } catch (err) {
     if (isSessionExpired(err)) {
-      console.warn("[auth] AT Protocol session expired during restore, clearing session");
-      clearSessionCookie();
+      console.warn("[auth] AT Protocol session expired, signing out");
+      await endSession();
       throw new Error("SESSION_EXPIRED");
     }
     throw err;

@@ -1,0 +1,118 @@
+/** The library tables: reads and writes of `entries`. Server-side only, no request state. */
+import { and, desc, eq, sql } from "drizzle-orm";
+import type { getDb } from "~/db";
+import { ENTRY_STATUSES, type Entry, entries, type Work, works } from "~/db/schema";
+
+type Db = ReturnType<typeof getDb>;
+
+export type EntryStatus = (typeof ENTRY_STATUSES)[number];
+
+export interface EntryInput {
+  wikidataId: string;
+  status: EntryStatus;
+  rating?: number | null;
+  isFavorite?: boolean | null;
+  replayCount?: number | null;
+  /** YYYY-MM-DD */
+  watchedOn?: string | null;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isEntryStatus(value: unknown): value is EntryStatus {
+  return ENTRY_STATUSES.includes(value as EntryStatus);
+}
+
+export async function getEntry(db: Db, userId: string, wikidataId: string): Promise<Entry | null> {
+  const [row] = await db
+    .select()
+    .from(entries)
+    .where(and(eq(entries.userId, userId), eq(entries.wikidataId, wikidataId)))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * A user's library, most recently changed first. Entries whose title is not in the catalog
+ * (yet) are kept in the table but left out here: there is nothing to show for them.
+ */
+export async function listEntries(db: Db, userId: string): Promise<{ entry: Entry; work: Work }[]> {
+  return db
+    .select({ entry: entries, work: works })
+    .from(entries)
+    .innerJoin(works, eq(works.wikidataId, entries.wikidataId))
+    .where(eq(entries.userId, userId))
+    .orderBy(desc(entries.updatedAt));
+}
+
+export async function trackedStatuses(db: Db, userId: string): Promise<Record<string, string>> {
+  const rows = await db
+    .select({ wikidataId: entries.wikidataId, status: entries.status })
+    .from(entries)
+    .where(eq(entries.userId, userId));
+  return Object.fromEntries(rows.map((row) => [row.wikidataId, row.status]));
+}
+
+/**
+ * Create or change an entry. `completedAt` is set the first time an entry becomes completed
+ * and cleared when it stops being so. `at` is when the change happened (now, unless the
+ * change is being copied in from the user's PDS).
+ */
+export async function saveEntry(
+  db: Db,
+  userId: string,
+  input: EntryInput,
+  at: Date = new Date(),
+): Promise<Entry> {
+  const existing = await getEntry(db, userId, input.wikidataId);
+  const completedAt =
+    input.status === "completed"
+      ? existing?.status === "completed"
+        ? (existing.completedAt ?? at)
+        : at
+      : null;
+  const values = {
+    status: input.status,
+    rating: input.rating ?? null,
+    isFavorite: input.isFavorite ?? false,
+    replayCount: input.replayCount ?? 0,
+    watchedOn: input.watchedOn && ISO_DAY.test(input.watchedOn) ? input.watchedOn : null,
+    completedAt,
+    updatedAt: at,
+  };
+  const [row] = await db
+    .insert(entries)
+    .values({ userId, wikidataId: input.wikidataId, createdAt: at, ...values })
+    .onConflictDoUpdate({ target: [entries.userId, entries.wikidataId], set: values })
+    .returning();
+  return row;
+}
+
+export async function removeEntry(db: Db, userId: string, wikidataId: string): Promise<boolean> {
+  const removed = await db
+    .delete(entries)
+    .where(and(eq(entries.userId, userId), eq(entries.wikidataId, wikidataId)))
+    .returning({ id: entries.id });
+  return removed.length > 0;
+}
+
+export async function markSynced(db: Db, entryId: string, at: Date = new Date()): Promise<void> {
+  await db.update(entries).set({ syncedAt: at }).where(eq(entries.id, entryId));
+}
+
+/** Changes whenever the library does: "<count>:<latest change>". Cheap cache check. */
+export async function libraryFingerprint(db: Db, userId: string): Promise<string> {
+  const [row] = await db
+    .select({
+      count: sql<number>`count(*)`,
+      latest: sql<string | null>`max(${entries.updatedAt})`,
+    })
+    .from(entries)
+    .where(eq(entries.userId, userId));
+  return `${row.count}:${row.latest ?? ""}`;
+}
+
+export async function workFor(db: Db, wikidataId: string): Promise<Work | null> {
+  const [row] = await db.select().from(works).where(eq(works.wikidataId, wikidataId)).limit(1);
+  return row ?? null;
+}

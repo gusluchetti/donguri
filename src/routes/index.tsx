@@ -24,8 +24,6 @@ import {
   type StatusValue,
   type WatchedEpisodes,
 } from "~/features/media/media-types";
-import { OnboardingFlow } from "~/features/onboarding/OnboardingFlow";
-import { onboardingPicksOptions } from "~/features/onboarding/onboarding.queries";
 import { ogTags, pageTitle } from "~/lib/og";
 
 const rootRoute = getRouteApi("__root__");
@@ -92,14 +90,10 @@ export const Route = createFileRoute("/")({
     await context.queryClient.prefetchQuery(homepageSampleOptions());
     if (!context.auth) return { entries: [] as CatalogEntryRow[] };
     try {
-      const trackedIds = await context.queryClient.ensureQueryData(trackedIdsOptions());
+      await context.queryClient.ensureQueryData(trackedIdsOptions());
       const entries = await context.queryClient
         .fetchQuery(watchlistOptions())
         .catch(() => [] as CatalogEntryRow[]);
-      // Prefetch onboarding picks when logged in but collection is empty
-      if (trackedIds && entries.length === 0) {
-        context.queryClient.prefetchQuery(onboardingPicksOptions());
-      }
       return { entries };
     } catch {
       return { entries: [] as CatalogEntryRow[] };
@@ -132,6 +126,25 @@ const STATUS_SECTION_COLORS: Record<StatusValue, string> = {
 /** Completed and mastered sections get cover grid layout */
 const GRID_STATUSES = new Set<string>(["completed", "mastered"]);
 
+function EmptyLibrary() {
+  return (
+    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body grid place-items-center">
+      <div className="max-w-[420px] px-g3 py-10 text-center">
+        <h1 className="font-display text-[1.6rem] font-normal m-0">your library is empty</h1>
+        <p className="text-[0.9rem] text-dg-text-secondary mt-2 mb-5 leading-relaxed">
+          Find something you have watched, or want to, and stamp it.
+        </p>
+        <Link
+          to="/catalog"
+          className="inline-block border border-dg-accent text-dg-accent rounded px-4 py-2 text-[0.85rem] no-underline hover:bg-dg-accent-soft transition-colors"
+        >
+          browse the catalog
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function HomePage() {
   const { auth } = rootRoute.useRouteContext();
   const { entries } = Route.useLoaderData();
@@ -141,7 +154,7 @@ function HomePage() {
   }
 
   if (entries.length === 0) {
-    return <OnboardingFlow />;
+    return <EmptyLibrary />;
   }
 
   return (

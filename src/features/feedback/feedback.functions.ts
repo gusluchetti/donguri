@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "~/db";
-import { catalogEntries, users } from "~/db/schema";
+import { entries, users } from "~/db/schema";
 import { requireAuth } from "~/features/auth/auth.session";
 import { cleanEnv } from "~/lib/env";
 
@@ -75,10 +75,7 @@ export const submitFeedback = createServerFn({ method: "POST" })
         .from(users)
         .where(eq(users.id, session.userId))
         .limit(1),
-      db
-        .select({ total: count() })
-        .from(catalogEntries)
-        .where(eq(catalogEntries.userId, session.userId)),
+      db.select({ total: count() }).from(entries).where(eq(entries.userId, session.userId)),
     ]);
 
     if (user?.createdAt) {

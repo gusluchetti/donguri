@@ -1,36 +1,40 @@
 import { createServerFn } from "@tanstack/react-start";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "~/db";
-import { users } from "~/db/schema";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
+import { resolveHandle } from "~/features/auth/auth.did";
 import { getOAuthClient } from "~/features/auth/auth.oauth";
-import { getAuthUrl, handleProviderCallback, type Provider } from "~/features/auth/auth.providers";
-import { clearSessionCookie, getSessionData, setSessionCookie } from "~/features/auth/auth.session";
-import { reconcileUser } from "~/features/auth/auth.sync";
+import {
+  exchangeCode,
+  getAuthUrl,
+  oauthStateMatches,
+  oauthStateValue,
+  type Provider,
+} from "~/features/auth/auth.providers";
+import {
+  endSession,
+  getSessionData,
+  setOAuthState,
+  startSession,
+  takeOAuthState,
+} from "~/features/auth/auth.session";
+import { signInWithIdentity } from "~/features/auth/auth.store";
+import { syncEntriesWithPds } from "~/features/entries/entries.pds";
 import { cleanEnv } from "~/lib/env";
 import { log } from "~/lib/logger";
 
-export type { SessionData } from "~/features/auth/auth.session";
+export type { SessionData } from "~/features/auth/auth.store";
 
-export const getAuthState = createServerFn({ method: "GET" }).handler(async () => {
-  // Session cookie is HMAC-signed — no DB round trip needed to verify user existence.
-  // If a user is deleted, their cookie becomes invalid at next login.
-  return await getSessionData();
-});
+export const getAuthState = createServerFn({ method: "GET" }).handler(() => getSessionData());
+
+// ── AT Protocol ─────────────────────────────────────────────────────────────
 
 export const initiateLogin = createServerFn({ method: "POST" })
   .inputValidator(z.object({ handle: z.string().min(1) }))
   .handler(async ({ data }) => {
-    log.debug("[login] ─── initiateLogin called ───");
-    log.debug("[login] handle:", data.handle);
-
     try {
       const client = await getOAuthClient();
-      log.debug("[login] got OAuth client");
-      log.debug("[login] calling authorize with handle:", data.handle);
       const url = await client.authorize(data.handle);
-      log.debug("[login] got auth URL:", url.toString());
       return { url: url.toString() };
     } catch (err) {
       console.error("[login] failed:", err);
@@ -49,111 +53,42 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
     }),
   )
   .handler(async ({ data }) => {
-    log.debug("[callback] OAuth callback received", {
-      code: data.code ? "present" : "missing",
-      state: data.state ? "present" : "missing",
-      error: data.error || "none",
-    });
-
     if (data.error) {
       console.error("[callback] OAuth error from PDS:", data.error, data.error_description);
       throw new Error("Authentication was denied or failed. Please try again.");
     }
-
     if (!data.code || !data.state) {
       throw new Error("Missing required OAuth parameters (code/state).");
     }
 
+    const params = new URLSearchParams({ code: data.code, state: data.state });
+    if (data.iss) params.set("iss", data.iss);
+
+    // The AT client checks `state` itself, against what it stored before the redirect.
+    const client = await getOAuthClient();
+    const { session } = await client.callback(params);
+    const did = session.did;
+    const handle = await resolveHandle(did);
+
+    const { userId, identityId } = await signInWithIdentity(getDb(), {
+      provider: "atproto",
+      subject: did,
+      handle,
+    });
+
+    // Bring the library and the user's PDS in line. Never blocks signing in.
     try {
-      const client = await getOAuthClient();
-      log.debug("[callback] got OAuth client");
-
-      const params = new URLSearchParams();
-      if (data.code) params.set("code", data.code);
-      if (data.state) params.set("state", data.state);
-      if (data.iss) params.set("iss", data.iss);
-
-      log.debug("[callback] built callback params");
-
-      const result = await client.callback(params);
-      const did = result.session.did;
-      log.debug("[callback] OAuth callback succeeded, DID:", did);
-
-      let handle: string = did;
-      try {
-        log.debug("[callback] resolving DID to handle:", did);
-        const res = await fetch(`https://plc.directory/${encodeURIComponent(did)}`);
-        if (res.ok) {
-          const doc = (await res.json()) as { alsoKnownAs?: string[] };
-          const atUri = doc.alsoKnownAs?.find((u) => u.startsWith("at://"));
-          if (atUri) handle = atUri.replace("at://", "");
-          log.debug("[callback] resolved handle:", handle, "from DID:", did);
-        }
-      } catch (err) {
-        console.error("[callback] handle resolution failed:", err);
-      }
-
-      const db = getDb();
-      const existing = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(eq(users.did, did))
-        .limit(1);
-
-      // Get authenticated agent (reused for email fetch + PDS reconciliation)
-      let agent: Awaited<ReturnType<typeof getAuthenticatedAgent>> | null = null;
-      let email: string | null = null;
-      try {
-        agent = await getAuthenticatedAgent(did);
-        // Fetch email from PDS (com.atproto.server.getSession includes it)
-        const sessionInfo = await agent.com.atproto.server.getSession();
-        if (sessionInfo.data.email && sessionInfo.data.emailConfirmed) {
-          email = sessionInfo.data.email;
-          log.debug("[callback] got verified email for user:", email);
-        }
-      } catch (err) {
-        console.error("[callback] agent/email fetch failed (continuing):", err);
-      }
-
-      let userId: string;
-      if (existing.length > 0) {
-        userId = existing[0].id;
-        await db
-          .update(users)
-          .set({ handle, ...(email ? { email } : {}) })
-          .where(eq(users.id, userId));
-        log.debug("[callback] updated existing user:", userId, "handle:", handle);
-      } else {
-        const [newUser] = await db
-          .insert(users)
-          .values({ did, handle, authMethod: "atproto", ...(email ? { email } : {}) })
-          .returning({ id: users.id });
-        userId = newUser.id;
-        log.debug("[callback] created new user:", userId, "handle:", handle);
-      }
-
-      if (agent) {
-        try {
-          await reconcileUser(agent, userId, did);
-          log.debug("[callback] PDS reconciliation completed for user:", userId);
-        } catch (err) {
-          console.error("[callback] PDS reconciliation failed (login continues):", err);
-        }
-      }
-
-      const { getUserSubscriptionTier } = await import(
-        "~/features/subscription/subscription.server"
-      );
-      const tier = existing.length > 0 ? await getUserSubscriptionTier(userId) : null;
-
-      await setSessionCookie({ userId, handle, authMethod: "atproto", did, tier });
-      log.debug("[callback] session cookie set for user:", userId);
-      return { did, handle };
+      await syncEntriesWithPds(await getAuthenticatedAgent(did), userId, did);
     } catch (err) {
-      console.error("[callback] failed:", err);
-      throw err;
+      console.error("[callback] PDS sync failed (sign-in continues):", err);
     }
+
+    await startSession(userId, identityId);
+    log.debug("[callback] signed in", did);
+    return { did, handle };
   });
+
+// ── Google and GitHub ───────────────────────────────────────────────────────
 
 const providerSchema = z.enum(["google", "github"]);
 
@@ -162,34 +97,51 @@ const ENV_FOR_PROVIDER: Record<Provider, string> = {
   github: "GITHUB_CLIENT_ID",
 };
 
+/** Which sign-in methods this server is configured for; the page hides the others. */
+export const getSignInMethods = createServerFn({ method: "GET" }).handler(() => ({
+  atproto: Boolean(cleanEnv(process.env.OAUTH_PRIVATE_KEY_JWK)),
+  google: Boolean(cleanEnv(process.env.GOOGLE_CLIENT_ID)),
+  github: Boolean(cleanEnv(process.env.GITHUB_CLIENT_ID)),
+}));
+
 export const initiateOAuthLogin = createServerFn({ method: "POST" })
   .inputValidator(z.object({ provider: providerSchema }))
   .handler(async ({ data }) => {
     const envVar = ENV_FOR_PROVIDER[data.provider];
     if (!cleanEnv(process.env[envVar])) throw new Error(`${envVar} is not configured`);
     const state = crypto.randomUUID();
+    setOAuthState(oauthStateValue(data.provider, state));
     return { url: getAuthUrl(data.provider, state) };
   });
 
 export const handleOAuthProviderCallback = createServerFn({ method: "GET" })
-  .inputValidator(z.object({ provider: providerSchema, code: z.string() }))
+  .inputValidator(z.object({ provider: providerSchema, code: z.string(), state: z.string() }))
   .handler(async ({ data }) => {
-    return handleProviderCallback(data.provider, data.code);
+    if (!oauthStateMatches(takeOAuthState(), data.provider, data.state)) {
+      throw new Error("Sign-in did not start in this browser. Please try again.");
+    }
+    const profile = await exchangeCode(data.provider, data.code);
+    const { userId, identityId } = await signInWithIdentity(getDb(), {
+      provider: data.provider,
+      subject: profile.providerId,
+      handle: profile.name,
+      email: profile.email,
+      avatarUrl: profile.avatarUrl,
+    });
+    await startSession(userId, identityId);
+    return { ok: true };
   });
 
 export const logout = createServerFn({ method: "POST" }).handler(async () => {
-  log.debug("[logout] ─── logout called ───");
   const session = await getSessionData();
-  if (session?.authMethod === "atproto" && session.did) {
+  if (session?.did) {
     try {
       const client = await getOAuthClient();
-      await client.revoke(session.did as `did:${string}:${string}`);
-      log.debug("[logout] AT Protocol session revoked for DID:", session.did);
+      await client.revoke(session.did);
     } catch (err) {
       console.error("[logout] AT Protocol revocation failed:", err);
     }
   }
-  clearSessionCookie();
-  log.debug("[logout] session cookie cleared");
+  await endSession();
   return { ok: true };
 });

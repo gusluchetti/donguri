@@ -15,6 +15,7 @@
     "db:seed": "bun run src/catalog/main.ts seed",
     "catalog": "bun run src/catalog/main.ts",
     "bench:search": "bun run scripts/bench-search.ts",
+    "dev:session": "bun run scripts/dev-session.ts",
     "start": "node scripts/start.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

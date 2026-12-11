@@ -1,33 +1,54 @@
 import { GithubLogo, GoogleLogo } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "~/components/Button";
-import { initiateLogin, initiateOAuthLogin } from "~/features/auth/auth.functions";
+import {
+  getSignInMethods,
+  initiateLogin,
+  initiateOAuthLogin,
+} from "~/features/auth/auth.functions";
 
 export function SignInSection() {
+  // Only offer what this server can actually complete.
+  const { data: methods } = useQuery({
+    queryKey: ["sign-in-methods"],
+    queryFn: () => getSignInMethods(),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  const others = Boolean(methods?.google || methods?.github);
+
   return (
     <div className="flex flex-col gap-3">
       <div className="text-[0.8rem] text-dg-text-secondary uppercase tracking-wider">Sign in</div>
 
       <BlueskyLoginForm />
 
-      <div className="flex items-center gap-3">
-        <div className="flex-1 border-t border-dg-border-subtle" />
-        <span className="text-[0.75rem] text-dg-text-tertiary">or</span>
-        <div className="flex-1 border-t border-dg-border-subtle" />
-      </div>
+      {others && (
+        <div className="flex items-center gap-3">
+          <div className="flex-1 border-t border-dg-border-subtle" />
+          <span className="text-[0.75rem] text-dg-text-tertiary">or</span>
+          <div className="flex-1 border-t border-dg-border-subtle" />
+        </div>
+      )}
 
-      <div className="flex flex-col gap-2">
-        <OAuthButton
-          provider="google"
-          label="Continue with Google"
-          icon={<GoogleLogo size={16} weight="bold" />}
-        />
-        <OAuthButton
-          provider="github"
-          label="Continue with GitHub"
-          icon={<GithubLogo size={16} weight="bold" />}
-        />
-      </div>
+      {others && (
+        <div className="flex flex-col gap-2">
+          {methods?.google && (
+            <OAuthButton
+              provider="google"
+              label="Continue with Google"
+              icon={<GoogleLogo size={16} weight="bold" />}
+            />
+          )}
+          {methods?.github && (
+            <OAuthButton
+              provider="github"
+              label="Continue with GitHub"
+              icon={<GithubLogo size={16} weight="bold" />}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
