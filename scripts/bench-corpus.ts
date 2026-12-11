@@ -39,10 +39,11 @@ await db.transaction(async (tx) => {
     create function pg_temp.h(text) returns int language sql immutable as
     $$ select ('x' || substr(md5($1), 1, 7))::bit(28)::int $$`);
 
-  // Every word of every real title, numbered, so one can be picked by index.
+  // Every word of every real title, numbered, so one can be picked by index. Numbered by the
+  // text itself, never by row ids, which differ each time the seed is loaded.
   await tx.execute(sql`
     create temp table bench_words on commit drop as
-    select row_number() over (order by s.work_id, s.term, t.ord)::int as i, t.word, t.ord = 1 as first
+    select row_number() over (order by s.term, t.ord)::int as i, t.word, t.ord = 1 as first
     from work_search s, unnest(string_to_array(s.term, ' ')) with ordinality as t(word, ord)`);
   await tx.execute(sql`
     create temp table bench_first on commit drop as
@@ -53,7 +54,7 @@ await db.transaction(async (tx) => {
   // How many words real titles have, so made-up ones follow the same spread.
   await tx.execute(sql`
     create temp table bench_lengths on commit drop as
-    select row_number() over (order by work_id, term)::int as i,
+    select row_number() over (order by term)::int as i,
            least(cardinality(string_to_array(term, ' ')), 8) as words
     from work_search`);
   await tx.execute(sql`create unique index on bench_lengths (i)`);
