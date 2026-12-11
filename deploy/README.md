@@ -44,12 +44,26 @@ are marked public in the repository's package settings; until then use `--build`
 The importer is the app image with a different command (see the main README for the stages):
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer bun dist/catalog.js bootstrap
+deploy/catalog.sh bootstrap   # once: fill the catalog from the Wikidata dump
+deploy/catalog.sh status      # last run of each stage, with counts
 ```
 
 `bootstrap` streams the full Wikidata dump (158 GB) from a mirror without storing it; only the
-kept entities are written under `IMPORT_DATA_DIR`. Scheduled updates arrive with the next step
-of the importer; this section grows with them.
+kept entities are written under `IMPORT_DATA_DIR`.
+
+After that the catalog follows Wikidata by itself. `setup-vm.sh` installs two cron entries
+(times in UTC, output in `/var/log/donguri/catalog.log`):
+
+| When | Command | What it does |
+|---|---|---|
+| 01:15, 09:15, 17:15 | `deploy/catalog.sh update` | Items edited or created since the last run |
+| 04:45 | `deploy/catalog.sh reconcile` | Items deleted, merged, or no longer of an accepted type |
+
+`catalog.sh` runs one importer command at a time: a run that starts while another is going
+exits at once. `update` continues from where the last one stopped (after a bootstrap, from the
+date of the dump), so a missed run is caught up by the next. `reconcile` refuses to act when
+the answer from Wikidata looks incomplete or would remove more than 2% of the catalog;
+`--force` overrides the second check.
 
 ## Backups
 

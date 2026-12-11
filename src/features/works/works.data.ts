@@ -1,7 +1,7 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
 import { and, desc, eq, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { type Work, type WorkKind, workExternalIds, works } from "~/db/schema";
+import { type Work, type WorkKind, wikidataRedirects, workExternalIds, works } from "~/db/schema";
 import { searchWorkIds } from "./works.search";
 
 export interface WorkFilter {
@@ -70,8 +70,19 @@ export async function getWorkWithIds(
   wikidataId: string,
 ): Promise<{ work: Work; externalIds: { source: string; value: string }[] } | null> {
   const db = getDb();
-  const [work] = await db.select().from(works).where(eq(works.wikidataId, wikidataId)).limit(1);
-  if (!work) return null;
+  let [work] = await db.select().from(works).where(eq(works.wikidataId, wikidataId)).limit(1);
+  if (!work) {
+    // Wikidata may have merged this item into another: answer with the survivor, whose id
+    // tells the caller to redirect.
+    const [merged] = await db
+      .select({ toId: wikidataRedirects.toId })
+      .from(wikidataRedirects)
+      .where(eq(wikidataRedirects.fromId, wikidataId))
+      .limit(1);
+    if (!merged) return null;
+    [work] = await db.select().from(works).where(eq(works.wikidataId, merged.toId)).limit(1);
+    if (!work) return null;
+  }
   const externalIds = await db
     .select({ source: workExternalIds.source, value: workExternalIds.value })
     .from(workExternalIds)

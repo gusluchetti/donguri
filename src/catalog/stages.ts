@@ -7,9 +7,14 @@
  *   dump      the full dump      -> entities.jsonl, refs.json            (dump.ts)
  *   classify  entities + refs    -> works.jsonl, rejects.jsonl
  *   load      works + rejects    -> database                             (load.ts)
+ *
+ * Keeping a loaded catalog current is separate and needs no files (update.ts):
+ *
+ *   update     items changed since the last run -> database
+ *   reconcile  items deleted, merged or no longer of an accepted type -> database
  */
 import { existsSync } from "node:fs";
-import { BATCH_SIZE, getEntities, selectItems } from "./api";
+import { apiStats, BATCH_SIZE, getEntities, selectItems } from "./api";
 import { classify, type Refs } from "./classify";
 import {
   JsonlWriter,
@@ -30,20 +35,29 @@ export interface StageOptions {
   limit?: number;
   /** fetch: continue an interrupted run instead of starting over. */
   resume?: boolean;
+  /** update: look for changes from this moment on, instead of from the last run. */
+  since?: string;
+  /** reconcile: go ahead even when an unusually large share of the catalog would be removed. */
+  force?: boolean;
   log: (message: string) => void;
 }
 
-export type Counts = Record<string, number | Record<string, number>>;
+export type Counts = Record<string, number | string | Record<string, number>>;
 
 /**
  * Every item of an accepted type. With --limit, only the best-known ones by number of
  * Wikipedia editions: a small, recognisable catalog for fixtures and development.
  */
-export async function select(options: StageOptions): Promise<Counts> {
-  const types = RULES.flatMap((rule) => [
+/** Every "instance of" value that can make an entity a work. */
+export function acceptedTypes(): string[] {
+  return RULES.flatMap((rule) => [
     ...Object.keys(rule.accept),
     ...Object.keys(rule.acceptIfNotEpisodic),
   ]);
+}
+
+export async function select(options: StageOptions): Promise<Counts> {
+  const types = acceptedTypes();
   const ids = new Set<string>();
   if (options.limit) {
     const values = types.map((q) => `wd:${q}`).join(" ");
@@ -110,6 +124,8 @@ export async function fetchStage(options: StageOptions): Promise<Counts> {
     fetched,
     redirected,
     missing,
+    apiRequests: apiStats.requests,
+    apiRetries: apiStats.retries,
     countries: Object.keys(ingest.refs.countries).length,
     languages: Object.keys(ingest.refs.languages).length,
   };

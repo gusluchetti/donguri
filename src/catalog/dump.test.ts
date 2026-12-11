@@ -16,13 +16,14 @@ const dir = vi.hoisted(() => {
   return made;
 });
 
-const { acceptedTypes, dumpEntities, parseDumpLine } = await import("./dump");
+const { dumpEntities, parseDumpLine } = await import("./dump");
+const { acceptedTypes } = await import("./stages");
 const { Ingest } = await import("./ingest");
 const { paths, readJsonl } = await import("./files");
 
 const fixtures = Object.values(entitiesJson as unknown as Record<string, WikidataEntity>);
 const film = fixtures.find((e) => e.id === "Q155653") as WikidataEntity; // Spirited Away
-const types = acceptedTypes();
+const types = new Set(acceptedTypes());
 
 /** A dump is a JSON array with one entity per line. */
 function writeDump(entities: unknown[]): string {

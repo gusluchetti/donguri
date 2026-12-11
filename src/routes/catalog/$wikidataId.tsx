@@ -1,6 +1,6 @@
 import { ArrowLeft, Shuffle } from "@phosphor-icons/react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, getRouteApi, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "~/components/Button";
 import { InfoCard } from "~/components/InfoCard";
@@ -61,6 +61,15 @@ export const Route = createFileRoute("/catalog/$wikidataId")({
     }
 
     const media = await context.queryClient.ensureQueryData(mediaDetailOptions(params.wikidataId));
+
+    // A title merged into another on Wikidata comes back under the surviving id.
+    if (media && media.wikidataId !== params.wikidataId) {
+      throw redirect({
+        to: "/catalog/$wikidataId",
+        params: { wikidataId: media.wikidataId },
+        replace: true,
+      });
+    }
 
     if (media?.posterUrl) {
       prefetchImage(media.posterUrl);

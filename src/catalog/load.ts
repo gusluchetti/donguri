@@ -28,7 +28,7 @@ import type { Counts, Reject, StageOptions } from "./stages";
 
 const BATCH = 500;
 
-interface Tally {
+export interface Tally {
   upserted: number;
   unchanged: number;
   titles: number;
@@ -37,7 +37,7 @@ interface Tally {
   removed: number;
   redirects: number;
 }
-const newTally = (): Tally => ({
+export const newTally = (): Tally => ({
   upserted: 0,
   unchanged: 0,
   titles: 0,
@@ -51,7 +51,7 @@ const newTally = (): Tally => ({
 const contentHash = (work: ClassifiedWork) =>
   createHash("sha1").update(JSON.stringify(work)).digest("hex");
 
-async function upsertBatch(all: ClassifiedWork[], tally: Tally): Promise<void> {
+export async function upsertBatch(all: ClassifiedWork[], tally: Tally): Promise<void> {
   const db = getDb();
   const hashes = new Map(all.map((w) => [w.wikidataId, contentHash(w)]));
   const stored = await db
@@ -150,7 +150,7 @@ async function upsertBatch(all: ClassifiedWork[], tally: Tally): Promise<void> {
   });
 }
 
-async function removeWorks(wikidataIds: string[], tally: Tally): Promise<void> {
+export async function removeWorks(wikidataIds: string[], tally: Tally): Promise<void> {
   if (wikidataIds.length === 0) return;
   const gone = await getDb()
     .delete(works)
@@ -206,7 +206,7 @@ export async function applyRedirects(
   return tally;
 }
 
-async function finish(tally: Tally): Promise<Counts> {
+export async function finish(tally: Tally): Promise<Counts> {
   const db = getDb();
   // Fresh statistics, or the planner keeps treating a just-filled table as empty.
   await db.execute(sql`analyze works, work_titles, work_external_ids, work_search`);

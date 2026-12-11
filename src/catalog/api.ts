@@ -1,14 +1,18 @@
 /**
- * Minimal Wikidata API client for small imports (fixture catalogs, tracing single entities).
- * Full imports read the dump instead.
+ * Wikidata API and query service client: updates, fixture catalogs, tracing single entities.
+ * A full catalog is quicker from the dump (dump.ts), but this works for that too.
  */
 import type { WikidataEntity } from "./wikidata";
 
-const USER_AGENT = "donguri-import-bot/2.0";
+// Wikimedia asks bots for a contact URL; an identified client also gets the higher rate limit.
+const USER_AGENT = "donguri-import-bot/2.0 (https://donguri.app)";
 const API = "https://www.wikidata.org/w/api.php";
 const SPARQL = "https://query.wikidata.org/sparql";
 export const BATCH_SIZE = 50;
 const PACE_MS = 400;
+
+/** What the client did, for a run's counts: slow runs show up as retries or refetches. */
+export const apiStats = { requests: 0, retries: 0, refetched: 0 };
 
 async function request(url: string, init?: RequestInit): Promise<Response> {
   let lastError: unknown;
@@ -16,6 +20,8 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
   for (let attempt = 0; attempt < 7; attempt++) {
     // Unauthenticated clients get a small burst allowance, so every request is paced.
     await new Promise((r) => setTimeout(r, wait));
+    apiStats.requests++;
+    if (attempt > 0) apiStats.retries++;
     wait = Math.min(60_000, 2000 * 2 ** attempt);
     try {
       const response = await fetch(url, {
@@ -59,7 +65,20 @@ export async function getEntities(ids: string[], props: string): Promise<Fetched
     >;
     error?: { code: string; info: string };
   };
-  if (body.error) throw new Error(`Wikidata API error ${body.error.code}: ${body.error.info}`);
+  if (body.error) {
+    // An id that was never assigned fails the whole request, where a deleted one is merely
+    // marked missing. Treat it as missing and ask again for the others.
+    const unknown = body.error.code === "no-such-entity" && /"(Q\d+)"/.exec(body.error.info)?.[1];
+    if (unknown && ids.includes(unknown)) {
+      const others = ids.filter((id) => id !== unknown);
+      const rest: FetchedBatch =
+        others.length > 0
+          ? await getEntities(others, props)
+          : { entities: [], redirects: {}, missing: [] };
+      return { ...rest, missing: [...rest.missing, unknown] };
+    }
+    throw new Error(`Wikidata API error ${body.error.code}: ${body.error.info}`);
+  }
 
   const batch: FetchedBatch = { entities: [], redirects: {}, missing: [] };
   const answered = new Set<string>();
@@ -78,6 +97,7 @@ export async function getEntities(ids: string[], props: string): Promise<Fetched
   const dropped = ids.filter((id) => !answered.has(id));
   if (dropped.length > 0) {
     if (dropped.length === ids.length) throw new Error("Wikidata returned none of the ids");
+    apiStats.refetched += dropped.length;
     const rest = await getEntities(dropped, props);
     batch.entities.push(...rest.entities);
     batch.missing.push(...rest.missing);
@@ -86,16 +106,33 @@ export async function getEntities(ids: string[], props: string): Promise<Fetched
   return batch;
 }
 
-/** Run a SPARQL query that selects ?item and return the QIDs in result order. */
-export async function selectItems(query: string): Promise<string[]> {
+/** Run a SPARQL query and return its rows as variable -> value. */
+export async function sparql(query: string): Promise<Record<string, string>[]> {
   const response = await request(SPARQL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ query, format: "json" }),
   });
   const body = (await response.json()) as {
-    results: { bindings: { item: { value: string } }[] };
+    results: { bindings: Record<string, { value: string }>[] };
   };
-  const ids = body.results.bindings.map((b) => b.item.value.split("/").pop() ?? "");
+  return body.results.bindings.map((row) =>
+    Object.fromEntries(Object.entries(row).map(([name, cell]) => [name, cell.value])),
+  );
+}
+
+/** Run a SPARQL query that selects ?item and return the QIDs in result order. */
+export async function selectItems(query: string): Promise<string[]> {
+  const ids = (await sparql(query)).map((row) => row.item?.split("/").pop() ?? "");
   return [...new Set(ids.filter((id) => /^Q\d+$/.test(id)))];
+}
+
+/** The moment the query service's data is current to. Changes after it are not visible yet. */
+export async function queryServiceTime(): Promise<Date> {
+  const [row] = await sparql(
+    "SELECT ?at WHERE { <http://www.wikidata.org> schema:dateModified ?at }",
+  );
+  const at = new Date(row?.at ?? "");
+  if (Number.isNaN(at.getTime())) throw new Error("the query service did not report its data time");
+  return at;
 }

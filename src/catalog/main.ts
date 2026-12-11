@@ -1,17 +1,19 @@
 /**
  * Catalog importer.
  *
- *   bun run catalog <stage> [--only Q123,Q456] [--limit N] [--resume]
+ *   bun run catalog <stage> [--only Q123,Q456] [--limit N] [--resume] [--since DATE] [--force]
  *
- * Stages: select, fetch, dump, classify, load, seed (load the checked-in fixture catalog),
- * status (last run of each stage). Chains: all (fetch → classify → load) and bootstrap
- * (dump → classify → load).
+ * Filling a catalog: select, fetch, dump, classify, load, seed (load the checked-in fixture
+ * catalog). Chains: all (fetch → classify → load) and bootstrap (dump → classify → load).
+ * Keeping it current: update (changes since the last run), reconcile (deletions and merges).
+ * status prints the last run of each stage.
  */
 import { dumpStage } from "./dump";
 import { paths } from "./files";
 import { loadStage } from "./load";
 import { lastRuns, recordRun } from "./runs";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
+import { reconcileStage, updateStage } from "./update";
 
 /** This is a command-line tool: its output is the product, not logging. */
 const out = (line: string) => process.stdout.write(`${line}\n`);
@@ -23,6 +25,8 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   classify: classifyStage,
   load: (options) => loadStage(options),
   seed: (options) => loadStage(options, paths.seedWorks),
+  update: updateStage,
+  reconcile: reconcileStage,
 };
 const CHAINS: Record<string, string[]> = {
   all: ["fetch", "classify", "load"],
@@ -45,6 +49,8 @@ function parseArgs(argv: string[]) {
     only,
     limit: limit ? Number.parseInt(limit, 10) : undefined,
     resume: rest.includes("--resume"),
+    since: value("--since"),
+    force: rest.includes("--force"),
   };
 }
 
@@ -80,17 +86,19 @@ async function runStage(name: string, options: StageOptions): Promise<void> {
   }
 }
 
-const { stage, only, limit, resume } = parseArgs(process.argv.slice(2));
+const { stage, only, limit, resume, since, force } = parseArgs(process.argv.slice(2));
 if (stage === "status") {
   await status();
   process.exit(0);
 } else if (stage && (STAGES[stage] || CHAINS[stage])) {
   const log = (message: string) => out(`[${stage}] ${message}`);
-  for (const name of CHAINS[stage] ?? [stage]) await runStage(name, { only, limit, resume, log });
+  for (const name of CHAINS[stage] ?? [stage]) {
+    await runStage(name, { only, limit, resume, since, force, log });
+  }
   process.exit(0);
 } else {
   process.stderr.write(
-    `usage: bun run catalog <${[...Object.keys(STAGES), ...Object.keys(CHAINS), "status"].join("|")}> [--only Q1,Q2] [--limit N] [--resume]\n`,
+    `usage: bun run catalog <${[...Object.keys(STAGES), ...Object.keys(CHAINS), "status"].join("|")}> [--only Q1,Q2] [--limit N] [--resume] [--since DATE] [--force]\n`,
   );
   process.exit(1);
 }
