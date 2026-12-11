@@ -166,6 +166,8 @@ export const works = pgTable(
     /** Number of Wikipedia editions with an article; the stand-in ordering until scores exist. */
     sitelinks: integer("sitelinks").notNull().default(0),
     wikidataRevision: bigint("wikidata_revision", { mode: "number" }),
+    /** Hash of what the importer last wrote, so a re-run can skip works that did not change. */
+    importHash: text("import_hash"),
 
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -236,6 +238,37 @@ export const workSearch = pgTable(
     index("idx_work_search_first2").on(sql`left(${table.term}, 2)`, table.rank.desc()),
     index("idx_work_search_first3").on(sql`left(${table.term}, 3)`, table.rank.desc()),
   ],
+);
+
+/**
+ * Items Wikidata merged into another. Library entries follow a merge through this table, and
+ * a link to the old id can be sent on to the new one.
+ */
+export const wikidataRedirects = pgTable(
+  "wikidata_redirects",
+  {
+    fromId: text("from_id").primaryKey(),
+    toId: text("to_id").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("idx_wikidata_redirects_to").on(table.toId)],
+);
+
+/** One row per importer stage run: what it did, how long it took, whether it failed. */
+export const importRuns = pgTable(
+  "import_runs",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => ulid()),
+    stage: text("stage").notNull(),
+    startedAt: timestamp("started_at").notNull(),
+    durationMs: integer("duration_ms").notNull(),
+    ok: boolean("ok").notNull(),
+    counts: jsonb("counts").$type<Record<string, unknown>>().notNull(),
+    error: text("error"),
+  },
+  (table) => [index("idx_import_runs_stage").on(table.stage, table.startedAt.desc())],
 );
 
 // ── Accounts v2 ─────────────────────────────────────────────────────────────

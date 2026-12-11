@@ -44,11 +44,12 @@ are marked public in the repository's package settings; until then use `--build`
 The importer is the app image with a different command (see the main README for the stages):
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer bun dist/catalog.js all
+docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer bun dist/catalog.js bootstrap
 ```
 
-The full Wikidata dump (which needs a temporary ~150 GB volume) and the scheduled delta updates
-arrive with the rebuilt importer; this section grows with them.
+`bootstrap` streams the full Wikidata dump (158 GB) from a mirror without storing it; only the
+kept entities are written under `IMPORT_DATA_DIR`. Scheduled updates arrive with the next step
+of the importer; this section grows with them.
 
 ## Backups
 

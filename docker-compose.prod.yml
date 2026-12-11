@@ -6,7 +6,7 @@
 # One image serves as app, migrate and importer; only the command differs. The importer is not
 # part of `up`; it runs on demand:
 #
-#   docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer bun dist/catalog.js all
+#   docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer bun dist/catalog.js bootstrap
 #
 # See deploy/README.md.
 

@@ -84,19 +84,35 @@ bun run db:seed        # Load the checked-in seed catalog (2,000 movies, no netw
 
 The importer lives in `src/catalog` and fills the `works` tables. It runs in stages; each
 reads the previous stage's file from `data/catalog/` and writes its own, so any stage can be
-re-run alone.
+re-run alone. Every stage streams, so the full catalog never has to fit in memory.
+
+Entities come from one of two interchangeable sources, both writing the same `entities.jsonl`:
+
+- **`dump`** streams the full Wikidata dump (158 GB compressed) through `gunzip` and `grep` and
+  keeps only entities of an accepted type. Nothing else touches the disk. This is the way to
+  fill an empty catalog. `DUMP_URL` picks the file; the default is the Your.org mirror.
+- **`fetch`** downloads the entities listed in `qids.txt` from the Wikidata API, 50 at a time.
+  This is how updates arrive, and it can also fill a catalog (about 5 hours for 634,000 items).
 
 ```bash
-bun run catalog select     # Pick the best-known films via SPARQL → qids.txt
-bun run catalog fetch      # Download those entities → entities.jsonl, refs.json
+bun run catalog bootstrap  # dump → classify → load: fill the catalog from the dump
+bun run catalog all        # fetch → classify → load: the same from the API
+
+bun run catalog select     # Every item of an accepted type → qids.txt (--limit N: best-known N)
+bun run catalog fetch      # Download those entities → entities.jsonl, refs.json, redirects.jsonl
+bun run catalog fetch --resume   # Continue an interrupted fetch
+bun run catalog dump       # The same entities from the dump instead (--limit N stops early)
 bun run catalog classify   # Apply the rules in rules.ts → works.jsonl, rejects.jsonl
 bun run catalog load       # Write works.jsonl to the database
-bun run catalog all        # fetch → classify → load
-bun run catalog status     # Last run of each stage, with counts
+bun run catalog status     # Last run of each stage, with counts (kept in `import_runs`)
 
 bun run catalog fetch --only Q25188      # Trace one entity: print it as fetched
 bun run catalog classify --only Q25188   # …and how it classifies, or which rule rejected it
 ```
+
+`load` skips works whose content did not change since the last load, removes works that are
+now rejected, and applies merges: a merged item is recorded in `wikidata_redirects` and library
+entries move to the surviving id.
 
 ### Search benchmark
 
@@ -114,7 +130,7 @@ with the machine; pages read and plan shape do not, so those two catch a regress
 noisy CI runner.
 
 Without a `qids.txt`, `fetch` uses the pinned list in `src/catalog/seed/`. Only movies are
-supported so far. The full Wikidata dump and delta updates arrive with slice 5.
+supported so far; scheduled updates and the other kinds are the next steps of slice 5.
 
 ## Checks
 
