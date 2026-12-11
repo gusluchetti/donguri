@@ -22,7 +22,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "bash scripts/test-db.sh",
-    "test:db:run": "vitest run -c vitest.db.config.ts",
+    "test:db:run": "vitest run -c vitest.pg.config.ts",
     "validate-build": "bun run validate && bun run build",
     "import:download": "bun run src/import/main.ts download",
     "import:subset": "bun run src/import/main.ts subset",
