@@ -1,9 +1,14 @@
 import { PLATFORM_SLUGS } from "~/db/platform-data";
 import {
+  COLLECTION_TYPES,
+  type CollectionType,
   type Kind,
   type KindRule,
   MAX_ALIASES,
   MAX_TITLE_LENGTH,
+  MEMBERSHIP_PROPERTIES,
+  RELATION_PROPERTIES,
+  type RelationType,
   RULES,
   SEASON_TYPES,
   TITLE_LANGUAGES,
@@ -20,6 +25,7 @@ import {
   P,
   type PartialDate,
   strings,
+  valueClaims,
   type WikidataEntity,
 } from "./wikidata";
 
@@ -53,6 +59,10 @@ export interface ClassifiedWork {
   wikidataRevision: number | null;
   titles: { language: string; title: string; isAlias: boolean }[];
   externalIds: { source: string; value: string }[];
+  /** Collections this work belongs to, with its position where Wikidata gives one. */
+  collections: { id: string; ordinal: number | null }[];
+  /** Links to other works, by Wikidata id; the other work may not be in the catalog. */
+  relations: { type: RelationType; to: string }[];
   /** Country, language or platform QIDs we have no code for; reported, not stored. */
   unresolved: string[];
 }
@@ -70,15 +80,31 @@ export interface ClassifiedSeason {
   wikidataRevision: number | null;
 }
 
+/** A series, franchise or universe that works belong to. Not a work. */
+export interface ClassifiedCollection {
+  kind: "collection";
+  wikidataId: string;
+  type: CollectionType;
+  title: string;
+  description: string | null;
+  /** Other names, abbreviations included ("LotR"). */
+  aliases: string[];
+  sitelinks: number;
+  wikidataRevision: number | null;
+}
+
 /** What the classified file holds, one per line. */
-export type Classified = ClassifiedWork | ClassifiedSeason;
+export type Classified = ClassifiedWork | ClassifiedSeason | ClassifiedCollection;
 
 export type Classification =
-  | { ok: true; work: ClassifiedWork }
-  | { ok: true; season: ClassifiedSeason }
+  | { ok: true; item: Classified }
   | { ok: false; wikidataId: string; rule: string; detail?: string };
 
 export const isSeason = (item: Classified): item is ClassifiedSeason => item.kind === "season";
+export const isCollection = (item: Classified): item is ClassifiedCollection =>
+  item.kind === "collection";
+export const isWork = (item: Classified): item is ClassifiedWork =>
+  !isSeason(item) && !isCollection(item);
 
 export function classify(entity: WikidataEntity, refs: Refs): Classification {
   const reject = (rule: string, detail?: string): Classification => ({
@@ -125,7 +151,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
 
     return {
       ok: true,
-      work: {
+      item: {
         wikidataId: entity.id,
         kind: rule.kind,
         subkind: matched.subkind,
@@ -146,13 +172,67 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         wikidataRevision: entity.lastrevid ?? null,
         titles: collectTitles(entity),
         externalIds,
+        collections: memberships(entity),
+        relations: relations(entity),
         unresolved,
       },
     };
   }
 
   if (types.some((type) => SEASON_TYPES.includes(type))) return classifySeason(entity, reject);
+  const collectionType = types.map((type) => COLLECTION_TYPES[type]).find(Boolean);
+  if (collectionType) return classifyCollection(entity, collectionType, reject);
   return lastReason;
+}
+
+/** The collections a work says it is part of; its position comes with "part of the series". */
+function memberships(entity: WikidataEntity): ClassifiedWork["collections"] {
+  const out = new Map<string, number | null>();
+  for (const property of MEMBERSHIP_PROPERTIES) {
+    for (const claim of valueClaims(entity, property)) {
+      const target = claim.mainsnak.datavalue;
+      if (target?.type !== "wikibase-entityid" || target.value.id === entity.id) continue;
+      const qualifier = claim.qualifiers?.[P.SERIES_ORDINAL]?.[0]?.datavalue;
+      const text = qualifier?.type === "string" ? qualifier.value.trim() : "";
+      const ordinal = /^\d{1,4}$/.test(text) ? Number.parseInt(text, 10) : null;
+      out.set(target.value.id, out.get(target.value.id) ?? ordinal);
+    }
+  }
+  return [...out].map(([id, ordinal]) => ({ id, ordinal }));
+}
+
+function relations(entity: WikidataEntity): ClassifiedWork["relations"] {
+  const out: ClassifiedWork["relations"] = [];
+  for (const [property, type] of Object.entries(RELATION_PROPERTIES)) {
+    for (const to of entityIds(entity, property)) {
+      if (to !== entity.id) out.push({ type, to });
+    }
+  }
+  return out;
+}
+
+function classifyCollection(
+  entity: WikidataEntity,
+  type: CollectionType,
+  reject: (rule: string, detail?: string) => Classification,
+): Classification {
+  const title = bestTitle(entity);
+  if (!title) return reject("no_title");
+  return {
+    ok: true,
+    item: {
+      kind: "collection",
+      wikidataId: entity.id,
+      type,
+      title,
+      description: entity.descriptions?.en?.value ?? null,
+      aliases: collectTitles(entity)
+        .map((t) => t.title)
+        .filter((t) => t !== title),
+      sitelinks: Object.keys(entity.sitelinks ?? {}).length,
+      wikidataRevision: entity.lastrevid ?? null,
+    },
+  };
 }
 
 /** The codes for the entities a property points at, each once; unknown ones are reported. */
@@ -200,7 +280,7 @@ function classifySeason(
     }
     return {
       ok: true,
-      season: {
+      item: {
         kind: "season",
         wikidataId: entity.id,
         seriesWikidataId: series.value.id,

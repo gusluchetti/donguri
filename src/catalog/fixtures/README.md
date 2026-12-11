@@ -19,7 +19,7 @@ to a few languages. `refs.json` is the country and language code table from the 
 | Q163628    | Counter-Strike                | Game with Steam and IGDB ids       |
 | Q24807230  | The Witcher 3: Blood and Wine | Expansion                          |
 | Q1593353   | Skyrim: Dawnguard             | Downloadable content               |
-| Q216930    | Harry Potter (film series)    | Film series: must be rejected      |
+| Q216930    | Harry Potter (film series)    | Film series: a collection, no film |
 | Q8337      | Harry Potter (novel series)   | Not a film at all                  |
 
 To look at how any entity travels through the importer:

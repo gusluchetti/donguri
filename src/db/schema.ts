@@ -238,6 +238,69 @@ export const seasons = pgTable(
 
 export type Season = typeof seasons.$inferSelect;
 
+export const COLLECTION_KINDS = ["series", "franchise", "universe"] as const;
+
+/**
+ * Things works belong to: a film series, a game series, a franchise, a fictional universe.
+ * Not works, and not trackable. Their aliases often hold the name people actually type
+ * ("LotR"), which is why they are kept.
+ */
+export const collections = pgTable("collections", {
+  wikidataId: text("wikidata_id").primaryKey(),
+  type: text("type", { enum: COLLECTION_KINDS }).notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  aliases: text("aliases").array().notNull().default(sql`'{}'::text[]`),
+  sitelinks: integer("sitelinks").notNull().default(0),
+  importHash: text("import_hash"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/**
+ * Which works are in which collection. Written from the work's side and keyed by Wikidata ids,
+ * so a work and its collection can arrive in either order; a row whose collection we do not
+ * hold (a "100 best films" list, say) is simply never shown.
+ */
+export const collectionMembers = pgTable(
+  "collection_members",
+  {
+    workWikidataId: text("work_wikidata_id").notNull(),
+    collectionWikidataId: text("collection_wikidata_id").notNull(),
+    /** Position in the series where Wikidata gives one; otherwise members sort by date. */
+    ordinal: integer("ordinal"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workWikidataId, table.collectionWikidataId] }),
+    index("idx_collection_members_collection").on(table.collectionWikidataId),
+  ],
+);
+
+export const RELATION_KINDS = [
+  "follows",
+  "followed_by",
+  "based_on",
+  "adapted_as",
+  "expansion_of",
+  "spin_off",
+] as const;
+
+/**
+ * A link from one work to another, stored on the work that states it. `toWikidataId` may be a
+ * title not in the catalog yet (a film based on a book); the link shows once it is.
+ */
+export const workRelations = pgTable(
+  "work_relations",
+  {
+    fromWikidataId: text("from_wikidata_id").notNull(),
+    type: text("type", { enum: RELATION_KINDS }).notNull(),
+    toWikidataId: text("to_wikidata_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.fromWikidataId, table.type, table.toWikidataId] }),
+    index("idx_work_relations_to").on(table.toWikidataId, table.type),
+  ],
+);
+
 /**
  * One row per searchable title of a work, already normalised (see `searchKey`). Narrow on
  * purpose: type-ahead reads only this table, then joins the handful of hits back to `works`.

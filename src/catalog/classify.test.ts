@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { type ClassifiedSeason, type ClassifiedWork, classify, type Refs } from "./classify";
+import {
+  type ClassifiedCollection,
+  type ClassifiedSeason,
+  type ClassifiedWork,
+  classify,
+  isCollection,
+  isSeason,
+  isWork,
+  type Refs,
+} from "./classify";
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
 import { type Claim, durationMinutes, earliestDate, P, type WikidataEntity } from "./wikidata";
@@ -11,15 +20,22 @@ const refs = refsJson as Refs;
 function accepted(id: string, change?: (entity: WikidataEntity) => void): ClassifiedWork {
   const result = run(id, change);
   if (!result.ok) throw new Error(`${id} was rejected by ${result.rule}`);
-  if ("season" in result) throw new Error(`${id} is a season`);
-  return result.work;
+  if (!isWork(result.item)) throw new Error(`${id} is not a work`);
+  return result.item;
 }
 
 function season(id: string, change?: (entity: WikidataEntity) => void): ClassifiedSeason {
   const result = run(id, change);
   if (!result.ok) throw new Error(`${id} was rejected by ${result.rule}`);
-  if (!("season" in result)) throw new Error(`${id} is a work`);
-  return result.season;
+  if (!isSeason(result.item)) throw new Error(`${id} is not a season`);
+  return result.item;
+}
+
+function collection(id: string, change?: (entity: WikidataEntity) => void): ClassifiedCollection {
+  const result = run(id, change);
+  if (!result.ok) throw new Error(`${id} was rejected by ${result.rule}`);
+  if (!isCollection(result.item)) throw new Error(`${id} is not a collection`);
+  return result.item;
 }
 
 function rejectedBy(id: string, change?: (entity: WikidataEntity) => void): string {
@@ -93,8 +109,8 @@ describe("movies: real entities", () => {
     expect(accepted("Q106639064").subkind).toBe("tv_film");
   });
 
-  it("rejects a film series and a book series", () => {
-    expect(rejectedBy("Q216930")).toBe("film_series");
+  it("keeps a film series as a collection, not a film, and rejects a book series", () => {
+    expect(collection("Q216930")).toMatchObject({ kind: "collection", type: "series" });
     expect(rejectedBy("Q8337")).toBe("no_accepted_type");
   });
 
@@ -332,12 +348,12 @@ describe("games", () => {
     });
   });
 
-  it("rejects a game series, a cancelled game and a mod", () => {
+  it("rejects a cancelled game and a mod; a game series is a collection", () => {
     const typed =
       (...types: string[]) =>
       (e: WikidataEntity) =>
         set(e, P.INSTANCE_OF, types.map(item));
-    expect(rejectedBy("Q18515944", typed("Q7889", "Q7058673"))).toBe("game_series");
+    expect(collection("Q18515944", typed("Q7889", "Q7058673")).type).toBe("series");
     expect(rejectedBy("Q18515944", typed("Q7889", "Q61475894"))).toBe("cancelled_game");
     expect(rejectedBy("Q18515944", typed("Q865493"))).toBe("no_accepted_type");
   });
@@ -421,5 +437,57 @@ describe("dates and durations", () => {
     expect(
       durationMinutes(withClaims(P.DURATION, [quantity("+3", "Q573")]), P.DURATION),
     ).toBeNull();
+  });
+});
+
+describe("collections and links between works", () => {
+  it("reads a work's collections, with its position where the series link gives one", () => {
+    const work = accepted("Q18515944", (e) => {
+      // Franchise and universe links carry no position; a second link to the series adds nothing.
+      set(e, "P8345", [item("Q99569678")]);
+      set(e, "P1434", [item("Q56529315")]);
+    });
+    expect(work.collections).toEqual([
+      { id: "Q99569678", ordinal: 1 },
+      { id: "Q56529315", ordinal: null },
+    ]);
+  });
+
+  it("reads expansion, sequel, source and spin-off links, and never a link to itself", () => {
+    const work = accepted("Q24807230", (e) => {
+      set(e, "P8646", [item("Q4267401")]);
+      set(e, "P155", [item("Q24807225")]);
+      set(e, "P156", [item("Q24807230")]);
+      set(e, "P144", [item("Q11835640")]);
+      set(e, "P2512", [item("Q1"), item("Q1")]);
+    });
+    expect(work.relations).toEqual([
+      { type: "follows", to: "Q24807225" },
+      { type: "based_on", to: "Q11835640" },
+      { type: "expansion_of", to: "Q4267401" },
+      { type: "spin_off", to: "Q1" },
+    ]);
+  });
+
+  it("ignores deprecated links", () => {
+    const work = accepted("Q25188", (e) =>
+      set(e, "P155", [{ ...item("Q1"), rank: "deprecated" }, item("Q2")]),
+    );
+    expect(work.relations).toEqual([{ type: "follows", to: "Q2" }]);
+  });
+
+  it("keeps a collection's other names, which is where abbreviations live", () => {
+    const series = collection("Q216930", (e) => {
+      e.aliases = { en: [{ language: "en", value: "HP films" }] };
+    });
+    expect(series.title).toBe("Harry Potter");
+    expect(series.aliases).toContain("HP films");
+    expect(series.aliases).not.toContain("Harry Potter");
+  });
+
+  it("a franchise or universe is a collection of its own type", () => {
+    const typed = (type: string) => (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item(type)]);
+    expect(collection("Q216930", typed("Q196600")).type).toBe("franchise");
+    expect(collection("Q216930", typed("Q559618")).type).toBe("universe");
   });
 });

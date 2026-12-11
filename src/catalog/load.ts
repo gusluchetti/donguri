@@ -1,5 +1,6 @@
 /**
- * Load stage: write classified works, and the seasons of series, to the database.
+ * Load stage: write classified works, the seasons of series, and the collections works belong
+ * to, to the database.
  *
  * The database ends up saying what the classified file says. Fields Wikidata dropped are
  * cleared (v1 kept stale values through COALESCE), child rows are replaced, and a work that now
@@ -14,16 +15,27 @@ import { existsSync } from "node:fs";
 import { inArray, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import {
+  collectionMembers,
+  collections,
   entries,
   seasons,
   wikidataRedirects,
   workExternalIds,
+  workRelations,
   workSearch,
   works,
   workTitles,
 } from "~/db/schema";
 import { searchTerms } from "~/features/works/works.search";
-import { type Classified, type ClassifiedSeason, type ClassifiedWork, isSeason } from "./classify";
+import {
+  type Classified,
+  type ClassifiedCollection,
+  type ClassifiedSeason,
+  type ClassifiedWork,
+  isCollection,
+  isSeason,
+  isWork,
+} from "./classify";
 import { inBatches, paths, readJsonl, requireFile, streamJsonl } from "./files";
 import type { Counts, Reject, StageOptions } from "./stages";
 
@@ -33,6 +45,8 @@ export interface Tally {
   upserted: number;
   unchanged: number;
   seasons: number;
+  collections: number;
+  relations: number;
   titles: number;
   externalIds: number;
   searchTerms: number;
@@ -43,6 +57,8 @@ export const newTally = (): Tally => ({
   upserted: 0,
   unchanged: 0,
   seasons: 0,
+  collections: 0,
+  relations: 0,
   titles: 0,
   externalIds: 0,
   searchTerms: 0,
@@ -54,13 +70,55 @@ export const newTally = (): Tally => ({
 const contentHash = (item: Classified) =>
   createHash("sha1").update(JSON.stringify(item)).digest("hex");
 
-/** Write a batch of classified lines: works, and seasons of series. */
+/** Write a batch of classified lines: works, seasons of series, and collections. */
 export async function upsertBatch(items: Classified[], tally: Tally): Promise<void> {
   await upsertSeasons(items.filter(isSeason), tally);
-  await upsertWorks(
-    items.filter((item): item is ClassifiedWork => !isSeason(item)),
-    tally,
+  await upsertCollections(items.filter(isCollection), tally);
+  await upsertWorks(items.filter(isWork), tally);
+}
+
+async function upsertCollections(all: ClassifiedCollection[], tally: Tally): Promise<void> {
+  if (all.length === 0) return;
+  const db = getDb();
+  const hashes = new Map(all.map((c) => [c.wikidataId, contentHash(c)]));
+  const stored = await db
+    .select({ wikidataId: collections.wikidataId, importHash: collections.importHash })
+    .from(collections)
+    .where(inArray(collections.wikidataId, [...hashes.keys()]));
+  const same = new Set(
+    stored.filter((c) => c.importHash === hashes.get(c.wikidataId)).map((c) => c.wikidataId),
   );
+  const batch = [...new Map(all.map((c) => [c.wikidataId, c])).values()].filter(
+    (c) => !same.has(c.wikidataId),
+  );
+  tally.unchanged += same.size;
+  if (batch.length === 0) return;
+  await db
+    .insert(collections)
+    .values(
+      batch.map((c) => ({
+        wikidataId: c.wikidataId,
+        type: c.type,
+        title: c.title,
+        description: c.description,
+        aliases: c.aliases,
+        sitelinks: c.sitelinks,
+        importHash: hashes.get(c.wikidataId),
+      })),
+    )
+    .onConflictDoUpdate({
+      target: collections.wikidataId,
+      set: {
+        type: sql`excluded.type`,
+        title: sql`excluded.title`,
+        description: sql`excluded.description`,
+        aliases: sql`excluded.aliases`,
+        sitelinks: sql`excluded.sitelinks`,
+        importHash: sql`excluded.import_hash`,
+        updatedAt: sql`now()`,
+      },
+    });
+  tally.collections += batch.length;
 }
 
 async function upsertSeasons(all: ClassifiedSeason[], tally: Tally): Promise<void> {
@@ -208,6 +266,32 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     for (let j = 0; j < searchRows.length; j += 5000) {
       await tx.insert(workSearch).values(searchRows.slice(j, j + 5000));
     }
+
+    // Links to collections and to other works are keyed by Wikidata id, not by row.
+    const qids = batch.map((w) => w.wikidataId);
+    await tx.delete(collectionMembers).where(inArray(collectionMembers.workWikidataId, qids));
+    await tx.delete(workRelations).where(inArray(workRelations.fromWikidataId, qids));
+    const memberRows = batch.flatMap((w) =>
+      (w.collections ?? []).map((c) => ({
+        workWikidataId: w.wikidataId,
+        collectionWikidataId: c.id,
+        ordinal: c.ordinal,
+      })),
+    );
+    const relationRows = batch.flatMap((w) =>
+      (w.relations ?? []).map((r) => ({
+        fromWikidataId: w.wikidataId,
+        type: r.type,
+        toWikidataId: r.to,
+      })),
+    );
+    for (let j = 0; j < memberRows.length; j += 5000) {
+      await tx.insert(collectionMembers).values(memberRows.slice(j, j + 5000));
+    }
+    for (let j = 0; j < relationRows.length; j += 5000) {
+      await tx.insert(workRelations).values(relationRows.slice(j, j + 5000));
+    }
+    tally.relations += memberRows.length + relationRows.length;
     tally.upserted += rows.length;
     tally.searchTerms += searchRows.length;
     tally.titles += titleRows.length;
@@ -215,7 +299,16 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
   });
 }
 
-/** Remove works, or seasons, that are gone from Wikidata or no longer qualify. */
+/** The links a work stated go with it; links other works make to it stay, and stop showing. */
+async function removeLinks(
+  db: Pick<ReturnType<typeof getDb>, "delete">,
+  wikidataIds: string[],
+): Promise<void> {
+  await db.delete(collectionMembers).where(inArray(collectionMembers.workWikidataId, wikidataIds));
+  await db.delete(workRelations).where(inArray(workRelations.fromWikidataId, wikidataIds));
+}
+
+/** Remove works, seasons or collections that are gone from Wikidata or no longer qualify. */
 export async function removeWorks(wikidataIds: string[], tally: Tally): Promise<void> {
   if (wikidataIds.length === 0) return;
   const db = getDb();
@@ -227,7 +320,12 @@ export async function removeWorks(wikidataIds: string[], tally: Tally): Promise<
     .delete(seasons)
     .where(inArray(seasons.wikidataId, wikidataIds))
     .returning({ id: seasons.wikidataId });
-  tally.removed += gone.length + goneSeasons.length;
+  const goneCollections = await db
+    .delete(collections)
+    .where(inArray(collections.wikidataId, wikidataIds))
+    .returning({ id: collections.wikidataId });
+  await removeLinks(db, wikidataIds);
+  tally.removed += gone.length + goneSeasons.length + goneCollections.length;
 }
 
 /**
@@ -271,6 +369,8 @@ export async function applyRedirects(
         .where(inArray(works.wikidataId, from))
         .returning({ id: works.id });
       await tx.delete(seasons).where(inArray(seasons.wikidataId, from));
+      await tx.delete(collections).where(inArray(collections.wikidataId, from));
+      await removeLinks(tx, from);
       tally.removed += gone.length;
     });
     tally.redirects += batch.length;
@@ -281,7 +381,9 @@ export async function applyRedirects(
 export async function finish(tally: Tally): Promise<Counts> {
   const db = getDb();
   // Fresh statistics, or the planner keeps treating a just-filled table as empty.
-  await db.execute(sql`analyze works, work_titles, work_external_ids, work_search, seasons`);
+  await db.execute(
+    sql`analyze works, work_titles, work_external_ids, work_search, seasons, collections, collection_members, work_relations`,
+  );
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
   return { ...tally, worksInDatabase: total };
 }

@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { classify, type Refs } from "~/catalog/classify";
+import { classify, isWork, type Refs } from "~/catalog/classify";
 import entitiesJson from "~/catalog/fixtures/entities.json";
 import refsJson from "~/catalog/fixtures/refs.json";
 import { loadWorks } from "~/catalog/load";
@@ -34,8 +34,8 @@ describe("title search", () => {
     await loadWorks(
       IDS.map((id) => {
         const result = classify(entities[id], refsJson as Refs);
-        if (!result.ok || "season" in result) throw new Error(`${id} rejected`);
-        return result.work;
+        if (!result.ok || !isWork(result.item)) throw new Error(`${id} rejected`);
+        return result.item;
       }),
     );
   });

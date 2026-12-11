@@ -133,7 +133,49 @@ export const SEASON_TYPES = [
   "Q125354488", // animated television season (The Simpsons, South Park)
 ];
 
-/** Every "instance of" value the importer wants to see: works of any kind, and seasons. */
+/**
+ * Collections group works: a film series, a game series, a franchise, a fictional universe.
+ * They are not works and cannot be tracked; works point at them.
+ */
+export type CollectionType = "series" | "franchise" | "universe";
+export const COLLECTION_TYPES: Record<string, CollectionType> = {
+  Q24856: "series", // film series
+  Q13593818: "series", // film trilogy
+  Q67655225: "series", // film duology
+  Q56884562: "series", // animated film series
+  Q7058673: "series", // video game series
+  Q7725310: "series", // series of creative works
+  Q196600: "franchise", // media franchise
+  Q130371093: "franchise", // film franchise
+  Q141546978: "franchise", // video game franchise
+  Q100707163: "franchise", // television franchise
+  Q18591554: "franchise", // media mix
+  Q559618: "universe", // fictional universe
+  Q3275581: "universe", // shared universe
+};
+
+/** Properties that put a work in a collection. Only "part of the series" carries a position. */
+export const MEMBERSHIP_PROPERTIES = ["P179", "P8345", "P1434"];
+
+/**
+ * Links from one work to another, as property -> relation. Each is stored on the work that
+ * states it; a page reads both directions ("follows" from here, "followed_by" from there).
+ */
+export const RELATION_PROPERTIES = {
+  P155: "follows",
+  P156: "followed_by",
+  P144: "based_on",
+  P4969: "adapted_as",
+  P8646: "expansion_of",
+  P2512: "spin_off",
+} as const;
+export type RelationType = (typeof RELATION_PROPERTIES)[keyof typeof RELATION_PROPERTIES];
+export const RELATION_TYPES = Object.values(RELATION_PROPERTIES) as [
+  RelationType,
+  ...RelationType[],
+];
+
+/** Every "instance of" value the importer wants to see: works, seasons and collections. */
 export function acceptedTypes(): string[] {
   return [
     ...new Set([
@@ -142,6 +184,7 @@ export function acceptedTypes(): string[] {
         ...Object.keys(rule.acceptIfNotEpisodic),
       ]),
       ...SEASON_TYPES,
+      ...Object.keys(COLLECTION_TYPES),
     ]),
   ];
 }

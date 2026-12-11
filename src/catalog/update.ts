@@ -10,7 +10,7 @@
  */
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { importRuns, seasons, works } from "~/db/schema";
+import { collections, importRuns, seasons, works } from "~/db/schema";
 import {
   apiStats,
   BATCH_SIZE,
@@ -63,7 +63,7 @@ export async function applyChanges(ids: string[], deps: ApplyDeps): Promise<Appl
     const gone: string[] = [...result.missing];
     for (const entity of await ingest.add(result.entities)) {
       const outcome = classify(entity, ingest.refs);
-      if (outcome.ok) accepted.push("season" in outcome ? outcome.season : outcome.work);
+      if (outcome.ok) accepted.push(outcome.item);
       else gone.push(outcome.wikidataId);
     }
     missing += result.missing.length;
@@ -183,6 +183,7 @@ export async function reconcileStage(options: StageOptions): Promise<Counts> {
   const stored = [
     ...(await db.select({ id: works.wikidataId }).from(works)),
     ...(await db.select({ id: seasons.wikidataId }).from(seasons)),
+    ...(await db.select({ id: collections.wikidataId }).from(collections)),
   ].map((row) => row.id);
   const gone = planReconcile(stored, listed, { force: options.force });
   options.log(`${gone.length} of ${stored.length} works are no longer listed; checking each`);
