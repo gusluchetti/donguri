@@ -1,4 +1,6 @@
-# Single-VM production stack: Caddy (TLS) → app → Postgres, all on one host.
+# Production stack: app → Postgres. TLS and routing belong to the machine's own Caddy, which is
+# not part of this repository; the app joins the shared "web" network so that Caddy can reach it
+# as "donguri:3000" (deploy/README.md, "What the machine provides").
 #
 #   deploy/deploy.sh            # pull the image CI published and start everything
 #   deploy/deploy.sh --build    # or build it on the VM
@@ -13,28 +15,6 @@
 name: donguri
 
 services:
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    environment:
-      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/prod.env}
-      SITE_MODE: ${SITE_MODE:-placeholder}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./deploy/modes:/etc/caddy/modes:ro
-      - ./deploy/placeholder:/srv/placeholder:ro
-      # Other sites hosted here: their Caddy site files and static files (deploy/README.md).
-      - ${SITES_DIR:-/opt/sites}/conf:/etc/caddy/sites:ro
-      - ${SITES_DIR:-/opt/sites}/www:/srv/sites:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - app
-
   app:
     image: ghcr.io/gusluchetti/donguri:${IMAGE_TAG:-latest}
     build:
@@ -47,9 +27,13 @@ services:
       PORT: "3000"
       DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/prod.env}@db:5432/donguri
       DATABASE_SSL: disable
-      PUBLIC_URL: https://${DOMAIN}
+      PUBLIC_URL: https://${DOMAIN:?set DOMAIN in deploy/prod.env}
     expose:
       - "3000"
+    networks:
+      default:
+      web:
+        aliases: [donguri]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -132,5 +116,8 @@ services:
 
 volumes:
   pgdata:
-  caddy_data:
-  caddy_config:
+
+networks:
+  # Created once per machine (deploy.sh does it if missing); shared with the machine's Caddy.
+  web:
+    external: true
