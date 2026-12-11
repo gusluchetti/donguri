@@ -29,15 +29,32 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(() => getS
 
 // ── AT Protocol ─────────────────────────────────────────────────────────────
 
+const BLUESKY_SIGN_IN = "https://bsky.social";
+
+/** An error and the chain of causes behind it, on one line. */
+function describeError(err: unknown): string {
+  const parts: string[] = [];
+  for (let e = err; e && parts.length < 5; e = (e as { cause?: unknown }).cause) {
+    parts.push(e instanceof Error ? `${e.name}: ${e.message}` : String(e));
+  }
+  return parts.join(" <- ");
+}
+
 export const initiateLogin = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ handle: z.string().min(1) }))
+  .inputValidator(z.object({ handle: z.string().trim().min(1).max(253).optional() }))
   .handler(async ({ data }) => {
     try {
       const client = await getOAuthClient();
-      const url = await client.authorize(data.handle);
+      // A handle says which server holds the account. Without one, start at Bluesky's own
+      // sign-in page, which asks; that covers every account hosted by Bluesky.
+      const url = await client.authorize(data.handle ?? BLUESKY_SIGN_IN);
       return { url: url.toString() };
     } catch (err) {
       console.error("[login] failed:", err);
+      // On a developer's machine, show the real reason on the page.
+      if (process.env.NODE_ENV === "development") {
+        throw new Error(`Could not sign in (dev detail): ${describeError(err)}`);
+      }
       // The user's server refused us, as opposed to the handle not being found. The usual
       // cause is this machine's clock running ahead: the signed request is "from the future".
       if (err instanceof Error && /invalid_client|client_assertion/.test(err.message)) {
