@@ -12,6 +12,10 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
+export DEBIAN_FRONTEND=noninteractive
+# A fresh VM is usually still running its own first-boot apt jobs; wait for the lock instead of failing.
+apt-get() { command apt-get -o DPkg::Lock::Timeout=600 "$@"; }
+
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 COMPOSE="docker compose -f $REPO_DIR/docker-compose.prod.yml --env-file $REPO_DIR/deploy/prod.env"
 
