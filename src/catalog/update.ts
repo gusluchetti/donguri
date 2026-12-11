@@ -5,12 +5,14 @@
  *   update     every 8 hours: items of an accepted type edited or created since the last run
  *   reconcile  nightly: works that are gone from Wikidata (deleted, merged away, or no longer
  *              of an accepted type), which an "edited since" query cannot see
- *   episodes   with each update: how many episode items point at each season, for the seasons
- *              that do not state an episode count themselves
+ *   episodes   with each update: how many episode items point at each season (for the seasons
+ *              that do not state an episode count themselves), and the episodes' names,
+ *              numbers and air dates for seasons whose list changed; run by itself or with
+ *              reconcile, it refreshes every season
  */
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { collections, importRuns, seasons, works } from "~/db/schema";
+import { collections, episodes, importRuns, seasons, works } from "~/db/schema";
 import {
   apiStats,
   BATCH_SIZE,
@@ -21,6 +23,7 @@ import {
   sparql,
 } from "./api";
 import { type Classified, classify } from "./classify";
+import { paths, readJsonl } from "./files";
 import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
 import { acceptedTypes } from "./rules";
@@ -135,10 +138,11 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
 
   const applied = await applyChanges(todo, { getEntities });
   const counts = await finish(applied);
-  const episodes = await episodesStage(options);
+  const listed = await episodesStage(options, "changed");
   return {
     ...counts,
-    seasonEpisodeCounts: episodes.changed,
+    seasonEpisodeCounts: listed.changed,
+    episodes: listed.episodes,
     since,
     // A --limit run did not see everything, so it must not move the cursor.
     ...(options.limit ? {} : { until: until.toISOString() }),
@@ -194,7 +198,16 @@ export async function reconcileStage(options: StageOptions): Promise<Counts> {
     getEntities,
   });
   const counts = await finish(applied);
-  return { ...counts, listed: listed.size, stored: stored.length, apiRequests: apiStats.requests };
+  // Nightly is also when every season's episode list is read again: a renamed episode changes
+  // no count, so the 8-hourly pass cannot see it.
+  const refreshed = await episodesStage(options);
+  return {
+    ...counts,
+    listed: listed.size,
+    stored: stored.length,
+    episodes: refreshed.episodes,
+    apiRequests: apiStats.requests,
+  };
 }
 
 /** Set each season's count of episode items; `counted` maps season id -> count. */
@@ -226,11 +239,130 @@ export async function applyEpisodeItems(counted: Map<string, number>): Promise<n
   return changed + stale.length;
 }
 
+export interface EpisodeRow {
+  wikidataId: string;
+  seasonWikidataId: string;
+  number: number | null;
+  title: string | null;
+  airDate: string | null;
+}
+
+const qid = (uri: string | undefined) => uri?.split("/").pop() ?? "";
+
+/**
+ * A date as far as Wikidata knows it: "2008", "2008-02" or "2008-02-17" (precision 9, 10, 11).
+ * Nothing is made up for the unknown part, so a year stays a year on screen.
+ */
+function airDate(time: string | undefined, precision: string | undefined): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(time ?? "");
+  const known = Number.parseInt(precision ?? "11", 10);
+  if (!match || known < 9) return null;
+  if (known === 9) return match[1];
+  return known === 10 ? `${match[1]}-${match[2]}` : match[0];
+}
+
+/** The earlier of two such dates; of a date and a finer one inside it, the finer. */
+function earlier(a: string, b: string): string {
+  if (a.startsWith(b)) return a;
+  if (b.startsWith(a)) return b;
+  return a < b ? a : b;
+}
+
+/**
+ * One row per episode from the query's answer, which repeats an episode for each label and
+ * date it has: the English name wins over the language-neutral one, the earliest date is the
+ * first airing, and a number that is not a plain number ("12a", "5-6") is left out.
+ */
+export function episodeRows(answer: Record<string, string>[]): EpisodeRow[] {
+  const byId = new Map<string, EpisodeRow & { lang?: string }>();
+  for (const row of answer) {
+    const wikidataId = qid(row.episode);
+    const seasonWikidataId = qid(row.season);
+    if (!/^Q\d+$/.test(wikidataId) || !/^Q\d+$/.test(seasonWikidataId)) continue;
+    const kept = byId.get(wikidataId) ?? {
+      wikidataId,
+      seasonWikidataId,
+      number: null,
+      title: null,
+      airDate: null,
+    };
+    if (kept.number === null && /^\d{1,4}$/.test(row.number ?? "")) {
+      kept.number = Number.parseInt(row.number, 10);
+    }
+    if (row.title && (kept.title === null || (row.lang === "en" && kept.lang !== "en"))) {
+      kept.title = row.title.slice(0, 300);
+      kept.lang = row.lang;
+    }
+    const aired = airDate(row.date, row.precision);
+    if (aired) kept.airDate = kept.airDate === null ? aired : earlier(kept.airDate, aired);
+    byId.set(wikidataId, kept);
+  }
+  return [...byId.values()].map(({ lang: _lang, ...row }) => row);
+}
+
+/** Make these seasons' stored episodes exactly `rows`. */
+export async function replaceEpisodes(seasonIds: string[], rows: EpisodeRow[]): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    await tx.delete(episodes).where(inArray(episodes.seasonWikidataId, seasonIds));
+    for (const batch of chunks(rows, 5000)) {
+      // An episode listed under two seasons keeps the last one read.
+      await tx
+        .insert(episodes)
+        .values(batch)
+        .onConflictDoUpdate({
+          target: episodes.wikidataId,
+          set: {
+            seasonWikidataId: sql`excluded.season_wikidata_id`,
+            number: sql`excluded.number`,
+            title: sql`excluded.title`,
+            airDate: sql`excluded.air_date`,
+          },
+        });
+    }
+  });
+}
+
+/** Load the checked-in episodes of the seed catalog's best-known series. No network needed. */
+export async function seedEpisodes(options: StageOptions): Promise<Counts> {
+  const rows = readJsonl<EpisodeRow>(paths.seedEpisodes);
+  const seasonIds = [...new Set(rows.map((row) => row.seasonWikidataId))];
+  await replaceEpisodes(seasonIds, rows);
+  options.log(`loaded ${rows.length} episodes of ${seasonIds.length} seasons`);
+  return { episodes: rows.length, seasonsWithEpisodes: seasonIds.length };
+}
+
+/** Seasons per query: a few thousand episodes, answered in a second or two. */
+const SEASONS_PER_QUERY = 200;
+
+async function fetchEpisodes(seasonIds: string[]): Promise<EpisodeRow[]> {
+  return episodeRows(
+    await sparql(`
+      SELECT ?episode ?season ?number ?title ?lang ?date ?precision WHERE {
+        VALUES ?season { ${seasonIds.map((id) => `wd:${id}`).join(" ")} }
+        ?episode p:P4908 ?link . ?link ps:P4908 ?season .
+        OPTIONAL { ?link pq:P1545 ?number }
+        OPTIONAL {
+          ?episode rdfs:label ?title . FILTER(LANG(?title) IN ("en", "mul"))
+          BIND(LANG(?title) AS ?lang)
+        }
+        OPTIONAL {
+          ?episode p:P577/psv:P577 ?aired .
+          ?aired wikibase:timeValue ?date ; wikibase:timePrecision ?precision .
+        }
+      }`),
+  );
+}
+
 /**
  * Wikidata has an item for each of some 190,000 episodes, each naming its season. Counting them
  * (one query, a few seconds) gives an episode count to thousands of seasons that state none.
+ * Their names, numbers and air dates are then read for the seasons held here: all of them, or
+ * with `scope` "changed" only those whose stored list no longer has as many as Wikidata.
  */
-export async function episodesStage(options: StageOptions): Promise<Counts & { changed: number }> {
+export async function episodesStage(
+  options: StageOptions,
+  scope: "all" | "changed" = "all",
+): Promise<Counts & { changed: number; episodes: number }> {
   const rows = await sparql(
     "SELECT ?season (COUNT(DISTINCT ?episode) AS ?n) WHERE { ?episode wdt:P4908 ?season } GROUP BY ?season",
   );
@@ -244,5 +376,32 @@ export async function episodesStage(options: StageOptions): Promise<Counts & { c
   if (counted.size < 1000) throw new Error(`only ${counted.size} seasons with episodes listed`);
   const changed = await applyEpisodeItems(counted);
   options.log(`${counted.size} seasons have episode items; ${changed} counts changed here`);
-  return { seasonsWithEpisodeItems: counted.size, changed };
+
+  const db = getDb();
+  const stored = new Map(
+    (
+      await db
+        .select({ id: episodes.seasonWikidataId, n: sql<number>`count(*)::int` })
+        .from(episodes)
+        .groupBy(episodes.seasonWikidataId)
+    ).map((row) => [row.id, row.n]),
+  );
+  const held = (await db.select({ id: seasons.wikidataId }).from(seasons)).map((row) => row.id);
+  const wanted = held
+    .filter((id) => counted.has(id) || stored.has(id))
+    .filter((id) => scope === "all" || stored.get(id) !== counted.get(id))
+    .slice(0, options.limit);
+  let written = 0;
+  for (const batch of chunks(wanted, SEASONS_PER_QUERY)) {
+    const rows = await fetchEpisodes(batch);
+    await replaceEpisodes(batch, rows);
+    written += rows.length;
+  }
+  options.log(`${written} episodes read for ${wanted.length} seasons`);
+  return {
+    seasonsWithEpisodeItems: counted.size,
+    changed,
+    seasonsRead: wanted.length,
+    episodes: written,
+  };
 }

@@ -1,7 +1,8 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
-import { and, asc, desc, eq, inArray, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, lt, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import {
+  episodes,
   seasons,
   type Work,
   type WorkKind,
@@ -107,6 +108,31 @@ export interface SeasonRow {
   dataSource: string;
 }
 
+export interface EpisodeInfo {
+  number: number;
+  title: string | null;
+  airDate: string | null;
+}
+
+/**
+ * A season's numbered episodes, in order, where Wikidata has them; the first item wins where two
+ * share a number. Read on its own, not with the title page: a long-running show has thousands.
+ */
+export async function episodesOfSeason(seasonId: string): Promise<EpisodeInfo[]> {
+  const rows = await getDb()
+    .select()
+    .from(episodes)
+    .where(and(eq(episodes.seasonWikidataId, seasonId), isNotNull(episodes.number)))
+    .orderBy(asc(episodes.number), asc(episodes.wikidataId));
+  const listed: EpisodeInfo[] = [];
+  for (const row of rows) {
+    if (listed.at(-1)?.number !== row.number) {
+      listed.push({ number: row.number as number, title: row.title, airDate: row.airDate });
+    }
+  }
+  return listed;
+}
+
 /**
  * The seasons of a series, in order. Wikidata has season items for a minority of series, and
  * episode counts on fewer still; where they cannot say how many episodes there are, the
@@ -120,21 +146,21 @@ export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
     .where(eq(seasons.seriesWikidataId, work.wikidataId))
     .orderBy(asc(seasons.number), asc(seasons.wikidataId));
   // A season's own count, else the number of episode items that point at it.
-  const episodes = (season: (typeof rows)[number]) => season.episodeCount ?? season.episodeItems;
+  const countOf = (season: (typeof rows)[number]) => season.episodeCount ?? season.episodeItems;
   // Two items claiming the same season number: keep the one that knows its episodes.
   const byNumber = new Map<number, (typeof rows)[number]>();
   for (const row of rows) {
     const kept = byNumber.get(row.number);
-    if (!kept || (episodes(kept) === null && episodes(row) !== null)) {
+    if (!kept || (countOf(kept) === null && countOf(row) !== null)) {
       byNumber.set(row.number, row);
     }
   }
   const listed = [...byNumber.values()];
-  if (listed.some((season) => episodes(season) !== null)) {
+  if (listed.some((season) => countOf(season) !== null)) {
     return listed.map((season) => ({
       id: season.wikidataId,
       seasonNumber: season.number,
-      episodeCount: episodes(season),
+      episodeCount: countOf(season),
       title: season.title,
       dataSource: "wikidata",
     }));

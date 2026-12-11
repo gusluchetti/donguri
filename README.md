@@ -77,7 +77,7 @@ bun run db:migrate     # Run pending migrations
 bun run db:push        # Push schema changes directly
 bun run db:studio      # Open Drizzle Studio
 bun run db:reset       # Wipe the local Postgres, migrate it and load the seed catalog
-bun run db:seed        # Load the checked-in seed catalog (2,000 movies, no network needed)
+bun run db:seed        # Load the checked-in seed catalog and the episodes of its best-known series (no network needed)
 ```
 
 ## Catalog importer
@@ -109,7 +109,7 @@ bun run catalog status     # Last run of each stage, with counts (kept in `impor
 bun run catalog update     # Items changed on Wikidata since the last run → database
 bun run catalog update --since 2026-12-01T00:00:00Z   # …or since a given moment
 bun run catalog reconcile  # Items deleted, merged or no longer of an accepted type → database
-bun run catalog episodes   # Per-season episode counts from Wikidata's episode items (update runs it too)
+bun run catalog episodes   # Episode counts, names, numbers and air dates per season (update and reconcile run it too)
 
 bun run catalog fetch --only Q25188      # Trace one entity: print it as fetched
 bun run catalog classify --only Q25188   # …and how it classifies, or which rule rejected it
