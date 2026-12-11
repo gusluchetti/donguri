@@ -43,11 +43,7 @@ export const users = pgTable("users", {
   id: text("id")
     .primaryKey()
     .$defaultFn(() => ulid()),
-  did: text("did").unique(), // nullable — only set for AT Protocol users
-  googleId: text("google_id").unique(), // nullable — Google `sub` claim
-  githubId: text("github_id").unique(), // nullable — GitHub user ID
   handle: text("handle").notNull(),
-  email: text("email"), // from provider profile
   avatarUrl: text("avatar_url"), // from provider profile
   authMethod: text("auth_method", {
     enum: ["atproto", "google", "github"],
@@ -55,44 +51,6 @@ export const users = pgTable("users", {
   subscriptionId: text("subscription_id").references(() => subscriptions.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
-
-export const catalogEntries = pgTable(
-  "catalog_entries",
-  {
-    id: text("id")
-      .primaryKey()
-      .$defaultFn(() => ulid()),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    mediaWikidataId: text("media_wikidata_id").notNull(),
-    mediaTitle: text("media_title"),
-    mediaType: text("media_type", {
-      enum: ["movie", "tv_series", "game"],
-    }),
-    animationOrigin: text("animation_origin"),
-    status: text("status", {
-      enum: ["planned", "in_progress", "on_hold", "completed", "dropped", "mastered"],
-    }),
-    rating: integer("rating"),
-
-    episodeProgress: integer("episode_progress"),
-    isFavorite: boolean("is_favorite").default(false).notNull(),
-    replayCount: integer("replay_count").default(0).notNull(),
-    completedAt: timestamp("completed_at"),
-    watchedEpisodes: jsonb("watched_episodes").$type<WatchedEpisodes | RunWatchedEpisodes>(),
-    watchedAt: text("watched_at"), // user-editable ISO date, distinct from system completedAt
-    rkey: text("rkey"), // nullable — only set for AT Protocol users
-    syncedAt: timestamp("synced_at"), // nullable — last PDS sync time
-    createdAt: timestamp("created_at").defaultNow(),
-    updatedAt: timestamp("updated_at").defaultNow(),
-  },
-  (table) => [
-    index("idx_catalog_entries_user").on(table.userId),
-    index("idx_catalog_entries_media").on(table.mediaWikidataId),
-    uniqueIndex("idx_catalog_entries_user_media").on(table.userId, table.mediaWikidataId),
-  ],
-);
 
 export const oauthStates = pgTable("oauth_states", {
   key: text("key").primaryKey(),
@@ -106,8 +64,7 @@ export const oauthSessions = pgTable("oauth_sessions", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const usersRelations = relations(users, ({ one, many }) => ({
-  catalogEntries: many(catalogEntries),
+export const usersRelations = relations(users, ({ one }) => ({
   subscription: one(subscriptions, {
     fields: [users.subscriptionId],
     references: [subscriptions.id],
@@ -118,17 +75,8 @@ export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
   user: one(users, { fields: [subscriptions.userId], references: [users.id] }),
 }));
 
-export const catalogEntriesRelations = relations(catalogEntries, ({ one }) => ({
-  user: one(users, {
-    fields: [catalogEntries.userId],
-    references: [users.id],
-  }),
-}));
-
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
-export type CatalogEntry = typeof catalogEntries.$inferSelect;
-export type NewCatalogEntry = typeof catalogEntries.$inferInsert;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type NewSubscription = typeof subscriptions.$inferInsert;
 

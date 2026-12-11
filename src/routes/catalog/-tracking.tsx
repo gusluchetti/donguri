@@ -5,8 +5,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/Button";
 import { IconButton } from "~/components/IconButton";
 import { Spinner } from "~/components/Spinner";
-import type { CatalogEntry } from "~/db/schema";
-import { getCatalogEntry, setCatalogEntry } from "~/features/catalog/catalog.functions";
+import {
+  type CatalogEntry,
+  getCatalogEntry,
+  setCatalogEntry,
+} from "~/features/catalog/catalog.functions";
 import { useRemoveCatalogEntry } from "~/features/catalog/catalog.mutations";
 import { catalogEntryOptions } from "~/features/catalog/catalog.queries";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
@@ -655,6 +658,7 @@ export function TrackingPanel({
             mediaWikidataId: wikidataId,
             mediaTitle: null,
             mediaType: null,
+            animationOrigin: null,
             status,
             rating: localRating,
 
@@ -663,7 +667,8 @@ export function TrackingPanel({
             replayCount: localReplayCount,
             completedAt: null,
             watchedEpisodes: null,
-            rkey: null,
+            watchedAt: null,
+            rkey: wikidataId,
             syncedAt: null,
             createdAt: new Date(),
             updatedAt: new Date(),

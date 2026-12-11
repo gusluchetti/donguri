@@ -1,4 +1,4 @@
-import { eq, or } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "~/db";
 import { subscriptions, users } from "~/db/schema";
 
@@ -7,9 +7,9 @@ const db = getDb();
 
 async function findUser(identifier: string) {
   const [user] = await db
-    .select({ id: users.id, handle: users.handle, email: users.email, subscriptionId: users.subscriptionId })
+    .select({ id: users.id, handle: users.handle, subscriptionId: users.subscriptionId })
     .from(users)
-    .where(or(eq(users.handle, identifier), eq(users.email, identifier)))
+    .where(eq(users.handle, identifier))
     .limit(1);
   return user ?? null;
 }
@@ -82,7 +82,7 @@ async function revoke(identifier: string) {
 
 async function list() {
   const rows = await db
-    .select({ handle: users.handle, email: users.email, createdAt: subscriptions.createdAt })
+    .select({ handle: users.handle, createdAt: subscriptions.createdAt })
     .from(subscriptions)
     .innerJoin(users, eq(users.id, subscriptions.userId))
     .where(eq(subscriptions.provider, PROVIDER));
@@ -95,7 +95,7 @@ async function list() {
   console.log(`Comped subscriptions (${rows.length}):\n`);
   for (const row of rows) {
     const date = row.createdAt ? row.createdAt.toISOString().slice(0, 10) : "?";
-    console.log(`  ${row.handle}  ${row.email ?? ""}  (since ${date})`);
+    console.log(`  ${row.handle}  (since ${date})`);
   }
 }
 
@@ -104,7 +104,7 @@ const [command, ...args] = process.argv.slice(2);
 switch (command) {
   case "grant": {
     if (!args[0]) {
-      console.error("Usage: bun run comp grant <handle-or-email>");
+      console.error("Usage: bun run comp grant <handle>");
       process.exit(1);
     }
     await grant(args[0]);
@@ -112,7 +112,7 @@ switch (command) {
   }
   case "revoke": {
     if (!args[0]) {
-      console.error("Usage: bun run comp revoke <handle-or-email>");
+      console.error("Usage: bun run comp revoke <handle>");
       process.exit(1);
     }
     await revoke(args[0]);
@@ -123,7 +123,7 @@ switch (command) {
     break;
   }
   default: {
-    console.log("Usage: bun run comp <grant|revoke|list> [handle-or-email]");
+    console.log("Usage: bun run comp <grant|revoke|list> [handle]");
     process.exit(1);
   }
 }
