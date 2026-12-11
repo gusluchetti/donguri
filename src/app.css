@@ -633,6 +633,29 @@ textarea {
   background: var(--color-dg-text-muted);
 }
 
+/* ─── Motion is off ────────────────────────────────────────────────────────── */
+/*
+ * Nothing animates or eases for now: the interface answers at once, and motion comes back on
+ * purpose, one piece at a time, each with a reason. Delete a selector from the exceptions, or
+ * this whole block, to restore what the rules above describe. Spinners keep turning because
+ * they say "working", which is information, not decoration.
+ */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.animate-spin,
+.dg-spinner {
+  animation: dg-spin 0.8s linear infinite !important;
+}
+
+.dg-ellipsis::after {
+  content: "...";
+}
+
 /* ─── Reduced motion ───────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   /* Remove animations entirely so fill-mode: both doesn't hold opacity: 0 */

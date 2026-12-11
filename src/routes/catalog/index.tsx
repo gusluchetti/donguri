@@ -17,7 +17,7 @@ import {
 } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { IconButton } from "~/components/IconButton";
 import { useCatalogCursor } from "~/features/catalog/catalog.cursor";
 import { useSetCatalogEntry } from "~/features/catalog/catalog.mutations";
@@ -43,8 +43,8 @@ import { ogTags, pageTitle } from "~/lib/og";
 const rootRoute = getRouteApi("__root__");
 
 const catalogSearchSchema = z.object({
-  q: z.string().optional().catch(undefined),
-  type: z.enum(["movie", "tv_series", "anime", "game"]).optional().catch(undefined),
+  q: z.catch(z.optional(z.string()), undefined),
+  type: z.catch(z.optional(z.enum(["movie", "tv_series", "anime", "game"])), undefined),
 });
 
 const MEDIA_TYPES = [

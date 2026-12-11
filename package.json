@@ -28,6 +28,7 @@
     "typecheck": "tsc --noEmit",
     "check:deps": "bun scripts/check-deps.ts",
     "check:size": "bun scripts/check-size.ts",
+    "check:pages": "bun scripts/check-pages.ts",
     "validate": "biome check --write --unsafe --error-on-warnings . && biome format --fix . && bun run typecheck && bun run check:deps && bun run test",
     "test": "vitest run",
     "test:watch": "vitest",

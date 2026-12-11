@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { resolveHandle } from "~/features/auth/auth.did";
@@ -41,7 +41,11 @@ function describeError(err: unknown): string {
 }
 
 export const initiateLogin = createServerFn({ method: "POST" })
-  .validator(z.object({ handle: z.string().trim().min(1).max(253).optional() }))
+  .validator(
+    z.object({
+      handle: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(253))),
+    }),
+  )
   .handler(async ({ data }) => {
     try {
       const client = await getOAuthClient();
@@ -67,11 +71,11 @@ export const initiateLogin = createServerFn({ method: "POST" })
 export const handleOAuthCallback = createServerFn({ method: "GET" })
   .validator(
     z.object({
-      code: z.string().optional(),
-      state: z.string().optional(),
-      iss: z.string().optional(),
-      error: z.string().optional(),
-      error_description: z.string().optional(),
+      code: z.optional(z.string()),
+      state: z.optional(z.string()),
+      iss: z.optional(z.string()),
+      error: z.optional(z.string()),
+      error_description: z.optional(z.string()),
     }),
   )
   .handler(async ({ data }) => {

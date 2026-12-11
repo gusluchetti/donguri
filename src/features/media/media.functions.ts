@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { platformRows } from "~/db/platform-data";
 import {
   getWorkWithIds,
@@ -64,10 +64,10 @@ type MediaDetail = Media & {
 };
 
 const ListMediaInput = z.object({
-  cursor: z.string().optional(),
-  limit: z.number().min(1).max(100).default(50),
-  mediaType: z.enum(["movie", "tv_series", "anime", "game"]).optional(),
-  search: z.string().optional(),
+  cursor: z.optional(z.string()),
+  limit: z._default(z.number().check(z.minimum(1), z.maximum(100)), 50),
+  mediaType: z.optional(z.enum(["movie", "tv_series", "anime", "game"])),
+  search: z.optional(z.string()),
 });
 
 const GetMediaInput = z.object({
@@ -139,5 +139,5 @@ export const getMedia = createServerFn({ method: "GET" })
 
 /** A series, franchise or universe with the catalog works in it, in order. */
 export const getCollectionDetail = createServerFn({ method: "GET" })
-  .validator(z.object({ wikidataId: z.string().regex(/^Q\d+$/) }))
+  .validator(z.object({ wikidataId: z.string().check(z.regex(/^Q\d+$/)) }))
   .handler(({ data }) => getCollection(data.wikidataId));

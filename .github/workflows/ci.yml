@@ -62,6 +62,9 @@ jobs:
       - run: bun run db:migrate
       - run: bun run db:seed
       - run: bun run test:db:run
+      # Pages are rendered on the server, quickly, and the browser keeps what it was sent.
+      - run: bun run build
+      - run: bun run check:pages
 
   bench:
     name: Search benchmark

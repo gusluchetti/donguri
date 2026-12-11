@@ -40,7 +40,8 @@ export function catalogInfiniteOptions(
       listMedia({ data: { cursor: pageParam, limit: 50, mediaType, search } }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    staleTime: 10 * 60 * 1000,
+    // The catalog changes when the importer runs, every 8 hours; a new build changes the key.
+    staleTime: 60 * 60 * 1000,
     enabled: !search || search.length >= 2,
   });
 }

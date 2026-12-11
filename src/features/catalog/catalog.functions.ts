@@ -3,7 +3,7 @@
  * presents rows in the shape the v1 pages were written against.
  */
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { getDb } from "~/db";
 import type { CatalogEntry, Entry, Work } from "~/db/schema";
 import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
@@ -104,14 +104,14 @@ export const getUserTrackedIds = createServerFn({ method: "GET" }).handler(async
 export const setCatalogEntry = createServerFn({ method: "POST" })
   .validator(
     z.object({
-      wikidataId: z.string().regex(/^Q\d+$/),
+      wikidataId: z.string().check(z.regex(/^Q\d+$/)),
       status: z.enum(STATUS_ORDER),
-      rating: z.number().int().min(0).max(100).nullish(),
-      isFavorite: z.boolean().nullish(),
-      replayCount: z.number().int().min(0).nullish(),
-      watchedAt: z.string().max(10).nullish(),
-      episodeProgress: z.number().int().min(0).max(100_000).nullish(),
-      watchedEpisodes: z.unknown().optional(),
+      rating: z.nullish(z.int().check(z.minimum(0), z.maximum(100))),
+      isFavorite: z.nullish(z.boolean()),
+      replayCount: z.nullish(z.int().check(z.minimum(0))),
+      watchedAt: z.nullish(z.string().check(z.maxLength(10))),
+      episodeProgress: z.nullish(z.int().check(z.minimum(0), z.maximum(100_000))),
+      watchedEpisodes: z.optional(z.unknown()),
     }),
   )
   .handler(async ({ data }) => {
