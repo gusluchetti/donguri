@@ -5,6 +5,7 @@ import { entries, importRuns, users, wikidataRedirects, works } from "~/db/schem
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import type { FetchedBatch } from "./api";
 import entitiesJson from "./fixtures/entities.json";
+import { catalogStatus } from "./runs";
 import { applyChanges, updateCursor } from "./update";
 import type { WikidataEntity } from "./wikidata";
 
@@ -161,5 +162,28 @@ describe("updateCursor", () => {
     await run("update", "2026-12-11T17:15:00Z", {}, false);
     await run("update", "2026-12-11T18:00:00Z", { since: "x" });
     expect((await updateCursor())?.toISOString()).toBe("2026-12-11T09:14:40.000Z");
+  });
+
+  it("reports the catalog as stale once updates stop arriving", async () => {
+    const soon = await catalogStatus(new Date("2026-12-12T02:00:00Z"));
+    expect(soon).toMatchObject({
+      lastUpdate: "2026-12-11T18:00:00.000Z",
+      lastReconcile: null,
+      lastFailure: null,
+      stale: false,
+    });
+    expect((await catalogStatus(new Date("2026-12-12T15:00:00Z"))).stale).toBe(true);
+
+    await run("update", "2026-12-12T01:15:00Z", {}, false);
+    const failed = await catalogStatus(new Date("2026-12-12T02:00:00Z"));
+    expect(failed.lastFailure).toMatchObject({ stage: "update", at: "2026-12-12T01:15:00.000Z" });
+    expect(failed.lastUpdate).toBe("2026-12-11T18:00:00.000Z");
+  });
+
+  it("is not stale before the first update has ever run", async () => {
+    await getDb()
+      .delete(importRuns)
+      .where(inArray(importRuns.stage, ["update", "dump"]));
+    expect(await catalogStatus()).toMatchObject({ lastUpdate: null, stale: false });
   });
 });

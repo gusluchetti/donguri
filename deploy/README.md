@@ -65,6 +65,12 @@ date of the dump), so a missed run is caught up by the next. `reconcile` refuses
 the answer from Wikidata looks incomplete or would remove more than 2% of the catalog;
 `--force` overrides the second check.
 
+To hear about trouble, set `CATALOG_PING_URL` in `prod.env` to a check URL from healthchecks.io
+(or any service with the same convention): each scheduled run reports success or failure there,
+and the service emails you when a run fails or when runs stop arriving. Separately,
+`/api/status` reports the catalog's size and the last update, and answers 503 when no update
+has succeeded for 20 hours, so the uptime monitor that watches `/api/health` can watch it too.
+
 ## Backups
 
 `deploy/backup.sh` runs nightly from cron and keeps 14 days of dumps in `/var/backups/donguri`.
