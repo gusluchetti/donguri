@@ -1,10 +1,10 @@
 # Deploying to a single VM
 
 Everything runs on one machine with Docker Compose: Caddy (TLS), the app, and Postgres
-(with `pg_trgm` and `pgvector`). The importer is a separate one-shot container run from cron.
+(with `pg_trgm` and `pgvector`). One image is the app, the migration job and the importer.
 
 Sizing: starts on 1 vCPU / 2 GB RAM / 50 GB disk (Ubuntu 24.04, US East). At that size deploy the
-images CI publishes rather than building on the VM, and see the sizing variables in
+image CI publishes rather than building on the VM, and see the sizing variables in
 `prod.env.example` when moving up.
 
 ## First deploy
@@ -41,10 +41,10 @@ are marked public in the repository's package settings; until then use `--build`
 
 ## Catalog import
 
-The importer image runs the catalog stages in `src/catalog` (see the main README):
+The importer is the app image with a different command (see the main README for the stages):
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer bun run src/catalog/main.ts all
+docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer bun dist/catalog.js all
 ```
 
 The full Wikidata dump (which needs a temporary ~150 GB volume) and the scheduled delta updates

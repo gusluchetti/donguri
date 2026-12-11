@@ -21,6 +21,10 @@ export default defineConfig({
     allowedHosts: [publicHost],
   },
   environments: {
+    // Bundle every dependency into the server build, so production needs no node_modules.
+    ssr: {
+      resolve: { noExternal: true },
+    },
     client: {
       build: {
         rolldownOptions: {

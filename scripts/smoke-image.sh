@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Prove a built image works before it is published: start it against a throwaway Postgres, run
+# the migrations and the seed catalog through the image itself, then check pages, static files
+# and the health endpoint over HTTP.
+#
+#   scripts/smoke-image.sh <image>      # e.g. donguri:local
+#
+# Everything it starts is removed when it exits. SMOKE_PORT picks the host port (default 3900).
+set -Eeuo pipefail
+
+IMAGE="${1:?usage: scripts/smoke-image.sh <image>}"
+PORT="${SMOKE_PORT:-3900}"
+NAME="donguri-smoke-$$"
+BASE="http://127.0.0.1:$PORT"
+DB_URL="postgresql://postgres:smoke@$NAME-db:5432/donguri"
+
+cleanup() {
+  docker rm -f "$NAME-app" "$NAME-db" >/dev/null 2>&1 || true
+  docker network rm "$NAME" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+failures=0
+check() { # check <description> <command...>
+  local what="$1"
+  shift
+  if "$@" >/dev/null 2>&1; then
+    echo "  ok    $what"
+  else
+    echo "  FAIL  $what"
+    failures=$((failures + 1))
+  fi
+}
+status() { curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$BASE$1"; }
+body() { curl -s --max-time 15 "$BASE$1"; }
+header() { curl -s -o /dev/null -D - --max-time 15 "$BASE$1" | tr -d '\r' | grep -i "^$2:"; }
+in_image() { docker run --rm --network "$NAME" -e DATABASE_URL="$DB_URL" -e DATABASE_SSL=disable "$IMAGE" "$@"; }
+
+echo "image: $IMAGE ($(docker image inspect "$IMAGE" --format '{{.Size}}' | awk '{printf "%d MB", $1 / 1000000}'))"
+
+docker network create "$NAME" >/dev/null
+docker run -d --name "$NAME-db" --network "$NAME" \
+  -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=donguri \
+  -v "$(cd "$(dirname "$0")/.." && pwd)/deploy/initdb:/docker-entrypoint-initdb.d:ro" \
+  --tmpfs /var/lib/postgresql/data pgvector/pgvector:pg17 >/dev/null
+# Over TCP on purpose: during first-run setup Postgres only listens on its socket.
+for _ in $(seq 1 60); do
+  docker exec "$NAME-db" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+  sleep 1
+done
+
+echo "inside the image:"
+check "runs as a non-root user" test "$(docker run --rm "$IMAGE" id -u)" != 0
+check "carries no node_modules" docker run --rm "$IMAGE" sh -c '! find / -name node_modules -not -path "/proc/*" | grep -q .'
+check "migrations apply" in_image bun dist/migrate.js
+check "migrations are safe to run twice" in_image bun dist/migrate.js
+check "seed catalog loads" in_image bun dist/catalog.js seed
+
+docker run -d --name "$NAME-app" --network "$NAME" -p "127.0.0.1:$PORT:3000" \
+  -e DATABASE_URL="$DB_URL" -e DATABASE_SSL=disable -e PUBLIC_URL="$BASE" \
+  -e SESSION_SECRET=smoke-test-secret-smoke-test-secret "$IMAGE" >/dev/null
+for _ in $(seq 1 30); do
+  [ "$(status /api/health)" = 200 ] && break
+  sleep 1
+done
+
+echo "over HTTP:"
+check "health endpoint answers" test "$(status /api/health)" = 200
+check "home page renders" sh -c "curl -s --max-time 15 '$BASE/' | grep -q donguri"
+check "sign-in page renders" test "$(status /login)" = 200
+check "film page reads the database" sh -c "curl -s --max-time 15 '$BASE/catalog/Q47703' | grep -q Godfather"
+check "search finds a film" sh -c "curl -s --max-time 15 '$BASE/catalog?q=godfather' | grep -q Godfather"
+check "profile sends a visitor to sign in" test "$(status /profile)" = 307
+check "unknown page is a 404" test "$(status /no-such-page)" = 404
+
+asset="$(body / | grep -oE '/assets/[A-Za-z0-9_.-]+\.js' | head -1)"
+check "home page references a script" test -n "$asset"
+check "script is served" test "$(status "$asset")" = 200
+check "script is JavaScript" sh -c "curl -s -o /dev/null -D - '$BASE$asset' | grep -qi '^content-type: .*javascript'"
+check "script is cached for good" sh -c "curl -s -o /dev/null -D - '$BASE$asset' | grep -qi '^cache-control: .*immutable'"
+check "service worker is always re-checked" sh -c "curl -s -o /dev/null -D - '$BASE/sw.js' | grep -qi '^cache-control: no-cache'"
+check "manifest has its content type" sh -c "curl -s -o /dev/null -D - '$BASE/manifest.json' | grep -qi '^content-type: application/manifest+json'"
+check "files outside the site are not served" sh -c "! curl -s --path-as-is --max-time 15 '$BASE/assets/../../../../etc/passwd' | grep -q '^root:'"
+check "container stops cleanly" sh -c "docker stop -t 10 '$NAME-app' >/dev/null && test \"\$(docker inspect -f '{{.State.ExitCode}}' '$NAME-app')\" = 0"
+
+if [ "$failures" -gt 0 ]; then
+  echo "$failures check(s) failed; app log:"
+  docker logs --tail 40 "$NAME-app" 2>&1 | sed 's/^/    /'
+  exit 1
+fi
+echo "all checks passed"

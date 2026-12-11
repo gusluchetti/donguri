@@ -50,17 +50,24 @@ cloudflared tunnel run donguri-dev
 To try the signed-in pages without a real provider, `bun run dev:session` prints a session token
 for a demo account (it refuses to run in production).
 
-The dev server runs Vite on Bun (`bun --bun vite dev`), the same runtime as production. Under
-Node 26 the AT Protocol library cannot look up `*.bsky.social` handles ("does not resolve to a
-DID"), so start it through `bun run dev` rather than a bare `vite dev`.
+The dev server runs Vite on Bun (`bun --bun vite dev`), the same runtime as production, so start
+it through `bun run dev` rather than a bare `vite dev`.
 
 ## Build & Deploy
 
 ```bash
-bun run build          # Vite build → dist/
-bun run start          # Serve the production build
-bun run dev:prod       # Build and run the production Docker image locally (uses the named tunnel)
+bun run build          # dist/: the site, the server with its dependencies bundled in, and the
+                       # migrate and importer tools
+bun run start          # Serve the production build (Bun)
+bun run image:check    # Build the Docker image and smoke-test it: migrations, seed catalog,
+                       # pages and static files over HTTP, against a throwaway Postgres
+bun run dev:prod       # Build the image and run it on port 3000 with your .env
 ```
+
+The image is the Bun runtime plus `dist/` and the migration files, with no `node_modules`
+(about 190 MB). The same image is the app, the migration job (`bun dist/migrate.js`) and the
+importer (`bun dist/catalog.js <stage>`). CI runs the smoke test on every pull request and again
+before publishing to GHCR from `main`. Deployment is described in `deploy/README.md`.
 
 ## Database
 

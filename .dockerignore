@@ -15,3 +15,10 @@ media-subset.*
 *.db*
 .DS_Store
 Thumbs.db
+.github
+.tanstack
+deploy
+*.md
+# Database dumps hold personal data and must never enter a build.
+*.sql.gz
+dump-*.sql

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Deploy the current checkout on the VM.
 #
-#   deploy/deploy.sh            # pull the images CI published for IMAGE_TAG (default: latest)
-#   deploy/deploy.sh --build    # build the images on the VM from this checkout instead
+#   deploy/deploy.sh            # pull the image CI published for IMAGE_TAG (default: latest)
+#   deploy/deploy.sh --build    # build the image on the VM from this checkout instead
 set -Eeuo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
