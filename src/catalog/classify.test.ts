@@ -227,10 +227,18 @@ describe("series: real entities", () => {
 });
 
 describe("series: traps", () => {
-  it("a talk show or a single episode is not a series", () => {
-    expect(rejectedBy("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416")]))).toBe(
-      "no_accepted_type",
-    );
+  it("a television program is kept, marked as one unless it is also a series", () => {
+    const program = (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item("Q15416")]);
+    expect(accepted("Q1079", program)).toMatchObject({ kind: "tv", subkind: "program" });
+    expect(
+      accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q5398426")])).subkind,
+    ).toBeNull();
+    expect(
+      accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q1259759")])).subkind,
+    ).toBe("miniseries");
+  });
+
+  it("a single episode is not a series", () => {
     expect(
       rejectedBy("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q5398426"), item("Q21191270")])),
     ).toBe("tv_episode");

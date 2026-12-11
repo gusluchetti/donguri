@@ -230,11 +230,12 @@ function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): Kin
   ];
   return {
     ok: true,
-    // "short" outranks "tv_film" when an entity carries both.
+    // "short" outranks "tv_film" when an entity carries both, and "program" is only for
+    // items with no more specific type.
     subkind:
       traits.find((t) => t.subkind === "short")?.subkind ??
-      traits.find((t) => t.subkind)?.subkind ??
-      null,
+      traits.find((t) => t.subkind && t.subkind !== "program")?.subkind ??
+      (traits.every((t) => t.subkind === "program") ? "program" : null),
     anime: traits.some((t) => t.anime),
   };
 }

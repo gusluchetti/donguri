@@ -64,9 +64,8 @@ export const MOVIE: KindRule = {
 };
 
 /**
- * Series. Wikidata's "television program" (talk shows, news, game shows: 62,000 items) is
- * deliberately not accepted on its own; a program that is also typed as a series comes in
- * through that type.
+ * Series, and Wikidata's broader "television program" (talk shows, news, game shows), which
+ * also runs in seasons and episodes; those are marked with a subkind so they can be told apart.
  */
 export const TV: KindRule = {
   kind: "tv",
@@ -83,6 +82,7 @@ export const TV: KindRule = {
     Q220898: { subkind: "ova", anime: true }, // original video animation
     Q113687694: { subkind: "ova", anime: true }, // original video animation series
     Q1047299: { subkind: "ona", anime: true }, // original net animation
+    Q15416: { subkind: "program" }, // television program
   },
   acceptIfNotEpisodic: {},
   exclude: {
