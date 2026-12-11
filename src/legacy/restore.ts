@@ -103,6 +103,15 @@ export function legacyUser(row: Row): LegacyUser | null {
   };
 }
 
+/**
+ * Titles the old catalog had under an item that was never the work itself. Wikidata records
+ * no merge for these, so they are moved by hand.
+ */
+const MOVED: Record<string, string> = {
+  // "list of Hunter × Hunter episodes" -> Hunter × Hunter, the 1999 series that list is of
+  Q2277401: "Q21232458",
+};
+
 /** Status names from before the first rename. */
 const OLD_STATUS: Record<string, string> = {
   watching: "in_progress",
@@ -154,7 +163,7 @@ export interface RestoreReport {
   /** The account already has an entry for that title; the one here wins. */
   entriesAlreadyHere: number;
   entriesSkipped: number;
-  /** Titles Wikidata has since merged into another: the entry follows the merge. */
+  /** Titles Wikidata has since merged into another, or listed by hand: the entry follows. */
   entriesMoved: number;
   /** Stored, and shown once the catalog has the title. */
   entriesNotInCatalogYet: number;
@@ -254,7 +263,8 @@ export async function restore(
           continue;
         }
         const { legacyUserId: _old, ...values } = entry;
-        const wikidataId = merged.get(entry.wikidataId) ?? entry.wikidataId;
+        const wikidataId =
+          MOVED[entry.wikidataId] ?? merged.get(entry.wikidataId) ?? entry.wikidataId;
         const written = await tx
           .insert(entries)
           .values({ ...values, userId, wikidataId })

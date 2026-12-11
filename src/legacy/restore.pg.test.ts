@@ -51,6 +51,8 @@ const dump = () => ({
     entry(OLD_A, MERGED_FROM, "planned"),
     entry(OLD_B, FILM, "dropped"),
     entry(OLD_B, ABSENT),
+    // The old catalog's stand-in for a series: moved by hand to the series itself.
+    entry(OLD_B, "Q2277401", "in_progress"),
     entry("nobody", FILM),
     entry(OLD_A, FILM, "not a status"),
   ],
@@ -84,12 +86,11 @@ describe("restoring the old accounts", () => {
     usersCreated: 2,
     usersAlreadyHere: 0,
     usersSkipped: 1,
-    entriesInBackup: 6,
-    entriesRestored: 4,
+    entriesInBackup: 7,
+    entriesRestored: 5,
     entriesAlreadyHere: 0,
     entriesSkipped: 2,
-    entriesMoved: 1,
-    entriesNotInCatalogYet: 4,
+    entriesMoved: 2,
   };
 
   it("a dry run reports the real numbers and writes nothing", async () => {
@@ -105,7 +106,11 @@ describe("restoring the old accounts", () => {
   it("creates each account with its sign-in id and its library, following merges", async () => {
     expect(await restore(getDb(), dump(), true)).toMatchObject(expected);
     expect(await libraryOf(OLD_A)).toEqual([`${FILM} completed`, `${MERGED_TO} planned`]);
-    expect(await libraryOf(OLD_B)).toEqual([`${FILM} dropped`, `${ABSENT} completed`]);
+    expect(await libraryOf(OLD_B)).toEqual([
+      "Q21232458 in_progress",
+      `${FILM} dropped`,
+      `${ABSENT} completed`,
+    ]);
     // Signing in with the same provider id lands on the old account.
     const signedIn = await signInWithIdentity(getDb(), {
       provider: "github",
@@ -120,7 +125,7 @@ describe("restoring the old accounts", () => {
       usersCreated: 0,
       usersAlreadyHere: 2,
       entriesRestored: 0,
-      entriesAlreadyHere: 4,
+      entriesAlreadyHere: 5,
     });
   });
 
@@ -136,7 +141,7 @@ describe("restoring the old accounts", () => {
     expect(await restore(getDb(), dump(), true)).toMatchObject({
       usersCreated: 1,
       usersAlreadyHere: 1,
-      entriesRestored: 3,
+      entriesRestored: 4,
       entriesAlreadyHere: 1,
     });
     expect(await libraryOf(userId)).toEqual([`${FILM} in_progress`, `${MERGED_TO} planned`]);
