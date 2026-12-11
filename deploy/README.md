@@ -3,7 +3,9 @@
 Everything runs on one machine with Docker Compose: Caddy (TLS), the app, and Postgres
 (with `pg_trgm` and `pgvector`). The importer is a separate one-shot container run from cron.
 
-Sizing: 2–4 vCPU, 4 GB RAM, 80 GB disk, Ubuntu 24.04, a US East region.
+Sizing: starts on 1 vCPU / 2 GB RAM / 50 GB disk (Ubuntu 24.04, US East). At that size deploy the
+images CI publishes rather than building on the VM, and see the sizing variables in
+`prod.env.example` when moving up.
 
 ## First deploy
 

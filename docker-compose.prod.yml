@@ -55,7 +55,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
-    mem_limit: 900m
+    mem_limit: ${APP_MEM_LIMIT:-700m}
 
   migrate:
     image: ghcr.io/gusluchetti/donguri:${IMAGE_TAG:-latest}
@@ -74,21 +74,22 @@ services:
     image: pgvector/pgvector:pg17
     restart: unless-stopped
     # Not published to the host: only reachable on the compose network.
-    # Tuned for a 4 GB VM shared with the app; revisit if the VM size changes.
+    # Defaults fit a 2 GB VM shared with the app. On a bigger VM raise them in deploy/prod.env
+    # (4 GB: PG_SHARED_BUFFERS=768MB PG_EFFECTIVE_CACHE_SIZE=2GB PG_MAINTENANCE_WORK_MEM=256MB).
     command:
       - postgres
       - -c
-      - shared_buffers=768MB
+      - shared_buffers=${PG_SHARED_BUFFERS:-384MB}
       - -c
-      - effective_cache_size=2GB
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-1GB}
       - -c
-      - work_mem=16MB
+      - work_mem=${PG_WORK_MEM:-8MB}
       - -c
-      - maintenance_work_mem=256MB
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-128MB}
       - -c
       - random_page_cost=1.1
       - -c
-      - max_connections=40
+      - max_connections=${PG_MAX_CONNECTIONS:-30}
     environment:
       POSTGRES_USER: donguri
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -101,7 +102,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    shm_size: 256m
+    shm_size: 128m
 
   importer:
     profiles: ["import"]
