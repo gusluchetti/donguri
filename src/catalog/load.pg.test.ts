@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
 import { entries, users, wikidataRedirects, workExternalIds, works, workTitles } from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
-import { type ClassifiedWork, classify, type Refs } from "./classify";
+import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
 import { applyRedirects, loadWorks } from "./load";
@@ -14,8 +14,8 @@ const IDS = ["Q25188", "Q155653"];
 
 function fixture(id: string): ClassifiedWork {
   const result = classify(entities[id], refsJson as Refs);
-  if (!result.ok || "season" in result) throw new Error(`${id} rejected`);
-  return result.work;
+  if (!result.ok || !isWork(result.item)) throw new Error(`${id} rejected`);
+  return result.item;
 }
 
 const cleanup = () => getDb().delete(works).where(inArray(works.wikidataId, IDS));

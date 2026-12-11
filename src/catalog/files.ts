@@ -18,7 +18,7 @@ const dataDir = join(process.env.DATA_DIR || "./data", "catalog");
 export const paths = {
   dataDir,
   /** Checked in: the pinned lists the fixture catalog is built from, one per kind. */
-  pinnedQids: ["movies", "tv", "games"].map((kind) =>
+  pinnedQids: ["movies", "tv", "games", "collections"].map((kind) =>
     join(import.meta.dirname, "seed", `${kind}.qids.txt`),
   ),
   /** Checked in: the classified fixture catalog, so seeding needs no network. */

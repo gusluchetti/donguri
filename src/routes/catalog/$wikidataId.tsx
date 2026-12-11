@@ -11,6 +11,7 @@ import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { CoverThumb } from "~/features/catalog/components/CoverThumb";
 import { StampBadge } from "~/features/catalog/components/StampBadge";
 import { GroupedChips } from "~/features/media/components/GroupedChips";
+import { RelatedSections } from "~/features/media/components/RelatedWorks";
 import type { getMedia } from "~/features/media/media.functions";
 import { getRandomMediaId } from "~/features/media/media.functions";
 import { mediaDetailOptions } from "~/features/media/media.queries";
@@ -421,6 +422,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
   const { data } = useSuspenseQuery(mediaDetailOptions(wikidataId));
   if (!data) throw new Error("Media not found");
   const { auth } = rootRoute.useRouteContext();
+  const { trackedIds } = rootRoute.useLoaderData();
   const handleBack = useNavBack();
   const handleShuffle = useShuffleNav();
 
@@ -600,6 +602,8 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
             seasons={hasSeasons ? data.seasons : undefined}
           />
         )}
+
+        <RelatedSections related={data.related} currentId={data.wikidataId} tracked={trackedIds} />
 
         {!auth && (
           <div

@@ -136,7 +136,10 @@ noisy CI runner.
 
 Without a `qids.txt`, `fetch` uses the pinned lists in `src/catalog/seed/` (the seed catalog is
 the classified result of those, gzipped). Films, series and games are supported: series with their seasons where Wikidata has season
-items, games with their platforms. On the VM, `update` runs every
+items, games with their platforms. Works also carry what they are connected to: the collections
+they belong to (film and game series, franchises, universes, which are stored but are not
+trackable works) and their links to other works (expansion of, follows, based on, spin-off).
+On the VM, `update` runs every
 8 hours and `reconcile` nightly (see `deploy/README.md`).
 
 ## Checks

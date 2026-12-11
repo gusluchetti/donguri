@@ -22,7 +22,7 @@ const MADE_UP = ["Q990000000031", "Q990000000032", "Q990000000033"];
 function fixture(id: string): Classified {
   const result = classify(entities[id], refsJson as Refs);
   if (!result.ok) throw new Error(`${id} rejected`);
-  return "season" in result ? result.season : result.work;
+  return result.item;
 }
 const season = (over: Partial<ClassifiedSeason>): ClassifiedSeason => ({
   ...(fixture("Q1582890") as ClassifiedSeason),

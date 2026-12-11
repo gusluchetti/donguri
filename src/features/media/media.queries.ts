@@ -1,11 +1,25 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getMedia, getSamplesForHomepage } from "~/features/media/media.functions";
+import {
+  getCollectionDetail,
+  getMedia,
+  getSamplesForHomepage,
+} from "~/features/media/media.functions";
 import { DATA_VERSION, persister } from "~/lib/query";
 
 export function mediaDetailOptions(wikidataId: string) {
   return queryOptions({
     queryKey: ["media", DATA_VERSION, wikidataId],
     queryFn: () => getMedia({ data: { wikidataId } }),
+    staleTime: 60 * 60 * 1000,
+    gcTime: 2 * 60 * 60 * 1000,
+    persister,
+  });
+}
+
+export function collectionOptions(wikidataId: string) {
+  return queryOptions({
+    queryKey: ["collection", DATA_VERSION, wikidataId],
+    queryFn: () => getCollectionDetail({ data: { wikidataId } }),
     staleTime: 60 * 60 * 1000,
     gcTime: 2 * 60 * 60 * 1000,
     persister,

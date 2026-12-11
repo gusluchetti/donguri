@@ -15,7 +15,7 @@
  */
 import { existsSync } from "node:fs";
 import { apiStats, BATCH_SIZE, getEntities, selectItems } from "./api";
-import { classify, isSeason, type Refs } from "./classify";
+import { classify, isWork, type Refs } from "./classify";
 import {
   JsonlWriter,
   paths,
@@ -150,10 +150,10 @@ export async function classifyStage(options: StageOptions): Promise<Counts> {
     const result = classify(entity, refs);
     if (result.ok) {
       accepted++;
-      const item = "season" in result ? result.season : result.work;
-      const key = !isSeason(item) && item.subkind ? `${item.kind}/${item.subkind}` : item.kind;
+      const item = result.item;
+      const key = isWork(item) && item.subkind ? `${item.kind}/${item.subkind}` : item.kind;
       byKind[key] = (byKind[key] ?? 0) + 1;
-      if (!isSeason(item)) {
+      if (isWork(item)) {
         for (const qid of item.unresolved) unresolved[qid] = (unresolved[qid] ?? 0) + 1;
       }
       if (works) works.write(item);

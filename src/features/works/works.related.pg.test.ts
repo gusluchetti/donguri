@@ -1,0 +1,166 @@
+import { inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  type Classified,
+  type ClassifiedCollection,
+  type ClassifiedWork,
+  classify,
+  isWork,
+  type Refs,
+} from "~/catalog/classify";
+import entitiesJson from "~/catalog/fixtures/entities.json";
+import refsJson from "~/catalog/fixtures/refs.json";
+import { applyRedirects, loadWorks, newTally, removeWorks } from "~/catalog/load";
+import type { WikidataEntity } from "~/catalog/wikidata";
+import { getDb } from "~/db";
+import { collectionMembers, collections, workRelations, works } from "~/db/schema";
+import { getWorkWithIds } from "./works.data";
+import { getCollection, relatedTo } from "./works.related";
+
+const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
+// Made-up ids carrying real fixture data, so a catalog already in the database is left alone.
+const id = (n: number) => `Q9900000005${String(n).padStart(2, "0")}`;
+const [GAME, DLC, EXPANSION, SEQUEL, THIRD, SERIES, FRANCHISE, LIST, ABSENT] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9,
+].map(id);
+const WORKS = [GAME, DLC, EXPANSION, SEQUEL, THIRD];
+const COLLECTIONS = [SERIES, FRANCHISE];
+
+function game(wikidataId: string, over: Partial<ClassifiedWork>): ClassifiedWork {
+  const result = classify(entities.Q163628, refsJson as Refs);
+  if (!result.ok || !isWork(result.item)) throw new Error("fixture rejected");
+  return { ...result.item, wikidataId, collections: [], relations: [], ...over };
+}
+const group = (wikidataId: string, type: ClassifiedCollection["type"]): ClassifiedCollection => ({
+  kind: "collection",
+  wikidataId,
+  type,
+  title: `Made-up ${type}`,
+  description: null,
+  aliases: ["MU"],
+  sitelinks: 3,
+  wikidataRevision: 1,
+});
+
+const catalog = (): Classified[] => [
+  group(SERIES, "series"),
+  group(FRANCHISE, "franchise"),
+  game(GAME, {
+    title: "First",
+    releaseDate: "2001-01-01",
+    collections: [
+      { id: SERIES, ordinal: 1 },
+      { id: FRANCHISE, ordinal: null },
+      { id: LIST, ordinal: 7 },
+    ],
+    relations: [{ type: "based_on", to: ABSENT }],
+  }),
+  game(DLC, {
+    title: "First: Extra Map",
+    subkind: "dlc",
+    releaseDate: "2002-01-01",
+    collections: [{ id: SERIES, ordinal: null }],
+    relations: [{ type: "expansion_of", to: GAME }],
+  }),
+  game(EXPANSION, {
+    title: "First: Second Act",
+    subkind: "expansion",
+    releaseDate: "2003-01-01",
+    relations: [{ type: "expansion_of", to: GAME }],
+  }),
+  // The sequel link is stated on the sequel only; the third game is linked from the second.
+  game(SEQUEL, {
+    title: "Second",
+    releaseDate: "2005-01-01",
+    collections: [
+      { id: SERIES, ordinal: 2 },
+      { id: FRANCHISE, ordinal: null },
+    ],
+    relations: [
+      { type: "follows", to: GAME },
+      { type: "followed_by", to: THIRD },
+    ],
+  }),
+  game(THIRD, {
+    title: "Third",
+    releaseDate: "2009-01-01",
+    collections: [{ id: SERIES, ordinal: null }],
+  }),
+];
+
+const related = async (wikidataId: string) => {
+  const found = await getWorkWithIds(wikidataId);
+  if (!found) throw new Error(`${wikidataId} is not in the catalog`);
+  return relatedTo(found.work);
+};
+const titles = (list: { title: string }[]) => list.map((work) => work.title);
+
+const cleanup = async () => {
+  const db = getDb();
+  await db.delete(works).where(inArray(works.wikidataId, WORKS));
+  await db.delete(collections).where(inArray(collections.wikidataId, COLLECTIONS));
+  await db.delete(collectionMembers).where(inArray(collectionMembers.workWikidataId, WORKS));
+  await db.delete(workRelations).where(inArray(workRelations.fromWikidataId, WORKS));
+};
+
+describe("related works", () => {
+  beforeAll(async () => {
+    await cleanup();
+    await loadWorks(catalog());
+  });
+  afterAll(cleanup);
+
+  it("lists a game's expansions and DLC, and points each back at the game", async () => {
+    expect(titles((await related(GAME)).expansions)).toEqual([
+      "First: Extra Map",
+      "First: Second Act",
+    ]);
+    expect(titles((await related(DLC)).expansionOf)).toEqual(["First"]);
+  });
+
+  it("reads a sequel link from either end", async () => {
+    expect(titles((await related(GAME)).next)).toEqual(["Second"]);
+    expect(titles((await related(SEQUEL)).previous)).toEqual(["First"]);
+    expect(titles((await related(SEQUEL)).next)).toEqual(["Third"]);
+    expect(titles((await related(THIRD)).previous)).toEqual(["Second"]);
+  });
+
+  it("orders a series by stated position, then date, and leaves add-ons out of it", async () => {
+    const [series, ...rest] = (await related(GAME)).collections;
+    expect(series).toMatchObject({ wikidataId: SERIES, type: "series", total: 3 });
+    expect(titles(series.members)).toEqual(["First", "Second", "Third"]);
+    // The franchise holds a subset of the series, and the "list" is not a collection we hold.
+    expect(rest).toEqual([]);
+  });
+
+  it("shows nothing for a link to a title that is not in the catalog", async () => {
+    expect((await related(GAME)).basedOn).toEqual([]);
+  });
+
+  it("serves a collection's own page, add-ons included", async () => {
+    const page = await getCollection(SERIES);
+    expect(titles(page?.members ?? [])).toEqual(["First", "Second", "First: Extra Map", "Third"]);
+    expect(await getCollection(LIST)).toBeNull();
+  });
+
+  it("rewrites a work's links when they change, and drops them with the work", async () => {
+    await loadWorks([{ ...(catalog()[5] as ClassifiedWork), relations: [], collections: [] }]);
+    expect((await related(GAME)).next).toEqual([]);
+    expect(titles((await related(GAME)).collections[0]?.members ?? [])).toEqual(["First", "Third"]);
+
+    await removeWorks([DLC], newTally());
+    expect(titles((await related(GAME)).expansions)).toEqual(["First: Second Act"]);
+    const left = await getDb()
+      .select()
+      .from(workRelations)
+      .where(inArray(workRelations.fromWikidataId, [DLC]));
+    expect(left).toEqual([]);
+  });
+
+  it("removes a collection that was merged away or deleted", async () => {
+    await applyRedirects([{ from: FRANCHISE, to: SERIES }]);
+    expect(await getCollection(FRANCHISE)).toBeNull();
+    await removeWorks([SERIES], newTally());
+    expect((await related(GAME)).collections).toEqual([]);
+  });
+});

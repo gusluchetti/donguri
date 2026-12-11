@@ -8,6 +8,7 @@ import {
   searchWorkRows,
   seasonsOf,
 } from "~/features/works/works.data";
+import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
 import { filterForMediaType, type Media, workToMedia } from "~/features/works/works-as-media";
 
 export type PosterSize = "small" | "detail";
@@ -59,6 +60,7 @@ type MediaDetail = Media & {
     title: string | null;
     dataSource: string;
   }[];
+  related: Related;
 };
 
 const ListMediaInput = z.object({
@@ -131,5 +133,11 @@ export const getMedia = createServerFn({ method: "GET" })
       genres: [],
       platforms: platformRows(found.work.platforms),
       seasons: await seasonsOf(found.work),
+      related: await relatedTo(found.work),
     };
   });
+
+/** A series, franchise or universe with the catalog works in it, in order. */
+export const getCollectionDetail = createServerFn({ method: "GET" })
+  .validator(z.object({ wikidataId: z.string().regex(/^Q\d+$/) }))
+  .handler(({ data }) => getCollection(data.wikidataId));
