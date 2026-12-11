@@ -6,6 +6,7 @@
 #   scripts/smoke-image.sh <image>      # e.g. donguri:local
 #
 # Everything it starts is removed when it exits. SMOKE_PORT picks the host port (default 3900).
+# IMAGE_MAX_MB is the size budget for the files inside the image (default 150; it was 124 when the budget was set).
 set -Eeuo pipefail
 
 IMAGE="${1:?usage: scripts/smoke-image.sh <image>}"
@@ -52,6 +53,8 @@ done
 echo "inside the image:"
 check "runs as a non-root user" test "$(docker run --rm "$IMAGE" id -u)" != 0
 check "carries no node_modules" docker run --rm "$IMAGE" sh -c '! find / -name node_modules -not -path "/proc/*" | grep -q .'
+contents_mb="$(docker run --rm "$IMAGE" sh -c 'du -skx / 2>/dev/null | cut -f1' | awk '{printf "%d", $1 / 1024}')"
+check "contents fit the size budget (${contents_mb} MB of ${IMAGE_MAX_MB:-150} MB)" test "$contents_mb" -le "${IMAGE_MAX_MB:-150}"
 check "migrations apply" in_image bun dist/migrate.js
 check "migrations are safe to run twice" in_image bun dist/migrate.js
 check "seed catalog loads" in_image bun dist/catalog.js seed
