@@ -1,12 +1,13 @@
 import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Classified, ClassifiedWork } from "~/catalog/classify";
 import { classify, isWork, type Refs } from "~/catalog/classify";
 import entitiesJson from "~/catalog/fixtures/entities.json";
 import refsJson from "~/catalog/fixtures/refs.json";
 import { loadWorks } from "~/catalog/load";
 import type { WikidataEntity } from "~/catalog/wikidata";
 import { getDb } from "~/db";
-import { works } from "~/db/schema";
+import { collections, works } from "~/db/schema";
 import { type SearchFilter, searchWorkIds } from "./works.search";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
@@ -87,5 +88,119 @@ describe("title search", () => {
 
   it("is not fooled by LIKE wildcards in the query", async () => {
     expect(await search("%")).toEqual([]);
+  });
+});
+
+describe("abbreviation search", () => {
+  // Made-up ids carrying real fixture data, so a catalog already in the database is left alone.
+  const id = (n: number) => `Q9900000007${String(n).padStart(2, "0")}`;
+  const [RINGS, TOWERS, HOBBIT, SAGA, IT, IN_TIME, LOTTERY, ANDREAS, LATER] = [
+    1, 2, 3, 4, 5, 6, 7, 8, 9,
+  ].map(id);
+  const MADE_UP = [RINGS, TOWERS, HOBBIT, IT, IN_TIME, LOTTERY, ANDREAS];
+
+  function film(wikidataId: string, title: string, over: Partial<ClassifiedWork> = {}) {
+    const result = classify(entities.Q25188, refsJson as Refs);
+    if (!result.ok || !isWork(result.item)) throw new Error("fixture rejected");
+    return {
+      ...result.item,
+      wikidataId,
+      title,
+      originalTitle: null,
+      titles: [],
+      externalIds: [],
+      collections: [],
+      relations: [],
+      ...over,
+    };
+  }
+  const saga = (wikidataId: string, title: string, aliases: string[]): Classified => ({
+    kind: "collection",
+    wikidataId,
+    type: "series",
+    title,
+    description: null,
+    aliases,
+    sitelinks: 3,
+    wikidataRevision: 1,
+  });
+
+  async function find(query: string): Promise<string[]> {
+    const db = getDb();
+    const ids = await searchWorkIds(db, query);
+    if (ids.length === 0) return [];
+    const rows = await db
+      .select({ id: works.id, wikidataId: works.wikidataId })
+      .from(works)
+      .where(inArray(works.id, ids));
+    const qid = new Map(rows.map((r) => [r.id, r.wikidataId]));
+    return ids.map((i) => qid.get(i) as string).filter((q) => MADE_UP.includes(q));
+  }
+
+  const clear = async () => {
+    await getDb().delete(works).where(inArray(works.wikidataId, MADE_UP));
+    await getDb()
+      .delete(collections)
+      .where(inArray(collections.wikidataId, [SAGA, LATER]));
+  };
+
+  beforeAll(async () => {
+    await clear();
+    await loadWorks([
+      // The collection comes after its members here, and before them for the second one.
+      film(RINGS, "The Lord of the Rings: The Fellowship of the Ring", { sitelinks: 900 }),
+      film(TOWERS, "The Lord of the Rings: The Two Towers", {
+        sitelinks: 800,
+        collections: [{ id: SAGA, ordinal: 2 }],
+      }),
+      film(HOBBIT, "An Unexpected Journey", {
+        sitelinks: 700,
+        collections: [{ id: SAGA, ordinal: 3 }],
+      }),
+      film(IT, "It", { sitelinks: 100 }),
+      film(IN_TIME, "In Time", { sitelinks: 900 }),
+      film(LOTTERY, "Lottery Ticket", { sitelinks: 950 }),
+      film(ANDREAS, "Grand Theft Auto: San Andreas", { sitelinks: 900 }),
+      saga(SAGA, "Middle-earth films", ["Saga de Tolkien", "TKS"]),
+    ]);
+  });
+  afterAll(clear);
+
+  it("finds a title by the initials of its name", async () => {
+    // Near misses may follow ("Lottery Ticket"); the abbreviation's own works come first.
+    expect((await find("lotr")).slice(0, 2)).toEqual([RINGS, TOWERS]);
+    expect((await find("LotR")).slice(0, 2)).toEqual([RINGS, TOWERS]);
+    expect((await find("gta"))[0]).toBe(ANDREAS);
+  });
+
+  it("lets the rest of the title be typed after the initials", async () => {
+    expect((await find("lotr the two"))[0]).toBe(TOWERS);
+    expect((await find("gta san"))[0]).toBe(ANDREAS);
+  });
+
+  it("finds the members of a collection by its name, its initials and a short alias", async () => {
+    expect(await find("middle earth films")).toEqual([TOWERS, HOBBIT]);
+    expect(await find("mef")).toEqual([TOWERS, HOBBIT]);
+    expect(await find("tks")).toEqual([TOWERS, HOBBIT]);
+    expect(await find("saga de tolkien")).toEqual([]);
+  });
+
+  it("keeps a real title above a better-known abbreviation", async () => {
+    expect(await find("it")).toEqual([IT, IN_TIME]);
+  });
+
+  it("matches an abbreviation only when it is typed in full", async () => {
+    expect(await find("me")).not.toContain(HOBBIT);
+    expect(await find("mefx")).not.toContain(HOBBIT);
+    expect(await find("middle earth")).toEqual([]);
+  });
+
+  it("follows a collection that is renamed after its members were loaded", async () => {
+    await loadWorks([saga(SAGA, "Legendarium films", ["LGD"])]);
+    expect(await find("lgd")).toEqual([TOWERS, HOBBIT]);
+    expect(await find("legendarium films")).toEqual([TOWERS, HOBBIT]);
+    expect(await find("tks")).toEqual([]);
+    expect(await find("mef")).toEqual([]);
+    expect((await find("lotr")).slice(0, 2)).toEqual([RINGS, TOWERS]);
   });
 });

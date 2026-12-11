@@ -34,6 +34,8 @@ const QUERIES = [
   "千と千尋", "千と千尋の神隠し", "기생충", "amelie", "amélie", "léon", "進撃の巨人", "ドラゴンボール",
   // Very common words: the widest scans.
   "love", "man", "the last", "a", "i", "2",
+  // Abbreviations: matched only in full, against the shorthand rows.
+  "lotr", "gta", "cs", "ow", "got", "bb", "ff7", "gta v",
   // Nothing matches.
   "zzxqj", "qwertyuiop asdf",
 ];

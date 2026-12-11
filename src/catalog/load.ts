@@ -27,6 +27,7 @@ import {
   workTitles,
 } from "~/db/schema";
 import { searchTerms } from "~/features/works/works.search";
+import { shortenedTitles, shorthandFor } from "~/features/works/works.shorthand";
 import {
   type Classified,
   type ClassifiedCollection,
@@ -66,9 +67,103 @@ export const newTally = (): Tally => ({
   redirects: 0,
 });
 
+/**
+ * Raise when the importer starts writing something different for the same classified item
+ * (2: search shorthand), so the next load rewrites every row instead of skipping it.
+ */
+const WRITES_VERSION = 2;
+
 /** Changes whenever anything the importer would write for this item changes. */
 const contentHash = (item: Classified) =>
-  createHash("sha1").update(JSON.stringify(item)).digest("hex");
+  createHash("sha1")
+    .update(`${WRITES_VERSION}:${JSON.stringify(item)}`)
+    .digest("hex");
+
+type Writer = Pick<ReturnType<typeof getDb>, "select" | "insert" | "delete">;
+interface SearchedWork {
+  id: string;
+  wikidataId: string;
+  title: string;
+  kind: ClassifiedWork["kind"];
+  isAnime: boolean;
+  sitelinks: number;
+}
+
+/**
+ * Replace the shorthand search rows of these works: their own abbreviations, and the names and
+ * abbreviations of the collections they are in, read from the database as it stands now.
+ */
+async function writeShorthand(db: Writer, searched: SearchedWork[]): Promise<number> {
+  if (searched.length === 0) return 0;
+  const groupRows = await db
+    .select({
+      work: collectionMembers.workWikidataId,
+      wikidataId: collections.wikidataId,
+      title: collections.title,
+      aliases: collections.aliases,
+    })
+    .from(collectionMembers)
+    .innerJoin(
+      collections,
+      sql`${collections.wikidataId} = ${collectionMembers.collectionWikidataId}`,
+    )
+    .where(
+      inArray(
+        collectionMembers.workWikidataId,
+        searched.map((w) => w.wikidataId),
+      ),
+    );
+  const groups = new Map<string, { wikidataId: string; names: string[] }[]>();
+  for (const row of groupRows) {
+    const list = groups.get(row.work) ?? [];
+    list.push({ wikidataId: row.wikidataId, names: [row.title, ...row.aliases] });
+    groups.set(row.work, list);
+  }
+  const rows = searched.flatMap((w) =>
+    shorthandFor(w, groups.get(w.wikidataId)).map((term) => ({
+      workId: w.id,
+      term,
+      kind: w.kind,
+      isAnime: w.isAnime,
+      rank: w.sitelinks,
+      shorthand: true,
+    })),
+  );
+  await db.delete(workSearch).where(
+    sql`${workSearch.shorthand} and ${inArray(
+      workSearch.workId,
+      searched.map((w) => w.id),
+    )}`,
+  );
+  // A real title that reads the same as an abbreviation keeps its row.
+  for (let j = 0; j < rows.length; j += 5000) {
+    await db
+      .insert(workSearch)
+      .values(rows.slice(j, j + 5000))
+      .onConflictDoNothing();
+  }
+  return rows.length;
+}
+
+/** Works already stored take a collection's name and abbreviations when it arrives or changes. */
+async function refreshMembers(collectionIds: string[], tally: Tally): Promise<void> {
+  const db = getDb();
+  const members = await db
+    .selectDistinct({
+      id: works.id,
+      wikidataId: works.wikidataId,
+      title: works.title,
+      kind: works.kind,
+      isAnime: works.isAnime,
+      sitelinks: works.sitelinks,
+    })
+    .from(collectionMembers)
+    .innerJoin(works, sql`${works.wikidataId} = ${collectionMembers.workWikidataId}`)
+    .where(inArray(collectionMembers.collectionWikidataId, collectionIds));
+  for (let i = 0; i < members.length; i += BATCH) {
+    tally.searchTerms += await writeShorthand(db, members.slice(i, i + BATCH));
+  }
+}
 
 /** Write a batch of classified lines: works, seasons of series, and collections. */
 export async function upsertBatch(items: Classified[], tally: Tally): Promise<void> {
@@ -119,6 +214,10 @@ async function upsertCollections(all: ClassifiedCollection[], tally: Tally): Pro
       },
     });
   tally.collections += batch.length;
+  await refreshMembers(
+    batch.map((c) => c.wikidataId),
+    tally,
+  );
 }
 
 async function upsertSeasons(all: ClassifiedSeason[], tally: Tally): Promise<void> {
@@ -248,7 +347,12 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
       w.externalIds.map((e) => ({ workId: idByQid.get(w.wikidataId) as string, ...e })),
     );
     const searchRows = batch.flatMap((w) =>
-      searchTerms([w.title, w.originalTitle, ...w.titles.map((t) => t.title)]).map((term) => ({
+      searchTerms([
+        w.title,
+        w.originalTitle,
+        ...w.titles.map((t) => t.title),
+        ...shortenedTitles(w.title),
+      ]).map((term) => ({
         workId: idByQid.get(w.wikidataId) as string,
         term,
         kind: w.kind,
@@ -291,9 +395,14 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     for (let j = 0; j < relationRows.length; j += 5000) {
       await tx.insert(workRelations).values(relationRows.slice(j, j + 5000));
     }
+    // After the memberships, which decide what a work inherits from its collections.
+    const shorthand = await writeShorthand(
+      tx,
+      batch.map((w) => ({ ...w, id: idByQid.get(w.wikidataId) as string })),
+    );
     tally.relations += memberRows.length + relationRows.length;
     tally.upserted += rows.length;
-    tally.searchTerms += searchRows.length;
+    tally.searchTerms += searchRows.length + shorthand;
     tally.titles += titleRows.length;
     tally.externalIds += idRows.length;
   });

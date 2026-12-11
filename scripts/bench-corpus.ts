@@ -113,6 +113,20 @@ await db.transaction(async (tx) => {
            (250.0 / (1 + pg_temp.h(n || ':rank') % 2000))::int
     from (select distinct n, left(term, 200) as term from bench_terms) t
     order by n, term`);
+  // Abbreviations, as the importer adds them: the initials of titles of two to six words.
+  await tx.execute(sql`
+    insert into work_search (work_id, term, kind, is_anime, rank, shorthand)
+    select 'SYN' || lpad(n::text, 23, '0'), initials, 'movie',
+           pg_temp.h(n || ':anime') % 20 = 0,
+           (250.0 / (1 + pg_temp.h(n || ':rank') % 2000))::int, true
+    from (
+      select n, cardinality(string_to_array(term, ' ')) as words,
+             (select string_agg(left(word, 1), '' order by ord)
+              from unnest(string_to_array(term, ' ')) with ordinality as t(word, ord)) as initials
+      from bench_terms where v = 0
+    ) t
+    where words between 2 and 6
+    on conflict do nothing`);
   await tx.execute(sql`set local maintenance_work_mem = '256MB'`);
   for (const index of indexes) await tx.execute(sql.raw(index.definition));
 });
