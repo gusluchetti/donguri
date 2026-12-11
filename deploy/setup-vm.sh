@@ -60,6 +60,8 @@ fi
 
 # ── Scheduled jobs ───────────────────────────────────────────────────────────
 mkdir -p /var/backups/donguri /var/log/donguri
+# Other sites served by the same Caddy keep their site files and static files here.
+mkdir -p /opt/sites/conf /opt/sites/www
 
 cat > /etc/cron.d/donguri <<CRON
 # Nightly database backup at 06:00 UTC, keep 14 days.
