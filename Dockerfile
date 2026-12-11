@@ -19,11 +19,11 @@ RUN bun run build
 
 # Importer — full source + dev deps, run on demand (docker-compose.prod.yml)
 FROM base AS importer
-RUN apt-get update && apt-get install -y --no-install-recommends lbzip2 ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-CMD ["bun", "run", "src/import/main.ts"]
+CMD ["bun", "run", "src/catalog/main.ts", "status"]
 
 # Runtime — Bun slim image (last stage, so it stays the default build target)
 FROM base AS runtime

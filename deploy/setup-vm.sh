@@ -62,9 +62,7 @@ fi
 mkdir -p /var/backups/donguri /var/log/donguri
 
 cat > /etc/cron.d/donguri <<CRON
-# Daily import at 07:00 UTC. Disabled until the rebuilt importer lands: on an empty database the
-# old one would attempt a full 100 GB dump download. Uncomment when the catalog is loaded.
-# 0 7 * * * root flock -n /run/donguri-import.lock $COMPOSE run --rm importer >> /var/log/donguri/import.log 2>&1
+# Scheduled catalog updates are added here when the delta importer lands.
 # Nightly database backup at 06:00 UTC, keep 14 days.
 0 6 * * * root $REPO_DIR/deploy/backup.sh >> /var/log/donguri/backup.log 2>&1
 CRON

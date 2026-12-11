@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import type { Media } from "~/db/schema";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { CoverThumb } from "~/features/catalog/components/CoverThumb";
 import { StampBadge } from "~/features/catalog/components/StampBadge";
 import { displayMediaType } from "~/features/media/media-types";
+import type { Media } from "~/features/works/works-as-media";
 
 export function MediaCard({ item, index = 0 }: { item: Media; index?: number }) {
   return (

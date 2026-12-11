@@ -1,8 +1,8 @@
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { SHORTCUT_SECTIONS, type ShortcutSection } from "./shortcuts";
+import { useHotkey } from "./use-hotkey";
 
 export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
-  useHotkey("Escape", onClose, { enabled: open, conflictBehavior: "allow" });
+  useHotkey("Escape", onClose, { enabled: open });
 
   if (!open) return null;
 

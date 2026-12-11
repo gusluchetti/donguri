@@ -1,4 +1,4 @@
-import type { Media } from "~/db/schema";
+import type { Media } from "~/features/works/works-as-media";
 import { MediaCard } from "./MediaCard";
 
 const CARD_SLOT = 132; // 120px card + 12px gap

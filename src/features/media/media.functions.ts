@@ -1,14 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { Media } from "~/db/schema";
 import {
   getWorkWithIds,
   listWorkRows,
   randomWorkId,
   searchWorkRows,
 } from "~/features/works/works.data";
-import { filterForMediaType, workToMedia } from "~/features/works/works-as-media";
-import { getCacheArrays } from "./popular-cache";
+import { filterForMediaType, type Media, workToMedia } from "~/features/works/works-as-media";
 
 export type PosterSize = "small" | "detail";
 
@@ -98,42 +96,25 @@ export const listMedia = createServerFn({ method: "GET" })
 export const getRandomMediaId = createServerFn({ method: "GET" }).handler(() => randomWorkId());
 
 /**
- * Homepage sample: 2 per type = 8 items with posters.
- * Seeded PRNG (rotates every 30 min) keeps selection stable across refreshes.
- * Display order is shuffled client-side.
+ * Homepage sample: well-known works that have a poster, in an order that rotates every 30
+ * minutes (seeded, so refreshes within a window agree). Empty until posters are imported.
  */
 export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(async () => {
-  const { byType } = await getCacheArrays();
-  const PerType = 25;
-  const types = ["movie", "tv_series", "anime", "game"] as const;
+  const page = await listWorkRows({}, { limit: 100 });
+  const samples: Media[] = page.items.map((work) => workToMedia(work)).filter((m) => m.posterUrl);
 
-  // Seeded PRNG (mulberry32) — deterministic per 30-min window
-  const seed = Math.floor(Date.now() / 1_800_000);
-  let t = (seed | 0) + 0x6d_2b_79_f5;
+  // Seeded PRNG (mulberry32)
+  let t = (Math.floor(Date.now() / 1_800_000) | 0) + 0x6d_2b_79_f5;
   function rand() {
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
   }
-
-  const samples: Media[] = [];
-  for (const type of types) {
-    const withPosters = byType[type].filter((m) => m.posterUrl);
-    // Fisher-Yates with seeded rand
-    for (let i = withPosters.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [withPosters[i], withPosters[j]] = [withPosters[j], withPosters[i]];
-    }
-    samples.push(...withPosters.slice(0, PerType));
-  }
-
-  // Final shuffle for mixed display order
   for (let i = samples.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [samples[i], samples[j]] = [samples[j], samples[i]];
   }
-
-  return samples.map((m) => resolveMediaPoster(m, "detail"));
+  return samples.slice(0, 25).map((m) => resolveMediaPoster(m, "detail"));
 });
 
 /**

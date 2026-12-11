@@ -1,14 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/fraunces/full.css";
-@import "@fontsource-variable/bricolage-grotesque";
-/* CMU Typewriter Text — only regular weight to keep bundle small */
-@font-face {
-  font-family: "CMU Typewriter Text";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("computer-modern/fonts/cmu-typewriter-text-500-roman.woff2") format("woff2");
-}
 
 /* Mobile touch & scroll */
 html {
@@ -38,9 +28,10 @@ textarea {
 }
 
 @theme {
-  --font-display: "Fraunces", Georgia, serif;
-  --font-body: "Bricolage Grotesque Variable", "Bricolage Grotesque", sans-serif;
-  --font-mono: "CMU Typewriter Text", "SF Mono", "Fira Code", monospace;
+  /* One system monospace everywhere until the design milestone picks typefaces. */
+  --font-display: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --font-body: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 
   /* Spacing — 8px grid */
   --spacing-g1: 8px;
