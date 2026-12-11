@@ -4,7 +4,8 @@
 #   bash deploy/setup-vm.sh
 #
 # Installs Docker, opens only SSH/HTTP/HTTPS, adds swap, and schedules the
-# daily incremental import and the nightly database backup.
+# daily incremental import and the nightly database backup. It does not set up the web server:
+# see "What the machine provides" in deploy/README.md.
 set -Eeuo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -60,8 +61,6 @@ fi
 
 # ── Scheduled jobs ───────────────────────────────────────────────────────────
 mkdir -p /var/backups/donguri /var/log/donguri
-# Other sites served by the same Caddy keep their site files and static files here.
-mkdir -p /opt/sites/conf /opt/sites/www
 
 cat > /etc/cron.d/donguri <<CRON
 # Nightly database backup at 06:00 UTC, keep 14 days.

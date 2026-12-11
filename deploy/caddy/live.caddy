@@ -1,0 +1,5 @@
+# "donguri" is the app container's name on the shared "web" network.
+reverse_proxy donguri:3000 {
+	health_uri /api/health
+	health_interval 15s
+}

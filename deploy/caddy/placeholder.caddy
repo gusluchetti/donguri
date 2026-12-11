@@ -1,10 +1,10 @@
 # The app still runs and is health-checked through Caddy, but visitors only get the holding page.
 handle /api/health {
-	reverse_proxy app:3000
+	reverse_proxy donguri:3000
 }
 
 handle {
-	root * /srv/placeholder
+	root * /srv/sites/donguri
 	header Cache-Control "no-store"
 	try_files {path} /index.html
 	file_server

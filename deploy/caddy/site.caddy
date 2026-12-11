@@ -1,0 +1,19 @@
+# Donguri's site file for the machine's Caddy. deploy/deploy.sh fills in the two placeholders
+# and installs it as /opt/sites/conf/donguri.caddy; the two mode files go next to it in donguri/.
+DOMAIN {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# placeholder serves a holding page; live serves the app.
+	import donguri/SITE_MODE.caddy
+}
+
+www.DOMAIN {
+	redir https://DOMAIN{uri} permanent
+}
