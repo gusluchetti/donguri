@@ -250,7 +250,8 @@ export const episodes = pgTable(
     seasonWikidataId: text("season_wikidata_id").notNull(),
     number: integer("number"),
     title: text("title"),
-    airDate: date("air_date", { mode: "string" }),
+    /** As far as it is known: "2008", "2008-02" or "2008-02-17". */
+    airDate: text("air_date"),
   },
   (table) => [index("idx_episodes_season").on(table.seasonWikidataId, table.number)],
 );

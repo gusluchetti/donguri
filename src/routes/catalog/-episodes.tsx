@@ -40,7 +40,9 @@ function fmtDate(iso: string): string {
     "Nov",
     "Dec",
   ];
-  return `${months[Number(m) - 1]} ${Number(d)}, ${y}`;
+  // A date known only to the month or the year is shown that far and no further.
+  if (!m) return y;
+  return d ? `${months[Number(m) - 1]} ${Number(d)}, ${y}` : `${months[Number(m) - 1]} ${y}`;
 }
 
 function SeriesBar({

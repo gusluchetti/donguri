@@ -23,6 +23,7 @@ import {
   sparql,
 } from "./api";
 import { type Classified, classify } from "./classify";
+import { paths, readJsonl } from "./files";
 import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
 import { acceptedTypes } from "./rules";
@@ -249,6 +250,25 @@ export interface EpisodeRow {
 const qid = (uri: string | undefined) => uri?.split("/").pop() ?? "";
 
 /**
+ * A date as far as Wikidata knows it: "2008", "2008-02" or "2008-02-17" (precision 9, 10, 11).
+ * Nothing is made up for the unknown part, so a year stays a year on screen.
+ */
+function airDate(time: string | undefined, precision: string | undefined): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(time ?? "");
+  const known = Number.parseInt(precision ?? "11", 10);
+  if (!match || known < 9) return null;
+  if (known === 9) return match[1];
+  return known === 10 ? `${match[1]}-${match[2]}` : match[0];
+}
+
+/** The earlier of two such dates; of a date and a finer one inside it, the finer. */
+function earlier(a: string, b: string): string {
+  if (a.startsWith(b)) return a;
+  if (b.startsWith(a)) return b;
+  return a < b ? a : b;
+}
+
+/**
  * One row per episode from the query's answer, which repeats an episode for each label and
  * date it has: the English name wins over the language-neutral one, the earliest date is the
  * first airing, and a number that is not a plain number ("12a", "5-6") is left out.
@@ -273,8 +293,8 @@ export function episodeRows(answer: Record<string, string>[]): EpisodeRow[] {
       kept.title = row.title.slice(0, 300);
       kept.lang = row.lang;
     }
-    const day = /^\d{4}-\d{2}-\d{2}/.exec(row.date ?? "")?.[0];
-    if (day && (kept.airDate === null || day < kept.airDate)) kept.airDate = day;
+    const aired = airDate(row.date, row.precision);
+    if (aired) kept.airDate = kept.airDate === null ? aired : earlier(kept.airDate, aired);
     byId.set(wikidataId, kept);
   }
   return [...byId.values()].map(({ lang: _lang, ...row }) => row);
@@ -302,13 +322,22 @@ export async function replaceEpisodes(seasonIds: string[], rows: EpisodeRow[]): 
   });
 }
 
+/** Load the checked-in episodes of the seed catalog's best-known series. No network needed. */
+export async function seedEpisodes(options: StageOptions): Promise<Counts> {
+  const rows = readJsonl<EpisodeRow>(paths.seedEpisodes);
+  const seasonIds = [...new Set(rows.map((row) => row.seasonWikidataId))];
+  await replaceEpisodes(seasonIds, rows);
+  options.log(`loaded ${rows.length} episodes of ${seasonIds.length} seasons`);
+  return { episodes: rows.length, seasonsWithEpisodes: seasonIds.length };
+}
+
 /** Seasons per query: a few thousand episodes, answered in a second or two. */
 const SEASONS_PER_QUERY = 200;
 
 async function fetchEpisodes(seasonIds: string[]): Promise<EpisodeRow[]> {
   return episodeRows(
     await sparql(`
-      SELECT ?episode ?season ?number ?title ?lang ?date WHERE {
+      SELECT ?episode ?season ?number ?title ?lang ?date ?precision WHERE {
         VALUES ?season { ${seasonIds.map((id) => `wd:${id}`).join(" ")} }
         ?episode p:P4908 ?link . ?link ps:P4908 ?season .
         OPTIONAL { ?link pq:P1545 ?number }
@@ -316,7 +345,10 @@ async function fetchEpisodes(seasonIds: string[]): Promise<EpisodeRow[]> {
           ?episode rdfs:label ?title . FILTER(LANG(?title) IN ("en", "mul"))
           BIND(LANG(?title) AS ?lang)
         }
-        OPTIONAL { ?episode wdt:P577 ?date }
+        OPTIONAL {
+          ?episode p:P577/psv:P577 ?aired .
+          ?aired wikibase:timeValue ?date ; wikibase:timePrecision ?precision .
+        }
       }`),
   );
 }

@@ -23,6 +23,8 @@ export const paths = {
   ),
   /** Checked in: the classified fixture catalog, so seeding needs no network. */
   seedWorks: join(import.meta.dirname, "seed", "works.jsonl.gz"),
+  /** Checked in: episodes of the seed's best-known series (scripts/seed-episodes.ts). */
+  seedEpisodes: join(import.meta.dirname, "seed", "episodes.jsonl.gz"),
   qids: join(dataDir, "qids.txt"),
   entities: join(dataDir, "entities.jsonl"),
   redirects: join(dataDir, "redirects.jsonl"),

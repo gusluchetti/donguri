@@ -56,6 +56,16 @@ describe("episodeRows", () => {
     ]);
   });
 
+  it("keeps a date only as far as it is known, and prefers the finer of two that agree", () => {
+    const aired = (...dates: [string, string][]) =>
+      episodeRows(dates.map(([date, precision]) => row({ date, precision })))[0].airDate;
+    expect(aired(["1969-01-01T00:00:00Z", "9"])).toBe("1969");
+    expect(aired(["1969-11-01T00:00:00Z", "10"])).toBe("1969-11");
+    expect(aired(["1969-01-01T00:00:00Z", "9"], ["1969-11-10T00:00:00Z", "11"])).toBe("1969-11-10");
+    expect(aired(["1970-01-01T00:00:00Z", "9"], ["1969-11-10T00:00:00Z", "11"])).toBe("1969-11-10");
+    expect(aired(["1900-01-01T00:00:00Z", "7"])).toBeNull();
+  });
+
   it("keeps an episode with no name, number or date, and drops numbers that are not plain", () => {
     expect(
       episodeRows([

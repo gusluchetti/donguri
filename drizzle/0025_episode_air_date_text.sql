@@ -1,0 +1,1 @@
+ALTER TABLE "episodes" ALTER COLUMN "air_date" SET DATA TYPE text;
