@@ -305,6 +305,10 @@ export const workRelations = pgTable(
  * One row per searchable title of a work, already normalised (see `searchKey`). Narrow on
  * purpose: type-ahead reads only this table, then joins the handful of hits back to `works`.
  * `rank` is a copy of the work's ordering value so results sort without touching `works`.
+ *
+ * `shorthand` rows are not titles: abbreviations ("lotr") and the names of the collections a
+ * work is in (see works.shorthand.ts). They match only when typed in full, so they are left
+ * out of the indexes that serve prefixes and typos.
  */
 export const workSearch = pgTable(
   "work_search",
@@ -316,6 +320,7 @@ export const workSearch = pgTable(
     kind: text("kind", { enum: WORK_KINDS }).notNull(),
     isAnime: boolean("is_anime").notNull().default(false),
     rank: integer("rank").notNull().default(0),
+    shorthand: boolean("shorthand").notNull().default(false),
   },
   (table) => [
     primaryKey({ columns: [table.workId, table.term] }),
@@ -327,12 +332,20 @@ export const workSearch = pgTable(
       table.rank.desc(),
     ),
     // Typos and words in the middle of a title.
-    index("idx_work_search_trgm").using("gin", table.term.op("gin_trgm_ops")),
+    index("idx_work_search_trgm")
+      .using("gin", table.term.op("gin_trgm_ops"))
+      .where(sql`not shorthand`),
     // One to three typed letters match a large share of the table. These let Postgres walk the
     // best-ranked matches in order and stop, instead of sorting all of them.
-    index("idx_work_search_first1").on(sql`left(${table.term}, 1)`, table.rank.desc()),
-    index("idx_work_search_first2").on(sql`left(${table.term}, 2)`, table.rank.desc()),
-    index("idx_work_search_first3").on(sql`left(${table.term}, 3)`, table.rank.desc()),
+    index("idx_work_search_first1")
+      .on(sql`left(${table.term}, 1)`, table.rank.desc())
+      .where(sql`not shorthand`),
+    index("idx_work_search_first2")
+      .on(sql`left(${table.term}, 2)`, table.rank.desc())
+      .where(sql`not shorthand`),
+    index("idx_work_search_first3")
+      .on(sql`left(${table.term}, 3)`, table.rank.desc())
+      .where(sql`not shorthand`),
   ],
 );
 

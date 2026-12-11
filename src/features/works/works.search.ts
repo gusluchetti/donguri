@@ -7,6 +7,9 @@
  *      next to nothing.
  * Both read only the narrow search table; the caller joins the few resulting ids to `works`.
  *
+ * Shorthand rows (abbreviations, collection names) match only a query equal to them, and rank
+ * with prefix matches, never as an exact title.
+ *
  * v1 ran word-similarity plus ILIKE over four columns on every keystroke and paged with OFFSET.
  */
 import { type SQL, sql } from "drizzle-orm";
@@ -59,16 +62,17 @@ function shortPrefixQuery(key: string, length: number, filter: SearchFilter, lim
   return sql`
     select work_id, rank, case when exact then 0 else 1 end as tier
     from (
-      select distinct on (work_id) work_id, rank, term = ${key} as exact
+      select distinct on (work_id) work_id, rank, exact
       from (
-        (select work_id, term, rank from work_search
-         where left(term, ${sql.raw(String(length))}) = ${key} ${filters(filter)}
+        (select work_id, false as exact, rank from work_search
+         where left(term, ${sql.raw(String(length))}) = ${key} and not shorthand ${filters(filter)}
          order by rank desc nulls last limit ${limit * 4})
         union all
-        (select work_id, term, rank from work_search where term = ${key} ${filters(filter)}
-         order by rank desc nulls last limit ${limit})
+        (select work_id, not shorthand as exact, rank from work_search
+         where term = ${key} ${filters(filter)}
+         order by rank desc nulls last limit ${limit * 2})
       ) candidates
-      order by work_id, (term = ${key}) desc, rank desc
+      order by work_id, exact desc, rank desc
     ) matches
     order by exact desc, rank desc, work_id
     limit ${limit}`;
@@ -78,9 +82,12 @@ function prefixQuery(key: string, filter: SearchFilter, limit: number): SQL {
   return sql`
     select work_id, rank, tier
     from (
-      select work_id, min(case when term = ${key} then 0 else 1 end) as tier, max(rank) as rank
+      select work_id,
+             min(case when term = ${key} and not shorthand then 0 else 1 end) as tier,
+             max(rank) as rank
       from work_search
-      where term ~>=~ ${key} and term ~<~ ${prefixUpperBound(key)} ${filters(filter)}
+      where term ~>=~ ${key} and term ~<~ ${prefixUpperBound(key)}
+        and (not shorthand or term = ${key}) ${filters(filter)}
       group by work_id
     ) matches
     order by tier, rank desc, work_id
@@ -93,7 +100,7 @@ function fuzzyQuery(key: string, filter: SearchFilter, limit: number): SQL {
     from (
       select work_id, max(word_similarity(${key}, term)) as similarity, max(rank) as rank
       from work_search
-      where ${key} <% term ${filters(filter)}
+      where ${key} <% term and not shorthand ${filters(filter)}
       group by work_id
     ) matches
     order by similarity desc, rank desc, work_id
