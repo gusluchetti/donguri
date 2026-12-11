@@ -1,0 +1,2244 @@
+{
+  "Q25188": {
+    "id": "Q25188",
+    "type": "item",
+    "lastrevid": 2578676882,
+    "labels": {
+      "de": {
+        "language": "de",
+        "value": "Inception"
+      },
+      "en": {
+        "language": "en",
+        "value": "Inception"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Inception"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "インセプション"
+      },
+      "mul": {
+        "language": "mul",
+        "value": "Inception"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2010 film directed by Christopher Nolan"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q11424"
+              }
+            }
+          }
+        }
+      ],
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt1375666"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q145"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q30"
+              }
+            }
+          }
+        }
+      ],
+      "P364": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1860"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q5287"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q150"
+              }
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Inception",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ],
+      "P2047": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+148",
+                "unit": "http://www.wikidata.org/entity/Q7727"
+              }
+            }
+          }
+        }
+      ],
+      "P4947": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "27205"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2010-07-08T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2010-07-16T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2010-07-21T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2010-07-22T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2010-07-29T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2010-09-01T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "afwiki": 1,
+      "anwiki": 1,
+      "arwiki": 1,
+      "arzwiki": 1,
+      "astwiki": 1,
+      "aswikiquote": 1,
+      "azbwiki": 1,
+      "azwiki": 1,
+      "be_x_oldwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "bnwiki": 1,
+      "cawiki": 1,
+      "cebwiki": 1,
+      "ckbwiki": 1,
+      "commonswiki": 1,
+      "cswiki": 1,
+      "cywiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "diqwiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fawikiquote": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "hiwiki": 1,
+      "hrwiki": 1,
+      "htwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "iswiki": 1,
+      "itwiki": 1,
+      "itwikiquote": 1,
+      "jawiki": 1,
+      "jvwiki": 1,
+      "kawiki": 1,
+      "kkwiki": 1,
+      "knwiki": 1,
+      "kowiki": 1,
+      "kywiki": 1,
+      "lawiki": 1,
+      "lbwiki": 1,
+      "liwiki": 1,
+      "lmowiki": 1,
+      "ltwiki": 1,
+      "lvwiki": 1,
+      "mdfwiki": 1,
+      "mkwiki": 1,
+      "mlwiki": 1,
+      "mnwiki": 1,
+      "mrwiki": 1,
+      "mswiki": 1,
+      "mznwiki": 1,
+      "newiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "pawiki": 1,
+      "plwiki": 1,
+      "plwikiquote": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "ruwikinews": 1,
+      "ruwikiquote": 1,
+      "simplewiki": 1,
+      "skwiki": 1,
+      "slwiki": 1,
+      "srwiki": 1,
+      "suwiki": 1,
+      "svwiki": 1,
+      "tawiki": 1,
+      "thwiki": 1,
+      "thwikiquote": 1,
+      "trwiki": 1,
+      "trwikiquote": 1,
+      "ukwiki": 1,
+      "ukwikiquote": 1,
+      "urwiki": 1,
+      "uzwiki": 1,
+      "uzwikiquote": 1,
+      "viwiki": 1,
+      "wuuwiki": 1,
+      "xmfwiki": 1,
+      "zh_min_nanwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1,
+      "zhwikiquote": 1
+    }
+  },
+  "Q155653": {
+    "id": "Q155653",
+    "type": "item",
+    "lastrevid": 2576837016,
+    "labels": {
+      "fr": {
+        "language": "fr",
+        "value": "Le Voyage de Chihiro"
+      },
+      "de": {
+        "language": "de",
+        "value": "Chihiros Reise ins Zauberland"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "千と千尋の神隠し"
+      },
+      "en": {
+        "language": "en",
+        "value": "Spirited Away"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2001 anime film directed by Hayao Miyazaki"
+      }
+    },
+    "aliases": {
+      "fr": [
+        {
+          "language": "fr",
+          "value": "Voyage de Chihiro"
+        },
+        {
+          "language": "fr",
+          "value": "Sen to Chihiro no kamikakushi"
+        },
+        {
+          "language": "fr",
+          "value": "Spirited Away"
+        }
+      ],
+      "ja": [
+        {
+          "language": "ja",
+          "value": "千と千尋"
+        }
+      ],
+      "de": [
+        {
+          "language": "de",
+          "value": "Spirited Away"
+        },
+        {
+          "language": "de",
+          "value": "Sen to Chihiro no Kamikakushi"
+        }
+      ],
+      "en": [
+        {
+          "language": "en",
+          "value": "Sen to Chihiro no Kamikakushi"
+        }
+      ]
+    },
+    "claims": {
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt0245429"
+            }
+          }
+        }
+      ],
+      "P364": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q5287"
+              }
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q20650540"
+              }
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2001-07-20T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2003-06-19T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2002-09-20T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2024-11-28T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q17"
+              }
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "preferred",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "千と千尋の神隠し",
+                "language": "ja"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Spirited Away",
+                "language": "en"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Унесённые призраками",
+                "language": "ru"
+              }
+            }
+          }
+        }
+      ],
+      "P2047": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+125",
+                "unit": "http://www.wikidata.org/entity/Q7727"
+              }
+            }
+          }
+        }
+      ],
+      "P1985": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "377"
+            }
+          }
+        }
+      ],
+      "P4947": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "129"
+            }
+          }
+        }
+      ],
+      "P5646": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "112"
+            }
+          }
+        }
+      ],
+      "P4086": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "199"
+            }
+          }
+        }
+      ],
+      "P8729": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "199"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "anwiki": 1,
+      "arwiki": 1,
+      "arzwiki": 1,
+      "astwiki": 1,
+      "azbwiki": 1,
+      "azwiki": 1,
+      "bclwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "bjnwiki": 1,
+      "bnwiki": 1,
+      "bowiki": 1,
+      "brwiki": 1,
+      "bswikiquote": 1,
+      "bugwiki": 1,
+      "cawiki": 1,
+      "cebwiki": 1,
+      "ckbwiki": 1,
+      "cswiki": 1,
+      "cywiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fawikiquote": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "frwikiquote": 1,
+      "ganwiki": 1,
+      "glwiki": 1,
+      "gnwiki": 1,
+      "guwiki": 1,
+      "gvwiki": 1,
+      "hawwiki": 1,
+      "hewiki": 1,
+      "hifwiki": 1,
+      "hiwiki": 1,
+      "hrwiki": 1,
+      "htwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "iawiki": 1,
+      "idwiki": 1,
+      "iswiki": 1,
+      "itwiki": 1,
+      "itwikiquote": 1,
+      "jawiki": 1,
+      "jvwiki": 1,
+      "kawiki": 1,
+      "kkwiki": 1,
+      "kowiki": 1,
+      "kywiki": 1,
+      "lawiki": 1,
+      "lbwiki": 1,
+      "liwiki": 1,
+      "ltwiki": 1,
+      "lvwiki": 1,
+      "mkwiki": 1,
+      "mniwiki": 1,
+      "mswiki": 1,
+      "myvwiki": 1,
+      "mywiki": 1,
+      "newiki": 1,
+      "nlwiki": 1,
+      "nnwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "plwikiquote": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "ruwikiquote": 1,
+      "scwiki": 1,
+      "sewiki": 1,
+      "shwiki": 1,
+      "simplewiki": 1,
+      "simplewikiquote": 1,
+      "siwiki": 1,
+      "skwiki": 1,
+      "slwiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "szywiki": 1,
+      "tawiki": 1,
+      "tewiki": 1,
+      "thwiki": 1,
+      "tlwiki": 1,
+      "trwiki": 1,
+      "trwikiquote": 1,
+      "ugwiki": 1,
+      "ukwiki": 1,
+      "urwiki": 1,
+      "uzwiki": 1,
+      "vecwiki": 1,
+      "viwiki": 1,
+      "viwikiquote": 1,
+      "wuuwiki": 1,
+      "zawiki": 1,
+      "zh_classicalwiki": 1,
+      "zh_min_nanwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1,
+      "zhwikiquote": 1,
+      "zuwiki": 1
+    }
+  },
+  "Q1070468": {
+    "id": "Q1070468",
+    "type": "item",
+    "lastrevid": 2577966736,
+    "labels": {
+      "fr": {
+        "language": "fr",
+        "value": "L'Émigrant"
+      },
+      "en": {
+        "language": "en",
+        "value": "The Immigrant"
+      },
+      "de": {
+        "language": "de",
+        "value": "Der Einwanderer"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "チャップリンの移民"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "1917 film by Charlie Chaplin"
+      }
+    },
+    "aliases": {
+      "fr": [
+        {
+          "language": "fr",
+          "value": "L'Emigrant"
+        },
+        {
+          "language": "fr",
+          "value": "Émigrant"
+        }
+      ],
+      "de": [
+        {
+          "language": "de",
+          "value": "The Immigrant"
+        },
+        {
+          "language": "de",
+          "value": "Der Immigrant"
+        }
+      ],
+      "en": [
+        {
+          "language": "en",
+          "value": "Immigrant"
+        }
+      ]
+    },
+    "claims": {
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt0008133"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+1917-01-01T00:00:00Z",
+                "precision": 9
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+1917-06-17T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q30"
+              }
+            }
+          }
+        }
+      ],
+      "P364": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "novalue"
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "The Immigrant",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ],
+      "P2047": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+24",
+                "unit": "http://www.wikidata.org/entity/Q7727"
+              }
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q24862"
+              }
+            }
+          }
+        }
+      ],
+      "P4947": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "47653"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "arzwiki": 1,
+      "azwiki": 1,
+      "bnwiki": 1,
+      "cawiki": 1,
+      "commonswiki": 1,
+      "cswiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "enwiki": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "hrwiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kowiki": 1,
+      "mkwiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "shwiki": 1,
+      "slwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "urwiki": 1,
+      "viwiki": 1
+    }
+  },
+  "Q106639064": {
+    "id": "Q106639064",
+    "type": "item",
+    "lastrevid": 2577766568,
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "Friends: The Reunion"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "フレンズ: ザ・リユニオン"
+      },
+      "de": {
+        "language": "de",
+        "value": "Friends: The Reunion"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Friends : Les Retrouvailles"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2021 television special"
+      }
+    },
+    "aliases": {
+      "en": [
+        {
+          "language": "en",
+          "value": "The One Where They Get Back Together"
+        }
+      ],
+      "fr": [
+        {
+          "language": "fr",
+          "value": "Friends, la réunion"
+        }
+      ]
+    },
+    "claims": {
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt11337862"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1261214"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q506240"
+              }
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q30"
+              }
+            }
+          }
+        }
+      ],
+      "P364": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1860"
+              }
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2021-05-27T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Friends: The Reunion",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ],
+      "P2047": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+104",
+                "unit": "http://www.wikidata.org/entity/Q7727"
+              }
+            }
+          }
+        }
+      ],
+      "P4947": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "691179"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "bgwiki": 1,
+      "cawiki": 1,
+      "cswiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "hiwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "minwiki": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "sqwiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q1079": {
+    "id": "Q1079",
+    "type": "item",
+    "lastrevid": 2576864884,
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "Breaking Bad"
+      },
+      "de": {
+        "language": "de",
+        "value": "Breaking Bad"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Breaking Bad"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ブレイキング・バッド"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "American crime drama television series (2008–2013)"
+      }
+    },
+    "aliases": {
+      "fr": [
+        {
+          "language": "fr",
+          "value": "Breaking Bad : Le Chimiste"
+        }
+      ],
+      "en": [
+        {
+          "language": "en",
+          "value": "BB"
+        },
+        {
+          "language": "en",
+          "value": "BrBa"
+        }
+      ],
+      "ja": [
+        {
+          "language": "ja",
+          "value": "ブレーキング・バッド"
+        }
+      ]
+    },
+    "claims": {
+      "P364": [
+        {
+          "rank": "preferred",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q7976"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q3058369"
+              }
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q5398426"
+              }
+            }
+          }
+        }
+      ],
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt0903747"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q30"
+              }
+            }
+          }
+        }
+      ],
+      "P1113": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+62",
+                "unit": "1"
+              }
+            }
+          }
+        }
+      ],
+      "P2437": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+5",
+                "unit": "1"
+              }
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Breaking Bad",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "abstractwiki": 1,
+      "afwiki": 1,
+      "alswiki": 1,
+      "arwiki": 1,
+      "arzwiki": 1,
+      "astwiki": 1,
+      "awawiki": 1,
+      "azbwiki": 1,
+      "azwiki": 1,
+      "bat_smgwiki": 1,
+      "be_x_oldwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "bnwiki": 1,
+      "bswiki": 1,
+      "cawiki": 1,
+      "cebwiki": 1,
+      "ckbwiki": 1,
+      "cswiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "enwikivoyage": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fawikiquote": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "gawiki": 1,
+      "glwiki": 1,
+      "gnwiki": 1,
+      "hewiki": 1,
+      "hewikiquote": 1,
+      "hewikivoyage": 1,
+      "hiwiki": 1,
+      "hrwiki": 1,
+      "htwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "itwikiquote": 1,
+      "jawiki": 1,
+      "kawiki": 1,
+      "kkwiki": 1,
+      "knwiki": 1,
+      "kowiki": 1,
+      "kuwiki": 1,
+      "kywiki": 1,
+      "lawiki": 1,
+      "ltwiki": 1,
+      "lvwiki": 1,
+      "mkwiki": 1,
+      "mlwiki": 1,
+      "mswiki": 1,
+      "mznwiki": 1,
+      "nds_nlwiki": 1,
+      "newiki": 1,
+      "nlwiki": 1,
+      "nnwiki": 1,
+      "nowiki": 1,
+      "pawiki": 1,
+      "plwiki": 1,
+      "plwikiquote": 1,
+      "pmswiki": 1,
+      "pnbwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "ruwikinews": 1,
+      "ruwikiquote": 1,
+      "sahwiki": 1,
+      "shiwiki": 1,
+      "shwiki": 1,
+      "simplewiki": 1,
+      "siwiki": 1,
+      "skwiki": 1,
+      "slwiki": 1,
+      "sqwiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "tawiki": 1,
+      "tewiki": 1,
+      "thwiki": 1,
+      "tokwiki": 1,
+      "trwiki": 1,
+      "trwikiquote": 1,
+      "ttwiki": 1,
+      "ugwiki": 1,
+      "ukwiki": 1,
+      "urwiki": 1,
+      "uzwiki": 1,
+      "vecwiki": 1,
+      "viwiki": 1,
+      "wuuwiki": 1,
+      "zh_min_nanwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q216930": {
+    "id": "Q216930",
+    "type": "item",
+    "lastrevid": 2571677809,
+    "labels": {
+      "fr": {
+        "language": "fr",
+        "value": "Harry Potter"
+      },
+      "de": {
+        "language": "de",
+        "value": "Harry Potter"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ハリー・ポッター"
+      },
+      "en": {
+        "language": "en",
+        "value": "Harry Potter"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "film series of eight fantasy films from 2001–2011 based on the novels of the same name by writer J. K. Rowling"
+      }
+    },
+    "aliases": {
+      "fr": [
+        {
+          "language": "fr",
+          "value": "Films harry potter"
+        }
+      ],
+      "de": [
+        {
+          "language": "de",
+          "value": "Harry-Potter-Filme"
+        },
+        {
+          "language": "de",
+          "value": "Liste der Harry-Potter-Filme"
+        },
+        {
+          "language": "de",
+          "value": "Harry-Potter-Filmreihe"
+        }
+      ],
+      "en": [
+        {
+          "language": "en",
+          "value": "Harry Potter movies"
+        },
+        {
+          "language": "en",
+          "value": "Harry Potter films"
+        },
+        {
+          "language": "en",
+          "value": "Harry Potter film series"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q24856"
+              }
+            }
+          }
+        }
+      ],
+      "P364": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1860"
+              }
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q145"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q30"
+              }
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2001-11-04T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Harry Potter",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "amwiki": 1,
+      "arwiki": 1,
+      "aswiki": 1,
+      "azwiki": 1,
+      "banwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "bnwiki": 1,
+      "cawiki": 1,
+      "cewiki": 1,
+      "ckbwiki": 1,
+      "cswiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "frwikiquote": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "hiwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "iswiki": 1,
+      "itwiki": 1,
+      "itwikiquote": 1,
+      "jawiki": 1,
+      "kawiki": 1,
+      "knwiki": 1,
+      "kowiki": 1,
+      "kswiki": 1,
+      "lawiki": 1,
+      "lvwiki": 1,
+      "mkwiki": 1,
+      "mlwiki": 1,
+      "mniwiki": 1,
+      "mrwiki": 1,
+      "mswiki": 1,
+      "newiki": 1,
+      "nlwiki": 1,
+      "nlwikiquote": 1,
+      "nnwiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "ruwikinews": 1,
+      "scowiki": 1,
+      "simplewiki": 1,
+      "siwiki": 1,
+      "skwiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "tawiki": 1,
+      "thwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "viwiki": 1,
+      "xmfwiki": 1,
+      "yiwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q4444": {
+    "id": "Q4444",
+    "type": "item",
+    "lastrevid": 2578727621,
+    "labels": {
+      "de": {
+        "language": "de",
+        "value": "Wanted"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Wanted : Choisis ton destin"
+      },
+      "en": {
+        "language": "en",
+        "value": "Wanted"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ウォンテッド"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2008 film directed by Timur Bekmambetov"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt0493464"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q30"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q145"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q213"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q183"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q159"
+              }
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q11424"
+              }
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2008-06-12T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2008-09-04T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2008-06-27T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ],
+      "P364": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1860"
+              }
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Wanted",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ],
+      "P2047": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+110",
+                "unit": "http://www.wikidata.org/entity/Q7727"
+              }
+            }
+          }
+        }
+      ],
+      "P4947": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "8909"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "arzwiki": 1,
+      "bgwiki": 1,
+      "bnwiki": 1,
+      "cawiki": 1,
+      "cswiki": 1,
+      "dewiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "gawiki": 1,
+      "hewiki": 1,
+      "hiwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "itwikiquote": 1,
+      "jawiki": 1,
+      "kawiki": 1,
+      "knwiki": 1,
+      "kowiki": 1,
+      "ltwiki": 1,
+      "lvwiki": 1,
+      "mlwiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "plwikiquote": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "ruwikiquote": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "urwiki": 1,
+      "viwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1,
+      "zhwikiquote": 1
+    }
+  },
+  "Q8337": {
+    "id": "Q8337",
+    "type": "item",
+    "lastrevid": 2572616290,
+    "labels": {
+      "ja": {
+        "language": "ja",
+        "value": "ハリー・ポッターシリーズ"
+      },
+      "mul": {
+        "language": "mul",
+        "value": "Harry Potter"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "1997–2007 fantasy book series by J. K. Rowling"
+      }
+    },
+    "aliases": {
+      "de": [
+        {
+          "language": "de",
+          "value": "Harry-Potter-Romanreihe"
+        }
+      ],
+      "ja": [
+        {
+          "language": "ja",
+          "value": "ハリー・ポッター"
+        },
+        {
+          "language": "ja",
+          "value": "ハリポタ"
+        },
+        {
+          "language": "ja",
+          "value": "ハリーポッター"
+        }
+      ],
+      "en": [
+        {
+          "language": "en",
+          "value": "Harry Potter series"
+        }
+      ],
+      "mul": [
+        {
+          "language": "mul",
+          "value": "HP"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q614101"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1667921"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q53815"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q47068459"
+              }
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+1997-00-00T00:00:00Z",
+                "precision": 9
+              }
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q145"
+              }
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Harry Potter",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "afwiki": 1,
+      "alswiki": 1,
+      "amwiki": 1,
+      "anpwiki": 1,
+      "anwiki": 1,
+      "arwiki": 1,
+      "astwiki": 1,
+      "aswiki": 1,
+      "aswikiquote": 1,
+      "avwiki": 1,
+      "awawiki": 1,
+      "azbwiki": 1,
+      "azwiki": 1,
+      "barwiki": 1,
+      "bat_smgwiki": 1,
+      "bclwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "bgwikiquote": 1,
+      "bnwiki": 1,
+      "bnwikibooks": 1,
+      "bnwikivoyage": 1,
+      "brwiki": 1,
+      "bswiki": 1,
+      "cawiki": 1,
+      "cbk_zamwiki": 1,
+      "cdowiki": 1,
+      "cebwiki": 1,
+      "ckbwiki": 1,
+      "commonswiki": 1,
+      "cswiki": 1,
+      "cywiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "diqwiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikibooks": 1,
+      "enwikiquote": 1,
+      "enwikisource": 1,
+      "enwikivoyage": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "eswikinews": 1,
+      "eswikivoyage": 1,
+      "etwiki": 1,
+      "etwikiquote": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fiu_vrowiki": 1,
+      "fiwiki": 1,
+      "fowiki": 1,
+      "frwiki": 1,
+      "frwikinews": 1,
+      "frwikiquote": 1,
+      "frwikivoyage": 1,
+      "fywiki": 1,
+      "gawiki": 1,
+      "glwiki": 1,
+      "gomwiki": 1,
+      "guwiki": 1,
+      "guwwikiquote": 1,
+      "hewiki": 1,
+      "hewikiquote": 1,
+      "hewikivoyage": 1,
+      "hiwiki": 1,
+      "hrwiki": 1,
+      "hrwikiquote": 1,
+      "huwiki": 1,
+      "huwikiquote": 1,
+      "hywiki": 1,
+      "iawiki": 1,
+      "idwiki": 1,
+      "iowiki": 1,
+      "iswiki": 1,
+      "itwiki": 1,
+      "itwikiquote": 1,
+      "jawiki": 1,
+      "jvwiki": 1,
+      "kawiki": 1,
+      "kawikiquote": 1,
+      "kkwiki": 1,
+      "knwiki": 1,
+      "koiwiki": 1,
+      "kowiki": 1,
+      "kowikiquote": 1,
+      "kswiki": 1,
+      "kuwiki": 1,
+      "kywiki": 1,
+      "lawiki": 1,
+      "liwiki": 1,
+      "lldwiki": 1,
+      "lmowiki": 1,
+      "ltwiki": 1,
+      "lvwiki": 1,
+      "magwiki": 1,
+      "mgwiki": 1,
+      "mkwiki": 1,
+      "mlwiki": 1,
+      "mnwiki": 1,
+      "mrwiki": 1,
+      "mswiki": 1,
+      "mswikibooks": 1,
+      "mywiki": 1,
+      "mznwiki": 1,
+      "nds_nlwiki": 1,
+      "ndswiki": 1,
+      "niawiki": 1,
+      "nlwiki": 1,
+      "nlwikiquote": 1,
+      "nnwiki": 1,
+      "nowiki": 1,
+      "ocwiki": 1,
+      "orwiki": 1,
+      "pawiki": 1,
+      "plwiki": 1,
+      "pmswiki": 1,
+      "pnbwiki": 1,
+      "ptwiki": 1,
+      "ptwikibooks": 1,
+      "ptwikiquote": 1,
+      "quwiki": 1,
+      "roa_rupwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "sahwiki": 1,
+      "scnwiki": 1,
+      "scowiki": 1,
+      "scwiki": 1,
+      "sdwiki": 1,
+      "sewiki": 1,
+      "shwiki": 1,
+      "simplewiki": 1,
+      "simplewikiquote": 1,
+      "siwiki": 1,
+      "skwiki": 1,
+      "skwikiquote": 1,
+      "slwiki": 1,
+      "smnwiki": 1,
+      "sqwiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "swwiki": 1,
+      "szlwiki": 1,
+      "szywiki": 1,
+      "tawiki": 1,
+      "tewiki": 1,
+      "thwiki": 1,
+      "thwikibooks": 1,
+      "thwikiquote": 1,
+      "tlwiki": 1,
+      "trwiki": 1,
+      "trwikiquote": 1,
+      "ttwiki": 1,
+      "ukwiki": 1,
+      "ukwikiquote": 1,
+      "urwiki": 1,
+      "uzwiki": 1,
+      "vecwiki": 1,
+      "viwiki": 1,
+      "viwikibooks": 1,
+      "vowiki": 1,
+      "warwiki": 1,
+      "wuuwiki": 1,
+      "yiwiki": 1,
+      "zeawiki": 1,
+      "zh_classicalwiki": 1,
+      "zh_min_nanwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1,
+      "zhwikiquote": 1
+    }
+  }
+}
