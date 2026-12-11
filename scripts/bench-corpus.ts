@@ -10,6 +10,10 @@
  * hashes of the row number: the same seed catalog always gives the same corpus.
  *
  * Refuses to run on a database whose name does not contain "bench" or "test".
+ *
+ * CI keeps a snapshot of the result, keyed on this file, the seed catalog, the seed loader and
+ * the title normaliser. A change anywhere else that alters the corpus needs a bump of the
+ * "bench-corpus-v1" key in .github/workflows/ci.yml.
  */
 import { sql } from "drizzle-orm";
 import { getDb } from "~/db";

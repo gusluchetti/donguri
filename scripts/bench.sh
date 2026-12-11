@@ -6,6 +6,8 @@
 #
 # Locally this uses the dev Postgres from docker-compose.yml and leaves the dev database alone.
 # In CI the database is created by the workflow; set BENCH_SKIP_CREATE=1 and DATABASE_URL.
+# With BENCH_SKIP_BUILD=1 the catalog is taken as already there (CI restores a cached snapshot);
+# migrations still run, so a snapshot older than the newest migration is brought up to date.
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,7 +20,9 @@ if [[ -z "${BENCH_SKIP_CREATE:-}" ]]; then
 fi
 
 bun run db:migrate
-bun run db:seed
-bun run scripts/bench-corpus.ts "${BENCH_WORKS:-500000}"
+if [[ -z "${BENCH_SKIP_BUILD:-}" ]]; then
+  bun run db:seed
+  bun run scripts/bench-corpus.ts "${BENCH_WORKS:-500000}"
+fi
 # A catalog that failed to grow must fail the gate, not pass it easily.
 BENCH_MIN_TERMS="${BENCH_MIN_TERMS:-900000}" bun run scripts/bench-search.ts

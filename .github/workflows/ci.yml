@@ -85,9 +85,37 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
-      # Full-size made-up catalog, then time, pages-read and query-plan checks.
+      # The full-size made-up catalog takes about a minute to build and only changes when the
+      # things it is built from do, so a snapshot of the whole database is kept between runs.
+      # Migrations are not part of the key on purpose: they are applied on top of the snapshot.
+      - id: corpus
+        uses: actions/cache@v4
+        with:
+          path: bench-corpus.dump
+          key: bench-corpus-v1-${{ hashFiles('scripts/bench-corpus.ts', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
+      - name: Restore the catalog snapshot
+        if: steps.corpus.outputs.cache-hit == 'true'
+        env:
+          PG: ${{ job.services.postgres.id }}
+        # pg_restore runs inside the Postgres container so its version always matches the server.
+        run: |
+          docker cp bench-corpus.dump "$PG":/tmp/bench-corpus.dump
+          docker exec "$PG" pg_restore -U postgres -d donguri_bench -j 4 --no-owner /tmp/bench-corpus.dump
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qc "vacuum analyze"
+          echo "BENCH_SKIP_BUILD=1" >> "$GITHUB_ENV"
+      - name: Prepare an empty database
+        if: steps.corpus.outputs.cache-hit != 'true'
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
+      # Time, pages-read and query-plan checks (building the catalog first when there is no snapshot).
       - run: bun run bench
+      - name: Snapshot the catalog for later runs
+        if: steps.corpus.outputs.cache-hit != 'true'
+        env:
+          PG: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG" pg_dump -U postgres -d donguri_bench -Fc -f /tmp/bench-corpus.dump
+          docker cp "$PG":/tmp/bench-corpus.dump bench-corpus.dump
+          ls -la bench-corpus.dump
 
   # On a pull request the images are only proven to build, so they need not wait for the tests:
   # the required checks below block the merge either way. Same build cache as the publish job.
