@@ -17,8 +17,7 @@ import { createReadStream } from "node:fs";
 import type { Writable } from "node:stream";
 import { paths, writeText } from "./files";
 import { Ingest } from "./ingest";
-import { RULES } from "./rules";
-import type { Counts, StageOptions } from "./stages";
+import { acceptedTypes, type Counts, type StageOptions } from "./stages";
 import { entityIds, P, type WikidataEntity } from "./wikidata";
 
 const DEFAULT_URL =
@@ -26,16 +25,6 @@ const DEFAULT_URL =
 const USER_AGENT = "donguri-import-bot/2.0 (https://donguri.app)";
 const BATCH = 500;
 const MAX_RECONNECTS = 50;
-
-/** Every "instance of" value that can make an entity a work. */
-export function acceptedTypes(): Set<string> {
-  return new Set(
-    RULES.flatMap((rule) => [
-      ...Object.keys(rule.accept),
-      ...Object.keys(rule.acceptIfNotEpisodic),
-    ]),
-  );
-}
 
 /** Parse one dump line; null for the array brackets and for entities of no accepted type. */
 export function parseDumpLine(line: string, types: Set<string>): WikidataEntity | null {
@@ -56,10 +45,11 @@ async function download(
   url: string,
   sink: Writable,
   signal: AbortSignal,
-  progress: (received: number, total: number) => void,
+  progress: (received: number, total: number, modified: string | null) => void,
 ): Promise<void> {
   let received = 0;
   let total = 0;
+  let modified: string | null = null;
   let reconnects = 0;
   for (;;) {
     try {
@@ -80,11 +70,14 @@ async function download(
           cause: response.status < 500 && response.status !== 429 ? "fatal" : undefined,
         });
       }
-      if (received === 0) total = Number(response.headers.get("content-length") ?? 0);
+      if (received === 0) {
+        total = Number(response.headers.get("content-length") ?? 0);
+        modified = response.headers.get("last-modified");
+      }
       for await (const chunk of response.body) {
         await send(sink, chunk);
         received += chunk.byteLength;
-        progress(received, total);
+        progress(received, total, modified);
       }
       if (total > 0 && received < total) throw new Error("connection closed early");
       break;
@@ -113,6 +106,8 @@ export interface DumpProgress {
   matched: number;
   /** Compressed bytes read so far. */
   bytes: number;
+  /** When the dump file was made, as the server reports it. */
+  modified?: string;
 }
 
 /**
@@ -140,8 +135,9 @@ export async function* dumpEntities(
   const started = Date.now();
   let nextReport = 2 * 1024 ** 3;
   const feed = /^https?:/.test(url)
-    ? download(url, filter.stdin, abort.signal, (received, total) => {
+    ? download(url, filter.stdin, abort.signal, (received, total, modified) => {
         progress.bytes = received;
+        if (modified) progress.modified = new Date(modified).toISOString();
         if (received < nextReport) return;
         nextReport = received + 2 * 1024 ** 3;
         const minutes = ((Date.now() - started) / 60_000).toFixed(0);
@@ -192,7 +188,7 @@ export async function dumpStage(options: StageOptions): Promise<Counts> {
     batch = [];
   };
 
-  for await (const entity of dumpEntities(url, acceptedTypes(), progress, options.log)) {
+  for await (const entity of dumpEntities(url, new Set(acceptedTypes()), progress, options.log)) {
     if (options.only && !options.only.includes(entity.id)) continue;
     batch.push(entity);
     if (batch.length >= BATCH) await flush();
@@ -205,6 +201,8 @@ export async function dumpStage(options: StageOptions): Promise<Counts> {
     kept,
     matchedByGrep: progress.matched,
     downloadedMb: Math.round(progress.bytes / 1024 ** 2),
+    // The first update after a bootstrap looks for changes from this moment on.
+    ...(progress.modified ? { dumpModified: progress.modified } : {}),
     countries: Object.keys(ingest.refs.countries).length,
     languages: Object.keys(ingest.refs.languages).length,
   };

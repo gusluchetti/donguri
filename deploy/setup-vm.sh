@@ -62,12 +62,15 @@ fi
 mkdir -p /var/backups/donguri /var/log/donguri
 
 cat > /etc/cron.d/donguri <<CRON
-# Scheduled catalog updates are added here when the delta importer lands.
 # Nightly database backup at 06:00 UTC, keep 14 days.
 0 6 * * * root $REPO_DIR/deploy/backup.sh >> /var/log/donguri/backup.log 2>&1
+# Catalog: Wikidata changes every 8 hours; deletions and merges once a night. Both do nothing
+# useful until the catalog has been filled once (deploy/README.md, "Catalog import").
+15 1,9,17 * * * root $REPO_DIR/deploy/catalog.sh update >> /var/log/donguri/catalog.log 2>&1
+45 4 * * * root $REPO_DIR/deploy/catalog.sh reconcile >> /var/log/donguri/catalog.log 2>&1
 CRON
 chmod 644 /etc/cron.d/donguri
-chmod +x "$REPO_DIR/deploy/backup.sh" "$REPO_DIR/deploy/deploy.sh"
+chmod +x "$REPO_DIR/deploy/backup.sh" "$REPO_DIR/deploy/deploy.sh" "$REPO_DIR/deploy/catalog.sh"
 
 echo
 echo "Done. Next:"

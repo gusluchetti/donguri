@@ -106,6 +106,10 @@ bun run catalog classify   # Apply the rules in rules.ts → works.jsonl, reject
 bun run catalog load       # Write works.jsonl to the database
 bun run catalog status     # Last run of each stage, with counts (kept in `import_runs`)
 
+bun run catalog update     # Items changed on Wikidata since the last run → database
+bun run catalog update --since 2026-12-01T00:00:00Z   # …or since a given moment
+bun run catalog reconcile  # Items deleted, merged or no longer of an accepted type → database
+
 bun run catalog fetch --only Q25188      # Trace one entity: print it as fetched
 bun run catalog classify --only Q25188   # …and how it classifies, or which rule rejected it
 ```
@@ -130,7 +134,8 @@ with the machine; pages read and plan shape do not, so those two catch a regress
 noisy CI runner.
 
 Without a `qids.txt`, `fetch` uses the pinned list in `src/catalog/seed/`. Only movies are
-supported so far; scheduled updates and the other kinds are the next steps of slice 5.
+supported so far; the other kinds are the next steps of slice 5. On the VM, `update` runs every
+8 hours and `reconcile` nightly (see `deploy/README.md`).
 
 ## Checks
 

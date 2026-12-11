@@ -1,5 +1,6 @@
 import { JoseKey } from "@atproto/jwk-jose";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
+import { catalogStatus } from "~/catalog/runs";
 import { WebhookAuthError } from "./features/subscription/subscription.provider";
 import { handlePaymentWebhook } from "./features/subscription/subscription.webhook";
 import { cleanEnv, getPublicUrl } from "./lib/env";
@@ -34,6 +35,12 @@ const fetch = async (request: Request) => {
 
   if (url.pathname === "/api/health") {
     return Response.json({ status: "ok", timestamp: new Date().toISOString() });
+  }
+
+  // For an outside monitor: answers 503 once scheduled catalog updates have stopped arriving.
+  if (url.pathname === "/api/status") {
+    const status = await catalogStatus();
+    return Response.json(status, { status: status.stale ? 503 : 200 });
   }
 
   if (url.pathname === "/api/webhooks/payment" && request.method === "POST") {
