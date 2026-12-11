@@ -109,6 +109,7 @@ bun run catalog status     # Last run of each stage, with counts (kept in `impor
 bun run catalog update     # Items changed on Wikidata since the last run → database
 bun run catalog update --since 2026-12-01T00:00:00Z   # …or since a given moment
 bun run catalog reconcile  # Items deleted, merged or no longer of an accepted type → database
+bun run catalog episodes   # Per-season episode counts from Wikidata's episode items (update runs it too)
 
 bun run catalog fetch --only Q25188      # Trace one entity: print it as fetched
 bun run catalog classify --only Q25188   # …and how it classifies, or which rule rejected it
@@ -134,8 +135,8 @@ with the machine; pages read and plan shape do not, so those two catch a regress
 noisy CI runner.
 
 Without a `qids.txt`, `fetch` uses the pinned lists in `src/catalog/seed/` (the seed catalog is
-the classified result of those, gzipped). Films and series are supported so far, series with
-their seasons where Wikidata has season items; games are the next step of slice 5. On the VM, `update` runs every
+the classified result of those, gzipped). Films, series and games are supported: series with their seasons where Wikidata has season
+items, games with their platforms. On the VM, `update` runs every
 8 hours and `reconcile` nightly (see `deploy/README.md`).
 
 ## Checks

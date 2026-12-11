@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { platformRows } from "~/db/platform-data";
 import {
   getWorkWithIds,
   listWorkRows,
@@ -83,8 +84,6 @@ export const listMedia = createServerFn({ method: "GET" })
     const { cursor, limit, mediaType, search } = data;
     const trimmedSearch = search?.trim();
     const filter = filterForMediaType(mediaType);
-    if (!filter) return { items: [], nextCursor: null };
-
     const page = trimmedSearch
       ? await searchWorkRows(trimmedSearch, filter, limit)
       : await listWorkRows(filter, { cursor, limit });
@@ -119,8 +118,8 @@ export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(a
 });
 
 /**
- * Get a single work by Wikidata ID, in v1's media-detail shape. Genres and platforms are empty
- * until their slices land.
+ * Get a single work by Wikidata ID, in v1's media-detail shape. Genres are empty until their
+ * slice lands.
  */
 export const getMedia = createServerFn({ method: "GET" })
   .validator(GetMediaInput)
@@ -130,7 +129,7 @@ export const getMedia = createServerFn({ method: "GET" })
     return {
       ...workToMedia(found.work, found.externalIds),
       genres: [],
-      platforms: [],
+      platforms: platformRows(found.work.platforms),
       seasons: await seasonsOf(found.work),
     };
   });

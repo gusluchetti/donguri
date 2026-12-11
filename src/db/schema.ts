@@ -135,7 +135,7 @@ export type NewSubscription = typeof subscriptions.$inferInsert;
 // ═══ Catalog v2 ═════════════════════════════════════════════════════════════
 // Tables are added by the slice that first needs them.
 
-export const WORK_KINDS = ["movie", "tv"] as const;
+export const WORK_KINDS = ["movie", "tv", "game"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 
 export const works = pgTable(
@@ -166,6 +166,8 @@ export const works = pgTable(
     seasonCount: integer("season_count"),
     /** ISO 3166-1 alpha-2 codes, in Wikidata's order. */
     countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+    /** Games: canonical platform slugs (see platform-data.ts), in Wikidata's order. */
+    platforms: text("platforms").array().notNull().default(sql`'{}'::text[]`),
 
     /** Number of Wikipedia editions with an article; the stand-in ordering until scores exist. */
     sitelinks: integer("sitelinks").notNull().default(0),
@@ -222,6 +224,11 @@ export const seasons = pgTable(
     number: integer("number").notNull(),
     title: text("title"),
     episodeCount: integer("episode_count"),
+    /**
+     * How many episode items on Wikidata point at this season. Fills in for seasons that do
+     * not state an episode count; written by the `episodes` stage, not by the loader.
+     */
+    episodeItems: integer("episode_items"),
     startDate: date("start_date", { mode: "string" }),
     importHash: text("import_hash"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

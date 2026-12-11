@@ -5,8 +5,10 @@
  *   update     every 8 hours: items of an accepted type edited or created since the last run
  *   reconcile  nightly: works that are gone from Wikidata (deleted, merged away, or no longer
  *              of an accepted type), which an "edited since" query cannot see
+ *   episodes   with each update: how many episode items point at each season, for the seasons
+ *              that do not state an episode count themselves
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import { importRuns, seasons, works } from "~/db/schema";
 import {
@@ -16,6 +18,7 @@ import {
   getEntities,
   queryServiceTime,
   selectItems,
+  sparql,
 } from "./api";
 import { type Classified, classify } from "./classify";
 import { chunks, Ingest, type Lookup } from "./ingest";
@@ -132,8 +135,10 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
 
   const applied = await applyChanges(todo, { getEntities });
   const counts = await finish(applied);
+  const episodes = await episodesStage(options);
   return {
     ...counts,
+    seasonEpisodeCounts: episodes.changed,
     since,
     // A --limit run did not see everything, so it must not move the cursor.
     ...(options.limit ? {} : { until: until.toISOString() }),
@@ -189,4 +194,54 @@ export async function reconcileStage(options: StageOptions): Promise<Counts> {
   });
   const counts = await finish(applied);
   return { ...counts, listed: listed.size, stored: stored.length, apiRequests: apiStats.requests };
+}
+
+/** Set each season's count of episode items; `counted` maps season id -> count. */
+export async function applyEpisodeItems(counted: Map<string, number>): Promise<number> {
+  const db = getDb();
+  let changed = 0;
+  const all = [...counted];
+  for (const batch of chunks(all, 2000)) {
+    const values = sql.join(
+      batch.map(([id, n]) => sql`(${id}, ${n}::int)`),
+      sql`, `,
+    );
+    const rows = await db.execute(sql`
+      update ${seasons} s set episode_items = v.n
+      from (values ${values}) as v(id, n)
+      where s.wikidata_id = v.id and s.episode_items is distinct from v.n
+      returning s.wikidata_id`);
+    changed += rows.length;
+  }
+  // Seasons whose episode items are gone.
+  const holding = await db
+    .select({ id: seasons.wikidataId })
+    .from(seasons)
+    .where(isNotNull(seasons.episodeItems));
+  const stale = holding.map((row) => row.id).filter((id) => !counted.has(id));
+  for (const batch of chunks(stale, 2000)) {
+    await db.update(seasons).set({ episodeItems: null }).where(inArray(seasons.wikidataId, batch));
+  }
+  return changed + stale.length;
+}
+
+/**
+ * Wikidata has an item for each of some 190,000 episodes, each naming its season. Counting them
+ * (one query, a few seconds) gives an episode count to thousands of seasons that state none.
+ */
+export async function episodesStage(options: StageOptions): Promise<Counts & { changed: number }> {
+  const rows = await sparql(
+    "SELECT ?season (COUNT(DISTINCT ?episode) AS ?n) WHERE { ?episode wdt:P4908 ?season } GROUP BY ?season",
+  );
+  const counted = new Map<string, number>();
+  for (const row of rows) {
+    const id = row.season?.split("/").pop() ?? "";
+    const n = Number.parseInt(row.n ?? "", 10);
+    if (/^Q\d+$/.test(id) && n > 0) counted.set(id, n);
+  }
+  // A short answer is a failed query, not a purge of Wikidata's episodes.
+  if (counted.size < 1000) throw new Error(`only ${counted.size} seasons with episodes listed`);
+  const changed = await applyEpisodeItems(counted);
+  options.log(`${counted.size} seasons have episode items; ${changed} counts changed here`);
+  return { seasonsWithEpisodeItems: counted.size, changed };
 }

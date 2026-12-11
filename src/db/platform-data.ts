@@ -41,6 +41,7 @@ export const CANONICAL_PLATFORMS: CanonicalPlatformEntry[] = [
   { slug: "xbox-original", name: "Xbox", parentSlug: "xbox", sortOrder: 3 },
 
   // Nintendo — newest first
+  { slug: "switch-2", name: "Switch 2", parentSlug: "nintendo", sortOrder: -1 },
   { slug: "switch", name: "Switch", parentSlug: "nintendo", sortOrder: 0 },
   { slug: "wii-u", name: "Wii U", parentSlug: "nintendo", sortOrder: 1 },
   { slug: "wii", name: "Wii", parentSlug: "nintendo", sortOrder: 2 },
@@ -58,6 +59,7 @@ export const CANONICAL_PLATFORMS: CanonicalPlatformEntry[] = [
   { slug: "macos", name: "macOS", parentSlug: "pc", sortOrder: 1 },
   { slug: "linux", name: "Linux", parentSlug: "pc", sortOrder: 2 },
   { slug: "dos", name: "DOS", parentSlug: "pc", sortOrder: 3 },
+  { slug: "web", name: "Browser", parentSlug: "pc", sortOrder: 4 },
 
   // Mobile
   { slug: "ios", name: "iOS", parentSlug: "mobile", sortOrder: 0 },
@@ -79,74 +81,96 @@ export const CANONICAL_PLATFORMS: CanonicalPlatformEntry[] = [
   { slug: "amiga", name: "Amiga", parentSlug: "commodore", sortOrder: 1 },
 ];
 
-// Q-IDs verified against Wikidata P400 (platform) values.
+// Every id below was checked against Wikidata's own label on 2026-12-11. v1's list had a
+// dozen wrong ids (PlayStation 4 filed as PS5, Nintendo Switch as PS3, a few that were not
+// platforms at all), so do not add one without looking it up.
 
 export const PLATFORM_MAPPINGS: PlatformMappingEntry[] = [
-  // ── PlayStation ──────────────────────────────────────────────────────────
-  { wikidataId: "Q5014725", canonicalSlug: "ps5" }, // PlayStation 5
-  { wikidataId: "Q10680", canonicalSlug: "ps4" }, // PlayStation 4
-  { wikidataId: "Q10683", canonicalSlug: "ps4" }, // PlayStation 4 Pro
-  { wikidataId: "Q56688022", canonicalSlug: "ps4" }, // PlayStation VR (PS4 peripheral)
-  { wikidataId: "Q19610114", canonicalSlug: "ps3" }, // PlayStation 3
-  { wikidataId: "Q10677", canonicalSlug: "ps2" }, // PlayStation 2
-  { wikidataId: "Q10679", canonicalSlug: "ps1" }, // PlayStation (original)
+  // PlayStation
+  { wikidataId: "Q63184502", canonicalSlug: "ps5" }, // PlayStation 5
+  { wikidataId: "Q5014725", canonicalSlug: "ps4" }, // PlayStation 4
+  { wikidataId: "Q10683", canonicalSlug: "ps3" }, // PlayStation 3
+  { wikidataId: "Q10680", canonicalSlug: "ps2" }, // PlayStation 2
+  { wikidataId: "Q10677", canonicalSlug: "ps1" }, // PlayStation
   { wikidataId: "Q188808", canonicalSlug: "ps-vita" }, // PlayStation Vita
   { wikidataId: "Q170325", canonicalSlug: "psp" }, // PlayStation Portable
 
-  // ── Xbox ─────────────────────────────────────────────────────────────────
-  { wikidataId: "Q98973368", canonicalSlug: "xbox-series" }, // Xbox Series X|S
+  // Xbox
+  { wikidataId: "Q98973368", canonicalSlug: "xbox-series" }, // Xbox Series X and Series S
   { wikidataId: "Q13361286", canonicalSlug: "xbox-one" }, // Xbox One
   { wikidataId: "Q48263", canonicalSlug: "xbox-360" }, // Xbox 360
-  { wikidataId: "Q132020", canonicalSlug: "xbox-original" }, // Xbox (original)
+  { wikidataId: "Q132020", canonicalSlug: "xbox-original" }, // Xbox
 
-  // ── Nintendo ─────────────────────────────────────────────────────────────
-  { wikidataId: "Q19610646", canonicalSlug: "switch" }, // Nintendo Switch
+  // Nintendo
+  { wikidataId: "Q122761124", canonicalSlug: "switch-2" }, // Nintendo Switch 2
+  { wikidataId: "Q19610114", canonicalSlug: "switch" }, // Nintendo Switch
   { wikidataId: "Q56942", canonicalSlug: "wii-u" }, // Wii U
   { wikidataId: "Q8079", canonicalSlug: "wii" }, // Wii
-  { wikidataId: "Q182172", canonicalSlug: "gamecube" }, // GameCube
+  { wikidataId: "Q182172", canonicalSlug: "gamecube" }, // Nintendo GameCube
   { wikidataId: "Q184839", canonicalSlug: "n64" }, // Nintendo 64
-  { wikidataId: "Q183259", canonicalSlug: "snes" }, // Super NES
-  { wikidataId: "Q172742", canonicalSlug: "nes" }, // NES
+  { wikidataId: "Q183259", canonicalSlug: "snes" }, // Super Nintendo Entertainment System
+  { wikidataId: "Q172742", canonicalSlug: "nes" }, // Nintendo Entertainment System
   { wikidataId: "Q203597", canonicalSlug: "3ds" }, // Nintendo 3DS
   { wikidataId: "Q170323", canonicalSlug: "ds" }, // Nintendo DS
   { wikidataId: "Q188642", canonicalSlug: "gba" }, // Game Boy Advance
   { wikidataId: "Q186437", canonicalSlug: "game-boy" }, // Game Boy
-  { wikidataId: "Q183259", canonicalSlug: "snes" }, // duplicate guard: SNES aliases
-  { wikidataId: "Q184198", canonicalSlug: "game-boy" }, // Game Boy Color
+  { wikidataId: "Q203992", canonicalSlug: "game-boy" }, // Game Boy Color
 
-  // ── PC ───────────────────────────────────────────────────────────────────
+  // PC
   { wikidataId: "Q1406", canonicalSlug: "windows" }, // Microsoft Windows
   { wikidataId: "Q14116", canonicalSlug: "macos" }, // macOS
+  { wikidataId: "Q13522376", canonicalSlug: "macos" }, // Classic Mac OS
+  { wikidataId: "Q43627", canonicalSlug: "macos" }, // Mac operating system
+  { wikidataId: "Q75687", canonicalSlug: "macos" }, // Mac
   { wikidataId: "Q388", canonicalSlug: "linux" }, // Linux
   { wikidataId: "Q47604", canonicalSlug: "dos" }, // MS-DOS
+  { wikidataId: "Q170434", canonicalSlug: "dos" }, // DOS
+  { wikidataId: "Q6368", canonicalSlug: "web" }, // web browser
+  { wikidataId: "Q16338", canonicalSlug: "pc" }, // personal computer
 
-  // ── Mobile ───────────────────────────────────────────────────────────────
+  // Mobile
   { wikidataId: "Q48493", canonicalSlug: "ios" }, // iOS
+  { wikidataId: "Q64350339", canonicalSlug: "ios" }, // iPadOS
   { wikidataId: "Q94", canonicalSlug: "android" }, // Android
+  { wikidataId: "Q17517", canonicalSlug: "mobile" }, // mobile phone
 
-  // ── Sega ─────────────────────────────────────────────────────────────────
-  { wikidataId: "Q184198", canonicalSlug: "game-boy" }, // (handled above)
-  { wikidataId: "Q60923", canonicalSlug: "dreamcast" }, // Dreamcast
+  // Sega
+  { wikidataId: "Q184198", canonicalSlug: "dreamcast" }, // Dreamcast
   { wikidataId: "Q200912", canonicalSlug: "saturn" }, // Sega Saturn
-  { wikidataId: "Q10676", canonicalSlug: "genesis" }, // Sega Genesis / Mega Drive
+  { wikidataId: "Q10676", canonicalSlug: "genesis" }, // Sega Genesis/Mega Drive
+  { wikidataId: "Q1047516", canonicalSlug: "genesis" }, // Sega CD/Mega CD (Genesis add-on)
   { wikidataId: "Q751719", canonicalSlug: "game-gear" }, // Game Gear
-  { wikidataId: "Q209868", canonicalSlug: "master-system" }, // Master System
+  { wikidataId: "Q209868", canonicalSlug: "master-system" }, // Sega Master System
 
-  // ── Atari ────────────────────────────────────────────────────────────────
+  // Atari, Commodore, arcade
   { wikidataId: "Q206261", canonicalSlug: "atari-2600" }, // Atari 2600
   { wikidataId: "Q627302", canonicalSlug: "atari-st" }, // Atari ST
-
-  // ── Commodore ────────────────────────────────────────────────────────────
   { wikidataId: "Q99775", canonicalSlug: "c64" }, // Commodore 64
-  { wikidataId: "Q100047", canonicalSlug: "amiga" }, // Amiga
-
-  // ── Arcade ───────────────────────────────────────────────────────────────
-  { wikidataId: "Q192851", canonicalSlug: "arcade" }, // arcade game / arcade cabinet
-
-  // ── Additional / aliases ─────────────────────────────────────────────────
-  { wikidataId: "Q5738", canonicalSlug: "linux" }, // GNU/Linux (alternate Q-ID)
-  { wikidataId: "Q56322457", canonicalSlug: "switch" }, // Nintendo Switch Lite
-  { wikidataId: "Q63622527", canonicalSlug: "ps5" }, // PlayStation 5 Digital Edition
-  { wikidataId: "Q941818", canonicalSlug: "psp" }, // PSP-1000 variant
-  { wikidataId: "Q471862", canonicalSlug: "wii" }, // Virtual Console (Wii)
+  { wikidataId: "Q100047", canonicalSlug: "amiga" }, // Commodore Amiga
+  { wikidataId: "Q192851", canonicalSlug: "arcade" }, // arcade video game machine
 ];
+
+/** Wikidata platform item -> canonical slug. */
+export const PLATFORM_SLUGS: ReadonlyMap<string, string> = new Map(
+  PLATFORM_MAPPINGS.map((m) => [m.wikidataId, m.canonicalSlug]),
+);
+
+const BY_SLUG = new Map(CANONICAL_PLATFORMS.map((p) => [p.slug, p]));
+
+/** Canonical slugs as the rows the pages draw, grouped under their family. */
+export function platformRows(slugs: string[]) {
+  return slugs.flatMap((slug) => {
+    const platform = BY_SLUG.get(slug);
+    if (!platform) return [];
+    return [
+      {
+        id: platform.slug,
+        slug: platform.slug,
+        name: platform.name,
+        parentId: platform.parentSlug,
+        sortOrder: platform.sortOrder as number | null,
+        parentName: platform.parentSlug ? (BY_SLUG.get(platform.parentSlug)?.name ?? null) : null,
+      },
+    ];
+  });
+}
