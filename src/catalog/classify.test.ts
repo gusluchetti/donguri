@@ -348,6 +348,16 @@ describe("games", () => {
     });
   });
 
+  it("accepts two games sold as a pair as one game", () => {
+    // Pokémon Brilliant Diamond and Shining Pearl is typed only as a paired remake.
+    for (const type of ["Q116774927", "Q116774997"]) {
+      expect(accepted("Q18515944", (e) => set(e, P.INSTANCE_OF, [item(type)]))).toMatchObject({
+        kind: "game",
+        subkind: null,
+      });
+    }
+  });
+
   it("rejects a cancelled game and a mod; a game series is a collection", () => {
     const typed =
       (...types: string[]) =>

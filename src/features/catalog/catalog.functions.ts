@@ -5,7 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
 import { getDb } from "~/db";
-import type { CatalogEntry, Entry, Work } from "~/db/schema";
+import type { Entry, Work } from "~/db/schema";
 import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
 import { endSession, getSessionData, requireAuth } from "~/features/auth/auth.session";
 import {
@@ -22,7 +22,10 @@ import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
 import { STATUS_ORDER } from "~/features/media/media-types";
 import { mediaTypeOf } from "~/features/works/works-as-media";
 
-function toCatalogEntry(entry: Entry, work: Work | null): CatalogEntry {
+/** An entry as the pages use it: with its title and type, which live on the work. */
+export type CatalogEntry = ReturnType<typeof toCatalogEntry>;
+
+function toCatalogEntry(entry: Entry, work: Work | null) {
   return {
     id: entry.id,
     userId: entry.userId,

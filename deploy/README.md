@@ -86,6 +86,34 @@ and the service emails you when a run fails or when runs stop arriving. Separate
 `/api/status` reports the catalog's size and the last update, and answers 503 when no update
 has succeeded for 20 hours, so the uptime monitor that watches `/api/health` can watch it too.
 
+## Restoring the old accounts (once)
+
+The first Donguri's accounts and libraries come back from its last database backup, a plain
+SQL dump that is kept off this repository because it holds email addresses. Do this after
+`bootstrap`, so the titles people tracked are in the catalog. From the PC that has the dump:
+
+```bash
+scp dump-donguri-<stamp>.sql root@<vm>:/root/legacy.sql
+```
+
+Then on the VM, a dry run first (it prints counts only and writes nothing), then for real:
+
+```bash
+cd /opt/donguri
+restore() {
+  docker compose -f docker-compose.prod.yml --env-file deploy/prod.env --profile import \
+    run --rm -T -v /root/legacy.sql:/legacy.sql:ro importer bun dist/restore-legacy.js /legacy.sql "$@"
+}
+restore
+restore --apply
+shred -u /root/legacy.sql
+```
+
+Running it again changes nothing. An account that already signed in on the new site is kept,
+and its old entries are added beside the new ones. Old sign-in tokens are not restored: people
+sign in again with the same provider and land on their old account. Once this is done, delete
+`src/legacy/` and `scripts/restore-legacy.ts` from the repository.
+
 ## Backups
 
 `deploy/backup.sh` runs nightly from cron and keeps 14 days of dumps in `/var/backups/donguri`.

@@ -5,6 +5,7 @@
 #   bun scripts/start.ts          the web server (default)
 #   bun dist/migrate.js           apply database migrations
 #   bun dist/catalog.js <stage>   the catalog importer
+#   bun dist/restore-legacy.js    one-off: the first Donguri's accounts (see deploy/README.md)
 #
 # The build bundles every dependency into dist/, so the final image carries no node_modules:
 # just the Bun runtime, about 10 MB of built code and the migration files.

@@ -112,6 +112,9 @@ export const GAME: KindRule = {
     Q209163: { subkind: "expansion" }, // expansion add-on
     Q1066707: { subkind: "dlc" }, // downloadable content
     Q16070115: { subkind: "compilation" }, // video game compilation
+    // Two games sold as a pair and tracked as one: "Pokémon Red and Blue".
+    Q116774927: {}, // Pokémon paired versions
+    Q116774997: {}, // paired remakes of Pokémon paired versions
   },
   acceptIfNotEpisodic: {},
   exclude: {

@@ -11,7 +11,7 @@
     "dev:prod": "docker build -t donguri:local . && docker run --rm --init --name donguri-local --network host --env-file .env donguri:local",
     "image:check": "docker build -t donguri:local . && bash scripts/smoke-image.sh donguri:local",
     "build": "vite build && bun run build:tools",
-    "build:tools": "bun build scripts/migrate.ts --target bun --outfile dist/migrate.js && bun build src/catalog/main.ts --target bun --outfile dist/catalog.js && cp -r src/catalog/seed dist/seed",
+    "build:tools": "bun build scripts/migrate.ts --target bun --outfile dist/migrate.js && bun build src/catalog/main.ts --target bun --outfile dist/catalog.js && bun build scripts/restore-legacy.ts --target bun --outfile dist/restore-legacy.js && cp -r src/catalog/seed dist/seed",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && docker compose up -d --wait && bun run db:migrate && bun run db:seed",
