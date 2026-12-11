@@ -26,7 +26,6 @@ import "../app.css";
 import { Button } from "~/components/Button";
 import { IconButton } from "~/components/IconButton";
 import { LinkButton } from "~/components/LinkButton";
-import { NavProgress } from "~/components/NavProgress";
 import { logout } from "~/features/auth/auth.functions";
 import { authOptions, themeOptions } from "~/features/auth/auth.queries";
 import { getCatalogFingerprint } from "~/features/catalog/catalog.functions";
@@ -293,7 +292,6 @@ function RootComponent() {
     <RootDocument theme={theme}>
       <ThemeProvider initialTheme={theme} queryClient={queryClient}>
         <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
-        <NavProgress />
         <div
           className="h-dvh overflow-hidden flex flex-col relative z-[2]"
           style={auth ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
@@ -345,7 +343,7 @@ function RootComponent() {
                   <>
                     <Link
                       to="/profile"
-                      className="text-xs text-dg-accent mr-2 no-underline hover:text-dg-accent transition-colors"
+                      className="text-xs text-dg-accent mr-2 no-underline hover:text-dg-accent"
                       onClick={() => SoundEngine.click()}
                     >
                       {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
@@ -392,7 +390,7 @@ function RootComponent() {
                   href="https://www.wikidata.org"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
+                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
                 >
                   Wikidata
                 </a>
@@ -401,7 +399,7 @@ function RootComponent() {
                   href="https://www.themoviedb.org"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
+                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
                 >
                   TMDB
                 </a>
@@ -410,7 +408,7 @@ function RootComponent() {
                   href="https://www.tvmaze.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
+                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
                 >
                   TVMaze
                 </a>
@@ -419,7 +417,7 @@ function RootComponent() {
                   href="https://github.com/manami-project/anime-offline-database"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
+                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
                 >
                   anime-offline-database
                 </a>
@@ -502,7 +500,7 @@ function RootError({ error, reset }: ErrorComponentProps) {
 
 function NotFound() {
   return (
-    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body flex items-center justify-center">
+    <div className="text-dg-text flex-1 overflow-y-auto font-body flex items-center justify-center">
       <div className="text-center px-4 py-16">
         <p className="font-display text-[2rem] font-normal text-dg-accent mb-2">404</p>
         <p className="text-[0.9rem] text-dg-text-secondary mb-6">Page not found.</p>
@@ -560,7 +558,7 @@ function ThemeToggle() {
 function BottomNav() {
   const { auth } = Route.useRouteContext();
   const base =
-    "flex-1 flex flex-col items-center justify-center gap-0.5 no-underline py-2 transition-colors duration-50 active:scale-95 active:opacity-80";
+    "flex-1 flex flex-col items-center justify-center gap-0.5 no-underline py-2 active:scale-95 active:opacity-80";
   const active = { className: `${base} text-dg-accent` };
   const inactive = { className: `${base} text-dg-text-tertiary` };
 

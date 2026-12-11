@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { subscriptions } from "~/db/schema";
 import { requireAuth } from "~/features/auth/auth.session";
@@ -17,7 +17,7 @@ export const createCheckoutUrl = createServerFn({ method: "POST" })
   .validator(
     z.object({
       plan: z.enum(["monthly", "annual", "lifetime"]),
-      countryCode: z.string().optional(),
+      countryCode: z.optional(z.string()),
     }),
   )
   .handler(async ({ data }) => {

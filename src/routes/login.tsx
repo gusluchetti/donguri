@@ -23,7 +23,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   return (
-    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body grid place-items-center">
+    <div className="text-dg-text flex-1 overflow-y-auto font-body grid place-items-center">
       <div className="w-full max-w-[400px] px-g3 py-6 sm:py-16">
         <div className="flex flex-col items-center mb-5 sm:mb-8">
           <Link to="/" className="flex flex-col items-center gap-2 no-underline">
@@ -46,7 +46,7 @@ function LoginPage() {
         <div className="text-center mt-4 sm:mt-6">
           <Link
             to="/"
-            className="text-[0.8rem] text-dg-text-tertiary no-underline hover:text-dg-text-secondary transition-colors"
+            className="text-[0.8rem] text-dg-text-tertiary no-underline hover:text-dg-text-secondary"
           >
             ← Back to home
           </Link>

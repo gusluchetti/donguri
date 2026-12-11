@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { count, eq } from "drizzle-orm";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { entries, users } from "~/db/schema";
 import { requireAuth } from "~/features/auth/auth.session";
@@ -58,8 +58,8 @@ export const submitFeedback = createServerFn({ method: "POST" })
   .validator(
     z.object({
       type: z.enum(FEEDBACK_TYPES),
-      title: z.string().min(3).max(200),
-      description: z.string().min(10).max(5000),
+      title: z.string().check(z.minLength(3), z.maxLength(200)),
+      description: z.string().check(z.minLength(10), z.maxLength(5000)),
     }),
   )
   .handler(async ({ data }) => {

@@ -142,6 +142,32 @@ trackable works) and their links to other works (expansion of, follows, based on
 On the VM, `update` runs every
 8 hours and `reconcile` nightly (see `deploy/README.md`).
 
+## Speed rules
+
+How pages get their data, so that navigation stays instant. Follow these when adding a page.
+
+- **The loader makes sure the data is there; the component reads it.** A route's `loader` calls
+  `queryClient.ensureQueryData(options)` (or `prefetchQuery` for data the page can draw
+  without), and the component reads the same options with `useSuspenseQuery` or `useQuery`.
+  Nothing is fetched in an effect, and nothing is fetched in both places under different keys.
+- **Freshness belongs to the query, not the router.** Each `queryOptions` sets its own
+  `staleTime`: catalog data an hour (it changes when the importer runs, and a new build changes
+  every key), a user's library until a mutation invalidates it. The router's own stale times
+  are zero so they never disagree with it.
+- **Links preload on intent** (hover, focus, touch-down), which is the router default here. By
+  the time a click lands the data is usually in the cache and the page draws in a few
+  milliseconds.
+- **No placeholder for fast data.** A pending screen appears only after 150 ms and leaves the
+  moment the page is ready; there is no minimum time on screen.
+- **One build id** (`BUILD_ID`, set once in `vite.config.ts`) is part of every query key and is
+  the same in the server and browser bundles, so the browser keeps what the server rendered.
+- **No animations or transitions**, spinners excepted. They were removed, not disabled; the
+  design pass brings back the ones that earn it.
+
+`bun run check:pages` (after a build, against a seeded database) holds the first and fifth
+rule and a render-time and HTML-size budget per page; `bun run check:size` holds the script
+budget. Both run in CI.
+
 ## Checks
 
 ```bash

@@ -10,7 +10,7 @@ import { join } from "node:path";
 const KB = 1024;
 const BUDGET = {
   "all scripts": 260 * KB,
-  "largest script": 180 * KB,
+  "largest script": 158 * KB,
   "all styles": 15 * KB,
   "server and tools (not gzipped)": 12 * 1024 * KB,
 };

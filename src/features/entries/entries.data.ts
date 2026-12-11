@@ -1,6 +1,6 @@
 /** The library tables: reads and writes of `entries`. Server-side only, no request state. */
 import { and, desc, eq, sql } from "drizzle-orm";
-import { z } from "zod";
+import * as z from "zod/mini";
 import type { getDb } from "~/db";
 import { ENTRY_STATUSES, type Entry, entries, type Work, works } from "~/db/schema";
 import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/media/media-types";
@@ -27,12 +27,12 @@ export interface EntryInput {
 
 /** season number -> episode number -> the day it was watched. */
 const seasonMap = z.record(
-  z.string().regex(/^\d{1,3}$/),
-  z.record(z.string().regex(/^\d{1,4}$/), z.string().max(30)),
+  z.string().check(z.regex(/^\d{1,3}$/)),
+  z.record(z.string().check(z.regex(/^\d{1,4}$/)), z.string().check(z.maxLength(30))),
 );
 /** One watch-through, or several (a rewatch starts a new run). */
 export const watchedEpisodesSchema = z.union([
-  z.object({ runs: z.array(seasonMap).max(50) }).strict(),
+  z.strictObject({ runs: z.array(seasonMap).check(z.maxLength(50)) }),
   seasonMap,
 ]);
 

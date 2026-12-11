@@ -80,7 +80,7 @@ function SeriesBar({
             title={`S${String(s.seasonNumber).padStart(2, "0")} — ${w}/${epCount}`}
           >
             <div
-              className="absolute inset-0 transition-all duration-150"
+              className="absolute inset-0"
               style={{
                 width: `${Math.round(pct * 100)}%`,
                 background: color,
@@ -88,7 +88,7 @@ function SeriesBar({
               }}
             />
             <span
-              className="relative text-[0.625rem] font-mono tabular-nums leading-none transition-opacity duration-100"
+              className="relative text-[0.625rem] font-mono tabular-nums leading-none"
               style={{ opacity: isActive ? 0.9 : 0.4 }}
             >
               S{String(s.seasonNumber).padStart(2, "0")}
@@ -133,10 +133,7 @@ function EpisodePopover({
     <div
       ref={ref}
       className="absolute bottom-full left-1/2 mb-1.5 z-50 w-[180px] p-2.5 rounded border border-dg-border-subtle bg-dg-surface text-xs shadow-lg"
-      style={{
-        transform: "translateX(-50%)",
-        animation: "popIn 120ms var(--ease-smooth) both",
-      }}
+      style={{ transform: "translateX(-50%)" }}
     >
       <div className="text-dg-text-secondary mb-2 font-mono tabular-nums">
         ep {epNumber} &middot; {fmtDate(date)}
@@ -242,7 +239,6 @@ function EpCell({
           borderColor,
           borderStyle: isNext ? "dashed" : "solid",
           color: textColor,
-          animation: isNext ? "epGlow 2s ease-in-out infinite" : undefined,
         }}
       >
         {epNumber}
@@ -340,7 +336,6 @@ function SeasonCarousel({
   onSeasonChange: (sn: number) => void;
   children: React.ReactNode;
 }) {
-  const [slideDir, setSlideDir] = useState<"L" | "R" | null>(null);
   const touchStart = useRef<number | null>(null);
 
   const idx = seasons.findIndex((s) => s.seasonNumber === activeSeason);
@@ -351,10 +346,7 @@ function SeasonCarousel({
     (dir: "L" | "R") => {
       const target = dir === "L" ? seasons[idx + 1] : seasons[idx - 1];
       if (!target) return;
-      setSlideDir(dir);
       onSeasonChange(target.seasonNumber);
-      // Reset animation class after it plays
-      setTimeout(() => setSlideDir(null), 200);
     },
     [seasons, idx, onSeasonChange],
   );
@@ -378,13 +370,7 @@ function SeasonCarousel({
       onTouchEnd={handleTouchEnd}
       className="overflow-x-hidden overflow-y-visible"
     >
-      <div
-        style={{
-          animation: slideDir ? `slide${slideDir} 180ms var(--ease-smooth) both` : undefined,
-        }}
-      >
-        {children}
-      </div>
+      {children}
 
       {seasons.length > 1 && (
         <div className="flex items-center justify-center gap-1.5 mt-2">
@@ -395,13 +381,9 @@ function SeasonCarousel({
                 key={s.id}
                 type="button"
                 onClick={() => {
-                  if (!isActive) {
-                    setSlideDir(s.seasonNumber > activeSeason ? "L" : "R");
-                    onSeasonChange(s.seasonNumber);
-                    setTimeout(() => setSlideDir(null), 200);
-                  }
+                  if (!isActive) onSeasonChange(s.seasonNumber);
                 }}
-                className={`rounded-full border-none p-0 cursor-pointer transition-all duration-150 ${isActive ? "h-2 w-5 flex items-center justify-center" : "w-2 h-2 hover:opacity-80"}`}
+                className={`rounded-full border-none p-0 cursor-pointer ${isActive ? "h-2 w-5 flex items-center justify-center" : "w-2 h-2 hover:opacity-80"}`}
                 style={{
                   background: isActive ? "var(--color-dg-accent)" : "var(--color-dg-border)",
                 }}
@@ -641,7 +623,7 @@ export function EpisodeTracker({
           value={episodeDate}
           max={today}
           onChange={(e) => setEpisodeDate(e.target.value || today)}
-          className="text-xs font-mono bg-dg-bg border border-dg-border-subtle rounded-sm px-2 py-1.5 text-dg-text outline-none focus:border-dg-accent transition-colors"
+          className="text-xs font-mono bg-dg-bg border border-dg-border-subtle rounded-sm px-2 py-1.5 text-dg-text outline-none focus:border-dg-accent"
         />
         <button
           type="button"
@@ -662,7 +644,7 @@ export function EpisodeTracker({
           type="button"
           onClick={handleUndo}
           disabled={!undo.canUndo}
-          className="text-dg-text-tertiary bg-transparent border-none cursor-pointer p-1 disabled:opacity-20 disabled:cursor-default hover:text-dg-text-secondary transition-colors"
+          className="text-dg-text-tertiary bg-transparent border-none cursor-pointer p-1 disabled:opacity-20 disabled:cursor-default hover:text-dg-text-secondary"
           title="Undo last action"
         >
           <ArrowCounterClockwise size={16} />

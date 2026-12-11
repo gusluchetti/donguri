@@ -11,10 +11,14 @@ export function getRouter() {
     routeTree,
     scrollRestoration: true,
     defaultPreload: "intent",
-    defaultStaleTime: 30_000,
-    defaultPreloadStaleTime: 30_000,
-    defaultPendingMs: 200,
-    defaultPendingMinMs: 300,
+    // Loaders only make sure TanStack Query holds the data, so freshness is decided there,
+    // per kind of data (see the `staleTime` on each query), not by the router.
+    defaultStaleTime: 0,
+    defaultPreloadStaleTime: 0,
+    // Data usually arrives well inside this, and then no placeholder is drawn at all. When one
+    // is drawn it goes the moment the page is ready: no minimum time on screen.
+    defaultPendingMs: 150,
+    defaultPendingMinMs: 0,
     defaultPendingComponent: DefaultPendingComponent,
     context: { queryClient },
   });

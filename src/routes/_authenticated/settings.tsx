@@ -11,12 +11,12 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function SettingsPage() {
   return (
-    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body">
+    <div className="text-dg-text flex-1 overflow-y-auto font-body">
       <div className="max-w-[600px] mx-auto px-g3 py-g3 sm:py-g4 flex flex-col gap-g3 sm:gap-g4">
         <div className="flex items-center gap-g2">
           <Link
             to="/profile"
-            className="text-dg-text-secondary hover:text-dg-text transition-colors no-underline"
+            className="text-dg-text-secondary hover:text-dg-text no-underline"
             onClick={() => SoundEngine.navBack()}
           >
             <ArrowLeft size={20} weight="bold" />

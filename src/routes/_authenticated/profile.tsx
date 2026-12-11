@@ -54,7 +54,7 @@ function ProfilePage() {
   const hasActiveSub = isSubscriptionActive(subscription);
 
   return (
-    <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body">
+    <div className="text-dg-text flex-1 overflow-y-auto font-body">
       <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4 flex flex-col gap-g3">
         {!hasActiveSub && <UpsellBanner />}
         <ProfileHeader
@@ -148,7 +148,7 @@ function ProfileHeader({
       <div className={`${subscription ? "" : "ml-auto "}flex flex-col items-center gap-3 shrink-0`}>
         <Link
           to="/settings"
-          className="text-dg-text-tertiary hover:text-dg-text-secondary transition-colors no-underline"
+          className="text-dg-text-tertiary hover:text-dg-text-secondary no-underline"
           onClick={() => SoundEngine.navForward()}
         >
           <Gear size={24} weight="bold" />
@@ -156,7 +156,7 @@ function ProfileHeader({
         <button
           type="button"
           onClick={onLogout}
-          className="dg-press bg-transparent border-none text-dg-text-tertiary hover:text-dg-accent/80 transition-colors p-0 flex items-center"
+          className="dg-press bg-transparent border-none text-dg-text-tertiary hover:text-dg-accent/80 p-0 flex items-center"
         >
           <SignOut size={24} weight="bold" />
         </button>
@@ -215,13 +215,10 @@ function StatsGrid({ stats, daysActive }: { stats: ProfileData["stats"]; daysAct
 
   return (
     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-      {cells.map((cell, i) => (
+      {cells.map((cell, _i) => (
         <div
           key={cell.label}
           className="bg-dg-surface border border-dg-border-subtle rounded p-3 text-center"
-          style={{
-            animation: `fadeIn 50ms ${15 * i}ms both`,
-          }}
         >
           <div className="font-mono text-[1.5rem] tabular-nums leading-tight">{cell.value}</div>
           <div className="font-mono text-[0.625rem] uppercase tracking-wider text-dg-text-tertiary mt-0.5">
@@ -396,16 +393,15 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
               key={entry.mediaWikidataId}
               to="/catalog/$wikidataId"
               params={{ wikidataId: entry.mediaWikidataId }}
-              className="flex items-center gap-g1 px-2 py-1.5 no-underline text-dg-text hover:bg-dg-row-hover transition-all duration-50 hover:translate-x-[3px] relative group"
+              className="flex items-center gap-g1 px-2 py-1.5 no-underline text-dg-text hover:bg-dg-row-hover hover:translate-x-[3px] relative group"
               style={
                 {
-                  animation: `fadeIn 50ms ${8 * i}ms both`,
                   "--line-color": typeColor,
                 } as React.CSSProperties
               }
               onClick={() => SoundEngine.navForward()}
             >
-              <div className="absolute left-0 top-[15%] bottom-[15%] w-[2.5px] rounded-r-sm bg-transparent group-hover:bg-[var(--line-color)] transition-all duration-50 group-hover:shadow-[0_0_8px_var(--line-color)]" />
+              <div className="absolute left-0 top-[15%] bottom-[15%] w-[2.5px] rounded-r-sm bg-transparent group-hover:bg-[var(--line-color)] group-hover:shadow-[0_0_8px_var(--line-color)]" />
               <CoverThumb
                 mediaType={type}
                 title={entry.mediaTitle ?? ""}
