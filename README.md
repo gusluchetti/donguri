@@ -51,8 +51,30 @@ bun run db:generate    # Generate migrations from schema
 bun run db:migrate     # Run pending migrations
 bun run db:push        # Push schema changes directly
 bun run db:studio      # Open Drizzle Studio
-bun run db:reset       # Wipe and recreate the local Postgres
+bun run db:reset       # Wipe the local Postgres, migrate it and load the seed catalog
+bun run db:seed        # Load the checked-in seed catalog (2,000 movies, no network needed)
 ```
+
+## Catalog importer (v2)
+
+The rebuilt importer lives in `src/catalog` and fills the `works` tables. It runs in stages; each
+reads the previous stage's file from `data/catalog/` and writes its own, so any stage can be
+re-run alone.
+
+```bash
+bun run catalog select     # Pick the best-known films via SPARQL → qids.txt
+bun run catalog fetch      # Download those entities → entities.jsonl, refs.json
+bun run catalog classify   # Apply the rules in rules.ts → works.jsonl, rejects.jsonl
+bun run catalog load       # Write works.jsonl to the database
+bun run catalog all        # fetch → classify → load
+bun run catalog status     # Last run of each stage, with counts
+
+bun run catalog fetch --only Q25188      # Trace one entity: print it as fetched
+bun run catalog classify --only Q25188   # …and how it classifies, or which rule rejected it
+```
+
+Without a `qids.txt`, `fetch` uses the pinned list in `src/catalog/seed/`. Only movies are
+supported so far; the v1 importer below still fills the old `media` table.
 
 ## Media import
 

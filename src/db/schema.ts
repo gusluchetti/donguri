@@ -1,6 +1,8 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -398,3 +400,74 @@ export type CanonicalPlatform = typeof canonicalPlatforms.$inferSelect;
 export type PlatformMapping = typeof platformMappings.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type NewSubscription = typeof subscriptions.$inferInsert;
+
+// ═══ Catalog v2 ═════════════════════════════════════════════════════════════
+// Replaces `media` one kind at a time. Tables are added by the slice that first needs them.
+
+export const WORK_KINDS = ["movie"] as const;
+export type WorkKind = (typeof WORK_KINDS)[number];
+
+export const works = pgTable(
+  "works",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => ulid()),
+    wikidataId: text("wikidata_id").notNull().unique(),
+    kind: text("kind", { enum: WORK_KINDS }).notNull(),
+    /** Finer type within the kind: "short", "tv_film", … */
+    subkind: text("subkind"),
+    isAnime: boolean("is_anime").notNull().default(false),
+
+    title: text("title").notNull(),
+    originalTitle: text("original_title"),
+    /** ISO 639 code. */
+    originalLanguage: text("original_language"),
+    description: text("description"),
+
+    /** Unknown month or day is stored as 01; `releasePrecision` says how much is real. */
+    releaseDate: date("release_date", { mode: "string" }),
+    releasePrecision: text("release_precision", { enum: ["year", "month", "day"] }),
+    runtimeMinutes: integer("runtime_minutes"),
+    /** ISO 3166-1 alpha-2 codes, in Wikidata's order. */
+    countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+
+    /** Number of Wikipedia editions with an article; the stand-in ordering until scores exist. */
+    sitelinks: integer("sitelinks").notNull().default(0),
+    wikidataRevision: bigint("wikidata_revision", { mode: "number" }),
+
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [index("idx_works_kind_sitelinks").on(table.kind, table.sitelinks.desc(), table.id)],
+);
+
+export const workTitles = pgTable(
+  "work_titles",
+  {
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    language: text("language").notNull(),
+    title: text("title").notNull(),
+    isAlias: boolean("is_alias").notNull().default(false),
+  },
+  (table) => [primaryKey({ columns: [table.workId, table.language, table.title] })],
+);
+
+export const workExternalIds = pgTable(
+  "work_external_ids",
+  {
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    value: text("value").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workId, table.source, table.value] }),
+    index("idx_work_external_ids_lookup").on(table.source, table.value),
+  ],
+);
+
+export type Work = typeof works.$inferSelect;
