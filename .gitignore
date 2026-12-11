@@ -12,8 +12,15 @@ deploy/prod.env
 # Generated route tree
 src/routeTree.gen.ts
 
-# Local DB
-*.db*
+# Local database files and dumps (dumps hold personal data)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+dump-*.sql
+*.sql.gz
 
 # Import data
 *.ndjson

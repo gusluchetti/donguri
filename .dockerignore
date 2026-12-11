@@ -12,7 +12,12 @@ logs
 .claude
 *.ndjson
 media-subset.*
-*.db*
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
 .DS_Store
 Thumbs.db
 .github

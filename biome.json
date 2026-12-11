@@ -86,17 +86,5 @@
       "trailingCommas": "all",
       "arrowParentheses": "always"
     }
-  },
-  "overrides": [
-    {
-      "includes": ["src/import/**", "src/db/seed-*.ts"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noConsole": "off"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

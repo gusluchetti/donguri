@@ -46,15 +46,11 @@ export const STATUS_LABELS_GENERIC: Record<StatusValue, string> = {
 };
 
 // Legacy status normalization (for PDS sync of old records)
-const LEGACY_STATUS_MAP: Record<string, StatusValue> = {
+const _LEGACY_STATUS_MAP: Record<string, StatusValue> = {
   watching: "in_progress",
   plan_to_watch: "planned",
   paused: "on_hold",
 };
-
-export function normalizeStatus(s: string): StatusValue {
-  return (LEGACY_STATUS_MAP[s] ?? s) as StatusValue;
-}
 
 // Per-type label map: null = status hidden for that type
 // Behavior is driven by base mediaType (movie/tv_series/game), not animationOrigin.
@@ -154,22 +150,6 @@ export const TYPE_HUES: Record<string, number> = {
   game: 150, // #2a7a50 — green
 };
 
-import { z } from "zod";
-
-/** Flat or runs-based watched-episodes shape. Callers add .optional()/.nullish() as needed. */
-export const watchedEpisodesSchema = z.union([
-  z.record(z.string(), z.record(z.string(), z.string())),
-  z.object({ runs: z.array(z.record(z.string(), z.record(z.string(), z.string()))) }),
-]);
-
-/** Count episodes from any raw shape (flat or runs). */
-export function countEpisodesFromRaw(
-  raw: WatchedEpisodes | RunWatchedEpisodes | null | undefined,
-): number {
-  if (!raw) return 0;
-  return countTotalAcrossRuns(normalizeRuns(raw));
-}
-
 export type WatchedEpisodes = Record<string, Record<string, string>>;
 export type RunWatchedEpisodes = { runs: WatchedEpisodes[] };
 
@@ -203,11 +183,6 @@ export function flattenForSave(
   }
   if (pruned.length <= 1) return pruned[0] ?? {};
   return { runs: pruned };
-}
-
-/** Count total episodes watched across all runs. */
-export function countTotalAcrossRuns(normalized: RunWatchedEpisodes): number {
-  return normalized.runs.reduce((sum, run) => sum + countWatchedEpisodes(run), 0);
 }
 
 export function todayISO(): string {

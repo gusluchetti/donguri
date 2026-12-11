@@ -106,7 +106,6 @@ bun run bench                                 # The gate CI runs: fresh donguri_
 bun run bench:search                          # Just the queries, against DATABASE_URL (timing only
                                               # on a small catalog)
 BENCH_EXPLAIN="the" bun run bench:search      # Also print one query's plans
-scripts/bench-from-legacy.sh <v1-backup.sql>  # Same checks on the real titles of an old v1 backup
 ```
 
 The gate fails when the 95th percentile of all runs or any single query's median exceeds 50 ms,
@@ -120,7 +119,9 @@ supported so far. The full Wikidata dump and delta updates arrive with slice 5.
 ## Checks
 
 ```bash
-bun run validate       # Biome lint + format, then typecheck
+bun run validate       # Biome lint + format, typecheck, dependency check, unit tests
+bun run check:deps     # Fails on a package nothing uses, or one imported without being declared
+bun run check:size     # After a build: fails when scripts, styles or the server bundle outgrow their budget
 ```
 
 ## License

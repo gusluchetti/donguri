@@ -17,13 +17,17 @@ jobs:
     name: Lint, typecheck, test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
       # The build generates src/routeTree.gen.ts, which typecheck needs.
       - run: bun run build
+      # Budgets for what the browser downloads and for the server bundle.
+      - run: bun run check:size
+      # No package unused, none imported without being declared.
+      - run: bun run check:deps
       - run: bunx biome ci .
       - run: bun run typecheck
       - run: bun run test
@@ -48,7 +52,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:password@localhost:5434/donguri_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -80,7 +84,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:password@localhost:5435/donguri_bench
       BENCH_SKIP_CREATE: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -89,7 +93,7 @@ jobs:
       # things it is built from do, so a snapshot of the whole database is kept between runs.
       # Migrations are not part of the key on purpose: they are applied on top of the snapshot.
       - id: corpus
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: bench-corpus.dump
           key: bench-corpus-v1-${{ hashFiles('scripts/bench-corpus.ts', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
@@ -125,9 +129,9 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -149,9 +153,9 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -159,7 +163,7 @@ jobs:
           cache-from: type=gha,scope=runtime
           cache-to: type=gha,scope=runtime,mode=max
       - run: scripts/smoke-image.sh donguri:ci
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
