@@ -7,7 +7,6 @@ import { Button } from "~/components/Button";
 import { InfoCard } from "~/components/InfoCard";
 import { LinkButton } from "~/components/LinkButton";
 import { Spinner } from "~/components/Spinner";
-import { getMediaStub } from "~/features/catalog/catalog.functions";
 import { catalogEntryOptions, trackedIdsOptions } from "~/features/catalog/catalog.queries";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { CoverThumb } from "~/features/catalog/components/CoverThumb";
@@ -70,9 +69,6 @@ export const Route = createFileRoute("/catalog/$wikidataId")({
     if (media) {
       return { kind: "full", media };
     }
-
-    const stub = await getMediaStub({ data: { wikidataId: params.wikidataId } });
-    if (stub) return { kind: "stub", stub };
 
     throw new Error("Media not found");
   },

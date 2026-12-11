@@ -14,8 +14,8 @@ Live at [donguri.app](https://donguri.app)
 ```bash
 bun install
 cp .env.example .env   # then fill in the values you need
-bun run dev:local      # local Postgres (Docker) + Vite dev server on http://127.0.0.1:3000
-bun run db:push        # first run only: create the schema in the local database
+bun run db:reset       # first run only: create the schema and load the sample catalog
+bun run dev            # local Postgres (Docker) + Vite dev server on http://localhost:3000
 ```
 
 `.env.example` documents every variable. Only `DATABASE_URL` (already set for the local Docker
@@ -32,8 +32,27 @@ A throwaway tunnel works:
 cloudflared tunnel --url http://localhost:3000
 ```
 
-`bun run dev` does the same with the maintainer's named tunnel (`donguri-dev`). It runs Postgres,
-the tunnel and Vite together, and only works if you have a tunnel with that name.
+The maintainer's named tunnel (`donguri-dev`, serving dev.donguri.app) has its own scripts:
+
+```bash
+bun run dev:tunnel     # just the tunnel, next to an already running `bun run dev`
+bun run dev:all        # Postgres, Vite and the tunnel in one terminal
+```
+
+On Windows with the project living in WSL, run the server inside WSL and the tunnel from Windows,
+each in its own terminal:
+
+```powershell
+wsl -d archlinux -u root -- bash -lc "cd ~/donguri && bun run dev"
+cloudflared tunnel run donguri-dev
+```
+
+To try the signed-in pages without a real provider, `bun run dev:session` prints a session token
+for a demo account (it refuses to run in production).
+
+Known issue: with the dev server on Node 26 (seen there; other versions untested), sign-in by typing a `*.bsky.social` handle fails in the dev
+server ("does not resolve to a DID"); the "Sign in with Bluesky" button is unaffected, and so is
+production, which runs on Bun.
 
 ## Build & Deploy
 

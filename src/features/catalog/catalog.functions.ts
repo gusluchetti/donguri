@@ -1,289 +1,150 @@
+/**
+ * The library, as the pages use it. Reads and writes `entries` (see entries.data.ts) and
+ * presents rows in the shape the v1 pages were written against.
+ */
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "~/db";
-import type { CatalogEntry } from "~/db/schema";
-import { catalogEntries, media } from "~/db/schema";
+import type { CatalogEntry, Entry, Work } from "~/db/schema";
 import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
-import { clearSessionCookie, getSessionData, requireAuth } from "~/features/auth/auth.session";
-import { deleteCatalogEntry, putCatalogEntry } from "~/features/auth/auth.sync";
-import { resolveMediaPoster } from "~/features/media/media.functions";
+import { endSession, getSessionData, requireAuth } from "~/features/auth/auth.session";
 import {
-  countEpisodesFromRaw,
-  STATUS_ORDER,
-  watchedEpisodesSchema,
-} from "~/features/media/media-types";
+  getEntry,
+  libraryFingerprint,
+  listEntries,
+  removeEntry,
+  saveEntry,
+  trackedStatuses,
+  workFor,
+} from "~/features/entries/entries.data";
+import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
+import { STATUS_ORDER } from "~/features/media/media-types";
 
-function throwIfSessionExpired(err: unknown): void {
-  if (isSessionExpired(err)) {
-    console.warn("[catalog] AT Protocol session expired, forcing logout");
-    clearSessionCookie();
-    throw new Error("SESSION_EXPIRED");
-  }
+function toCatalogEntry(entry: Entry, work: Work | null): CatalogEntry {
+  return {
+    id: entry.id,
+    userId: entry.userId,
+    mediaWikidataId: entry.wikidataId,
+    mediaTitle: work?.title ?? null,
+    mediaType: work ? "movie" : null,
+    animationOrigin: work?.isAnime ? "anime" : null,
+    status: entry.status,
+    rating: entry.rating,
+    episodeProgress: null,
+    isFavorite: entry.isFavorite,
+    replayCount: entry.replayCount,
+    completedAt: entry.completedAt,
+    watchedEpisodes: null,
+    watchedAt: entry.watchedOn,
+    rkey: entry.wikidataId,
+    syncedAt: entry.syncedAt,
+    createdAt: entry.createdAt,
+    updatedAt: entry.updatedAt,
+  };
 }
 
-const StatusEnum = z.enum(STATUS_ORDER);
+/**
+ * Run a write against the user's PDS after Postgres has it. A PDS that is down must not
+ * lose the change (it is sent at the next sign-in); a PDS that has signed the user out
+ * signs them out here too.
+ */
+async function alsoOnPds(did: string | undefined, write: (did: string) => Promise<void>) {
+  if (!did) return;
+  try {
+    await write(did);
+  } catch (err) {
+    if (isSessionExpired(err)) {
+      await endSession();
+      throw new Error("SESSION_EXPIRED");
+    }
+    if (err instanceof Error && err.message === "SESSION_EXPIRED") throw err;
+    console.error("[entries] PDS write failed; will retry at next sign-in:", err);
+  }
+}
 
 export const getCatalogEntry = createServerFn({ method: "GET" })
   .inputValidator(z.object({ wikidataId: z.string() }))
   .handler(async ({ data }): Promise<CatalogEntry | null> => {
     const { userId } = await requireAuth();
     const db = getDb();
-
-    const [entry] = await db
-      .select()
-      .from(catalogEntries)
-      .where(
-        and(eq(catalogEntries.userId, userId), eq(catalogEntries.mediaWikidataId, data.wikidataId)),
-      )
-      .limit(1);
-
-    const result = entry ?? null;
-    return result;
+    const entry = await getEntry(db, userId, data.wikidataId);
+    return entry ? toCatalogEntry(entry, await workFor(db, data.wikidataId)) : null;
   });
 
 export const getUserCatalogEntries = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
-  const db = getDb();
-
-  const entries = await db
-    .select({
-      id: catalogEntries.id,
-      mediaWikidataId: catalogEntries.mediaWikidataId,
-      status: catalogEntries.status,
-      rating: catalogEntries.rating,
-
-      episodeProgress: catalogEntries.episodeProgress,
-      isFavorite: catalogEntries.isFavorite,
-      replayCount: catalogEntries.replayCount,
-      updatedAt: catalogEntries.updatedAt,
-      mediaTitle: sql<string | null>`COALESCE(${catalogEntries.mediaTitle}, ${media.title})`,
-      mediaType: sql<string | null>`COALESCE(${catalogEntries.mediaType}, ${media.mediaType})`,
-      animationOrigin: media.animationOrigin,
-      watchedEpisodes: catalogEntries.watchedEpisodes,
-      episodeCount: media.episodeCount,
-      seasonCount: media.seasonCount,
-      posterUrl: media.posterUrl,
-      mediaUpdatedAt: media.updatedAt,
-    })
-    .from(catalogEntries)
-    .leftJoin(media, eq(catalogEntries.mediaWikidataId, media.wikidataId))
-    .where(eq(catalogEntries.userId, userId))
-    .orderBy(desc(catalogEntries.updatedAt));
-  return entries.map((e) => resolveMediaPoster(e, "detail"));
+  const rows = await listEntries(getDb(), userId);
+  return rows.map(({ entry, work }) => ({
+    id: entry.id,
+    mediaWikidataId: entry.wikidataId,
+    status: entry.status,
+    rating: entry.rating,
+    episodeProgress: null as number | null,
+    isFavorite: entry.isFavorite,
+    replayCount: entry.replayCount,
+    updatedAt: entry.updatedAt,
+    mediaTitle: work.title as string | null,
+    mediaType: "movie" as string | null,
+    animationOrigin: work.isAnime ? "anime" : null,
+    watchedEpisodes: null,
+    episodeCount: null as number | null,
+    seasonCount: null as number | null,
+    posterUrl: null as string | null,
+    mediaUpdatedAt: work.updatedAt,
+  }));
 });
 
 export const getUserTrackedIds = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
-  const db = getDb();
-
-  const entries = await db
-    .select({
-      mediaWikidataId: catalogEntries.mediaWikidataId,
-      status: catalogEntries.status,
-    })
-    .from(catalogEntries)
-    .where(eq(catalogEntries.userId, userId));
-  return Object.fromEntries(entries.map((e) => [e.mediaWikidataId, e.status]));
+  return trackedStatuses(getDb(), userId);
 });
 
-/** Write catalog entry — PDS-first for AT Protocol users, direct DB for others. */
 export const setCatalogEntry = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
-      wikidataId: z.string(),
-      status: StatusEnum,
+      wikidataId: z.string().regex(/^Q\d+$/),
+      status: z.enum(STATUS_ORDER),
       rating: z.number().int().min(0).max(100).nullish(),
-
-      episodeProgress: z.number().int().min(0).nullish(),
       isFavorite: z.boolean().nullish(),
       replayCount: z.number().int().min(0).nullish(),
-      watchedEpisodes: watchedEpisodesSchema.nullish(),
       watchedAt: z.string().max(10).nullish(),
+      // Sent by the tracking panel; nothing with episodes is in the catalog yet.
+      episodeProgress: z.unknown().optional(),
+      watchedEpisodes: z.unknown().optional(),
     }),
   )
   .handler(async ({ data }) => {
-    try {
-      const auth = await requireAuth();
-      const { userId } = auth;
+    const { userId, did } = await requireAuth();
+    const db = getDb();
+    if (!(await workFor(db, data.wikidataId))) throw new Error("That title is not in the catalog.");
 
-      const now = new Date().toISOString();
-      const db = getDb();
-
-      const [existing] = await db
-        .select({
-          createdAt: catalogEntries.createdAt,
-          mediaTitle: catalogEntries.mediaTitle,
-          mediaType: catalogEntries.mediaType,
-          animationOrigin: catalogEntries.animationOrigin,
-          status: catalogEntries.status,
-          completedAt: catalogEntries.completedAt,
-        })
-        .from(catalogEntries)
-        .where(
-          and(
-            eq(catalogEntries.userId, userId),
-            eq(catalogEntries.mediaWikidataId, data.wikidataId),
-          ),
-        )
-        .limit(1);
-
-      // Resolve title/mediaType/animationOrigin: prefer catalog_entry, fall back to media table
-      let title = existing?.mediaTitle ?? undefined;
-      let entryMediaType = existing?.mediaType ?? undefined;
-      let entryAnimationOrigin = existing?.animationOrigin ?? undefined;
-      if (!title || !entryMediaType || !entryAnimationOrigin) {
-        const [mediaRow] = await db
-          .select({
-            title: media.title,
-            mediaType: media.mediaType,
-            animationOrigin: media.animationOrigin,
-          })
-          .from(media)
-          .where(eq(media.wikidataId, data.wikidataId))
-          .limit(1);
-        if (mediaRow) {
-          title = title ?? mediaRow.title;
-          entryMediaType = entryMediaType ?? mediaRow.mediaType;
-          entryAnimationOrigin = entryAnimationOrigin ?? mediaRow.animationOrigin ?? undefined;
-        }
-      }
-
-      const epProgress = data.watchedEpisodes
-        ? countEpisodesFromRaw(data.watchedEpisodes)
-        : data.episodeProgress;
-
-      if (auth.authMethod === "atproto" && auth.did) {
-        // PDS-first flow for AT Protocol users
-        const agent = await getAuthenticatedAgent(auth.did);
-
-        await putCatalogEntry(agent, userId, auth.did, {
-          mediaRef: data.wikidataId,
-          status: data.status,
-          rating: data.rating ?? undefined,
-
-          episodeProgress: epProgress ?? undefined,
-          isFavorite: data.isFavorite ?? undefined,
-          replayCount: data.replayCount ?? undefined,
-          watchedEpisodes: data.watchedEpisodes ?? undefined,
-          watchedAt: data.watchedAt ?? undefined,
-          title,
-          mediaType: entryMediaType,
-          animationOrigin: entryAnimationOrigin,
-          createdAt: existing?.createdAt?.toISOString() ?? now,
-          updatedAt: now,
-        });
-      } else {
-        // Direct DB upsert for Google/GitHub users
-        const completedAt =
-          data.status === "completed"
-            ? existing?.status === "completed"
-              ? (existing.completedAt ?? new Date(now))
-              : new Date(now)
-            : null;
-
-        const values = {
-          userId,
-          mediaWikidataId: data.wikidataId,
-          mediaTitle: title ?? null,
-          mediaType: (entryMediaType ?? null) as typeof catalogEntries.$inferInsert.mediaType,
-          animationOrigin: entryAnimationOrigin ?? null,
-          status: data.status,
-          rating: data.rating ?? null,
-
-          episodeProgress: epProgress ?? null,
-          isFavorite: data.isFavorite ?? false,
-          replayCount: data.replayCount ?? 0,
-          completedAt,
-          watchedEpisodes: data.watchedEpisodes ?? null,
-          watchedAt: data.watchedAt ?? null,
-          updatedAt: new Date(now),
-        };
-
-        await db
-          .insert(catalogEntries)
-          .values(values)
-          .onConflictDoUpdate({
-            target: [catalogEntries.userId, catalogEntries.mediaWikidataId],
-            set: values,
-          });
-      }
-      return { ok: true };
-    } catch (err) {
-      throwIfSessionExpired(err);
-      console.error("[catalog] setCatalogEntry FAILED:", err);
-      throw err;
-    }
+    const entry = await saveEntry(db, userId, {
+      wikidataId: data.wikidataId,
+      status: data.status,
+      rating: data.rating,
+      isFavorite: data.isFavorite,
+      replayCount: data.replayCount,
+      watchedOn: data.watchedAt,
+    });
+    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
+    return { ok: true };
   });
 
 export const removeCatalogEntry = createServerFn({ method: "POST" })
   .inputValidator(z.object({ wikidataId: z.string() }))
   .handler(async ({ data }) => {
-    try {
-      const auth = await requireAuth();
-      const { userId } = auth;
-
-      if (auth.authMethod === "atproto" && auth.did) {
-        // PDS-first flow for AT Protocol users
-        const agent = await getAuthenticatedAgent(auth.did);
-        await deleteCatalogEntry(agent, userId, auth.did, data.wikidataId);
-      } else {
-        // Direct DB delete for Google/GitHub users
-        const db = getDb();
-        await db
-          .delete(catalogEntries)
-          .where(
-            and(
-              eq(catalogEntries.userId, userId),
-              eq(catalogEntries.mediaWikidataId, data.wikidataId),
-            ),
-          );
-      }
-      return { ok: true };
-    } catch (err) {
-      throwIfSessionExpired(err);
-      console.error("[catalog] removeCatalogEntry FAILED:", err);
-      throw err;
-    }
+    const { userId, did } = await requireAuth();
+    await removeEntry(getDb(), userId, data.wikidataId);
+    await alsoOnPds(did, async (d) =>
+      deleteEntryRecord(await getAuthenticatedAgent(d), d, data.wikidataId),
+    );
+    return { ok: true };
   });
 
-/** Lightweight fingerprint for cache invalidation — count + max(updated_at). */
+/** Lightweight fingerprint for cache invalidation: count + latest change. */
 export const getCatalogFingerprint = createServerFn({ method: "GET" }).handler(
   async (): Promise<string | null> => {
     const session = await getSessionData();
-    if (!session?.userId) return null;
-    const db = getDb();
-    const [row] = await db
-      .select({
-        count: sql<number>`count(*)`,
-        maxUpdated: sql<string>`max(${catalogEntries.updatedAt})`,
-      })
-      .from(catalogEntries)
-      .where(eq(catalogEntries.userId, session.userId));
-    return `${row.count}:${row.maxUpdated ?? ""}`;
+    return session ? libraryFingerprint(getDb(), session.userId) : null;
   },
 );
-
-/** No-auth stub: look up mediaTitle/mediaType from any catalog_entry for a wikidataId. */
-export const getMediaStub = createServerFn({ method: "GET" })
-  .inputValidator(z.object({ wikidataId: z.string() }))
-  .handler(async ({ data }) => {
-    const db = getDb();
-    const [entry] = await db
-      .select({
-        mediaTitle: catalogEntries.mediaTitle,
-        mediaType: catalogEntries.mediaType,
-        animationOrigin: catalogEntries.animationOrigin,
-      })
-      .from(catalogEntries)
-      .where(eq(catalogEntries.mediaWikidataId, data.wikidataId))
-      .limit(1);
-
-    if (!entry?.mediaTitle) return null;
-    return {
-      wikidataId: data.wikidataId,
-      title: entry.mediaTitle,
-      mediaType: entry.mediaType,
-      animationOrigin: entry.animationOrigin,
-    };
-  });

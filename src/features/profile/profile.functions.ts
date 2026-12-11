@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { catalogEntries, media, subscriptions, users } from "~/db/schema";
+import { entries, subscriptions, users, works } from "~/db/schema";
 import { requireAuth } from "~/features/auth/auth.session";
 import type { StatusValue } from "~/features/media/media-types";
 import type { Plan } from "~/features/subscription/subscription.provider";
@@ -59,40 +59,38 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
       db
         .select({
           totalEntries: sql<number>`count(*)::int`,
-          favoritesCount: sql<number>`count(*) FILTER (WHERE ${catalogEntries.isFavorite})::int`,
-          totalReplays: sql<number>`COALESCE(sum(${catalogEntries.replayCount}), 0)::int`,
+          favoritesCount: sql<number>`count(*) FILTER (WHERE ${entries.isFavorite})::int`,
+          totalReplays: sql<number>`COALESCE(sum(${entries.replayCount}), 0)::int`,
           avgRating: sql<
             number | null
-          >`avg(${catalogEntries.rating}) FILTER (WHERE ${catalogEntries.rating} IS NOT NULL)`,
-          ratedCount: sql<number>`count(*) FILTER (WHERE ${catalogEntries.rating} IS NOT NULL)::int`,
-          planned: sql<number>`count(*) FILTER (WHERE ${catalogEntries.status} = 'planned')::int`,
-          in_progress: sql<number>`count(*) FILTER (WHERE ${catalogEntries.status} = 'in_progress')::int`,
-          on_hold: sql<number>`count(*) FILTER (WHERE ${catalogEntries.status} = 'on_hold')::int`,
-          completed: sql<number>`count(*) FILTER (WHERE ${catalogEntries.status} = 'completed')::int`,
-          mastered: sql<number>`count(*) FILTER (WHERE ${catalogEntries.status} = 'mastered')::int`,
-          dropped: sql<number>`count(*) FILTER (WHERE ${catalogEntries.status} = 'dropped')::int`,
+          >`avg(${entries.rating}) FILTER (WHERE ${entries.rating} IS NOT NULL)`,
+          ratedCount: sql<number>`count(*) FILTER (WHERE ${entries.rating} IS NOT NULL)::int`,
+          planned: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'planned')::int`,
+          in_progress: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'in_progress')::int`,
+          on_hold: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'on_hold')::int`,
+          completed: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'completed')::int`,
+          mastered: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'mastered')::int`,
+          dropped: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'dropped')::int`,
         })
-        .from(catalogEntries)
-        .where(eq(catalogEntries.userId, auth.userId)),
+        .from(entries)
+        .where(eq(entries.userId, auth.userId)),
 
       db
         .select({
-          mediaWikidataId: catalogEntries.mediaWikidataId,
-          mediaTitle: sql<string | null>`COALESCE(${catalogEntries.mediaTitle}, ${media.title})`,
-          mediaType: sql<string | null>`COALESCE(${catalogEntries.mediaType}, ${media.mediaType})`,
-          animationOrigin: sql<
-            string | null
-          >`COALESCE(${catalogEntries.animationOrigin}, ${media.animationOrigin})`,
-          status: catalogEntries.status,
-          rating: catalogEntries.rating,
-          isFavorite: catalogEntries.isFavorite,
-          updatedAt: sql<string | null>`${catalogEntries.updatedAt}::text`,
-          posterUrl: media.posterUrl,
+          mediaWikidataId: entries.wikidataId,
+          mediaTitle: sql<string | null>`${works.title}`,
+          mediaType: sql<string | null>`${works.kind}`,
+          animationOrigin: sql<string | null>`CASE WHEN ${works.isAnime} THEN 'anime' END`,
+          status: entries.status,
+          rating: entries.rating,
+          isFavorite: entries.isFavorite,
+          updatedAt: sql<string | null>`${entries.updatedAt}::text`,
+          posterUrl: sql<string | null>`NULL`,
         })
-        .from(catalogEntries)
-        .leftJoin(media, eq(catalogEntries.mediaWikidataId, media.wikidataId))
-        .where(eq(catalogEntries.userId, auth.userId))
-        .orderBy(desc(catalogEntries.updatedAt))
+        .from(entries)
+        .innerJoin(works, eq(works.wikidataId, entries.wikidataId))
+        .where(eq(entries.userId, auth.userId))
+        .orderBy(desc(entries.updatedAt))
         .limit(10),
 
       db
@@ -113,25 +111,16 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
 
       db
         .select({
-          resolvedType: sql<string>`CASE
-            WHEN ${catalogEntries.animationOrigin} IS NOT NULL THEN 'anime'
-            WHEN ${catalogEntries.mediaType} = 'game' THEN 'game'
-            WHEN ${catalogEntries.mediaType} = 'movie' THEN 'movie'
-            WHEN ${catalogEntries.mediaType} = 'tv_series' THEN 'tv_series'
-          END`,
-          status: sql<string>`${catalogEntries.status}`,
+          resolvedType: sql<string>`CASE WHEN ${works.isAnime} THEN 'anime' ELSE ${works.kind} END`,
+          status: sql<string>`${entries.status}`,
           count: sql<number>`count(*)::int`,
         })
-        .from(catalogEntries)
-        .where(eq(catalogEntries.userId, auth.userId))
+        .from(entries)
+        .innerJoin(works, eq(works.wikidataId, entries.wikidataId))
+        .where(eq(entries.userId, auth.userId))
         .groupBy(
-          sql`CASE
-            WHEN ${catalogEntries.animationOrigin} IS NOT NULL THEN 'anime'
-            WHEN ${catalogEntries.mediaType} = 'game' THEN 'game'
-            WHEN ${catalogEntries.mediaType} = 'movie' THEN 'movie'
-            WHEN ${catalogEntries.mediaType} = 'tv_series' THEN 'tv_series'
-          END`,
-          catalogEntries.status,
+          sql`CASE WHEN ${works.isAnime} THEN 'anime' ELSE ${works.kind} END`,
+          entries.status,
         ),
     ]);
 

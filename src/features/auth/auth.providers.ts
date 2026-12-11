@@ -6,14 +6,7 @@
  * token responses genuinely differ (Google: JWT id_token, GitHub: bearer +
  * API call).
  */
-import type { Column } from "drizzle-orm";
-import { eq } from "drizzle-orm";
-import { getDb } from "~/db";
-import { users } from "~/db/schema";
-import type { SessionData } from "~/features/auth/auth.session";
-import { setSessionCookie } from "~/features/auth/auth.session";
 import { cleanEnv, getPublicUrl } from "~/lib/env";
-import { log } from "~/lib/logger";
 
 export type Provider = "google" | "github";
 
@@ -33,13 +26,11 @@ interface OAuthProviderConfig {
   clientIdEnv: string;
   clientSecretEnv: string;
   callbackPath: string;
-  idColumn: Column;
-  idKey: keyof typeof users.$inferInsert;
   extraAuthParams?: Record<string, string>;
   exchangeCode: (code: string, redirectUri: string) => Promise<UserProfile>;
 }
 
-async function exchangeGoogleCode(code: string, redirectUri: string): Promise<UserProfile> {
+export async function exchangeGoogleCode(code: string, redirectUri: string): Promise<UserProfile> {
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -74,7 +65,7 @@ async function exchangeGoogleCode(code: string, redirectUri: string): Promise<Us
   };
 }
 
-async function exchangeGitHubCode(code: string, redirectUri: string): Promise<UserProfile> {
+export async function exchangeGitHubCode(code: string, redirectUri: string): Promise<UserProfile> {
   const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: {
@@ -164,8 +155,6 @@ const PROVIDERS: Record<Provider, OAuthProviderConfig> = {
     clientIdEnv: "GOOGLE_CLIENT_ID",
     clientSecretEnv: "GOOGLE_CLIENT_SECRET",
     callbackPath: "/auth/google/callback",
-    idColumn: users.googleId,
-    idKey: "googleId",
     extraAuthParams: { access_type: "online", prompt: "select_account" },
     exchangeCode: exchangeGoogleCode,
   },
@@ -178,8 +167,6 @@ const PROVIDERS: Record<Provider, OAuthProviderConfig> = {
     clientIdEnv: "GITHUB_CLIENT_ID",
     clientSecretEnv: "GITHUB_CLIENT_SECRET",
     callbackPath: "/auth/github/callback",
-    idColumn: users.githubId,
-    idKey: "githubId",
     exchangeCode: exchangeGitHubCode,
   },
 };
@@ -199,99 +186,30 @@ export function getAuthUrl(provider: Provider, state: string): string {
   return `${config.authEndpoint}?${params}`;
 }
 
-export async function handleProviderCallback(
+/** The value kept in a cookie across the redirect: which provider, and the random state sent to it. */
+export function oauthStateValue(provider: Provider, state: string): string {
+  return `${provider}:${state}`;
+}
+
+/**
+ * True only when the callback's `state` is the one this browser was sent off with.
+ * Without this check anyone could finish a sign-in in a victim's browser with their own code.
+ */
+export function oauthStateMatches(
+  expected: string | null | undefined,
   provider: Provider,
-  code: string,
-): Promise<SessionData> {
+  state: string | null | undefined,
+): boolean {
+  if (!expected || !state) return false;
+  const actual = oauthStateValue(provider, state);
+  if (actual.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+/** Trade the callback's code for the account it belongs to. */
+export function exchangeCode(provider: Provider, code: string): Promise<UserProfile> {
   const config = PROVIDERS[provider];
-  const publicUrl = getPublicUrl();
-  const redirectUri = `${publicUrl}${config.callbackPath}`;
-
-  const profile = await config.exchangeCode(code, redirectUri);
-
-  log.debug("[oauth] provider callback received for:", provider, "profile:", profile);
-
-  const db = getDb();
-  const { idColumn } = config;
-
-  // 1. Look up existing user by provider ID (exact match)
-  const [byProviderId] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(idColumn, profile.providerId))
-    .limit(1);
-
-  let userId: string;
-  let handle: string;
-  let isNewUser = false;
-
-  if (byProviderId) {
-    // Returning user — update profile
-    userId = byProviderId.id;
-    handle = profile.name;
-    await db
-      .update(users)
-      .set({
-        handle: profile.name,
-        email: profile.email,
-        avatarUrl: profile.avatarUrl,
-      })
-      .where(eq(users.id, userId));
-    log.debug("[oauth] updated existing user with provider ID:", profile.providerId);
-  } else if (profile.email) {
-    // 2. Try email-based auto-link: attach this provider to an existing account
-    const [byEmail] = await db
-      .select({ id: users.id, authMethod: users.authMethod })
-      .from(users)
-      .where(eq(users.email, profile.email))
-      .limit(1);
-
-    if (byEmail) {
-      userId = byEmail.id;
-      handle = profile.name;
-      await db
-        .update(users)
-        .set({ avatarUrl: profile.avatarUrl, [config.idKey]: profile.providerId })
-        .where(eq(users.id, userId));
-      log.debug("[oauth] auto-linked email to existing user:", profile.email);
-    } else {
-      // 3. Brand new user
-      const [newUser] = await db
-        .insert(users)
-        .values({
-          handle: profile.name,
-          authMethod: provider,
-          email: profile.email,
-          avatarUrl: profile.avatarUrl,
-          [config.idKey]: profile.providerId,
-        } as typeof users.$inferInsert)
-        .returning({ id: users.id });
-      userId = newUser.id;
-      handle = profile.name;
-      isNewUser = true;
-      log.debug("[oauth] created new user with email:", profile.email);
-    }
-  } else {
-    // No email from provider — create new user without linking
-    const [newUser] = await db
-      .insert(users)
-      .values({
-        handle: profile.name,
-        authMethod: provider,
-        avatarUrl: profile.avatarUrl,
-        [config.idKey]: profile.providerId,
-      } as typeof users.$inferInsert)
-      .returning({ id: users.id });
-    userId = newUser.id;
-    handle = profile.name;
-    isNewUser = true;
-    log.debug("[oauth] created new user without email for provider:", provider);
-  }
-
-  const { getUserSubscriptionTier } = await import("~/features/subscription/subscription.server");
-  const tier = !isNewUser ? await getUserSubscriptionTier(userId) : null;
-
-  const session: SessionData = { userId, handle, authMethod: provider, tier };
-  await setSessionCookie(session);
-  return session;
+  return config.exchangeCode(code, `${getPublicUrl()}${config.callbackPath}`);
 }

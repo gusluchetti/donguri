@@ -58,7 +58,11 @@ jobs:
       - run: bun run db:migrate
       - run: bun run db:seed
       - run: bun run test:db:run
+      # A guard against gross slowdowns only: shared runners are too noisy for the real 50 ms
+      # budget, which is checked at full catalog size with scripts/bench-from-legacy.sh.
       - run: bun run bench:search
+        env:
+          BENCH_BUDGET_MS: "150"
 
   images:
     name: Build images

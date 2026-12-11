@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "~/db";
 import { subscriptions, users } from "~/db/schema";
-import { invalidateUserCache } from "~/features/auth/auth.session";
 import type { SubscriptionUpsertData } from "~/features/subscription/subscription.provider";
 import { getProvider } from "~/features/subscription/subscription.provider";
 
@@ -76,6 +75,4 @@ export async function handlePaymentWebhook(rawBody: string, signature: string): 
       break;
     }
   }
-
-  invalidateUserCache(userId);
 }

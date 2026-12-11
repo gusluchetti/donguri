@@ -501,3 +501,105 @@ export const workSearch = pgTable(
     index("idx_work_search_first3").on(sql`left(${table.term}, 3)`, table.rank.desc()),
   ],
 );
+
+// ── Accounts v2 ─────────────────────────────────────────────────────────────
+
+export const IDENTITY_PROVIDERS = ["atproto", "google", "github"] as const;
+export type IdentityProvider = (typeof IDENTITY_PROVIDERS)[number];
+
+/**
+ * One row per way of signing in. A user may have several; they are only ever joined by an
+ * explicit, logged-in action, never by matching email addresses.
+ * `subject` is the provider's own stable id: a DID, Google's `sub`, GitHub's numeric id.
+ */
+export const userIdentities = pgTable(
+  "user_identities",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => ulid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: IDENTITY_PROVIDERS }).notNull(),
+    subject: text("subject").notNull(),
+    handle: text("handle"),
+    email: text("email"),
+    avatarUrl: text("avatar_url"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    lastLoginAt: timestamp("last_login_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("idx_user_identities_subject").on(table.provider, table.subject),
+    index("idx_user_identities_user").on(table.userId),
+  ],
+);
+
+/**
+ * Server-side sessions. The cookie holds a random token; `id` is its SHA-256, so a leaked
+ * database does not hand out working cookies. Deleting the row signs the browser out.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    identityId: text("identity_id")
+      .notNull()
+      .references(() => userIdentities.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at").notNull().defaultNow(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (table) => [index("idx_sessions_user").on(table.userId)],
+);
+
+export const ENTRY_STATUSES = [
+  "planned",
+  "in_progress",
+  "on_hold",
+  "completed",
+  "dropped",
+  "mastered",
+] as const;
+
+/**
+ * A user's library: one row per user per title. Keyed on the Wikidata QID, which is the
+ * stable public id (and the AT Protocol record key), so an entry can exist before, and
+ * outlive, the catalog row it points at. Titles and types are read from `works`.
+ */
+export const entries = pgTable(
+  "entries",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => ulid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    wikidataId: text("wikidata_id").notNull(),
+    status: text("status", { enum: ENTRY_STATUSES }).notNull(),
+    /** 0–100. */
+    rating: integer("rating"),
+    isFavorite: boolean("is_favorite").notNull().default(false),
+    replayCount: integer("replay_count").notNull().default(0),
+    /** The day the user says they watched it. */
+    watchedOn: date("watched_on"),
+    /** When the entry first became "completed". */
+    completedAt: timestamp("completed_at"),
+    /** AT Protocol users: when this row was last written to their PDS. Null = not yet. */
+    syncedAt: timestamp("synced_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("idx_entries_user_work").on(table.userId, table.wikidataId),
+    index("idx_entries_user_updated").on(table.userId, table.updatedAt.desc()),
+    index("idx_entries_work").on(table.wikidataId),
+  ],
+);
+
+export type UserIdentity = typeof userIdentities.$inferSelect;
+export type Entry = typeof entries.$inferSelect;

@@ -1,0 +1,115 @@
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { getDb } from "~/db";
+import { entries, users, works } from "~/db/schema";
+import { signInWithIdentity } from "~/features/auth/auth.store";
+import {
+  getEntry,
+  libraryFingerprint,
+  listEntries,
+  removeEntry,
+  saveEntry,
+  trackedStatuses,
+} from "./entries.data";
+
+const db = getDb();
+// Made-up QIDs far outside the real range, so they cannot collide with catalog fixtures.
+const IN_CATALOG = "Q990000000001";
+const NOT_IN_CATALOG = "Q990000000002";
+let userId: string;
+let otherUserId: string;
+
+beforeAll(async () => {
+  const make = async (name: string) =>
+    (
+      await signInWithIdentity(db, {
+        provider: "google",
+        subject: `entries-test-${name}-${crypto.randomUUID()}`,
+        handle: name,
+      })
+    ).userId;
+  userId = await make("ann");
+  otherUserId = await make("bob");
+  await db.delete(works).where(eq(works.wikidataId, IN_CATALOG));
+  await db.insert(works).values({ wikidataId: IN_CATALOG, kind: "movie", title: "Test Film" });
+});
+
+afterAll(async () => {
+  await db.delete(users).where(inArray(users.id, [userId, otherUserId]));
+  await db.delete(works).where(eq(works.wikidataId, IN_CATALOG));
+});
+
+describe("entries", () => {
+  it("creates, then changes, one row per user and title", async () => {
+    const first = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "planned" });
+    const second = await saveEntry(db, userId, {
+      wikidataId: IN_CATALOG,
+      status: "in_progress",
+      rating: 70,
+      isFavorite: true,
+      watchedOn: "2024-03-02",
+    });
+
+    expect(second.id).toBe(first.id);
+    expect(second).toMatchObject({
+      status: "in_progress",
+      rating: 70,
+      isFavorite: true,
+      watchedOn: "2024-03-02",
+      completedAt: null,
+    });
+    expect(second.createdAt).toEqual(first.createdAt);
+    expect(await db.select().from(entries).where(eq(entries.userId, userId))).toHaveLength(1);
+  });
+
+  it("stamps completion once and clears it when the status moves on", async () => {
+    const done = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "completed" });
+    expect(done.completedAt).toBeInstanceOf(Date);
+
+    const later = new Date(Date.now() + 60_000);
+    const rated = await saveEntry(
+      db,
+      userId,
+      { wikidataId: IN_CATALOG, status: "completed", rating: 95 },
+      later,
+    );
+    expect(rated.completedAt).toEqual(done.completedAt);
+    expect(rated.updatedAt).toEqual(later);
+
+    const dropped = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "dropped" });
+    expect(dropped.completedAt).toBeNull();
+  });
+
+  it("ignores a watched date that is not a date", async () => {
+    const saved = await saveEntry(db, userId, {
+      wikidataId: IN_CATALOG,
+      status: "completed",
+      watchedOn: "yesterday",
+    });
+    expect(saved.watchedOn).toBeNull();
+  });
+
+  it("keeps each user's library to themselves", async () => {
+    await saveEntry(db, otherUserId, { wikidataId: IN_CATALOG, status: "planned" });
+    expect((await getEntry(db, userId, IN_CATALOG))?.status).toBe("completed");
+    expect((await getEntry(db, otherUserId, IN_CATALOG))?.status).toBe("planned");
+    expect(await trackedStatuses(db, otherUserId)).toEqual({ [IN_CATALOG]: "planned" });
+  });
+
+  it("stores an entry for a title the catalog lacks, but leaves it out of the library list", async () => {
+    await saveEntry(db, userId, { wikidataId: NOT_IN_CATALOG, status: "planned" });
+
+    expect(await getEntry(db, userId, NOT_IN_CATALOG)).not.toBeNull();
+    const listed = await listEntries(db, userId);
+    expect(listed.map((row) => row.entry.wikidataId)).toEqual([IN_CATALOG]);
+    expect(listed[0].work.title).toBe("Test Film");
+  });
+
+  it("changes the fingerprint on every change, and removes entries", async () => {
+    const before = await libraryFingerprint(db, userId);
+    expect(await removeEntry(db, userId, NOT_IN_CATALOG)).toBe(true);
+    expect(await removeEntry(db, userId, NOT_IN_CATALOG)).toBe(false);
+    expect(await libraryFingerprint(db, userId)).not.toBe(before);
+    expect(await getEntry(db, userId, NOT_IN_CATALOG)).toBeNull();
+  });
+});
