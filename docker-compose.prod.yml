@@ -1,0 +1,135 @@
+# Single-VM production stack: Caddy (TLS) → app → Postgres, all on one host.
+#
+#   deploy/deploy.sh            # pull the images CI published and start everything
+#   deploy/deploy.sh --build    # or build them on the VM
+#
+# The importer is not part of `up`; it runs on demand / from cron:
+#
+#   docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer
+#
+# See deploy/README.md.
+
+name: donguri
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/prod.env}
+      SITE_MODE: ${SITE_MODE:-placeholder}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/modes:/etc/caddy/modes:ro
+      - ./deploy/placeholder:/srv/placeholder:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  app:
+    image: ghcr.io/gusluchetti/donguri:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      target: runtime
+    restart: unless-stopped
+    env_file: deploy/prod.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/prod.env}@db:5432/donguri
+      DATABASE_SSL: disable
+      PUBLIC_URL: https://${DOMAIN}
+    expose:
+      - "3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r = await fetch('http://127.0.0.1:3000/api/health'); process.exit(r.ok ? 0 : 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: ${APP_MEM_LIMIT:-700m}
+
+  migrate:
+    image: ghcr.io/gusluchetti/donguri:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      target: runtime
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD}@db:5432/donguri
+    command: ["bun", "run", "db:migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    # Not published to the host: only reachable on the compose network.
+    # Defaults fit a 2 GB VM shared with the app. On a bigger VM raise them in deploy/prod.env
+    # (4 GB: PG_SHARED_BUFFERS=768MB PG_EFFECTIVE_CACHE_SIZE=2GB PG_MAINTENANCE_WORK_MEM=256MB).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-384MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-1GB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-8MB}
+      - -c
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-128MB}
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-30}
+    environment:
+      POSTGRES_USER: donguri
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: donguri
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U donguri -d donguri"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    shm_size: 128m
+
+  importer:
+    profiles: ["import"]
+    image: ghcr.io/gusluchetti/donguri-importer:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      target: importer
+    restart: "no"
+    env_file: deploy/prod.env
+    environment:
+      DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD}@db:5432/donguri
+      DATABASE_SSL: disable
+      DATA_DIR: /data
+      # State lives on its own small volume so it survives detaching the big temp volume.
+      STATE_DB_PATH: /state/import-state.db
+    volumes:
+      # Point IMPORT_DATA_DIR at the mounted temporary block volume for a full import.
+      - ${IMPORT_DATA_DIR:-./data}:/data
+      - import_state:/state
+      - import_logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+  import_state:
+  import_logs:

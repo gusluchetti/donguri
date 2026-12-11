@@ -6,6 +6,10 @@ dist
 .env
 .env.local
 .dev.vars
+deploy/prod.env
+data
+logs
+.claude
 *.ndjson
 media-subset.*
 *.db*

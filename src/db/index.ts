@@ -16,7 +16,9 @@ let _db: ReturnType<typeof drizzle<typeof schema>> | null = null;
 export function getDb() {
   if (!_db) {
     const url = getConnectionString();
-    const isLocal = /localhost|127\.0\.0\.1/.test(url);
+    // DATABASE_SSL=disable is for Postgres on a private network (the compose stack on the VM).
+    const isLocal =
+      /localhost|127\.0\.0\.1/.test(url) || cleanEnv(process.env.DATABASE_SSL) === "disable";
     const client = postgres(url, {
       max: 5,
       idle_timeout: 20,
