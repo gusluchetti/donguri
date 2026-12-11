@@ -5,7 +5,7 @@
  * episodes.
  */
 
-export type Kind = "movie" | "tv";
+export type Kind = "movie" | "tv" | "game";
 
 type Traits = { subkind?: string; anime?: boolean };
 
@@ -100,12 +100,37 @@ export const TV: KindRule = {
   episodic: true,
 };
 
-export const RULES: KindRule[] = [MOVIE, TV];
+/**
+ * Games. Expansions and downloadable content are kept, marked with a subkind: people track
+ * them, and many are typed as games anyway. Mods, editions and game series are not accepted.
+ */
+export const GAME: KindRule = {
+  kind: "game",
+  accept: {
+    Q7889: {}, // video game
+    Q111223304: {}, // video game reboot
+    Q209163: { subkind: "expansion" }, // expansion add-on
+    Q1066707: { subkind: "dlc" }, // downloadable content
+    Q16070115: { subkind: "compilation" }, // video game compilation
+  },
+  acceptIfNotEpisodic: {},
+  exclude: {
+    Q7058673: "game_series",
+    Q61475894: "cancelled_game",
+  },
+  episodicTypes: [],
+  externalIds: { igdb: "P5794", steam: "P1733", mobygames: "P11688", gog: "P2725" },
+  animeSources: [],
+  episodic: false,
+};
+
+export const RULES: KindRule[] = [MOVIE, TV, GAME];
 
 /** Seasons are not works: they are stored against the series they belong to. */
 export const SEASON_TYPES = [
   "Q3464665", // television series season
   "Q100269041", // anime television series season
+  "Q125354488", // animated television season (The Simpsons, South Park)
 ];
 
 /** Every "instance of" value the importer wants to see: works of any kind, and seasons. */

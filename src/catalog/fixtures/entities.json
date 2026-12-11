@@ -3259,5 +3259,1254 @@
     "sitelinks": {
       "itwiki": 1
     }
+  },
+  "Q18515944": {
+    "id": "Q18515944",
+    "type": "item",
+    "lastrevid": 2550169759,
+    "labels": {
+      "zh": {
+        "language": "zh",
+        "value": "鬥陣特攻"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "오버워치"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "オーバーウォッチ"
+      },
+      "mul": {
+        "language": "mul",
+        "value": "Overwatch"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2016 multiplayer first-person shooter video game"
+      }
+    },
+    "aliases": {
+      "ja": [
+        {
+          "language": "ja",
+          "value": "援護射撃"
+        },
+        {
+          "language": "ja",
+          "value": "オーヴァーウォッチ"
+        }
+      ],
+      "zh": [
+        {
+          "language": "zh",
+          "value": "監視（掩護）射擊"
+        },
+        {
+          "language": "zh",
+          "value": "守望先锋"
+        },
+        {
+          "language": "zh",
+          "value": "Ow"
+        }
+      ],
+      "mul": [
+        {
+          "language": "mul",
+          "value": "OW"
+        },
+        {
+          "language": "mul",
+          "value": "Overwatch 1"
+        },
+        {
+          "language": "mul",
+          "value": "Overwatch (2016)"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7889,
+                "id": "Q7889"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 112144412,
+                "id": "Q112144412"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P400": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1406,
+                "id": "Q1406"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 5014725,
+                "id": "Q5014725"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 13361286,
+                "id": "Q13361286"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 19610114,
+                "id": "Q19610114"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2016-05-24T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "Overwatch",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 30,
+                "id": "Q30"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 99569678,
+                "id": "Q99569678"
+              },
+              "type": "wikibase-entityid"
+            }
+          },
+          "qualifiers": {
+            "P1545": [
+              {
+                "snaktype": "value",
+                "datavalue": {
+                  "value": "1",
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "P5794": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "overwatch",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P11688": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "79170",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "arzwiki": 1,
+      "cawiki": 1,
+      "cswiki": 1,
+      "cywiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "hiwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kawiki": 1,
+      "kowiki": 1,
+      "lldwiki": 1,
+      "ltwiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "ruwikinews": 1,
+      "simplewiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "thwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "viwiki": 1,
+      "wuuwiki": 1,
+      "zh_min_nanwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1,
+      "zhwikiquote": 1
+    }
+  },
+  "Q163628": {
+    "id": "Q163628",
+    "type": "item",
+    "lastrevid": 2571394745,
+    "labels": {
+      "ko": {
+        "language": "ko",
+        "value": "카운터-스트라이크"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "カウンターストライク"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "反恐精英"
+      },
+      "mul": {
+        "language": "mul",
+        "value": "Counter-Strike"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2000 first-person shooter video game"
+      }
+    },
+    "aliases": {
+      "zh": [
+        {
+          "language": "zh",
+          "value": "Cser"
+        },
+        {
+          "language": "zh",
+          "value": "絕對武力"
+        },
+        {
+          "language": "zh",
+          "value": "絕對武力 CS"
+        },
+        {
+          "language": "zh",
+          "value": "反恐精英cs1.6"
+        }
+      ],
+      "pt": [
+        {
+          "language": "pt",
+          "value": "Equipamentos do Counter-Strike"
+        }
+      ],
+      "ko": [
+        {
+          "language": "ko",
+          "value": "카운터스트라이크"
+        },
+        {
+          "language": "ko",
+          "value": "카운터 스트라이크"
+        }
+      ],
+      "ja": [
+        {
+          "language": "ja",
+          "value": "CSネオ"
+        },
+        {
+          "language": "ja",
+          "value": "カウンター・ストライク"
+        },
+        {
+          "language": "ja",
+          "value": "カウンターストライクNEO"
+        },
+        {
+          "language": "ja",
+          "value": "カウンターストライクネオ"
+        }
+      ],
+      "mul": [
+        {
+          "language": "mul",
+          "value": "Counter-Strike 1.6"
+        },
+        {
+          "language": "mul",
+          "value": "CS"
+        },
+        {
+          "language": "mul",
+          "value": "CS1.6"
+        },
+        {
+          "language": "mul",
+          "value": "CS 1.6"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7889,
+                "id": "Q7889"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 112144412,
+                "id": "Q112144412"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "deprecated",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2000-11-09T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2013-01-25T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+1999-06-19T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "preferred",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2000-11-14T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P1733": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "10",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 21,
+                "id": "Q21"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P5794": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "counter-strike",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 15717790,
+                "id": "Q15717790"
+              },
+              "type": "wikibase-entityid"
+            }
+          },
+          "qualifiers": {
+            "P1545": [
+              {
+                "snaktype": "value",
+                "datavalue": {
+                  "value": "1",
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "Counter-Strike",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P400": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1406,
+                "id": "Q1406"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 14116,
+                "id": "Q14116"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 388,
+                "id": "Q388"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 132020,
+                "id": "Q132020"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P11688": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "165613",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "afwiki": 1,
+      "arwiki": 1,
+      "arzwiki": 1,
+      "astwiki": 1,
+      "azwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "brwiki": 1,
+      "cawiki": 1,
+      "commonswiki": 1,
+      "cswiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "hewiki": 1,
+      "hiwiki": 1,
+      "hrwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "jbowiki": 1,
+      "kawiki": 1,
+      "kkwiki": 1,
+      "kowiki": 1,
+      "kywiki": 1,
+      "lldwiki": 1,
+      "ltwiki": 1,
+      "lvwiki": 1,
+      "mkwiki": 1,
+      "mnwiki": 1,
+      "mswiki": 1,
+      "nlwiki": 1,
+      "nnwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "ruwikinews": 1,
+      "ruwikiquote": 1,
+      "sahwiki": 1,
+      "shwiki": 1,
+      "simplewiki": 1,
+      "skwiki": 1,
+      "sqwiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "tawiki": 1,
+      "thwiki": 1,
+      "tlwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "uzwiki": 1,
+      "viwiki": 1,
+      "wuuwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q24807230": {
+    "id": "Q24807230",
+    "type": "item",
+    "lastrevid": 2548931776,
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "The Witcher 3: Wild Hunt – Blood and Wine"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "The Witcher 3: Wild Hunt – Blood and Wine"
+      },
+      "de": {
+        "language": "de",
+        "value": "The Witcher 3: Wild Hunt – Blood and Wine"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "巫师3：狂猎－血与酒"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "The Witcher 3: Wild Hunt – Blood and Wine"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ウィッチャー3 ワイルドハント - 血塗られた美酒"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "더 위쳐 3: 와일드 헌트 - 블러드 앤 와인"
+      },
+      "es": {
+        "language": "es",
+        "value": "The Witcher 3: Wild Hunt – Blood and Wine"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2016 video game expansion pack"
+      }
+    },
+    "aliases": {
+      "zh": [
+        {
+          "language": "zh",
+          "value": "巫师3：荒野狩猎—鲜血与红酒"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1066707,
+                "id": "Q1066707"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "preferred",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 209163,
+                "id": "Q209163"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1733": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "378648",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 36,
+                "id": "Q36"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P400": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1406,
+                "id": "Q1406"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 5014725,
+                "id": "Q5014725"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 13361286,
+                "id": "Q13361286"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 19610114,
+                "id": "Q19610114"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 18935909,
+                "id": "Q18935909"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P2725": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "game/witcher_3_wild_hunt_the_blood_and_wine_pack",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2016-05-31T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P5794": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "the-witcher-3-wild-hunt-blood-and-wine",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P11688": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "79496",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "cawiki": 1,
+      "dewiki": 1,
+      "enwiki": 1,
+      "fawiki": 1,
+      "frwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "skwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q1593353": {
+    "id": "Q1593353",
+    "type": "item",
+    "lastrevid": 2564063346,
+    "labels": {
+      "ja": {
+        "language": "ja",
+        "value": "The Elder Scrolls V: Dawnguard"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "The Elder Scrolls V: Dawnguard"
+      },
+      "es": {
+        "language": "es",
+        "value": "The Elder Scrolls V: Skyrim – Dawnguard"
+      },
+      "en": {
+        "language": "en",
+        "value": "The Elder Scrolls V: Skyrim – Dawnguard"
+      },
+      "de": {
+        "language": "de",
+        "value": "The Elder Scrolls V: Skyrim – Dawnguard"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "The Elder Scrolls V: Skyrim – Dawnguard"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "上古卷轴V：天际·黎明守卫"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "expansion pack for The Elder Scrolls V: Skyrim"
+      }
+    },
+    "aliases": {
+      "ja": [
+        {
+          "language": "ja",
+          "value": "ドーンガード"
+        },
+        {
+          "language": "ja",
+          "value": "The Elder Scrolls V: ドーンガード"
+        },
+        {
+          "language": "ja",
+          "value": "Dawnguard"
+        }
+      ],
+      "es": [
+        {
+          "language": "es",
+          "value": "The Elder Scrolls V: Dawnguard"
+        },
+        {
+          "language": "es",
+          "value": "The Elder Scrolls V: Skyrim - Dawnguard"
+        },
+        {
+          "language": "es",
+          "value": "Dawnguard"
+        }
+      ],
+      "en": [
+        {
+          "language": "en",
+          "value": "Dawnguard"
+        },
+        {
+          "language": "en",
+          "value": "The Elder Scrolls V: Dawnguard"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 209163,
+                "id": "Q209163"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1066707,
+                "id": "Q1066707"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 466530,
+                "id": "Q466530"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P400": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 48263,
+                "id": "Q48263"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 10683,
+                "id": "Q10683"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1406,
+                "id": "Q1406"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2012-06-26T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P1733": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "211720",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 30,
+                "id": "Q30"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P11688": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "58180",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P5794": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "the-elder-scrolls-v-skyrim-dawnguard",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "frwiki": 1,
+      "jawiki": 1,
+      "kawiki": 1,
+      "kowiki": 1,
+      "lfnwiki": 1,
+      "lvwiki": 1,
+      "plwiki": 1,
+      "ruwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "zhwiki": 1
+    }
   }
 }

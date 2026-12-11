@@ -141,6 +141,20 @@
       "when": 1797008341589,
       "tag": "0019_series_and_seasons",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797013265560,
+      "tag": "0020_game_platforms",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797013780901,
+      "tag": "0021_season_episode_items",
+      "breakpoints": true
     }
   ]
 }

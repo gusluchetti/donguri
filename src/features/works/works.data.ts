@@ -119,20 +119,22 @@ export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
     .from(seasons)
     .where(eq(seasons.seriesWikidataId, work.wikidataId))
     .orderBy(asc(seasons.number), asc(seasons.wikidataId));
+  // A season's own count, else the number of episode items that point at it.
+  const episodes = (season: (typeof rows)[number]) => season.episodeCount ?? season.episodeItems;
   // Two items claiming the same season number: keep the one that knows its episodes.
   const byNumber = new Map<number, (typeof rows)[number]>();
   for (const row of rows) {
     const kept = byNumber.get(row.number);
-    if (!kept || (kept.episodeCount === null && row.episodeCount !== null)) {
+    if (!kept || (episodes(kept) === null && episodes(row) !== null)) {
       byNumber.set(row.number, row);
     }
   }
   const listed = [...byNumber.values()];
-  if (listed.some((season) => season.episodeCount !== null)) {
+  if (listed.some((season) => episodes(season) !== null)) {
     return listed.map((season) => ({
       id: season.wikidataId,
       seasonNumber: season.number,
-      episodeCount: season.episodeCount,
+      episodeCount: episodes(season),
       title: season.title,
       dataSource: "wikidata",
     }));

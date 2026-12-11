@@ -5,7 +5,8 @@
  *
  * Filling a catalog: select, fetch, dump, classify, load, seed (load the checked-in fixture
  * catalog). Chains: all (fetch → classify → load) and bootstrap (dump → classify → load).
- * Keeping it current: update (changes since the last run), reconcile (deletions and merges).
+ * Keeping it current: update (changes since the last run), reconcile (deletions and merges),
+ * episodes (per-season episode counts from Wikidata's episode items; also run by update).
  * status prints the last run of each stage.
  */
 import { dumpStage } from "./dump";
@@ -13,7 +14,7 @@ import { paths } from "./files";
 import { loadStage } from "./load";
 import { lastRuns, recordRun } from "./runs";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
-import { reconcileStage, updateStage } from "./update";
+import { episodesStage, reconcileStage, updateStage } from "./update";
 
 /** This is a command-line tool: its output is the product, not logging. */
 const out = (line: string) => process.stdout.write(`${line}\n`);
@@ -27,10 +28,11 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   seed: (options) => loadStage(options, paths.seedWorks),
   update: updateStage,
   reconcile: reconcileStage,
+  episodes: episodesStage,
 };
 const CHAINS: Record<string, string[]> = {
-  all: ["fetch", "classify", "load"],
-  bootstrap: ["dump", "classify", "load"],
+  all: ["fetch", "classify", "load", "episodes"],
+  bootstrap: ["dump", "classify", "load", "episodes"],
 };
 
 function parseArgs(argv: string[]) {

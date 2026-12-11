@@ -37,7 +37,7 @@ export type Media = {
 
 /** The name v1's pages and AT records use for a kind. */
 export function mediaTypeOf(kind: WorkKind): Media["mediaType"] {
-  return kind === "tv" ? "tv_series" : "movie";
+  return kind === "tv" ? "tv_series" : kind;
 }
 
 const year = (date: string | null) => (date ? Number.parseInt(date.slice(0, 4), 10) : null);
@@ -70,7 +70,7 @@ export function workToMedia(
     malId: id("mal"),
     anilistId: id("anilist"),
     anidbId: id("anidb"),
-    igdbId: null,
+    igdbId: id("igdb"),
     annId: id("ann"),
     tvdbId: id("tvdb"),
     tvmazeId: id("tvmaze"),
@@ -80,13 +80,14 @@ export function workToMedia(
 
 type FilterType = "movie" | "tv_series" | "anime" | "game";
 
-/** v1's type filter in v2 terms; null when the catalog has nothing of that type yet. */
-export function filterForMediaType(
-  mediaType: FilterType | undefined,
-): { kind?: WorkKind; anime?: boolean } | null {
+/** v1's type filter in v2 terms. */
+export function filterForMediaType(mediaType: FilterType | undefined): {
+  kind?: WorkKind;
+  anime?: boolean;
+} {
   if (!mediaType) return {};
   if (mediaType === "movie") return { kind: "movie", anime: false };
   if (mediaType === "tv_series") return { kind: "tv", anime: false };
   if (mediaType === "anime") return { anime: true };
-  return null;
+  return { kind: "game" };
 }

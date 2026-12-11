@@ -1,3 +1,4 @@
+import { PLATFORM_SLUGS } from "~/db/platform-data";
 import {
   type Kind,
   type KindRule,
@@ -46,11 +47,13 @@ export interface ClassifiedWork {
   episodeCount: number | null;
   seasonCount: number | null;
   countries: string[];
+  /** Games: canonical platform slugs. */
+  platforms: string[];
   sitelinks: number;
   wikidataRevision: number | null;
   titles: { language: string; title: string; isAlias: boolean }[];
   externalIds: { source: string; value: string }[];
-  /** Country or language QIDs with no ISO code in refs; reported, not stored. */
+  /** Country, language or platform QIDs we have no code for; reported, not stored. */
   unresolved: string[];
 }
 
@@ -108,12 +111,11 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
     if (sitelinks === 0 && externalIds.length === 0) return reject("no_presence");
 
     const unresolved: string[] = [];
-    const countries: string[] = [];
-    for (const qid of entityIds(entity, P.COUNTRY_OF_ORIGIN)) {
-      const code = refs.countries[qid];
-      if (!code) unresolved.push(qid);
-      else if (!countries.includes(code)) countries.push(code);
-    }
+    const countries = codes(entity, P.COUNTRY_OF_ORIGIN, (qid) => refs.countries[qid], unresolved);
+    const platforms =
+      rule.kind === "game"
+        ? codes(entity, P.PLATFORM, (qid) => PLATFORM_SLUGS.get(qid), unresolved)
+        : [];
 
     const original = originalTitle(entity, title, refs, unresolved);
     // Series say when they started airing far more often than when they were "published".
@@ -139,6 +141,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         episodeCount: rule.episodic ? count(entity, P.EPISODE_COUNT) : null,
         seasonCount: rule.episodic ? count(entity, P.SEASON_COUNT) : null,
         countries,
+        platforms,
         sitelinks,
         wikidataRevision: entity.lastrevid ?? null,
         titles: collectTitles(entity),
@@ -150,6 +153,22 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
 
   if (types.some((type) => SEASON_TYPES.includes(type))) return classifySeason(entity, reject);
   return lastReason;
+}
+
+/** The codes for the entities a property points at, each once; unknown ones are reported. */
+function codes(
+  entity: WikidataEntity,
+  property: string,
+  lookup: (qid: string) => string | undefined,
+  unresolved: string[],
+): string[] {
+  const out: string[] = [];
+  for (const qid of entityIds(entity, property)) {
+    const code = lookup(qid);
+    if (!code) unresolved.push(qid);
+    else if (!out.includes(code)) out.push(code);
+  }
+  return out;
 }
 
 function earlier(a: PartialDate | null, b: PartialDate | null): PartialDate | null {

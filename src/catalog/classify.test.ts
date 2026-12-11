@@ -299,6 +299,63 @@ describe("seasons", () => {
   });
 });
 
+describe("games", () => {
+  it("accepts a game with its platforms, ids and release date", () => {
+    // Overwatch has no English label on Wikidata, only the language-neutral one.
+    expect(accepted("Q18515944")).toMatchObject({
+      kind: "game",
+      subkind: null,
+      title: "Overwatch",
+      releaseDate: "2016-05-24",
+      platforms: ["windows", "ps4", "xbox-one", "switch"],
+      episodeCount: null,
+    });
+    const cs = accepted("Q163628");
+    expect(cs).toMatchObject({
+      title: "Counter-Strike",
+      platforms: ["windows", "macos", "linux", "xbox-original"],
+    });
+    expect(cs.externalIds).toEqual(
+      expect.arrayContaining([
+        { source: "igdb", value: "counter-strike" },
+        { source: "steam", value: "10" },
+      ]),
+    );
+  });
+
+  it("keeps expansions and downloadable content, marked as such", () => {
+    expect(accepted("Q24807230")).toMatchObject({ kind: "game", subkind: "expansion" });
+    expect(accepted("Q1593353", (e) => set(e, P.INSTANCE_OF, [item("Q1066707")]))).toMatchObject({
+      kind: "game",
+      subkind: "dlc",
+      platforms: ["xbox-360", "ps3", "windows"],
+    });
+  });
+
+  it("rejects a game series, a cancelled game and a mod", () => {
+    const typed =
+      (...types: string[]) =>
+      (e: WikidataEntity) =>
+        set(e, P.INSTANCE_OF, types.map(item));
+    expect(rejectedBy("Q18515944", typed("Q7889", "Q7058673"))).toBe("game_series");
+    expect(rejectedBy("Q18515944", typed("Q7889", "Q61475894"))).toBe("cancelled_game");
+    expect(rejectedBy("Q18515944", typed("Q865493"))).toBe("no_accepted_type");
+  });
+
+  it("reports a platform it has no name for, and lists each platform once", () => {
+    const work = accepted("Q18515944", (e) =>
+      set(e, P.PLATFORM, [item("Q1406"), item("Q23882"), item("Q14116"), item("Q43627")]),
+    );
+    expect(work.platforms).toEqual(["windows", "macos"]);
+    expect(work.unresolved).toContain("Q23882");
+  });
+
+  it("films and series have no platforms", () => {
+    expect(accepted("Q25188").platforms).toEqual([]);
+    expect(accepted("Q1079", (e) => set(e, P.PLATFORM, [item("Q1406")])).platforms).toEqual([]);
+  });
+});
+
 describe("dates and durations", () => {
   const blank: WikidataEntity = { id: "Q1", type: "item" };
   const withClaims = (property: string, claims: Claim[]): WikidataEntity => ({

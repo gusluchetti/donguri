@@ -9,6 +9,7 @@ import { type Classified, type ClassifiedSeason, classify, type Refs } from "./c
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
 import { loadWorks, newTally, removeWorks } from "./load";
+import { applyEpisodeItems } from "./update";
 import type { WikidataEntity } from "./wikidata";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
@@ -87,6 +88,32 @@ describe("series and seasons", () => {
         dataSource: "total",
       },
     ]);
+  });
+
+  it("counts episode items for a season that states no episode count", async () => {
+    // Season 0 has no count of its own; season 2 does, and keeps it.
+    const changed = await applyEpisodeItems(
+      new Map([
+        [MADE_UP[2], 4],
+        [MADE_UP[0], 99],
+        ["Q990000000039", 5],
+      ]),
+    );
+    expect(changed).toBe(2);
+    const listed = await seasonsOf(await work(SERIES));
+    expect(listed.map((s) => [s.seasonNumber, s.episodeCount])).toEqual([
+      [0, 4],
+      [1, 7],
+      [2, 13],
+    ]);
+    expect(
+      await applyEpisodeItems(
+        new Map([
+          [MADE_UP[2], 4],
+          [MADE_UP[0], 99],
+        ]),
+      ),
+    ).toBe(0);
   });
 
   it("removes a season that is gone from Wikidata", async () => {

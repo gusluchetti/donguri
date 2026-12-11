@@ -1,0 +1,1 @@
+ALTER TABLE "works" ADD COLUMN "platforms" text[] DEFAULT '{}'::text[] NOT NULL;
