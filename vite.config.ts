@@ -4,17 +4,14 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import tsconfigPaths from "vite-tsconfig-paths";
 
 const publicUrl = process.env.PUBLIC_URL || "https://dev.donguri.app";
 const publicHost = new URL(publicUrl).hostname;
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   resolve: {
     dedupe: ["react", "react-dom", "react-dom/server"],
-  },
-  optimizeDeps: {
-    include: ["react-markdown"],
+    tsconfigPaths: true,
   },
   define: {
     __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
@@ -24,9 +21,15 @@ export default defineConfig({
     allowedHosts: [publicHost],
   },
   environments: {
+    // Bundle every dependency into the server build, so production needs no node_modules.
+    // Builds only: the dev server must load dependencies from node_modules, because it cannot
+    // run CommonJS packages such as React inline ("module is not defined").
+    ssr: {
+      resolve: { noExternal: command === "build" ? true : undefined },
+    },
     client: {
       build: {
-        rollupOptions: {
+        rolldownOptions: {
           // Server-only code (TanStack SSR, postgres) leaks into client barrel exports
           external: [/^node:/, "os", "fs", "net", "tls", "crypto", "stream", "perf_hooks"],
         },
@@ -35,7 +38,6 @@ export default defineConfig({
   },
   plugins: [
     tailwindcss(),
-    tsconfigPaths(),
     tanstackStart(),
     react(),
     {
@@ -56,4 +58,4 @@ export default defineConfig({
       },
     },
   ],
-});
+}));

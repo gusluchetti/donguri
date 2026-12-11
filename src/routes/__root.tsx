@@ -7,8 +7,6 @@ import {
   Sun,
   UserCircle,
 } from "@phosphor-icons/react";
-import { getSequenceManager } from "@tanstack/hotkeys";
-import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
@@ -22,7 +20,7 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { clear } from "idb-keyval";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { SessionData } from "~/features/auth/auth.functions";
 import "../app.css";
 import { Button } from "~/components/Button";
@@ -38,7 +36,7 @@ import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { AcornIcon } from "~/features/media/components/AcornIcon";
 import { BackgroundLayers } from "~/features/media/components/BackgroundLayers";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
-import { isInputFocused } from "~/lib/hotkeys/shortcuts";
+import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { checkCatalogFreshness } from "~/lib/query";
 import { ThemeProvider, useTheme } from "~/lib/theme";
@@ -232,7 +230,6 @@ function RootDocument({ children, theme }: { children: ReactNode; theme: string 
 
 const NAV_ITEMS: readonly { to: string; label: string; exact?: boolean }[] = [
   { to: "/catalog", label: "catalog", exact: false },
-  { to: "/news", label: "news", exact: false },
 ];
 
 function RootComponent() {
@@ -268,10 +265,6 @@ function RootComponent() {
     };
   }, []);
 
-  useEffect(() => {
-    if (import.meta.env.DEV) import("react-grab");
-  }, []);
-
   // Global error handler: stale deploys + expired AT Protocol sessions
   useEffect(() => {
     const onError = (e: PromiseRejectionEvent) => {
@@ -299,144 +292,143 @@ function RootComponent() {
   return (
     <RootDocument theme={theme}>
       <ThemeProvider initialTheme={theme} queryClient={queryClient}>
-        <HotkeysProvider>
-          <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
-          <NavProgress />
-          <div
-            className="h-dvh overflow-hidden flex flex-col relative z-[2]"
-            style={auth ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
+        <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
+        <NavProgress />
+        <div
+          className="h-dvh overflow-hidden flex flex-col relative z-[2]"
+          style={auth ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
+        >
+          <nav
+            className={`font-body shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
+            style={{
+              background: "var(--nav-bg)",
+              backdropFilter: "blur(16px) saturate(1.3)",
+              WebkitBackdropFilter: "blur(16px) saturate(1.3)",
+              borderBottom: "1px solid var(--color-dg-border-subtle)",
+            }}
           >
-            <nav
-              className={`font-body shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
-              style={{
-                background: "var(--nav-bg)",
-                backdropFilter: "blur(16px) saturate(1.3)",
-                WebkitBackdropFilter: "blur(16px) saturate(1.3)",
-                borderBottom: "1px solid var(--color-dg-border-subtle)",
-              }}
-            >
-              <div className="max-w-[1100px] mx-auto px-g2 sm:px-g3 flex items-center justify-between h-12">
-                <div className="flex items-center gap-1 sm:gap-g1">
-                  <Link
-                    to="/"
-                    className="flex items-center no-underline cursor-pointer text-dg-accent"
-                    onClick={() => SoundEngine.click()}
-                  >
-                    <AcornIcon size={24} />
-                  </Link>
-                  {import.meta.env.DEV && (
-                    <span className="text-[0.65rem] font-bold font-mono text-dg-movie tracking-wider bg-dg-movie/10 border border-dg-movie/30 rounded-sm px-1.5 py-0.5">
-                      DEV
-                    </span>
-                  )}
+            <div className="max-w-[1100px] mx-auto px-g2 sm:px-g3 flex items-center justify-between h-12">
+              <div className="flex items-center gap-1 sm:gap-g1">
+                <Link
+                  to="/"
+                  className="flex items-center no-underline cursor-pointer text-dg-accent"
+                  onClick={() => SoundEngine.click()}
+                >
+                  <AcornIcon size={24} />
+                </Link>
+                {import.meta.env.DEV && (
+                  <span className="text-[0.65rem] font-bold font-mono text-dg-movie tracking-wider bg-dg-movie/10 border border-dg-movie/30 rounded-sm px-1.5 py-0.5">
+                    DEV
+                  </span>
+                )}
 
-                  <div className="hidden sm:flex items-center gap-1">
-                    {NAV_ITEMS.map((item) => (
-                      <NavButton key={item.to} to={item.to} exact={item.exact !== false}>
-                        {item.label}
-                      </NavButton>
-                    ))}
-                    {auth && (
-                      <button
-                        type="button"
-                        onClick={() => setShowFeedback(true)}
-                        className="dg-press no-underline font-body text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border bg-transparent border-transparent text-dg-text-secondary"
-                      >
-                        feedback
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {auth ? (
-                    <>
-                      <Link
-                        to="/profile"
-                        className="text-xs text-dg-accent mr-2 no-underline hover:text-dg-accent transition-colors"
-                        onClick={() => SoundEngine.click()}
-                      >
-                        {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
-                      </Link>
-                      <div className="mx-1 w-px h-4 bg-dg-border" />
-                      <Button variant="ghost" size="compact" onClick={handleLogout}>
-                        logout
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <SoundToggle />
-                      <ThemeToggle />
-                      <LinkButton
-                        to="/login"
-                        variant="accent"
-                        size="compact"
-                        className="hidden sm:inline-flex"
-                        onClick={() => SoundEngine.click()}
-                      >
-                        sign in
-                      </LinkButton>
-                    </>
+                <div className="hidden sm:flex items-center gap-1">
+                  {NAV_ITEMS.map((item) => (
+                    <NavButton key={item.to} to={item.to} exact={item.exact !== false}>
+                      {item.label}
+                    </NavButton>
+                  ))}
+                  {auth && (
+                    <button
+                      type="button"
+                      onClick={() => setShowFeedback(true)}
+                      className="dg-press no-underline font-body text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border bg-transparent border-transparent text-dg-text-secondary"
+                    >
+                      feedback
+                    </button>
                   )}
                 </div>
               </div>
-            </nav>
-            <Outlet />
-            <footer className="hidden sm:block border-t border-dg-border-subtle px-g3 py-g1 font-body shrink-0">
-              <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-dg-text-tertiary">
-                <span className="flex items-center gap-2">
-                  <span>v2026.05.09</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowHelp(true)}
-                    className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none font-body p-0 text-[0.7rem]"
-                  >
-                    shortcuts (?)
-                  </button>
-                </span>
-                <span>
-                  data from{" "}
-                  <a
-                    href="https://www.wikidata.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
-                  >
-                    Wikidata
-                  </a>
-                  {" \u00b7 "}
-                  <a
-                    href="https://www.themoviedb.org"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
-                  >
-                    TMDB
-                  </a>
-                  {" \u00b7 "}
-                  <a
-                    href="https://www.tvmaze.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
-                  >
-                    TVMaze
-                  </a>
-                  {" \u00b7 "}
-                  <a
-                    href="https://github.com/manami-project/anime-offline-database"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
-                  >
-                    anime-offline-database
-                  </a>
-                </span>
+
+              <div className="flex items-center gap-1">
+                {auth ? (
+                  <>
+                    <Link
+                      to="/profile"
+                      className="text-xs text-dg-accent mr-2 no-underline hover:text-dg-accent transition-colors"
+                      onClick={() => SoundEngine.click()}
+                    >
+                      {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
+                    </Link>
+                    <div className="mx-1 w-px h-4 bg-dg-border" />
+                    <Button variant="ghost" size="compact" onClick={handleLogout}>
+                      logout
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <SoundToggle />
+                    <ThemeToggle />
+                    <LinkButton
+                      to="/login"
+                      variant="accent"
+                      size="compact"
+                      className="hidden! sm:inline-flex!"
+                      onClick={() => SoundEngine.click()}
+                    >
+                      sign in
+                    </LinkButton>
+                  </>
+                )}
               </div>
-            </footer>
-            <BottomNav />
-          </div>
-        </HotkeysProvider>
+            </div>
+          </nav>
+          <Outlet />
+          <footer className="hidden sm:block border-t border-dg-border-subtle px-g3 py-g1 font-body shrink-0">
+            <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-dg-text-tertiary">
+              <span className="flex items-center gap-2">
+                <span>v2026.05.09</span>
+                <button
+                  type="button"
+                  onClick={() => setShowHelp(true)}
+                  className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none font-body p-0 text-[0.7rem]"
+                >
+                  shortcuts (?)
+                </button>
+              </span>
+              <span>
+                data from{" "}
+                <a
+                  href="https://www.wikidata.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
+                >
+                  Wikidata
+                </a>
+                {" \u00b7 "}
+                <a
+                  href="https://www.themoviedb.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
+                >
+                  TMDB
+                </a>
+                {" \u00b7 "}
+                <a
+                  href="https://www.tvmaze.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
+                >
+                  TVMaze
+                </a>
+                {" \u00b7 "}
+                <a
+                  href="https://github.com/manami-project/anime-offline-database"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary transition-colors"
+                >
+                  anime-offline-database
+                </a>
+              </span>
+            </div>
+          </footer>
+          <BottomNav />
+        </div>
+
         {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
       </ThemeProvider>
       {import.meta.env.DEV && (
@@ -459,46 +451,12 @@ function GlobalShortcuts({
   const navigate = useNavigate();
   const { toggleTheme } = useTheme();
 
-  useHotkey({ key: "?", shift: true }, () => setShowHelp((v) => !v));
+  useHotkey("?", () => setShowHelp((v) => !v));
   useHotkey(".", toggleTheme);
 
-  // Use raw sequence manager so we can pass preventDefault: false.
-  // The useHotkeySequence hook doesn't forward these options to the manager.
-  const navRef = useRef(navigate);
-  navRef.current = navigate;
-  useEffect(() => {
-    const opts = { preventDefault: false, stopPropagation: false } as const;
-    const guard = (fn: () => void) => () => {
-      if (isInputFocused()) return;
-      fn();
-    };
-    const mgr = getSequenceManager();
-    const unsubs = [
-      mgr.register(
-        ["G", "H"],
-        guard(() => navRef.current({ to: "/" })),
-        opts,
-      ),
-      mgr.register(
-        ["G", "C"],
-        guard(() => navRef.current({ to: "/catalog" })),
-        opts,
-      ),
-      mgr.register(
-        ["G", "N"],
-        guard(() => navRef.current({ to: "/news" })),
-        opts,
-      ),
-      mgr.register(
-        ["G", "P"],
-        guard(() => navRef.current({ to: "/profile" })),
-        opts,
-      ),
-    ];
-    return () => {
-      for (const u of unsubs) u.unregister();
-    };
-  }, []);
+  useHotkeySequence(["G", "H"], () => navigate({ to: "/" }));
+  useHotkeySequence(["G", "C"], () => navigate({ to: "/catalog" }));
+  useHotkeySequence(["G", "P"], () => navigate({ to: "/profile" }));
 
   return <HelpOverlay open={showHelp} onClose={() => setShowHelp(false)} />;
 }

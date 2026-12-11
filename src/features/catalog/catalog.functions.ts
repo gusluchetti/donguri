@@ -63,7 +63,7 @@ async function alsoOnPds(did: string | undefined, write: (did: string) => Promis
 }
 
 export const getCatalogEntry = createServerFn({ method: "GET" })
-  .inputValidator(z.object({ wikidataId: z.string() }))
+  .validator(z.object({ wikidataId: z.string() }))
   .handler(async ({ data }): Promise<CatalogEntry | null> => {
     const { userId } = await requireAuth();
     const db = getDb();
@@ -100,7 +100,7 @@ export const getUserTrackedIds = createServerFn({ method: "GET" }).handler(async
 });
 
 export const setCatalogEntry = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     z.object({
       wikidataId: z.string().regex(/^Q\d+$/),
       status: z.enum(STATUS_ORDER),
@@ -131,7 +131,7 @@ export const setCatalogEntry = createServerFn({ method: "POST" })
   });
 
 export const removeCatalogEntry = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ wikidataId: z.string() }))
+  .validator(z.object({ wikidataId: z.string() }))
   .handler(async ({ data }) => {
     const { userId, did } = await requireAuth();
     await removeEntry(getDb(), userId, data.wikidataId);

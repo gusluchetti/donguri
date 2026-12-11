@@ -4,6 +4,8 @@ import { cleanEnv, getPublicUrl } from "~/lib/env";
 import { log } from "~/lib/logger";
 import { PgSessionStore, PgStateStore } from "./auth.kv-stores";
 
+const HANDLE_RESOLVER = "https://bsky.social";
+
 /** Cached singleton — reused across requests within the same process. */
 let _client: NodeOAuthClient | null = null;
 let _clientUrl: string | null = null;
@@ -61,6 +63,11 @@ export async function getOAuthClient(): Promise<NodeOAuthClient> {
     stateStore: new PgStateStore(),
     sessionStore: new PgSessionStore(),
     requestLock: requestLocalLock,
+    // Handles are looked up through Bluesky's public resolver. The library's own resolver only
+    // starts on Node (it needs Node's built-in HTTP client), and this app runs on Bun. A wrong
+    // answer cannot sign anyone in as someone else: the library still checks that the account's
+    // own identity document names the handle.
+    handleResolver: HANDLE_RESOLVER,
     allowHttp: process.env.NODE_ENV === "development",
   });
 

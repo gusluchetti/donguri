@@ -1,5 +1,4 @@
 import { ArrowLeft, Shuffle } from "@phosphor-icons/react";
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -25,6 +24,7 @@ import {
   type RunWatchedEpisodes,
   type WatchedEpisodes,
 } from "~/features/media/media-types";
+import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
 import { EpisodeTracker } from "./-episodes";
@@ -158,7 +158,7 @@ function NavButtons({ onBack, onShuffle }: { onBack: () => void; onShuffle: () =
         variant="secondary"
         size="compact"
         onClick={onBack}
-        className="text-[0.8rem] h-[34px]"
+        className="text-[0.8rem]! h-[34px]"
       >
         <ArrowLeft size={14} weight="bold" /> back
       </Button>
@@ -166,7 +166,7 @@ function NavButtons({ onBack, onShuffle }: { onBack: () => void; onShuffle: () =
         variant="secondary"
         size="compact"
         onClick={onShuffle}
-        className="ml-auto text-[0.8rem] h-[34px]"
+        className="ml-auto text-[0.8rem]! h-[34px]"
       >
         <Shuffle size={14} weight="bold" /> shuffle
       </Button>

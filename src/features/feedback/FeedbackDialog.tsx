@@ -1,7 +1,6 @@
-import { useForm } from "@tanstack/react-form";
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 import { Button } from "~/components/Button";
+import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { FEEDBACK_TYPES, submitFeedback } from "./feedback.functions";
 
 const TYPE_LABELS: Record<(typeof FEEDBACK_TYPES)[number], string> = {
@@ -13,27 +12,44 @@ const TYPE_LABELS: Record<(typeof FEEDBACK_TYPES)[number], string> = {
 
 type FeedbackType = (typeof FEEDBACK_TYPES)[number];
 
-export function FeedbackDialog({ onClose }: { onClose: () => void }) {
-  useHotkey("Escape", onClose, { conflictBehavior: "allow" });
+const MIN_TITLE = 3;
+const MIN_DESCRIPTION = 10;
+const FIELD_CLASS =
+  "w-full bg-dg-bg border border-dg-border rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-dg-text font-body placeholder:text-dg-text-tertiary focus:outline-none focus:border-dg-accent";
 
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+export function FeedbackDialog({ onClose }: { onClose: () => void }) {
+  useHotkey("Escape", onClose);
+
+  const [type, setType] = useState<FeedbackType>("enhancement");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [touched, setTouched] = useState({ title: false, description: false });
+  const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
-  const form = useForm({
-    defaultValues: { type: "enhancement" as FeedbackType, title: "", description: "" },
-    onSubmit: async ({ value }) => {
-      setStatus("idle");
-      setErrorMsg("");
-      try {
-        await submitFeedback({ data: value });
-        setStatus("success");
-        setTimeout(onClose, 2000);
-      } catch (err) {
-        setStatus("error");
-        setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
-      }
-    },
-  });
+  const titleError =
+    title.length < MIN_TITLE ? `Title must be at least ${MIN_TITLE} characters` : null;
+  const descriptionError =
+    description.length < MIN_DESCRIPTION
+      ? `Description must be at least ${MIN_DESCRIPTION} characters`
+      : null;
+  const sending = status === "sending";
+  const canSubmit = !titleError && !descriptionError && !sending;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSubmit) return;
+    setStatus("sending");
+    setErrorMsg("");
+    try {
+      await submitFeedback({ data: { type, title, description } });
+      setStatus("success");
+      setTimeout(onClose, 2000);
+    } catch (err) {
+      setStatus("error");
+      setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  };
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onClose();
@@ -66,89 +82,53 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
             </p>
           </div>
         ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              form.handleSubmit();
-            }}
-            className="flex flex-col gap-3"
-          >
-            <form.Field name="type">
-              {(field) => (
-                <div className="flex gap-1">
-                  {FEEDBACK_TYPES.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => field.handleChange(t)}
-                      className={`dg-press flex-1 text-[0.7rem] uppercase tracking-wider py-1.5 px-1 rounded-sm border font-body transition-colors ${
-                        field.state.value === t
-                          ? "bg-dg-accent-soft border-dg-accent text-dg-accent font-semibold"
-                          : "bg-transparent border-dg-border-subtle text-dg-text-tertiary hover:text-dg-text-secondary"
-                      }`}
-                    >
-                      {TYPE_LABELS[t]}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </form.Field>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+            <div className="flex gap-1">
+              {FEEDBACK_TYPES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setType(t)}
+                  className={`dg-press flex-1 text-[0.7rem] uppercase tracking-wider py-1.5 px-1 rounded-sm border font-body transition-colors ${
+                    type === t
+                      ? "bg-dg-accent-soft border-dg-accent text-dg-accent font-semibold"
+                      : "bg-transparent border-dg-border-subtle text-dg-text-tertiary hover:text-dg-text-secondary"
+                  }`}
+                >
+                  {TYPE_LABELS[t]}
+                </button>
+              ))}
+            </div>
 
-            <form.Field
-              name="title"
-              validators={{
-                onMount: ({ value }) => (value.length < 3 ? "Required" : undefined),
-                onChange: ({ value }) =>
-                  value.length < 3 ? "Title must be at least 3 characters" : undefined,
-              }}
-            >
-              {(field) => (
-                <div>
-                  <input
-                    type="text"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                    placeholder="Brief summary"
-                    maxLength={200}
-                    className="w-full bg-dg-bg border border-dg-border rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-dg-text font-body placeholder:text-dg-text-tertiary focus:outline-none focus:border-dg-accent"
-                  />
-                  {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                    <p className="text-dg-movie text-[0.75rem] mt-1">
-                      {field.state.meta.errors[0]}
-                    </p>
-                  )}
-                </div>
+            <div>
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={() => setTouched((t) => ({ ...t, title: true }))}
+                placeholder="Brief summary"
+                maxLength={200}
+                className={FIELD_CLASS}
+              />
+              {touched.title && titleError && (
+                <p className="text-dg-movie text-[0.75rem] mt-1">{titleError}</p>
               )}
-            </form.Field>
+            </div>
 
-            <form.Field
-              name="description"
-              validators={{
-                onMount: ({ value }) => (value.length < 10 ? "Required" : undefined),
-                onChange: ({ value }) =>
-                  value.length < 10 ? "Description must be at least 10 characters" : undefined,
-              }}
-            >
-              {(field) => (
-                <div>
-                  <textarea
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                    placeholder="What happened? What did you expect?"
-                    rows={4}
-                    maxLength={5000}
-                    className="w-full bg-dg-bg border border-dg-border rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-dg-text font-body placeholder:text-dg-text-tertiary focus:outline-none focus:border-dg-accent resize-y"
-                  />
-                  {field.state.meta.isTouched && field.state.meta.errors.length > 0 && (
-                    <p className="text-dg-movie text-[0.75rem] mt-1">
-                      {field.state.meta.errors[0]}
-                    </p>
-                  )}
-                </div>
+            <div>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                onBlur={() => setTouched((t) => ({ ...t, description: true }))}
+                placeholder="What happened? What did you expect?"
+                rows={4}
+                maxLength={5000}
+                className={`${FIELD_CLASS} resize-y`}
+              />
+              {touched.description && descriptionError && (
+                <p className="text-dg-movie text-[0.75rem] mt-1">{descriptionError}</p>
               )}
-            </form.Field>
+            </div>
 
             {status === "error" && <p className="text-dg-movie text-[0.8rem]">{errorMsg}</p>}
 
@@ -156,22 +136,9 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
               <Button type="button" variant="ghost" size="compact" onClick={onClose}>
                 cancel
               </Button>
-              <form.Subscribe selector={(s) => s.canSubmit}>
-                {(canSubmit) => (
-                  <form.Subscribe selector={(s) => s.isSubmitting}>
-                    {(isSubmitting) => (
-                      <Button
-                        type="submit"
-                        variant="accent"
-                        size="compact"
-                        disabled={!canSubmit || isSubmitting}
-                      >
-                        {isSubmitting ? <span className="dg-ellipsis">Sending</span> : "submit"}
-                      </Button>
-                    )}
-                  </form.Subscribe>
-                )}
-              </form.Subscribe>
+              <Button type="submit" variant="accent" size="compact" disabled={!canSubmit}>
+                {sending ? <span className="dg-ellipsis">Sending</span> : "submit"}
+              </Button>
             </div>
           </form>
         )}

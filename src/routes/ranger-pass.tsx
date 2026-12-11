@@ -1,6 +1,6 @@
 import { Binoculars, MusicNote, Palette, Sparkle, Star, TrendUp } from "@phosphor-icons/react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import type { Subscription } from "~/db/schema";
@@ -16,8 +16,6 @@ import type { Plan, SubscriptionStatus } from "~/features/subscription/subscript
 import { isSubscriptionActive } from "~/features/subscription/subscription.utils";
 import { formatDate } from "~/lib/date";
 import { ogTags, pageTitle } from "~/lib/og";
-
-const RangerPassCard3D = lazy(() => import("~/features/subscription/components/RangerPassCard3D"));
 
 const PRICES: Record<Plan, { amount: string; period: string; ppp60: string }> = {
   monthly: { amount: "$4", period: "/mo", ppp60: "$1.60" },
@@ -51,8 +49,6 @@ const FAQ = [
 
 export const Route = createFileRoute("/ranger-pass")({
   loader: async ({ context }) => {
-    // Kick off 3D card chunk download in parallel with data fetch
-    import("~/features/subscription/components/RangerPassCard3D").catch(() => {});
     let subscription = null;
     if (context.auth) {
       try {
@@ -110,9 +106,7 @@ function RangerPassPage() {
     <div className="dg-page-enter text-dg-text flex-1 overflow-y-auto font-body">
       <div className="max-w-[700px] mx-auto px-g3 py-g4 sm:py-g6 flex flex-col gap-g6">
         <div className="flex flex-col items-center gap-g3 text-center">
-          <Suspense fallback={<RangerPassCard {...cardProps} maxWidth={340} />}>
-            <RangerPassCard3D {...cardProps} maxWidth={340} dpr={[2, 2]} />
-          </Suspense>
+          <RangerPassCard {...cardProps} maxWidth={340} />
           <div className="flex flex-col gap-1">
             <h1 className="font-display text-[2rem] sm:text-[2.5rem] font-light leading-tight">
               Ranger Pass

@@ -6,7 +6,6 @@ import {
   index,
   integer,
   jsonb,
-  numeric,
   pgTable,
   primaryKey,
   text,
@@ -15,162 +14,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { ulid } from "ulid";
 import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/media/media-types";
-
-export const media = pgTable(
-  "media",
-  {
-    id: text("id")
-      .primaryKey()
-      .$defaultFn(() => ulid()),
-    wikidataId: text("wikidata_id").notNull().unique(),
-    mediaType: text("media_type", {
-      enum: ["movie", "tv_series", "game"],
-    }).notNull(),
-    animationOrigin: text("animation_origin"), // nullable: null | "anime" | "donghua" | ...
-
-    // Titles & Description
-    title: text("title").notNull(),
-    originalTitle: text("original_title"),
-    originalLanguage: text("original_language"),
-    description: text("description"),
-
-    // Dates
-    startYear: integer("start_year"),
-    endYear: integer("end_year"),
-
-    // Video media fields (NULL for games)
-    runtimeMinutes: integer("runtime_minutes"),
-    seasonCount: integer("season_count"),
-    episodeCount: integer("episode_count"),
-
-    // Popularity
-    sitelinksCount: integer("sitelinks_count").default(0),
-    qrankPct: numeric("qrank_pct", { precision: 5, scale: 2 }),
-    sitelinksPct: numeric("sitelinks_pct", { precision: 5, scale: 2 }),
-    popularityScore: numeric("popularity_score", { precision: 5, scale: 2 }).generatedAlwaysAs(
-      sql`CASE WHEN qrank_pct IS NOT NULL THEN 0.6 * qrank_pct + 0.4 * COALESCE(sitelinks_pct, 100) ELSE COALESCE(sitelinks_pct, 100) END`,
-    ),
-
-    // Country
-    countryOfOrigin: text("country_of_origin"),
-
-    // External IDs
-    imdbId: text("imdb_id"),
-    tmdbId: text("tmdb_id"),
-    malId: text("mal_id"),
-    anilistId: text("anilist_id"),
-    anidbId: text("anidb_id"),
-    igdbId: text("igdb_id"),
-    annId: text("ann_id"),
-    tvdbId: text("tvdb_id"),
-    tvmazeId: text("tvmaze_id"),
-
-    // Media image
-    posterUrl: text("poster_url"),
-
-    // Normalized search column
-    searchTitle: text("search_title"),
-
-    // Raw aliases (pipe-delimited, e.g. "CS2|Counter Strike 2")
-    aliases: text("aliases"),
-
-    // Timestamps
-    createdAt: timestamp("created_at").defaultNow(),
-    updatedAt: timestamp("updated_at").defaultNow(),
-  },
-  (table) => [
-    index("idx_media_type").on(table.mediaType),
-    index("idx_media_animation_origin").on(table.animationOrigin),
-    index("idx_media_sitelinks").on(table.sitelinksCount),
-    index("idx_media_start_year").on(table.startYear),
-    index("idx_media_imdb").on(table.imdbId),
-    index("idx_media_mal").on(table.malId),
-    index("idx_media_igdb").on(table.igdbId),
-    index("idx_media_tmdb").on(table.tmdbId),
-    index("idx_media_tvmaze").on(table.tvmazeId),
-    index("idx_media_popularity").on(table.popularityScore),
-  ],
-);
-
-export const canonicalGenres = pgTable("canonical_genres", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => ulid()),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  parentId: text("parent_id"),
-  sortOrder: integer("sort_order").default(0),
-});
-
-export const genreMappings = pgTable(
-  "genre_mappings",
-  {
-    wikidataId: text("wikidata_id").notNull(),
-    canonicalGenreId: text("canonical_genre_id")
-      .notNull()
-      .references(() => canonicalGenres.id, { onDelete: "cascade" }),
-    source: text("source", { enum: ["manual", "p279_auto"] })
-      .notNull()
-      .default("manual"),
-  },
-  (table) => [
-    primaryKey({ columns: [table.wikidataId, table.canonicalGenreId] }),
-    index("idx_genre_mappings_wikidata").on(table.wikidataId),
-  ],
-);
-
-export const mediaGenres = pgTable(
-  "media_genres",
-  {
-    mediaId: text("media_id")
-      .notNull()
-      .references(() => media.id, { onDelete: "cascade" }),
-    canonicalGenreId: text("canonical_genre_id")
-      .notNull()
-      .references(() => canonicalGenres.id, { onDelete: "cascade" }),
-  },
-  (table) => [primaryKey({ columns: [table.mediaId, table.canonicalGenreId] })],
-);
-
-export const canonicalPlatforms = pgTable("canonical_platforms", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => ulid()),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  parentId: text("parent_id"),
-  sortOrder: integer("sort_order").default(0),
-});
-
-export const platformMappings = pgTable(
-  "platform_mappings",
-  {
-    wikidataId: text("wikidata_id").notNull(),
-    canonicalPlatformId: text("canonical_platform_id")
-      .notNull()
-      .references(() => canonicalPlatforms.id, { onDelete: "cascade" }),
-    source: text("source", { enum: ["manual"] })
-      .notNull()
-      .default("manual"),
-  },
-  (table) => [
-    primaryKey({ columns: [table.wikidataId, table.canonicalPlatformId] }),
-    index("idx_platform_mappings_wikidata").on(table.wikidataId),
-  ],
-);
-
-export const mediaPlatforms = pgTable(
-  "media_platforms",
-  {
-    mediaId: text("media_id")
-      .notNull()
-      .references(() => media.id, { onDelete: "cascade" }),
-    canonicalPlatformId: text("canonical_platform_id")
-      .notNull()
-      .references(() => canonicalPlatforms.id, { onDelete: "cascade" }),
-  },
-  (table) => [primaryKey({ columns: [table.mediaId, table.canonicalPlatformId] })],
-);
 
 export const subscriptions = pgTable("subscriptions", {
   id: text("id")
@@ -251,28 +94,6 @@ export const catalogEntries = pgTable(
   ],
 );
 
-export const seasons = pgTable(
-  "seasons",
-  {
-    id: text("id")
-      .primaryKey()
-      .$defaultFn(() => ulid()),
-    mediaId: text("media_id")
-      .notNull()
-      .references(() => media.id, { onDelete: "cascade" }),
-    seasonNumber: integer("season_number").notNull(),
-    episodeCount: integer("episode_count"),
-    title: text("title"),
-    dataSource: text("data_source", { enum: ["wikidata", "tvmaze", "anime_offline_db"] }).notNull(),
-    createdAt: timestamp("created_at").defaultNow(),
-    updatedAt: timestamp("updated_at").defaultNow(),
-  },
-  (table) => [
-    uniqueIndex("idx_seasons_media_number").on(table.mediaId, table.seasonNumber),
-    index("idx_seasons_media").on(table.mediaId),
-  ],
-);
-
 export const oauthStates = pgTable("oauth_states", {
   key: text("key").primaryKey(),
   value: text("value").notNull(), // JSON string
@@ -284,80 +105,6 @@ export const oauthSessions = pgTable("oauth_sessions", {
   session: text("session").notNull(), // JSON string
   updatedAt: timestamp("updated_at").defaultNow(),
 });
-
-export const importProgress = pgTable("import_progress", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => ulid()),
-  sourceFile: text("source_file"),
-  entitiesProcessed: integer("entities_processed").default(0),
-  entitiesImported: integer("entities_imported").default(0),
-  lastEntityId: text("last_entity_id"),
-  status: text("status", {
-    enum: ["running", "completed", "failed"],
-  }),
-  startedAt: timestamp("started_at"),
-  completedAt: timestamp("completed_at"),
-});
-
-export const mediaRelations = relations(media, ({ many }) => ({
-  mediaGenres: many(mediaGenres),
-  mediaPlatforms: many(mediaPlatforms),
-  seasons: many(seasons),
-}));
-
-export const mediaGenresRelations = relations(mediaGenres, ({ one }) => ({
-  media: one(media, { fields: [mediaGenres.mediaId], references: [media.id] }),
-  canonicalGenre: one(canonicalGenres, {
-    fields: [mediaGenres.canonicalGenreId],
-    references: [canonicalGenres.id],
-  }),
-}));
-
-export const canonicalGenresRelations = relations(canonicalGenres, ({ one, many }) => ({
-  parent: one(canonicalGenres, {
-    fields: [canonicalGenres.parentId],
-    references: [canonicalGenres.id],
-    relationName: "parentChild",
-  }),
-  children: many(canonicalGenres, { relationName: "parentChild" }),
-  mappings: many(genreMappings),
-}));
-
-export const genreMappingsRelations = relations(genreMappings, ({ one }) => ({
-  canonicalGenre: one(canonicalGenres, {
-    fields: [genreMappings.canonicalGenreId],
-    references: [canonicalGenres.id],
-  }),
-}));
-
-export const mediaPlatformsRelations = relations(mediaPlatforms, ({ one }) => ({
-  media: one(media, {
-    fields: [mediaPlatforms.mediaId],
-    references: [media.id],
-  }),
-  canonicalPlatform: one(canonicalPlatforms, {
-    fields: [mediaPlatforms.canonicalPlatformId],
-    references: [canonicalPlatforms.id],
-  }),
-}));
-
-export const canonicalPlatformsRelations = relations(canonicalPlatforms, ({ one, many }) => ({
-  parent: one(canonicalPlatforms, {
-    fields: [canonicalPlatforms.parentId],
-    references: [canonicalPlatforms.id],
-    relationName: "parentChild",
-  }),
-  children: many(canonicalPlatforms, { relationName: "parentChild" }),
-  mappings: many(platformMappings),
-}));
-
-export const platformMappingsRelations = relations(platformMappings, ({ one }) => ({
-  canonicalPlatform: one(canonicalPlatforms, {
-    fields: [platformMappings.canonicalPlatformId],
-    references: [canonicalPlatforms.id],
-  }),
-}));
 
 export const usersRelations = relations(users, ({ one, many }) => ({
   catalogEntries: many(catalogEntries),
@@ -378,31 +125,15 @@ export const catalogEntriesRelations = relations(catalogEntries, ({ one }) => ({
   }),
 }));
 
-export const seasonsRelations = relations(seasons, ({ one }) => ({
-  media: one(media, {
-    fields: [seasons.mediaId],
-    references: [media.id],
-  }),
-}));
-
-export type Media = typeof media.$inferSelect;
-export type NewMedia = typeof media.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type CatalogEntry = typeof catalogEntries.$inferSelect;
 export type NewCatalogEntry = typeof catalogEntries.$inferInsert;
-export type ImportProgress = typeof importProgress.$inferSelect;
-export type Season = typeof seasons.$inferSelect;
-export type NewSeason = typeof seasons.$inferInsert;
-export type CanonicalGenre = typeof canonicalGenres.$inferSelect;
-export type GenreMapping = typeof genreMappings.$inferSelect;
-export type CanonicalPlatform = typeof canonicalPlatforms.$inferSelect;
-export type PlatformMapping = typeof platformMappings.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
 export type NewSubscription = typeof subscriptions.$inferInsert;
 
 // ═══ Catalog v2 ═════════════════════════════════════════════════════════════
-// Replaces `media` one kind at a time. Tables are added by the slice that first needs them.
+// Tables are added by the slice that first needs them.
 
 export const WORK_KINDS = ["movie"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];

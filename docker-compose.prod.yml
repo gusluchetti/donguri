@@ -1,11 +1,12 @@
 # Single-VM production stack: Caddy (TLS) → app → Postgres, all on one host.
 #
-#   deploy/deploy.sh            # pull the images CI published and start everything
-#   deploy/deploy.sh --build    # or build them on the VM
+#   deploy/deploy.sh            # pull the image CI published and start everything
+#   deploy/deploy.sh --build    # or build it on the VM
 #
-# The importer is not part of `up`; it runs on demand / from cron:
+# One image serves as app, migrate and importer; only the command differs. The importer is not
+# part of `up`; it runs on demand:
 #
-#   docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer
+#   docker compose -f docker-compose.prod.yml --env-file deploy/prod.env run --rm importer bun dist/catalog.js all
 #
 # See deploy/README.md.
 
@@ -65,7 +66,8 @@ services:
     restart: "no"
     environment:
       DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD}@db:5432/donguri
-    command: ["bun", "run", "db:migrate"]
+      DATABASE_SSL: disable
+    command: ["bun", "dist/migrate.js"]
     depends_on:
       db:
         condition: service_healthy
@@ -106,23 +108,21 @@ services:
 
   importer:
     profiles: ["import"]
-    image: ghcr.io/gusluchetti/donguri-importer:${IMAGE_TAG:-latest}
+    image: ghcr.io/gusluchetti/donguri:${IMAGE_TAG:-latest}
     build:
       context: .
-      target: importer
+      target: runtime
     restart: "no"
+    # Root, so it can write to the host folder mounted at /data whoever owns it.
+    user: "0:0"
+    command: ["bun", "dist/catalog.js", "status"]
     env_file: deploy/prod.env
     environment:
       DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD}@db:5432/donguri
       DATABASE_SSL: disable
       DATA_DIR: /data
-      # State lives on its own small volume so it survives detaching the big temp volume.
-      STATE_DB_PATH: /state/import-state.db
     volumes:
-      # Point IMPORT_DATA_DIR at the mounted temporary block volume for a full import.
       - ${IMPORT_DATA_DIR:-./data}:/data
-      - import_state:/state
-      - import_logs:/app/logs
     depends_on:
       db:
         condition: service_healthy
@@ -131,5 +131,3 @@ volumes:
   pgdata:
   caddy_data:
   caddy_config:
-  import_state:
-  import_logs:

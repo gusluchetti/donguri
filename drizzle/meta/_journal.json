@@ -120,6 +120,13 @@
       "when": 1796962936822,
       "tag": "0016_work_search_term_index",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796966708874,
+      "tag": "0017_drop_v1_catalog",
+      "breakpoints": true
     }
   ]
 }

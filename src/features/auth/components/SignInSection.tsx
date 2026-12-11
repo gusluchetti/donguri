@@ -99,7 +99,7 @@ function BlueskyLoginForm() {
           variant="accent"
           disabled={loading}
           onClick={() => signIn()}
-          className="w-full py-2.5 sm:py-2"
+          className="w-full py-2.5! sm:py-2!"
         >
           {loading ? <span className="dg-ellipsis">Opening Bluesky</span> : "Sign in with Bluesky"}
         </Button>
@@ -125,7 +125,7 @@ function BlueskyLoginForm() {
               type="submit"
               variant="accent"
               disabled={loading || !handle.trim()}
-              className="py-2.5 sm:py-2"
+              className="py-2.5! sm:py-2!"
             >
               {loading ? <span className="dg-ellipsis">Signing in</span> : "Sign in"}
             </Button>
@@ -179,7 +179,7 @@ function OAuthButton({
       variant="secondary"
       onClick={onClick}
       disabled={loading}
-      className="w-full py-2.5 sm:py-2"
+      className="w-full py-2.5! sm:py-2!"
     >
       {loading ? (
         <span className="dg-ellipsis">Redirecting</span>

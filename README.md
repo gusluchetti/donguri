@@ -2,7 +2,7 @@
 
 A media catalog powered by Wikidata — track movies, TV series, anime, and games.
 
-**Stack**: TanStack Start (React SSR) + Drizzle ORM + Postgres + Fly.io
+**Stack**: TanStack Start (React SSR) + Drizzle ORM + Postgres, on one VM with Docker Compose (see `deploy/`)
 
 Live at [donguri.app](https://donguri.app)
 
@@ -50,18 +50,24 @@ cloudflared tunnel run donguri-dev
 To try the signed-in pages without a real provider, `bun run dev:session` prints a session token
 for a demo account (it refuses to run in production).
 
-The dev server runs Vite on Bun (`bun --bun vite dev`), the same runtime as production. Under
-Node 26 the AT Protocol library cannot look up `*.bsky.social` handles ("does not resolve to a
-DID"), so start it through `bun run dev` rather than a bare `vite dev`.
+The dev server runs Vite on Bun (`bun --bun vite dev`), the same runtime as production, so start
+it through `bun run dev` rather than a bare `vite dev`.
 
 ## Build & Deploy
 
 ```bash
-bun run build          # Vite build → dist/
-bun run start          # Serve the production build
-bun run dev:prod       # Build and run the production Docker image locally (uses the named tunnel)
-fly deploy             # Deploy to Fly.io (runs db:migrate as the release command)
+bun run build          # dist/: the site, the server with its dependencies bundled in, and the
+                       # migrate and importer tools
+bun run start          # Serve the production build (Bun)
+bun run image:check    # Build the Docker image and smoke-test it: migrations, seed catalog,
+                       # pages and static files over HTTP, against a throwaway Postgres
+bun run dev:prod       # Build the image and run it on port 3000 with your .env
 ```
+
+The image is the Bun runtime plus `dist/` and the migration files, with no `node_modules`
+(about 190 MB). The same image is the app, the migration job (`bun dist/migrate.js`) and the
+importer (`bun dist/catalog.js <stage>`). CI runs the smoke test on every pull request and again
+before publishing to GHCR from `main`. Deployment is described in `deploy/README.md`.
 
 ## Database
 
@@ -74,9 +80,9 @@ bun run db:reset       # Wipe the local Postgres, migrate it and load the seed c
 bun run db:seed        # Load the checked-in seed catalog (2,000 movies, no network needed)
 ```
 
-## Catalog importer (v2)
+## Catalog importer
 
-The rebuilt importer lives in `src/catalog` and fills the `works` tables. It runs in stages; each
+The importer lives in `src/catalog` and fills the `works` tables. It runs in stages; each
 reads the previous stage's file from `data/catalog/` and writes its own, so any stage can be
 re-run alone.
 
@@ -109,21 +115,7 @@ with the machine; pages read and plan shape do not, so those two catch a regress
 noisy CI runner.
 
 Without a `qids.txt`, `fetch` uses the pinned list in `src/catalog/seed/`. Only movies are
-supported so far; the v1 importer below still fills the old `media` table.
-
-## Media import
-
-The catalog is built from a Wikidata dump, plus [QRank](https://qrank.wmcloud.org) popularity and
-the [anime-offline-database](https://github.com/manami-project/anime-offline-database).
-
-```bash
-bun run import:auto         # Full or incremental, depending on what's already imported
-bun run import:full         # Download, subset and import from scratch
-bun run import:incremental  # Recent Wikidata changes via SPARQL
-bun run import:covers       # Fetch cover art (needs TMDB_API_KEY / Twitch credentials)
-```
-
-The full Wikidata dump is over 100 GB, so check your disk space before running a full import.
+supported so far. The full Wikidata dump and delta updates arrive with slice 5.
 
 ## Checks
 

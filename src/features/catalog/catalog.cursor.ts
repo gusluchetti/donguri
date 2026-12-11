@@ -1,6 +1,6 @@
-import { useHotkey, useHotkeySequence } from "@tanstack/react-hotkeys";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef, useState } from "react";
+import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 
 export function useCatalogCursor({
   itemCount,

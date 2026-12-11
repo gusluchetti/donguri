@@ -7,7 +7,6 @@ import {
   Shuffle,
   X,
 } from "@phosphor-icons/react";
-import { useHotkey, useHotkeySequence } from "@tanstack/react-hotkeys";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -20,7 +19,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { IconButton } from "~/components/IconButton";
-import type { Media } from "~/db/schema";
 import { useCatalogCursor } from "~/features/catalog/catalog.cursor";
 import { useSetCatalogEntry } from "~/features/catalog/catalog.mutations";
 import { catalogInfiniteOptions } from "~/features/catalog/catalog.queries";
@@ -37,7 +35,9 @@ import {
   STATUS_ORDER,
   type StatusValue,
 } from "~/features/media/media-types";
+import type { Media } from "~/features/works/works-as-media";
 import { cn } from "~/lib/cn";
+import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 
 const rootRoute = getRouteApi("__root__");
@@ -278,7 +278,7 @@ const SearchBar = forwardRef<
         variant="surface"
         title="Random title"
         onClick={() => onRandom?.()}
-        className="self-stretch rounded"
+        className="self-stretch rounded!"
       >
         <Shuffle size={17} weight="bold" />
       </IconButton>
@@ -391,7 +391,7 @@ function CatalogPage() {
         setSelectedIndex(-1);
       }
     },
-    { ignoreInputs: false, conflictBehavior: "allow" },
+    { ignoreInputs: false },
   );
 
   // f + key — type filter sequences
@@ -450,13 +450,6 @@ function CatalogPage() {
     <div className="text-dg-text flex-1 font-body flex flex-col overflow-hidden">
       <div className="max-w-[1100px] mx-auto w-full px-g1 sm:px-g3 pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
         <div className="flex items-center justify-center gap-1.5 text-[0.7rem] text-dg-text-tertiary sm:hidden">
-          <Link
-            to="/news"
-            className="no-underline text-dg-text-tertiary hover:text-dg-text-secondary transition-colors"
-          >
-            news
-          </Link>
-          <span className="text-dg-text-tertiary">·</span>
           <button
             type="button"
             onClick={() => setShowFeedback(true)}
@@ -477,7 +470,7 @@ function CatalogPage() {
                 variant="surface"
                 title="Filters"
                 onClick={() => setFilterOpen((o) => !o)}
-                className="self-stretch rounded sm:hidden"
+                className="self-stretch rounded! sm:hidden"
                 style={{
                   color: filterOpen ? "var(--color-dg-accent)" : undefined,
                   borderColor: filterOpen ? "var(--color-dg-accent)" : undefined,

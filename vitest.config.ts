@@ -1,9 +1,8 @@
-import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
 // Unit tests: no database, no network. Database tests live in *.pg.test.ts (vitest.pg.config.ts).
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  resolve: { tsconfigPaths: true },
   test: {
     include: ["src/**/*.test.ts"],
     exclude: ["src/**/*.pg.test.ts", "node_modules/**"],

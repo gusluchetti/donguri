@@ -24,7 +24,7 @@ export function AuthCallbackError({ error }: ErrorComponentProps) {
             Authentication error
           </p>
           <p className="text-dg-text-secondary text-[0.85rem] leading-relaxed mb-4">
-            {error.message}
+            {error instanceof Error ? error.message : String(error)}
           </p>
           <div className="flex items-center gap-4">
             <Link to="/login" className="text-[0.85rem] text-dg-accent no-underline">

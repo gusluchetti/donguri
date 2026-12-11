@@ -3,8 +3,37 @@
  * keep working while the tables underneath are replaced kind by kind. Temporary: it goes away
  * when the pages read works directly.
  */
-import type { Media, Work } from "~/db/schema";
+import type { Work } from "~/db/schema";
 import { countryName } from "./works.format";
+
+/** The row shape the catalog pages were written against (v1's `media` table, long gone). */
+export type Media = {
+  id: string;
+  wikidataId: string;
+  mediaType: "movie" | "tv_series" | "game";
+  animationOrigin: string | null;
+  title: string;
+  originalTitle: string | null;
+  originalLanguage: string | null;
+  description: string | null;
+  startYear: number | null;
+  endYear: number | null;
+  runtimeMinutes: number | null;
+  seasonCount: number | null;
+  episodeCount: number | null;
+  sitelinksCount: number | null;
+  countryOfOrigin: string | null;
+  imdbId: string | null;
+  tmdbId: string | null;
+  malId: string | null;
+  anilistId: string | null;
+  anidbId: string | null;
+  igdbId: string | null;
+  annId: string | null;
+  tvdbId: string | null;
+  tvmazeId: string | null;
+  posterUrl: string | null;
+};
 
 export function workToMedia(
   work: Work,
@@ -27,9 +56,6 @@ export function workToMedia(
     seasonCount: null,
     episodeCount: null,
     sitelinksCount: work.sitelinks,
-    qrankPct: null,
-    sitelinksPct: null,
-    popularityScore: null,
     countryOfOrigin: work.countries.map(countryName).join(", ") || null,
     imdbId: id("imdb"),
     tmdbId: tmdb ? `movie/${tmdb}` : null,
@@ -41,10 +67,6 @@ export function workToMedia(
     tvdbId: null,
     tvmazeId: null,
     posterUrl: null,
-    searchTitle: null,
-    aliases: null,
-    createdAt: work.createdAt,
-    updatedAt: work.updatedAt,
   };
 }
 

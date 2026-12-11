@@ -1,8 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getMedia, getSamplesForHomepage } from "~/features/media/media.functions";
-import { DATA_VERSION, idbPersister } from "~/lib/query";
-
-const persister = idbPersister?.persisterFn;
+import { DATA_VERSION, persister } from "~/lib/query";
 
 export function mediaDetailOptions(wikidataId: string) {
   return queryOptions({

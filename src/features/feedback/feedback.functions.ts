@@ -55,7 +55,7 @@ function checkRateLimit(userId: string): void {
 }
 
 export const submitFeedback = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     z.object({
       type: z.enum(FEEDBACK_TYPES),
       title: z.string().min(3).max(200),

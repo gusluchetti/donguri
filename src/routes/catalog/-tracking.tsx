@@ -1,6 +1,4 @@
 import { Check, Compass, Minus, Pause, Play, Seal, Star, X } from "@phosphor-icons/react";
-import type { Hotkey } from "@tanstack/hotkeys";
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,6 +27,7 @@ import {
 } from "~/features/media/media-types";
 import { useAction } from "~/hooks/use-action";
 import { cn } from "~/lib/cn";
+import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import type { Season } from "./-episodes";
 
 type StatePair<T> = { value: T; set: (v: T) => void };
@@ -135,7 +134,7 @@ function useTrackingShortcuts({
 
   for (const [key, status] of Object.entries(statusKeyMap)) {
     // biome-ignore lint/correctness/useHookAtTopLevel: static iteration over constant map
-    useHotkey(key as Hotkey, () => setLocalStatus(status), {
+    useHotkey(key, () => setLocalStatus(status), {
       enabled: loaded && notBusy && statusLabel(status as never, mediaType) !== null,
     });
   }
