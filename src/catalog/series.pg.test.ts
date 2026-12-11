@@ -12,9 +12,10 @@ import { loadWorks, newTally, removeWorks } from "./load";
 import type { WikidataEntity } from "./wikidata";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
-const SERIES = "Q1079";
-const ANIME = "Q101244908";
-const SEASON_1 = "Q1582890";
+// Made-up ids carrying real fixture data, so a catalog already in the database is left alone.
+const SERIES = "Q990000000030";
+const ANIME = "Q990000000034";
+const SEASON_1 = "Q990000000035";
 const MADE_UP = ["Q990000000031", "Q990000000032", "Q990000000033"];
 
 function fixture(id: string): Classified {
@@ -23,9 +24,13 @@ function fixture(id: string): Classified {
   return "season" in result ? result.season : result.work;
 }
 const season = (over: Partial<ClassifiedSeason>): ClassifiedSeason => ({
-  ...(fixture(SEASON_1) as ClassifiedSeason),
+  ...(fixture("Q1582890") as ClassifiedSeason),
+  wikidataId: SEASON_1,
+  seriesWikidataId: SERIES,
   ...over,
 });
+const series = (): Classified => ({ ...fixture("Q1079"), wikidataId: SERIES });
+const anime = (): Classified => ({ ...fixture("Q101244908"), wikidataId: ANIME });
 const work = async (id: string) => {
   const [row] = await getDb().select().from(works).where(eq(works.wikidataId, id));
   return row;
@@ -43,7 +48,7 @@ describe("series and seasons", () => {
 
   it("loads a series with its counts and run, and a season that arrived first", async () => {
     // The season comes before its series, as it can in a dump.
-    const counts = await loadWorks([fixture(SEASON_1), fixture(SERIES), fixture(ANIME)]);
+    const counts = await loadWorks([season({}), series(), anime()]);
     expect(counts).toMatchObject({ upserted: 2, seasons: 1 });
     expect(await work(SERIES)).toMatchObject({
       kind: "tv",
@@ -54,7 +59,7 @@ describe("series and seasons", () => {
       seasonCount: 5,
     });
 
-    const again = await loadWorks([fixture(SEASON_1), fixture(SERIES), fixture(ANIME)]);
+    const again = await loadWorks([season({}), series(), anime()]);
     expect(again).toMatchObject({ upserted: 0, seasons: 0, unchanged: 3 });
   });
 
