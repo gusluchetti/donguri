@@ -58,16 +58,95 @@ jobs:
       - run: bun run db:migrate
       - run: bun run db:seed
       - run: bun run test:db:run
-      # A guard against gross slowdowns only: shared runners are too noisy for the real 50 ms
-      # budget, which is checked at full catalog size with scripts/bench-from-legacy.sh.
-      - run: bun run bench:search
-        env:
-          BENCH_BUDGET_MS: "150"
 
-  images:
-    name: Build images
+  bench:
+    name: Search benchmark
     runs-on: ubuntu-latest
-    needs: [check, test-db]
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: donguri_bench
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:password@localhost:5435/donguri_bench
+      BENCH_SKIP_CREATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      # The full-size made-up catalog takes about a minute to build and only changes when the
+      # things it is built from do, so a snapshot of the whole database is kept between runs.
+      # Migrations are not part of the key on purpose: they are applied on top of the snapshot.
+      - id: corpus
+        uses: actions/cache@v4
+        with:
+          path: bench-corpus.dump
+          key: bench-corpus-v1-${{ hashFiles('scripts/bench-corpus.ts', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
+      - name: Restore the catalog snapshot
+        if: steps.corpus.outputs.cache-hit == 'true'
+        env:
+          PG: ${{ job.services.postgres.id }}
+        # pg_restore runs inside the Postgres container so its version always matches the server.
+        run: |
+          docker cp bench-corpus.dump "$PG":/tmp/bench-corpus.dump
+          docker exec "$PG" pg_restore -U postgres -d donguri_bench -j 4 --no-owner /tmp/bench-corpus.dump
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qc "vacuum analyze"
+          echo "BENCH_SKIP_BUILD=1" >> "$GITHUB_ENV"
+      - name: Prepare an empty database
+        if: steps.corpus.outputs.cache-hit != 'true'
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
+      # Time, pages-read and query-plan checks (building the catalog first when there is no snapshot).
+      - run: bun run bench
+      - name: Snapshot the catalog for later runs
+        if: steps.corpus.outputs.cache-hit != 'true'
+        env:
+          PG: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG" pg_dump -U postgres -d donguri_bench -Fc -f /tmp/bench-corpus.dump
+          docker cp "$PG":/tmp/bench-corpus.dump bench-corpus.dump
+          ls -la bench-corpus.dump
+
+  # On a pull request the images are only proven to build, so they need not wait for the tests:
+  # the required checks below block the merge either way. Same build cache as the publish job.
+  images-pr:
+    name: Build images
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - target: runtime
+            image: ghcr.io/${{ github.repository }}
+          - target: importer
+            image: ghcr.io/${{ github.repository }}-importer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,scope=${{ matrix.target }},mode=max
+
+  # On main the images are published, and only once every test job has passed.
+  images:
+    name: Publish images
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    needs: [check, test-db, bench]
     permissions:
       contents: read
       packages: write
@@ -81,8 +160,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - if: github.event_name == 'push'
-        uses: docker/login-action@v3
+      - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -91,8 +169,7 @@ jobs:
         with:
           context: .
           target: ${{ matrix.target }}
-          # Pull requests only prove the image builds; main publishes it.
-          push: ${{ github.event_name == 'push' }}
+          push: true
           tags: |
             ${{ matrix.image }}:latest
             ${{ matrix.image }}:${{ github.sha }}

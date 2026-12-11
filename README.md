@@ -50,9 +50,9 @@ cloudflared tunnel run donguri-dev
 To try the signed-in pages without a real provider, `bun run dev:session` prints a session token
 for a demo account (it refuses to run in production).
 
-Known issue: with the dev server on Node 26 (seen there; other versions untested), sign-in by typing a `*.bsky.social` handle fails in the dev
-server ("does not resolve to a DID"); the "Sign in with Bluesky" button is unaffected, and so is
-production, which runs on Bun.
+The dev server runs Vite on Bun (`bun --bun vite dev`), the same runtime as production. Under
+Node 26 the AT Protocol library cannot look up `*.bsky.social` handles ("does not resolve to a
+DID"), so start it through `bun run dev` rather than a bare `vite dev`.
 
 ## Build & Deploy
 
@@ -95,10 +95,18 @@ bun run catalog classify --only Q25188   # …and how it classifies, or which ru
 ### Search benchmark
 
 ```bash
-bun run bench:search                          # Fixed query list against DATABASE_URL; fails if p95 > 50 ms
-scripts/bench-from-legacy.sh <v1-backup.sql>  # Same, at full size: builds a donguri_bench database
-                                              # from the catalog rows of an old v1 backup
+bun run bench                                 # The gate CI runs: fresh donguri_bench database, seed
+                                              # catalog grown to 500k made-up works, every check
+bun run bench:search                          # Just the queries, against DATABASE_URL (timing only
+                                              # on a small catalog)
+BENCH_EXPLAIN="the" bun run bench:search      # Also print one query's plans
+scripts/bench-from-legacy.sh <v1-backup.sql>  # Same checks on the real titles of an old v1 backup
 ```
+
+The gate fails when the 95th percentile of all runs or any single query's median exceeds 50 ms,
+when a search reads more than 8,000 pages, or when one scans the whole search table. Time varies
+with the machine; pages read and plan shape do not, so those two catch a regression even on a
+noisy CI runner.
 
 Without a `qids.txt`, `fetch` uses the pinned list in `src/catalog/seed/`. Only movies are
 supported so far; the v1 importer below still fills the old `media` table.
