@@ -8,7 +8,7 @@ import { defineConfig } from "vite";
 const publicUrl = process.env.PUBLIC_URL || "https://dev.donguri.app";
 const publicHost = new URL(publicUrl).hostname;
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   resolve: {
     dedupe: ["react", "react-dom", "react-dom/server"],
     tsconfigPaths: true,
@@ -22,8 +22,10 @@ export default defineConfig({
   },
   environments: {
     // Bundle every dependency into the server build, so production needs no node_modules.
+    // Builds only: the dev server must load dependencies from node_modules, because it cannot
+    // run CommonJS packages such as React inline ("module is not defined").
     ssr: {
-      resolve: { noExternal: true },
+      resolve: { noExternal: command === "build" ? true : undefined },
     },
     client: {
       build: {
@@ -56,4 +58,4 @@ export default defineConfig({
       },
     },
   ],
-});
+}));
