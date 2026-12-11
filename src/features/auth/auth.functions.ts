@@ -38,6 +38,11 @@ export const initiateLogin = createServerFn({ method: "POST" })
       return { url: url.toString() };
     } catch (err) {
       console.error("[login] failed:", err);
+      // The user's server refused us, as opposed to the handle not being found. The usual
+      // cause is this machine's clock running ahead: the signed request is "from the future".
+      if (err instanceof Error && /invalid_client|client_assertion/.test(err.message)) {
+        throw new Error("Sign-in is not working on our side right now. Please try again shortly.");
+      }
       throw new Error("Could not sign in. Please check your handle and try again.");
     }
   });
