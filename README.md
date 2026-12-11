@@ -73,6 +73,14 @@ bun run catalog fetch --only Q25188      # Trace one entity: print it as fetched
 bun run catalog classify --only Q25188   # …and how it classifies, or which rule rejected it
 ```
 
+### Search benchmark
+
+```bash
+bun run bench:search                          # Fixed query list against DATABASE_URL; fails if p95 > 50 ms
+scripts/bench-from-legacy.sh <v1-backup.sql>  # Same, at full size: builds a donguri_bench database
+                                              # from the catalog rows of an old v1 backup
+```
+
 Without a `qids.txt`, `fetch` uses the pinned list in `src/catalog/seed/`. Only movies are
 supported so far; the v1 importer below still fills the old `media` table.
 

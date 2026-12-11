@@ -30,7 +30,7 @@ export async function select(options: StageOptions): Promise<Counts> {
     .map((q) => `wd:${q}`)
     .join(" ");
   const ids = await selectItems(`
-    SELECT ?item WHERE {
+    SELECT ?item ?sitelinks WHERE {
       VALUES ?type { ${types} }
       ?item wdt:P31 ?type ; wikibase:sitelinks ?sitelinks .
       FILTER(?sitelinks >= 25)

@@ -471,3 +471,33 @@ export const workExternalIds = pgTable(
 );
 
 export type Work = typeof works.$inferSelect;
+
+/**
+ * One row per searchable title of a work, already normalised (see `searchKey`). Narrow on
+ * purpose: type-ahead reads only this table, then joins the handful of hits back to `works`.
+ * `rank` is a copy of the work's ordering value so results sort without touching `works`.
+ */
+export const workSearch = pgTable(
+  "work_search",
+  {
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    term: text("term").notNull(),
+    kind: text("kind", { enum: WORK_KINDS }).notNull(),
+    isAnime: boolean("is_anime").notNull().default(false),
+    rank: integer("rank").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workId, table.term] }),
+    // Prefix matches ("incep%"): a plain btree with pattern ops, independent of the collation.
+    index("idx_work_search_prefix").using("btree", table.term.op("text_pattern_ops")),
+    // Typos and words in the middle of a title.
+    index("idx_work_search_trgm").using("gin", table.term.op("gin_trgm_ops")),
+    // One to three typed letters match a large share of the table. These let Postgres walk the
+    // best-ranked matches in order and stop, instead of sorting all of them.
+    index("idx_work_search_first1").on(sql`left(${table.term}, 1)`, table.rank.desc()),
+    index("idx_work_search_first2").on(sql`left(${table.term}, 2)`, table.rank.desc()),
+    index("idx_work_search_first3").on(sql`left(${table.term}, 3)`, table.rank.desc()),
+  ],
+);

@@ -7,7 +7,8 @@
  */
 import { inArray, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { workExternalIds, works, workTitles } from "~/db/schema";
+import { workExternalIds, workSearch, works, workTitles } from "~/db/schema";
+import { searchTerms } from "~/features/works/works.search";
 import type { ClassifiedWork } from "./classify";
 import { paths, readJsonl, requireFile } from "./files";
 import type { Counts, Reject, StageOptions } from "./stages";
@@ -23,6 +24,7 @@ export async function loadWorks(
   let titles = 0;
   let externalIds = 0;
   let removed = 0;
+  let searchRowCount = 0;
 
   for (let i = 0; i < classified.length; i += BATCH) {
     const batch = classified.slice(i, i + BATCH);
@@ -72,12 +74,22 @@ export async function loadWorks(
       const workIds = rows.map((r) => r.id);
       await tx.delete(workTitles).where(inArray(workTitles.workId, workIds));
       await tx.delete(workExternalIds).where(inArray(workExternalIds.workId, workIds));
+      await tx.delete(workSearch).where(inArray(workSearch.workId, workIds));
 
       const titleRows = batch.flatMap((w) =>
         w.titles.map((t) => ({ workId: idByQid.get(w.wikidataId) as string, ...t })),
       );
       const idRows = batch.flatMap((w) =>
         w.externalIds.map((e) => ({ workId: idByQid.get(w.wikidataId) as string, ...e })),
+      );
+      const searchRows = batch.flatMap((w) =>
+        searchTerms([w.title, w.originalTitle, ...w.titles.map((t) => t.title)]).map((term) => ({
+          workId: idByQid.get(w.wikidataId) as string,
+          term,
+          kind: w.kind,
+          isAnime: w.isAnime,
+          rank: w.sitelinks,
+        })),
       );
       // Postgres caps a statement at 65,535 parameters; these rows have 3–4 columns each.
       for (let j = 0; j < titleRows.length; j += 5000) {
@@ -86,7 +98,11 @@ export async function loadWorks(
       for (let j = 0; j < idRows.length; j += 5000) {
         await tx.insert(workExternalIds).values(idRows.slice(j, j + 5000));
       }
+      for (let j = 0; j < searchRows.length; j += 5000) {
+        await tx.insert(workSearch).values(searchRows.slice(j, j + 5000));
+      }
       upserted += rows.length;
+      searchRowCount += searchRows.length;
       titles += titleRows.length;
       externalIds += idRows.length;
     });
@@ -100,8 +116,18 @@ export async function loadWorks(
     removed += gone.length;
   }
 
+  // Fresh statistics, or the planner keeps treating a just-filled table as empty.
+  await db.execute(sql`analyze works, work_titles, work_external_ids, work_search`);
+
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
-  return { upserted, titles, externalIds, removed, worksInDatabase: total };
+  return {
+    upserted,
+    titles,
+    externalIds,
+    searchTerms: searchRowCount,
+    removed,
+    worksInDatabase: total,
+  };
 }
 
 export async function loadStage(options: StageOptions, source = paths.works): Promise<Counts> {

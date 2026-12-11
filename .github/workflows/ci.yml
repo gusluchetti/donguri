@@ -58,6 +58,7 @@ jobs:
       - run: bun run db:migrate
       - run: bun run db:seed
       - run: bun run test:db:run
+      - run: bun run bench:search
 
   images:
     name: Build images
