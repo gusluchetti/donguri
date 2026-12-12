@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { StatusIcon } from "~/features/catalog/components/StatusIcon";
 import {
   displayMediaType,
@@ -136,6 +136,29 @@ function Rows({ works, tracked }: { works: RelatedWork[]; tracked: Tracked }) {
   );
 }
 
+/**
+ * Adult titles listed beside a work that is not adult are left out until asked for. Returns
+ * the filter to pass lists through and the button that turns it off, when there is anything
+ * to show.
+ */
+export function useAdultTitles(works: RelatedWork[]) {
+  const [shown, setShown] = useState(false);
+  const count = new Set(works.filter((work) => work.hidden).map((work) => work.wikidataId)).size;
+  return {
+    visible: (list: RelatedWork[]) => (shown ? list : list.filter((work) => !work.hidden)),
+    toggle:
+      count > 0 ? (
+        <button
+          type="button"
+          onClick={() => setShown(!shown)}
+          className="block mx-auto mb-g3 bg-transparent border-0 p-1 cursor-pointer text-[0.65rem] font-mono text-dg-text-tertiary lowercase hover:text-dg-text-secondary"
+        >
+          {shown ? "hide" : "show"} {count} hidden {count === 1 ? "title" : "titles"}
+        </button>
+      ) : null,
+  };
+}
+
 /** How many of these the user has in their library, as "3 of 6 tracked". */
 function trackedCount(works: RelatedWork[], tracked: Tracked): string | null {
   const n = works.filter((work) => tracked[work.wikidataId]).length;
@@ -155,38 +178,45 @@ export function RelatedSections({
   currentId: string;
   tracked: Tracked;
 }) {
+  const { collections, ...lists } = related;
+  const { visible, toggle } = useAdultTitles([
+    ...Object.values(lists).flat(),
+    ...collections.flatMap((collection) => collection.members),
+  ]);
+  const expansionOf = visible(related.expansionOf);
+  const expansions = visible(related.expansions);
   const links: [string, RelatedWork[]][] = [
-    ["Preceded by", related.previous],
-    ["Followed by", related.next],
-    ["Based on", related.basedOn],
-    ["Derived works", related.adaptations],
-    ["Spin-off of", related.spinOffOf],
-    ["Spin-offs", related.spinOffs],
+    ["Preceded by", visible(related.previous)],
+    ["Followed by", visible(related.next)],
+    ["Based on", visible(related.basedOn)],
+    ["Derived works", visible(related.adaptations)],
+    ["Spin-off of", visible(related.spinOffOf)],
+    ["Spin-offs", visible(related.spinOffs)],
   ];
   const shownLinks = links.filter(([, works]) => works.length > 0);
 
   return (
     <>
-      {related.expansionOf.length > 0 && (
+      {expansionOf.length > 0 && (
         <Section title="Add-on for">
-          <Rows works={related.expansionOf} tracked={tracked} />
+          <Rows works={expansionOf} tracked={tracked} />
         </Section>
       )}
 
-      {related.expansions.length > 0 && (
+      {expansions.length > 0 && (
         <Section
           title="Expansions and DLC"
           aside={
             <span className="text-[0.65rem] font-mono text-dg-text-tertiary">
-              {trackedCount(related.expansions, tracked) ?? related.expansions.length}
+              {trackedCount(expansions, tracked) ?? expansions.length}
             </span>
           }
         >
-          <Rows works={related.expansions} tracked={tracked} />
+          <Rows works={expansions} tracked={tracked} />
         </Section>
       )}
 
-      {related.collections.map((collection) => (
+      {collections.map((collection) => (
         <Section
           key={collection.wikidataId}
           title={`${collection.title} · ${COLLECTION_LABEL[collection.type]}`}
@@ -201,7 +231,7 @@ export function RelatedSections({
             </Link>
           }
         >
-          {collection.members.map((work) => (
+          {visible(collection.members).map((work) => (
             <RelatedRow
               key={work.wikidataId}
               work={work}
@@ -223,6 +253,8 @@ export function RelatedSections({
           ))}
         </Section>
       )}
+
+      {toggle}
     </>
   );
 }

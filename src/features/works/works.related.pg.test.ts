@@ -20,10 +20,10 @@ import { getCollection, relatedTo } from "./works.related";
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
 // Made-up ids carrying real fixture data, so a catalog already in the database is left alone.
 const id = (n: number) => `Q9900000005${String(n).padStart(2, "0")}`;
-const [GAME, DLC, EXPANSION, SEQUEL, THIRD, SERIES, FRANCHISE, LIST, ABSENT] = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9,
+const [GAME, DLC, EXPANSION, SEQUEL, THIRD, SERIES, FRANCHISE, LIST, ABSENT, PARODY] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
 ].map(id);
-const WORKS = [GAME, DLC, EXPANSION, SEQUEL, THIRD];
+const WORKS = [GAME, DLC, EXPANSION, SEQUEL, THIRD, PARODY];
 const COLLECTIONS = [SERIES, FRANCHISE];
 
 function game(wikidataId: string, over: Partial<ClassifiedWork>): ClassifiedWork {
@@ -86,6 +86,14 @@ const catalog = (): Classified[] => [
     releaseDate: "2009-01-01",
     collections: [{ id: SERIES, ordinal: null }],
   }),
+  // In the series and based on the first game, as Wikidata files a parody.
+  game(PARODY, {
+    title: "This Is Not First XXX",
+    isAdult: true,
+    releaseDate: "2010-01-01",
+    collections: [{ id: SERIES, ordinal: null }],
+    relations: [{ type: "based_on", to: GAME }],
+  }),
 ];
 
 const related = async (wikidataId: string) => {
@@ -93,7 +101,9 @@ const related = async (wikidataId: string) => {
   if (!found) throw new Error(`${wikidataId} is not in the catalog`);
   return relatedTo(found.work);
 };
-const titles = (list: { title: string }[]) => list.map((work) => work.title);
+// What a page lists by default.
+const titles = (list: { title: string; hidden?: boolean }[]) =>
+  list.filter((work) => !work.hidden).map((work) => work.title);
 
 const cleanup = async () => {
   const db = getDb();
@@ -135,6 +145,21 @@ describe("related works", () => {
 
   it("shows nothing for a link to a title that is not in the catalog", async () => {
     expect((await related(GAME)).basedOn).toEqual([]);
+  });
+
+  it("marks an adult title as hidden beside what it is based on, not on its own page", async () => {
+    const beside = await related(GAME);
+    expect(beside.adaptations).toMatchObject([{ title: "This Is Not First XXX", hidden: true }]);
+    expect(beside.next).toMatchObject([{ title: "Second", hidden: false }]);
+    // The series counts what a page shows by default.
+    expect(beside.collections[0]?.total).toBe(3);
+    expect(beside.collections[0]?.members.filter((m) => m.hidden)).toHaveLength(1);
+    expect((await getCollection(SERIES))?.members.filter((m) => m.hidden)).toHaveLength(1);
+
+    const own = await related(PARODY);
+    expect(own.basedOn).toMatchObject([{ title: "First", hidden: false }]);
+    expect(own.collections[0]?.members.every((m) => !m.hidden)).toBe(true);
+    expect(own.collections[0]?.total).toBe(4);
   });
 
   it("serves a collection's own page, add-ons included", async () => {

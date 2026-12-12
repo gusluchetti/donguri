@@ -18,6 +18,11 @@ export interface RelatedWork {
   year: number | null;
   /** Position in the collection being listed, where Wikidata gives one. */
   ordinal: number | null;
+  /**
+   * Pornography listed beside a work that is not: a parody is "based on" the film it parodies,
+   * and nobody opening that film asked for it. Pages leave these out until asked to show them.
+   */
+  hidden: boolean;
 }
 
 export interface RelatedCollection {
@@ -56,6 +61,7 @@ const workColumns = {
   kind: works.kind,
   subkind: works.subkind,
   isAnime: works.isAnime,
+  isAdult: works.isAdult,
   releaseDate: works.releaseDate,
 };
 type WorkColumns = {
@@ -64,6 +70,7 @@ type WorkColumns = {
   kind: Work["kind"];
   subkind: string | null;
   isAnime: boolean;
+  isAdult: boolean;
   releaseDate: string | null;
 };
 
@@ -75,6 +82,7 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   isAnime: row.isAnime,
   year: row.releaseDate ? Number.parseInt(row.releaseDate.slice(0, 4), 10) : null,
   ordinal,
+  hidden: row.isAdult,
 });
 
 /** A collection's works in order: stated position first, then release date. */
@@ -129,11 +137,12 @@ async function collectionsOf(work: Work): Promise<RelatedCollection[]> {
     if (out.length >= MAX_COLLECTIONS) break;
     // Alone in a collection, or a collection that only repeats one already shown (a game
     // series and its same-named franchise), adds nothing to the page.
-    if (all.length < 2) continue;
+    const visible = work.isAdult ? all : all.filter((member) => !member.hidden);
+    if (visible.length < 2) continue;
     const ids = new Set(all.map((member) => member.wikidataId));
     if (shown.some((earlier) => [...ids].every((id) => earlier.has(id)))) continue;
     shown.push(ids);
-    out.push({ ...collection, total: all.length, members: around(all, work.wikidataId) });
+    out.push({ ...collection, total: visible.length, members: around(all, work.wikidataId) });
   }
   return out;
 }
@@ -185,7 +194,7 @@ export async function relatedTo(work: Work): Promise<Related> {
       .map((row) => asRelated(row))
       .sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title));
 
-  return {
+  const related: Related = {
     collections: inCollections,
     expansionOf: only(outgoing, "expansion_of"),
     expansions: only(incoming, "expansion_of"),
@@ -195,6 +204,17 @@ export async function relatedTo(work: Work): Promise<Related> {
     adaptations: pick("adapted_as", "based_on"),
     spinOffOf: only(incoming, "spin_off"),
     spinOffs: only(outgoing, "spin_off"),
+  };
+  if (!work.isAdult) return related;
+  // On an adult work's own page nothing beside it is a surprise.
+  const reveal = (list: RelatedWork[]) => list.map((item) => ({ ...item, hidden: false }));
+  const { collections: held, ...lists } = related;
+  return {
+    ...(Object.fromEntries(Object.entries(lists).map(([key, list]) => [key, reveal(list)])) as Omit<
+      Related,
+      "collections"
+    >),
+    collections: held.map((collection) => ({ ...collection, members: reveal(collection.members) })),
   };
 }
 

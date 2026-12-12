@@ -97,6 +97,8 @@ export const works = pgTable(
     /** Finer type within the kind: "short", "tv_film", … */
     subkind: text("subkind"),
     isAnime: boolean("is_anime").notNull().default(false),
+    /** Pornography by type or genre (see ADULT_TYPES); kept out of lists of related titles. */
+    isAdult: boolean("is_adult").notNull().default(false),
 
     title: text("title").notNull(),
     originalTitle: text("original_title"),

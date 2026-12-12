@@ -35,6 +35,7 @@ export type DataValue =
 
 export const P = {
   INSTANCE_OF: "P31",
+  GENRE: "P136",
   TITLE: "P1476",
   ORIGINAL_LANGUAGE: "P364",
   COUNTRY_OF_ORIGIN: "P495",

@@ -1,0 +1,1 @@
+ALTER TABLE "works" ADD COLUMN "is_adult" boolean DEFAULT false NOT NULL;
