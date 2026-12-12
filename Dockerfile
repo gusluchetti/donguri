@@ -24,9 +24,10 @@ ENV NODE_ENV=production
 COPY --from=build /app/dist ./dist
 COPY drizzle ./drizzle
 COPY scripts/start.ts ./scripts/start.ts
-# GNU grep: the dump stage filters about a terabyte of text through it, and BusyBox grep is slow.
+# igzip and ripgrep: the dump stage decompresses and filters about a terabyte of text through
+# them, several times faster than gzip and grep (src/catalog/dump.ts).
 # The importer keeps its working files in data unless DATA_DIR points elsewhere.
-RUN apk add --no-cache grep && mkdir data && chown bun:bun data
+RUN apk add --no-cache isa-l ripgrep && mkdir data && chown bun:bun data
 
 USER bun
 EXPOSE 3000

@@ -39,7 +39,7 @@ const person = {
   labels: { en: { language: "en", value: "Hayao Miyazaki" } },
   claims: {
     P31: [claim("Q5")],
-    // Mentions a film type without being one: grep lets it through, the P31 check does not.
+    // Mentions a film type without being one: rg lets it through, the P31 check does not.
     P106: [claim("Q11424")],
   },
 };
@@ -90,7 +90,7 @@ describe("dumpEntities", () => {
       .map((e) => e.id);
     expect(expected.length).toBeGreaterThan(3);
     expect(ids.sort()).toEqual(expected.sort());
-    // grep discarded the noise before any JSON was parsed.
+    // rg discarded the noise before any JSON was parsed.
     expect(progress.matched).toBeLessThan(fixtures.length + 2);
     expect(progress.bytes).toBeGreaterThan(0);
   });
