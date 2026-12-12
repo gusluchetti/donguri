@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { NavToggle } from "~/components/NavToggle";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
+import { countSwitchTap } from "~/lib/site-switch";
 import { type ThemePreference, useTheme } from "~/lib/theme";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -22,7 +23,14 @@ function SettingsPage() {
           >
             <ArrowLeft size={20} weight="bold" />
           </Link>
-          <h1 className="font-display text-[1.6rem] font-normal m-0">settings</h1>
+          {/* Five quick taps: the hidden switch to the other site (see site-switch.ts). */}
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: a hidden shortcut, not a control */}
+          <h1
+            className="font-display text-[1.6rem] font-normal m-0"
+            onClick={() => countSwitchTap()}
+          >
+            settings
+          </h1>
         </div>
 
         <SoundSection />
