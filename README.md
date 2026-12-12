@@ -88,7 +88,7 @@ re-run alone. Every stage streams, so the full catalog never has to fit in memor
 
 Entities come from one of two interchangeable sources, both writing the same `entities.jsonl`:
 
-- **`dump`** streams the full Wikidata dump (158 GB compressed) through `gunzip` and `grep` and
+- **`dump`** streams the full Wikidata dump (158 GB compressed) through `igzip` and `rg` and
   keeps only entities of an accepted type. Nothing else touches the disk. This is the way to
   fill an empty catalog. `DUMP_URL` picks the file; the default is the Your.org mirror.
 - **`fetch`** downloads the entities listed in `qids.txt` from the Wikidata API, 50 at a time.

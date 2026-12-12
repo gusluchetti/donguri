@@ -22,6 +22,8 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
+      # The dump stage's tests run its real pipeline (igzip | rg).
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends isal ripgrep
       # The build generates src/routeTree.gen.ts, which typecheck needs.
       - run: bun run build
       # Budgets for what the browser downloads and for the server bundle.

@@ -2,10 +2,14 @@
  * Dump stage: read the full Wikidata JSON dump as a stream and keep only the entities whose
  * type some rule accepts. Nothing but the kept entities touches the disk:
  *
- *   download (resumes on a dropped connection) -> gunzip -> grep for accepted type ids -> ingest
+ *   download (resumes on a dropped connection) -> igzip -> rg for accepted type ids -> ingest
  *
- * The dump is one entity per line. grep does the bulk of the work, discarding about 98% of
+ * The dump is one entity per line. rg does the bulk of the work, discarding about 98% of
  * the lines before any JSON is parsed; the exact check on "instance of" happens here.
+ *
+ * The two tools are the whole speed of this stage, which is bound by one processor: on the
+ * 1 vCPU droplet (2026-12-12, 300 MB of the dump) gzip + GNU grep took 35 s, igzip (isa-l)
+ * + ripgrep 10 s. That is about 5 hours against 1.5 for the full dump.
  *
  * DUMP_URL picks the source: an https URL or a local file, .gz or .bz2. The default is the
  * Your.org mirror, which served the droplet at 116 MB/s on 2026-12-11 against 5 MB/s from
@@ -32,7 +36,7 @@ export function parseDumpLine(line: string, types: Set<string>): WikidataEntity 
   const text = line.endsWith(",") ? line.slice(0, -1) : line;
   if (!text.startsWith("{")) return null;
   const entity = JSON.parse(text) as WikidataEntity;
-  // grep matches the id anywhere in the line (a film's "based on", say); only P31 counts.
+  // rg matches the id anywhere in the line (a film's "based on", say); only P31 counts.
   return entityIds(entity, P.INSTANCE_OF).some((type) => types.has(type)) ? entity : null;
 }
 
@@ -103,7 +107,7 @@ async function* lines(stream: AsyncIterable<Uint8Array>): AsyncGenerator<string>
 }
 
 export interface DumpProgress {
-  /** Lines grep let through. */
+  /** Lines rg let through. */
   matched: number;
   /** Compressed bytes read so far. */
   bytes: number;
@@ -123,10 +127,10 @@ export async function* dumpEntities(
 ): AsyncGenerator<WikidataEntity> {
   // The id as it appears inside a claim's value: `"id":"Q11424"`.
   writeText(paths.dumpPatterns, `${[...types].map((id) => `"id":"${id}"`).join("\n")}\n`);
-  const decompress = url.endsWith(".bz2") ? "bzip2 -dc" : "gzip -dc";
+  const decompress = url.endsWith(".bz2") ? "bzip2 -dc" : "igzip -dc";
   const filter = spawn(
     "sh",
-    ["-c", `${decompress} | LC_ALL=C grep -F -f "$1" 2>/dev/null`, "sh", paths.dumpPatterns],
+    ["-c", `${decompress} | rg -F -f "$1" 2>/dev/null`, "sh", paths.dumpPatterns],
     { stdio: ["pipe", "pipe", "inherit"] },
   );
   // Closing the pipe early (a --limit run) is not an error.
@@ -200,7 +204,7 @@ export async function dumpStage(options: StageOptions): Promise<Counts> {
 
   return {
     kept,
-    matchedByGrep: progress.matched,
+    matched: progress.matched,
     downloadedMb: Math.round(progress.bytes / 1024 ** 2),
     // The first update after a bootstrap looks for changes from this moment on.
     ...(progress.modified ? { dumpModified: progress.modified } : {}),
