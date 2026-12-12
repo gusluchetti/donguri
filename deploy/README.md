@@ -91,7 +91,8 @@ deploy/catalog.sh status      # last run of each stage, with counts
 kept entities are written under `IMPORT_DATA_DIR`.
 
 After that the catalog follows Wikidata by itself. Every deploy installs `deploy/cron` as
-`/etc/cron.d/donguri` (times in UTC, output in `/var/log/donguri/catalog.log`):
+`/etc/cron.d/donguri` (times in UTC, output in `/var/log/donguri/catalog.log`, rotated weekly
+by `deploy/logrotate`):
 
 | When | Command | What it does |
 |---|---|---|

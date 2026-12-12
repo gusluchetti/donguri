@@ -203,10 +203,6 @@ export const RELATION_PROPERTIES = {
   P2512: "spin_off",
 } as const;
 export type RelationType = (typeof RELATION_PROPERTIES)[keyof typeof RELATION_PROPERTIES];
-export const RELATION_TYPES = Object.values(RELATION_PROPERTIES) as [
-  RelationType,
-  ...RelationType[],
-];
 
 /** Every "instance of" value the importer wants to see: works, seasons and collections. */
 export function acceptedTypes(): string[] {

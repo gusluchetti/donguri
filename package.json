@@ -36,7 +36,6 @@
     "test:db": "bash scripts/test-db.sh",
     "test:db:run": "vitest run -c vitest.pg.config.ts",
     "validate-build": "bun run validate && bun run build && bun run check:size",
-    "comp": "bun run scripts/comp-subscription.ts",
     "pwa:icons": "node scripts/generate-pwa-icons.mjs",
     "pwa:splash": "node scripts/generate-splash-screens.mjs"
   },
@@ -44,7 +43,6 @@
     "@atproto/api": "^0.33.3",
     "@atproto/jwk-jose": "^0.2.5",
     "@atproto/oauth-client-node": "^0.5.25",
-    "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
     "@phosphor-icons/react": "^2.1.10",
     "@tanstack/query-persist-client-core": "^5.108.7",
     "@tanstack/react-query": "^5.108.7",

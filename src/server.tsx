@@ -1,8 +1,6 @@
 import { JoseKey } from "@atproto/jwk-jose";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { catalogStatus } from "~/catalog/runs";
-import { WebhookAuthError } from "./features/subscription/subscription.provider";
-import { handlePaymentWebhook } from "./features/subscription/subscription.webhook";
 import { cleanEnv, getPublicUrl } from "./lib/env";
 import { formatSamples, productSamples } from "./metrics";
 import { sitemapResponse } from "./sitemap";
@@ -50,19 +48,6 @@ const fetch = async (request: Request) => {
     return new Response(formatSamples(await productSamples()), {
       headers: { "Content-Type": "text/plain; version=0.0.4" },
     });
-  }
-
-  if (url.pathname === "/api/webhooks/payment" && request.method === "POST") {
-    const rawBody = await request.text();
-    const signature = request.headers.get("x-signature") ?? "";
-    try {
-      await handlePaymentWebhook(rawBody, signature);
-      return Response.json({ ok: true });
-    } catch (e) {
-      console.error("[webhook:payment]", e);
-      const status = e instanceof WebhookAuthError ? 400 : 500;
-      return Response.json({ error: "webhook failed" }, { status });
-    }
   }
 
   if (url.pathname.startsWith("/sitemap")) {

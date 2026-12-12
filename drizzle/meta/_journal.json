@@ -204,6 +204,13 @@
       "when": 1797113531772,
       "tag": "0028_works_sitelinks_index",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797115577177,
+      "tag": "0029_drop_subscriptions",
+      "breakpoints": true
     }
   ]
 }
