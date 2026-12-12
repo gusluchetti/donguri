@@ -2,15 +2,24 @@
  * Accounts and sessions in the database. No cookies or request state here, so this is
  * testable on its own; auth.session.ts is the thin cookie layer on top.
  */
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
 import type { getDb } from "~/db";
-import { type IdentityProvider, sessions, subscriptions, userIdentities, users } from "~/db/schema";
+import {
+  entries,
+  type IdentityProvider,
+  sessions,
+  subscriptions,
+  userIdentities,
+  users,
+} from "~/db/schema";
 import { getActiveTier } from "~/features/subscription/subscription.utils";
 
 type Db = ReturnType<typeof getDb>;
 
 export type SessionData = {
   userId: string;
+  /** The sign-in this session was started with. */
+  identityId: string;
   handle: string;
   authMethod: IdentityProvider;
   did?: string;
@@ -119,6 +128,7 @@ export async function readSession(db: Db, token: string): Promise<SessionData | 
   const [row] = await db
     .select({
       userId: sessions.userId,
+      identityId: sessions.identityId,
       lastSeenAt: sessions.lastSeenAt,
       provider: userIdentities.provider,
       subject: userIdentities.subject,
@@ -143,6 +153,7 @@ export async function readSession(db: Db, token: string): Promise<SessionData | 
 
   return {
     userId: row.userId,
+    identityId: row.identityId,
     handle: row.identityHandle ?? row.userHandle,
     authMethod: row.provider,
     did: row.provider === "atproto" ? row.subject : undefined,
@@ -157,4 +168,214 @@ export async function deleteSession(db: Db, token: string): Promise<void> {
 /** Sign a user out everywhere. */
 export async function deleteUserSessions(db: Db, userId: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.userId, userId));
+}
+
+// ── Several sign-ins on one account ─────────────────────────────────────────
+
+export interface ConnectedSignIn {
+  id: string;
+  provider: IdentityProvider;
+  handle: string | null;
+  lastLoginAt: Date;
+}
+
+/** Every way this user can sign in, most recently used first. */
+export function listIdentities(db: Db, userId: string): Promise<ConnectedSignIn[]> {
+  return db
+    .select({
+      id: userIdentities.id,
+      provider: userIdentities.provider,
+      handle: userIdentities.handle,
+      lastLoginAt: userIdentities.lastLoginAt,
+    })
+    .from(userIdentities)
+    .where(eq(userIdentities.userId, userId))
+    .orderBy(desc(userIdentities.lastLoginAt));
+}
+
+export type ConnectResult =
+  /** The sign-in is now (or already was) one of this user's. */
+  | { outcome: "connected" | "already" }
+  /** It is another account's sign-in: nothing changed; merging is the user's call. */
+  | { outcome: "taken"; identityId: string };
+
+/**
+ * Add a sign-in to the account of a user who is signed in and has just proven they control
+ * it. Unlike signInWithIdentity this never creates an account.
+ */
+export async function connectIdentity(
+  db: Db,
+  userId: string,
+  profile: IdentityProfile,
+): Promise<ConnectResult> {
+  const seen = {
+    handle: profile.handle,
+    email: profile.email ?? null,
+    avatarUrl: profile.avatarUrl ?? null,
+  };
+  const [existing] = await db
+    .select({ id: userIdentities.id, userId: userIdentities.userId })
+    .from(userIdentities)
+    .where(
+      and(
+        eq(userIdentities.provider, profile.provider),
+        eq(userIdentities.subject, profile.subject),
+      ),
+    )
+    .limit(1);
+  if (existing && existing.userId !== userId) return { outcome: "taken", identityId: existing.id };
+  if (existing) {
+    await db.update(userIdentities).set(seen).where(eq(userIdentities.id, existing.id));
+    return { outcome: "already" };
+  }
+  await db
+    .insert(userIdentities)
+    .values({ userId, provider: profile.provider, subject: profile.subject, ...seen });
+  return { outcome: "connected" };
+}
+
+/**
+ * Remove one of a user's sign-ins, and with it the sessions started through it. The one
+ * the request itself is signed in with stays, so an account always keeps a way in.
+ * Returns the removed sign-in, or null if there was nothing of theirs to remove.
+ */
+export async function disconnectIdentity(
+  db: Db,
+  session: Pick<SessionData, "userId" | "identityId">,
+  identityId: string,
+): Promise<{ provider: IdentityProvider; subject: string } | null> {
+  if (identityId === session.identityId) return null;
+  const [removed] = await db
+    .delete(userIdentities)
+    .where(and(eq(userIdentities.id, identityId), eq(userIdentities.userId, session.userId)))
+    .returning({ provider: userIdentities.provider, subject: userIdentities.subject });
+  return removed ?? null;
+}
+
+/** The account a sign-in belongs to, as shown before a merge. Null if it is gone or `userId`'s own. */
+export async function otherAccount(
+  db: Db,
+  identityId: string,
+  userId: string,
+): Promise<{
+  userId: string;
+  provider: IdentityProvider;
+  handle: string | null;
+  entries: number;
+} | null> {
+  const [identity] = await db
+    .select({
+      userId: userIdentities.userId,
+      provider: userIdentities.provider,
+      handle: userIdentities.handle,
+    })
+    .from(userIdentities)
+    .where(eq(userIdentities.id, identityId))
+    .limit(1);
+  if (!identity || identity.userId === userId) return null;
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(entries)
+    .where(eq(entries.userId, identity.userId));
+  return { ...identity, entries: n };
+}
+
+/**
+ * Fold one account into another: its sign-ins and its library move, then it is deleted.
+ * Where both hold the same title, the entry edited last is kept. Moved entries lose their
+ * "written to the data server" mark, so the next sync writes them to the surviving account's.
+ */
+export async function mergeUsers(
+  db: Db,
+  fromUserId: string,
+  intoUserId: string,
+): Promise<{ moved: number; replaced: number; dropped: number }> {
+  if (fromUserId === intoUserId) throw new Error("an account cannot be merged into itself");
+  return db.transaction(async (tx) => {
+    const replaced = await tx.execute(sql`
+      delete from entries kept using entries incoming
+      where kept.user_id = ${intoUserId} and incoming.user_id = ${fromUserId}
+        and kept.wikidata_id = incoming.wikidata_id and incoming.updated_at > kept.updated_at`);
+    const dropped = await tx.execute(sql`
+      delete from entries incoming using entries kept
+      where kept.user_id = ${intoUserId} and incoming.user_id = ${fromUserId}
+        and kept.wikidata_id = incoming.wikidata_id`);
+    const moved = await tx
+      .update(entries)
+      .set({ userId: intoUserId, syncedAt: null })
+      .where(eq(entries.userId, fromUserId))
+      .returning({ id: entries.id });
+
+    await tx
+      .update(userIdentities)
+      .set({ userId: intoUserId })
+      .where(eq(userIdentities.userId, fromUserId));
+    // Sessions of the old account name a user that is about to go.
+    await tx.delete(sessions).where(eq(sessions.userId, fromUserId));
+
+    // A subscription follows its owner, unless the surviving account already has one; then
+    // the row stays where it is, unattached, for a person to sort out.
+    const [has] = await tx
+      .select({ id: subscriptions.id })
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, intoUserId))
+      .limit(1);
+    if (!has) {
+      const [carried] = await tx
+        .update(subscriptions)
+        .set({ userId: intoUserId })
+        .where(eq(subscriptions.userId, fromUserId))
+        .returning({ id: subscriptions.id });
+      if (carried) {
+        await tx.update(users).set({ subscriptionId: carried.id }).where(eq(users.id, intoUserId));
+      }
+    }
+    await tx.delete(users).where(eq(users.id, fromUserId));
+    return { moved: moved.length, replaced: replaced.count, dropped: dropped.count };
+  });
+}
+
+// ── Merge tickets ───────────────────────────────────────────────────────────
+
+const TICKET_MINUTES = 10;
+
+async function sign(secret: string, text: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Proof, good for ten minutes, that the user `userId` signed in to the sign-in `identityId`
+ * a moment ago. It travels in a cookie between "that sign-in has its own account" and the
+ * user agreeing to merge, so it is signed: an edited cookie must not merge a stranger's account.
+ */
+export async function issueMergeTicket(
+  secret: string,
+  userId: string,
+  identityId: string,
+  now = Date.now(),
+): Promise<string> {
+  const body = `${userId}.${identityId}.${now + TICKET_MINUTES * 60_000}`;
+  return `${body}.${await sign(secret, body)}`;
+}
+
+/** The sign-in a ticket vouches for, or null if it is forged, expired or someone else's. */
+export async function readMergeTicket(
+  secret: string,
+  ticket: string | null | undefined,
+  userId: string,
+  now = Date.now(),
+): Promise<string | null> {
+  const [forUser, identityId, expires, mac, ...rest] = (ticket ?? "").split(".");
+  if (!mac || rest.length > 0 || forUser !== userId || !(Number(expires) > now)) return null;
+  const expected = await sign(secret, `${forUser}.${identityId}.${expires}`);
+  // Compare digests of the two, so timing says nothing about where they differ.
+  return (await hashToken(mac)) === (await hashToken(expected)) ? identityId : null;
 }

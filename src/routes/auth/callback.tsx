@@ -14,13 +14,14 @@ export const Route = createFileRoute("/auth/callback")({
   beforeLoad: async ({ search, context }) => {
     if (search.error) throw new Error("Authentication was denied or failed.");
 
+    let to: "/" | "/settings";
     try {
-      await handleOAuthCallback({ data: search });
+      ({ to } = await handleOAuthCallback({ data: search }));
     } catch {
       throw new Error("Authentication failed. Please try again.");
     }
     context.queryClient.removeQueries({ queryKey: ["auth"] });
-    throw redirect({ to: "/" });
+    throw redirect({ to });
   },
   errorComponent: AuthCallbackError,
 });

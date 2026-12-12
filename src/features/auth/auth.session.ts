@@ -9,6 +9,7 @@
  */
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 import { getDb } from "~/db";
+import { IDENTITY_PROVIDERS, type IdentityProvider } from "~/db/schema";
 import {
   createSession,
   deleteSession,
@@ -53,12 +54,21 @@ export async function requireAuth(): Promise<SessionData> {
   return session;
 }
 
-// ── One-time values carried across an OAuth redirect ────────────────────────
+// ── Short-lived values carried across a redirect ────────────────────────────
 
-const STATE_COOKIE = "donguri-oauth-state";
+/** Ten-minute cookies: what a sign-in in progress has to remember while the browser is away. */
+export const BRIEF = {
+  /** Google and GitHub: the `state` sent with the redirect. */
+  oauthState: "donguri-oauth-state",
+  /** The user who asked to connect another sign-in, so the callback adds it to them. */
+  connect: "donguri-connect",
+  /** A signed ticket: that sign-in has its own account, and merging awaits a yes. */
+  merge: "donguri-merge",
+} as const;
+type Brief = (typeof BRIEF)[keyof typeof BRIEF];
 
-export function setOAuthState(value: string): void {
-  setCookie(STATE_COOKIE, value, {
+export function setBrief(name: Brief, value: string): void {
+  setCookie(name, value, {
     httpOnly: true,
     secure: secure(),
     sameSite: "lax",
@@ -67,9 +77,33 @@ export function setOAuthState(value: string): void {
   });
 }
 
-/** Read the state set before the redirect and forget it: each value is good for one callback. */
-export function takeOAuthState(): string | null {
-  const value = getCookie(STATE_COOKIE) ?? null;
-  deleteCookie(STATE_COOKIE, { path: "/" });
+export function readBrief(name: Brief): string | null {
+  return getCookie(name) ?? null;
+}
+
+/** Read a value and forget it: each is good for one use. */
+export function takeBrief(name: Brief): string | null {
+  const value = readBrief(name);
+  deleteCookie(name, { path: "/" });
   return value;
+}
+
+// ── Which sign-in this browser used last ────────────────────────────────────
+
+const LAST_USED_COOKIE = "donguri-last-sign-in";
+
+/** Kept for a year and across signing out; it only decides which button gets a marker. */
+export function rememberSignIn(provider: IdentityProvider): void {
+  setCookie(LAST_USED_COOKIE, provider, {
+    httpOnly: true,
+    secure: secure(),
+    sameSite: "lax",
+    maxAge: 365 * 24 * 60 * 60,
+    path: "/",
+  });
+}
+
+export function lastSignIn(): IdentityProvider | null {
+  const value = getCookie(LAST_USED_COOKIE);
+  return IDENTITY_PROVIDERS.find((p) => p === value) ?? null;
 }

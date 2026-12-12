@@ -21,7 +21,7 @@ export function SignInSection() {
     <div className="flex flex-col gap-3">
       <div className="text-[0.8rem] text-dg-text-secondary uppercase tracking-wider">Sign in</div>
 
-      <BlueskyLoginForm />
+      <BlueskyLoginForm lastUsed={methods?.lastUsed === "atproto"} />
 
       {others && (
         <div className="flex items-center gap-3">
@@ -37,6 +37,7 @@ export function SignInSection() {
             <OAuthButton
               provider="google"
               label="Continue with Google"
+              lastUsed={methods.lastUsed === "google"}
               icon={<GoogleLogo size={16} weight="bold" />}
             />
           )}
@@ -44,6 +45,7 @@ export function SignInSection() {
             <OAuthButton
               provider="github"
               label="Continue with GitHub"
+              lastUsed={methods.lastUsed === "github"}
               icon={<GithubLogo size={16} weight="bold" />}
             />
           )}
@@ -53,7 +55,16 @@ export function SignInSection() {
   );
 }
 
-function BlueskyLoginForm() {
+/** Marks the sign-in this browser used last, so a returning user picks the same one. */
+function LastUsed() {
+  return (
+    <span className="normal-case tracking-normal text-[0.65rem] text-dg-text-secondary border border-dg-border rounded-sm px-1.5 py-px font-semibold">
+      last used
+    </span>
+  );
+}
+
+function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
   const [handle, setHandle] = useState("");
   const [useHandle, setUseHandle] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -92,6 +103,7 @@ function BlueskyLoginForm() {
         <span className="normal-case tracking-normal text-[0.65rem] text-dg-accent border border-dg-accent/30 rounded-sm px-1.5 py-px font-semibold">
           recommended
         </span>
+        {lastUsed && <LastUsed />}
       </div>
 
       {!useHandle ? (
@@ -157,10 +169,12 @@ function OAuthButton({
   provider,
   label,
   icon,
+  lastUsed,
 }: {
   provider: "google" | "github";
   label: string;
   icon?: React.ReactNode;
+  lastUsed: boolean;
 }) {
   const [loading, setLoading] = useState(false);
 
@@ -187,6 +201,7 @@ function OAuthButton({
         <>
           {icon}
           {label}
+          {lastUsed && <LastUsed />}
         </>
       )}
     </Button>
