@@ -3,6 +3,27 @@
 DOMAIN {
 	encode zstd gzip
 
+	# One line per request on Caddy's output, for the machine's log collector. Kept free of what
+	# identifies a visitor: addresses are cut to their network, and sign-in codes and cookies
+	# never reach the log.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask 24 48
+				request>client_ip ip_mask 24 48
+				request>uri query {
+					delete code
+					delete state
+				}
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>headers>Referer delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
