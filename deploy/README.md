@@ -70,6 +70,9 @@ ssh -N -L 5432:127.0.0.1:5432 root@<vm>     # then connect to localhost:5432
 Donguri keeps no monitoring of its own; it offers three things to whatever the machine runs:
 
 - **Postgres numbers** at `127.0.0.1:9187/metrics` (the `db-metrics` service).
+- **Product numbers** at `127.0.0.1:9188/api/metrics` (the app itself): accounts, people active
+  over 1, 7 and 30 days, library entries, titles per kind, and the latest run of each catalog
+  stage. Counts only. Caddy answers 404 for that path from outside.
 - **One log line per request** from Caddy for the site, with addresses cut to their network
   and no cookies or sign-in codes (`deploy/caddy/site.caddy`).
 - **Container output**: the app, the migration job and every importer run write to Docker's

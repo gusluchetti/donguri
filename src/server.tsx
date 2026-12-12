@@ -4,6 +4,7 @@ import { catalogStatus } from "~/catalog/runs";
 import { WebhookAuthError } from "./features/subscription/subscription.provider";
 import { handlePaymentWebhook } from "./features/subscription/subscription.webhook";
 import { cleanEnv, getPublicUrl } from "./lib/env";
+import { formatSamples, productSamples } from "./metrics";
 
 const startHandler = createStartHandler(defaultStreamHandler);
 
@@ -41,6 +42,13 @@ const fetch = async (request: Request) => {
   if (url.pathname === "/api/status") {
     const status = await catalogStatus();
     return Response.json(status, { status: status.stale ? 503 : 200 });
+  }
+
+  // For the machine's collector; the site's Caddy file does not let the public reach it.
+  if (url.pathname === "/api/metrics") {
+    return new Response(formatSamples(await productSamples()), {
+      headers: { "Content-Type": "text/plain; version=0.0.4" },
+    });
   }
 
   if (url.pathname === "/api/webhooks/payment" && request.method === "POST") {
