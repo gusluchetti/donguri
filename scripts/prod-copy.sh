@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Load a production backup into a second local database, donguri_prod, beside the seed one.
+# Load a production backup into a second local database, prod_copy, beside the seed one.
 #
 #   bun run db:prod-copy <donguri-stamp.dump>     a file written by deploy/backup.sh
 #
@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 
 dump="${1:?usage: bun run db:prod-copy <backup.dump>}"
 [ -f "$dump" ] || { echo "no such file: $dump" >&2; exit 1; }
-name=donguri_prod
+name=prod_copy
 
 docker compose up --detach --wait db
 db="$(docker compose ps --quiet db)"

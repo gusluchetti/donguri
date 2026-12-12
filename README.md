@@ -78,7 +78,7 @@ bun run db:push        # Push schema changes directly
 bun run db:studio      # Open Drizzle Studio
 bun run db:reset       # Wipe the local Postgres, migrate it and load the seed catalog
 bun run db:seed        # Load the checked-in seed catalog and the episodes of its best-known series (no network needed)
-bun run db:prod-copy <backup.dump>   # Load a production backup into a second database, donguri_prod (see scripts/prod-copy.sh)
+bun run db:prod-copy <backup.dump>   # Load a production backup into a second database, prod_copy (see scripts/prod-copy.sh)
 ```
 
 ## Catalog importer
