@@ -294,7 +294,7 @@ function RootComponent() {
       <ThemeProvider initialTheme={theme} queryClient={queryClient}>
         <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
         <div
-          className="h-dvh overflow-hidden flex flex-col relative z-[2]"
+          className="dg-shell h-dvh overflow-hidden flex flex-col relative z-[2]"
           style={auth ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
         >
           <nav
