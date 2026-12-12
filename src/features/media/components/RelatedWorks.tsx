@@ -153,7 +153,7 @@ export function useAdultTitles(works: RelatedWork[]) {
           onClick={() => setShown(!shown)}
           className="block mx-auto mb-g3 bg-transparent border-0 p-1 cursor-pointer text-[0.65rem] font-mono text-dg-text-tertiary lowercase hover:text-dg-text-secondary"
         >
-          {shown ? "hide" : "show"} {count} adult {count === 1 ? "title" : "titles"}
+          {shown ? "hide" : "show"} {count} hidden {count === 1 ? "title" : "titles"}
         </button>
       ) : null,
   };
