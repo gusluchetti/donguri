@@ -250,6 +250,20 @@ function RootComponent() {
     document.addEventListener("touchstart", () => {}, { passive: true });
   }, []);
 
+  // A deploy replaces the script files, so a page opened before it asks for ones that are
+  // gone. Vite reports that; loading the page again gets the new build. At most once a
+  // minute, so a file that is really missing cannot cause a reload loop.
+  useEffect(() => {
+    const reload = () => {
+      const last = Number(sessionStorage.getItem("dg-reloaded-at"));
+      if (Date.now() - last < 60_000) return;
+      sessionStorage.setItem("dg-reloaded-at", String(Date.now()));
+      window.location.reload();
+    };
+    window.addEventListener("vite:preloadError", reload);
+    return () => window.removeEventListener("vite:preloadError", reload);
+  }, []);
+
   // Warm up audio engine on first user gesture (pre-renders all sound buffers)
   useEffect(() => {
     const warmup = () => {
@@ -294,7 +308,7 @@ function RootComponent() {
       <ThemeProvider initialTheme={theme} queryClient={queryClient}>
         <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
         <div
-          className="h-dvh overflow-hidden flex flex-col relative z-[2]"
+          className="dg-shell h-dvh overflow-hidden flex flex-col relative z-[2]"
           style={auth ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
         >
           <nav
