@@ -4,7 +4,7 @@
  * Server-side only. Everything is joined to `works`, so a link to a title we do not hold is
  * simply absent until that title arrives.
  */
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import { collectionMembers, collections, type Work, workRelations, works } from "~/db/schema";
 
@@ -77,13 +77,24 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   ordinal,
 });
 
+/**
+ * Pornography stays out of the titles listed beside a work, unless the work is itself adult:
+ * a parody is "based on" the film it parodies, and nobody opening that film asked for it.
+ */
+const listedBeside = (work: Pick<Work, "isAdult">) =>
+  work.isAdult ? undefined : eq(works.isAdult, false);
+
 /** A collection's works in order: stated position first, then release date. */
-async function membersOf(collectionId: string, limit: number): Promise<RelatedWork[]> {
+async function membersOf(
+  collectionId: string,
+  limit: number,
+  viewer: Pick<Work, "isAdult">,
+): Promise<RelatedWork[]> {
   const rows = await getDb()
     .select({ ...workColumns, ordinal: collectionMembers.ordinal })
     .from(collectionMembers)
     .innerJoin(works, eq(works.wikidataId, collectionMembers.workWikidataId))
-    .where(eq(collectionMembers.collectionWikidataId, collectionId))
+    .where(and(eq(collectionMembers.collectionWikidataId, collectionId), listedBeside(viewer)))
     .orderBy(
       sql`${collectionMembers.ordinal} asc nulls last`,
       sql`${works.releaseDate} asc nulls last`,
@@ -109,7 +120,7 @@ async function collectionsOf(work: Work): Promise<RelatedCollection[]> {
   const filled = await Promise.all(
     held.slice(0, MAX_HELD).map(async (collection) => ({
       collection,
-      all: (await membersOf(collection.wikidataId, PAGE_SIZE)).filter(
+      all: (await membersOf(collection.wikidataId, PAGE_SIZE, work)).filter(
         (member) => !isAddOn(member) || member.wikidataId === work.wikidataId,
       ),
     })),
@@ -157,12 +168,12 @@ export async function relatedTo(work: Work): Promise<Related> {
       .select({ ...workColumns, type: workRelations.type })
       .from(workRelations)
       .innerJoin(works, eq(works.wikidataId, workRelations.toWikidataId))
-      .where(eq(workRelations.fromWikidataId, id)),
+      .where(and(eq(workRelations.fromWikidataId, id), listedBeside(work))),
     db
       .select({ ...workColumns, type: workRelations.type })
       .from(workRelations)
       .innerJoin(works, eq(works.wikidataId, workRelations.fromWikidataId))
-      .where(eq(workRelations.toWikidataId, id)),
+      .where(and(eq(workRelations.toWikidataId, id), listedBeside(work))),
     collectionsOf(work),
   ]);
 
@@ -218,6 +229,6 @@ export async function getCollection(wikidataId: string): Promise<CollectionDetai
     type: row.type,
     title: row.title,
     description: row.description,
-    members: await membersOf(row.wikidataId, PAGE_SIZE),
+    members: await membersOf(row.wikidataId, PAGE_SIZE, { isAdult: false }),
   };
 }

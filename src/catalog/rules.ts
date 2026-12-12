@@ -129,6 +129,36 @@ export const GAME: KindRule = {
 
 export const RULES: KindRule[] = [MOVIE, TV, GAME];
 
+/**
+ * A work is adult when its type or genre is one of these: pornography, not eroticism. Wikidata
+ * tags "erotic film", "sex film" and "sexploitation film" on plenty of mainstream cinema, and
+ * "eroge" on visual novels better known for their all-ages editions (Fate/stay night, Kanon),
+ * so those are left out on purpose.
+ */
+export const ADULT_TYPES = new Set([
+  "Q291", // pornography
+  "Q185529", // pornographic film
+  "Q16254232", // pornographic parody film
+  "Q10505214", // comedy porn film
+  "Q20649407", // stag film
+  "Q1777448", // hardcore pornography
+  "Q3887864", // gonzo pornography
+  "Q7301274", // reality pornography
+  "Q4373044", // cartoon pornography
+  "Q1067692", // gay pornography
+  "Q43096126", // lesbian pornography
+  "Q128145358", // gay pornographic film
+  "Q125719481", // lesbian pornographic film
+  "Q140380310", // bisexual pornographic film
+  "Q141693752", // transgender pornographic film
+  "Q128150456", // queer porn film
+  "Q48743992", // gay pornographic video
+  "Q20965835", // adult video in Japan
+  "Q85877822", // dojin AV
+  "Q172067", // hentai
+  "Q7230210", // pornographic video game
+]);
+
 /** Seasons are not works: they are stored against the series they belong to. */
 export const SEASON_TYPES = [
   "Q3464665", // television series season

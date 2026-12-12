@@ -20,10 +20,10 @@ import { getCollection, relatedTo } from "./works.related";
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
 // Made-up ids carrying real fixture data, so a catalog already in the database is left alone.
 const id = (n: number) => `Q9900000005${String(n).padStart(2, "0")}`;
-const [GAME, DLC, EXPANSION, SEQUEL, THIRD, SERIES, FRANCHISE, LIST, ABSENT] = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9,
+const [GAME, DLC, EXPANSION, SEQUEL, THIRD, SERIES, FRANCHISE, LIST, ABSENT, PARODY] = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
 ].map(id);
-const WORKS = [GAME, DLC, EXPANSION, SEQUEL, THIRD];
+const WORKS = [GAME, DLC, EXPANSION, SEQUEL, THIRD, PARODY];
 const COLLECTIONS = [SERIES, FRANCHISE];
 
 function game(wikidataId: string, over: Partial<ClassifiedWork>): ClassifiedWork {
@@ -86,6 +86,14 @@ const catalog = (): Classified[] => [
     releaseDate: "2009-01-01",
     collections: [{ id: SERIES, ordinal: null }],
   }),
+  // In the series and based on the first game, as Wikidata files a parody.
+  game(PARODY, {
+    title: "This Is Not First XXX",
+    isAdult: true,
+    releaseDate: "2010-01-01",
+    collections: [{ id: SERIES, ordinal: null }],
+    relations: [{ type: "based_on", to: GAME }],
+  }),
 ];
 
 const related = async (wikidataId: string) => {
@@ -135,6 +143,16 @@ describe("related works", () => {
 
   it("shows nothing for a link to a title that is not in the catalog", async () => {
     expect((await related(GAME)).basedOn).toEqual([]);
+  });
+
+  it("keeps an adult title off the pages of what it is based on, not off its own", async () => {
+    expect((await related(GAME)).adaptations).toEqual([]);
+    expect(titles((await getCollection(SERIES))?.members ?? [])).not.toContain(
+      "This Is Not First XXX",
+    );
+    const own = await related(PARODY);
+    expect(titles(own.basedOn)).toEqual(["First"]);
+    expect(titles(own.collections[0]?.members ?? [])).toContain("This Is Not First XXX");
   });
 
   it("serves a collection's own page, add-ons included", async () => {

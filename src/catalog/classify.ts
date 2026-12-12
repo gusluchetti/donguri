@@ -1,5 +1,6 @@
 import { PLATFORM_SLUGS } from "~/db/platform-data";
 import {
+  ADULT_TYPES,
   COLLECTION_TYPES,
   type CollectionType,
   type Kind,
@@ -40,6 +41,8 @@ export interface ClassifiedWork {
   kind: Kind;
   subkind: string | null;
   isAnime: boolean;
+  /** Pornography by type or genre; kept out of lists of related titles. */
+  isAdult: boolean;
   title: string;
   originalTitle: string | null;
   originalLanguage: string | null;
@@ -156,6 +159,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         kind: rule.kind,
         subkind: matched.subkind,
         isAnime: matched.anime || externalIds.some((id) => rule.animeSources.includes(id.source)),
+        isAdult: [...types, ...entityIds(entity, P.GENRE)].some((id) => ADULT_TYPES.has(id)),
         title,
         originalTitle: original.title,
         originalLanguage: original.language,

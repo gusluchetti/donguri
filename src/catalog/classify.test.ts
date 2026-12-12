@@ -501,3 +501,15 @@ describe("collections and links between works", () => {
     expect(collection("Q216930", typed("Q559618")).type).toBe("universe");
   });
 });
+
+describe("adult works", () => {
+  it("marks pornography by genre or by type, and nothing else", () => {
+    expect(accepted("Q25188").isAdult).toBe(false);
+    expect(accepted("Q25188", (e) => set(e, "P136", [item("Q16254232")])).isAdult).toBe(true);
+    expect(
+      accepted("Q25188", (e) => set(e, "P31", [item("Q11424"), item("Q185529")])).isAdult,
+    ).toBe(true);
+    // Erotic film is a genre of mainstream cinema too.
+    expect(accepted("Q25188", (e) => set(e, "P136", [item("Q599558")])).isAdult).toBe(false);
+  });
+});
