@@ -54,6 +54,27 @@ The script waits for the app's health check and prints recent logs if it fails. 
 commit, set `IMAGE_TAG=<sha>` in `deploy/prod.env`. The images are public on GHCR once the packages
 are marked public in the repository's package settings; until then use `--build`.
 
+## Looking at the database
+
+Postgres listens on the machine's own loopback only, so connect through an SSH tunnel. In
+DBeaver (or any client with an SSH tab): SSH host and user as you log in to the machine,
+database host `127.0.0.1`, port `5432`, database and user `donguri`, password the
+`POSTGRES_PASSWORD` line of `deploy/prod.env`. By hand:
+
+```bash
+ssh -N -L 5432:127.0.0.1:5432 root@<vm>     # then connect to localhost:5432
+```
+
+## What the machine can collect
+
+Donguri keeps no monitoring of its own; it offers three things to whatever the machine runs:
+
+- **Postgres numbers** at `127.0.0.1:9187/metrics` (the `db-metrics` service).
+- **One log line per request** from Caddy for the site, with addresses cut to their network
+  and no cookies or sign-in codes (`deploy/caddy/site.caddy`).
+- **Container output**: the app, the migration job and every importer run write to Docker's
+  log, so a collector that reads container logs sees the catalog import as it happens.
+
 ## Catalog import
 
 The importer is the app image with a different command (see the main README for the stages):

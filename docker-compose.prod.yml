@@ -62,7 +62,10 @@ services:
   db:
     image: pgvector/pgvector:pg17
     restart: unless-stopped
-    # Not published to the host: only reachable on the compose network.
+    # Reachable from the machine itself only, never from outside: look at the data through an
+    # SSH tunnel (deploy/README.md, "Looking at the database").
+    ports:
+      - "127.0.0.1:5432:5432"
     # Defaults fit a 2 GB VM shared with the app. On a bigger VM raise them in deploy/prod.env
     # (4 GB: PG_SHARED_BUFFERS=768MB PG_EFFECTIVE_CACHE_SIZE=2GB PG_MAINTENANCE_WORK_MEM=256MB).
     command:
@@ -92,6 +95,22 @@ services:
       timeout: 5s
       retries: 10
     shm_size: 128m
+
+  # Postgres's own numbers (connections, sizes, slow queries) in the Prometheus format, on the
+  # machine's loopback for whatever collector the machine runs. Nothing reads it otherwise.
+  db-metrics:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: db:5432/donguri?sslmode=disable
+      DATA_SOURCE_USER: donguri
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:9187:9187"
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 64m
 
   importer:
     profiles: ["import"]
