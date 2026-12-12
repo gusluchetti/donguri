@@ -1,4 +1,5 @@
 *.sh text eol=lf
+deploy/cron text eol=lf
 
 # Machine-written files. "-diff" keeps their lines out of diffs and out of a pull request's
 # line totals; "linguist-generated" collapses them in GitHub's review view.

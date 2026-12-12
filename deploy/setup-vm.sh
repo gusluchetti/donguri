@@ -3,9 +3,9 @@
 #
 #   bash deploy/setup-vm.sh
 #
-# Installs Docker, opens only SSH/HTTP/HTTPS, adds swap, and schedules the
-# daily incremental import and the nightly database backup. It does not set up the web server:
-# see "What the machine provides" in deploy/README.md.
+# Installs Docker, opens only SSH/HTTP/HTTPS and adds swap. It does not set up the web server
+# (see "What the machine provides" in deploy/README.md) or the scheduled jobs, which
+# deploy/deploy.sh installs.
 set -Eeuo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -59,18 +59,6 @@ if ! swapon --show | grep -q /swapfile; then
   echo "/swapfile none swap sw 0 0" >> /etc/fstab
 fi
 
-# ── Scheduled jobs ───────────────────────────────────────────────────────────
-mkdir -p /var/backups/donguri /var/log/donguri
-
-cat > /etc/cron.d/donguri <<CRON
-# Nightly database backup at 06:00 UTC, keep 14 days.
-0 6 * * * root $REPO_DIR/deploy/backup.sh >> /var/log/donguri/backup.log 2>&1
-# Catalog: Wikidata changes every 8 hours; deletions and merges once a night. Both do nothing
-# useful until the catalog has been filled once (deploy/README.md, "Catalog import").
-15 1,9,17 * * * root $REPO_DIR/deploy/catalog.sh update >> /var/log/donguri/catalog.log 2>&1
-45 4 * * * root $REPO_DIR/deploy/catalog.sh reconcile >> /var/log/donguri/catalog.log 2>&1
-CRON
-chmod 644 /etc/cron.d/donguri
 chmod +x "$REPO_DIR/deploy/backup.sh" "$REPO_DIR/deploy/deploy.sh" "$REPO_DIR/deploy/catalog.sh"
 
 echo
