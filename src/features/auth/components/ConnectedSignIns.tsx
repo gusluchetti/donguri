@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "~/components/Button";
 import {
   answerMerge,
+  disconnectSignIn,
   getConnectedSignIns,
   getSignInMethods,
   initiateLogin,
@@ -35,7 +36,7 @@ export function ConnectedSignIns() {
     queryFn: () => getSignInMethods(),
     staleTime: Number.POSITIVE_INFINITY,
   });
-  const [busy, setBusy] = useState<Provider | "merge" | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (!data) return null;
 
@@ -68,6 +69,21 @@ export function ConnectedSignIns() {
       await answerMerge({ data: { merge } });
       // A merge changes the library too, so everything on screen is out of date.
       await queryClient.invalidateQueries();
+      setBusy(null);
+    } catch (err) {
+      failed(err);
+    }
+  };
+
+  const disconnect = async (id: string, label: string) => {
+    if (!window.confirm(`Disconnect ${label}? You will no longer be able to sign in with it.`)) {
+      return;
+    }
+    setBusy(id);
+    setError(null);
+    try {
+      await disconnectSignIn({ data: { id } });
+      await queryClient.invalidateQueries({ queryKey: ["connected-sign-ins"] });
       setBusy(null);
     } catch (err) {
       failed(err);
@@ -118,10 +134,19 @@ export function ConnectedSignIns() {
                 last used {day(s.lastLoginAt)}
               </span>
             </span>
-            {s.current && (
+            {s.current ? (
               <span className="text-[0.65rem] text-dg-accent border border-dg-accent/30 rounded-sm px-1.5 py-px font-semibold shrink-0">
                 signed in with this
               </span>
+            ) : (
+              <Button
+                variant="danger"
+                size="compact"
+                disabled={busy !== null}
+                onClick={() => disconnect(s.id, NAME[s.provider])}
+              >
+                {busy === s.id ? <span className="dg-ellipsis">Removing</span> : "disconnect"}
+              </Button>
             )}
           </li>
         ))}

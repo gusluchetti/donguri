@@ -7,6 +7,7 @@ import {
   createSession,
   deleteSession,
   deleteUserSessions,
+  disconnectIdentity,
   hashToken,
   issueMergeTicket,
   listIdentities,
@@ -237,5 +238,30 @@ describe("merge tickets", () => {
     const extended = [user, "identity-1", String(Number(expires) + 60_000), mac].join(".");
     expect(await readMergeTicket("secret", edited, "user-a", now)).toBeNull();
     expect(await readMergeTicket("secret", extended, "user-a", now)).toBeNull();
+  });
+});
+
+describe("disconnecting a sign-in", () => {
+  it("removes it and its sessions, but never the one in use or someone else's", async () => {
+    const account = await signIn({ provider: "google", subject: subject("g"), handle: "ann" });
+    const github = { provider: "github" as const, subject: subject("h"), handle: "octo" };
+    await connectIdentity(db, account.userId, github);
+    const viaGithub = await signInWithIdentity(db, github);
+    const githubToken = await createSession(db, viaGithub);
+    const stranger = await signIn({ provider: "google", subject: subject("s"), handle: "sam" });
+
+    expect(await disconnectIdentity(db, account, account.identityId)).toBeNull();
+    expect(await disconnectIdentity(db, account, stranger.identityId)).toBeNull();
+    expect(await disconnectIdentity(db, account, viaGithub.identityId)).toEqual({
+      provider: "github",
+      subject: github.subject,
+    });
+
+    expect(await readSession(db, githubToken)).toBeNull();
+    expect((await listIdentities(db, account.userId)).map((s) => s.provider)).toEqual(["google"]);
+    expect((await listIdentities(db, stranger.userId)).length).toBe(1);
+    // The sign-in is free again: used now, it starts an account of its own.
+    const fresh = await signIn(github);
+    expect(fresh.isNew).toBe(true);
   });
 });

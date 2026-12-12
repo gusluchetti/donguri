@@ -25,6 +25,7 @@ import {
 } from "~/features/auth/auth.session";
 import {
   connectIdentity,
+  disconnectIdentity,
   type IdentityProfile,
   issueMergeTicket,
   listIdentities,
@@ -242,6 +243,23 @@ export const getConnectedSignIns = createServerFn({ method: "GET" }).handler(asy
     merge: merge && { provider: merge.provider, handle: merge.handle, entries: merge.entries },
   };
 });
+
+/** Remove a sign-in from the account; never the one this session is using. */
+export const disconnectSignIn = createServerFn({ method: "POST" })
+  .validator(z.object({ id: z.string() }))
+  .handler(async ({ data }) => {
+    const removed = await disconnectIdentity(getDb(), await requireAuth(), data.id);
+    if (!removed) throw new Error("That sign-in cannot be disconnected.");
+    // Also give up our access to the user's data server; the sign-in is gone either way.
+    if (removed.provider === "atproto") {
+      try {
+        await (await getOAuthClient()).revoke(removed.subject);
+      } catch (err) {
+        console.error("[disconnect] AT Protocol revocation failed:", err);
+      }
+    }
+    return { ok: true };
+  });
 
 /** Answer the merge prompt. Either way the ticket is spent. */
 export const answerMerge = createServerFn({ method: "POST" })

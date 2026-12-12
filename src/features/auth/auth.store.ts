@@ -234,6 +234,24 @@ export async function connectIdentity(
   return { outcome: "connected" };
 }
 
+/**
+ * Remove one of a user's sign-ins, and with it the sessions started through it. The one
+ * the request itself is signed in with stays, so an account always keeps a way in.
+ * Returns the removed sign-in, or null if there was nothing of theirs to remove.
+ */
+export async function disconnectIdentity(
+  db: Db,
+  session: Pick<SessionData, "userId" | "identityId">,
+  identityId: string,
+): Promise<{ provider: IdentityProvider; subject: string } | null> {
+  if (identityId === session.identityId) return null;
+  const [removed] = await db
+    .delete(userIdentities)
+    .where(and(eq(userIdentities.id, identityId), eq(userIdentities.userId, session.userId)))
+    .returning({ provider: userIdentities.provider, subject: userIdentities.subject });
+  return removed ?? null;
+}
+
 /** The account a sign-in belongs to, as shown before a merge. Null if it is gone or `userId`'s own. */
 export async function otherAccount(
   db: Db,
