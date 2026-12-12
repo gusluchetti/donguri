@@ -38,6 +38,7 @@ import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { checkCatalogFreshness } from "~/lib/query";
+import { countSwitchTap, switchSite } from "~/lib/site-switch";
 import { ThemeProvider, useTheme } from "~/lib/theme";
 
 // Sets data-theme before first paint. Also syncs the cookie for SSR on next visit.
@@ -325,14 +326,22 @@ function RootComponent() {
                 <Link
                   to="/"
                   className="flex items-center no-underline cursor-pointer text-dg-accent"
-                  onClick={() => SoundEngine.click()}
+                  onClick={() => {
+                    SoundEngine.click();
+                    countSwitchTap();
+                  }}
                 >
                   <AcornIcon size={24} />
                 </Link>
                 {import.meta.env.DEV && (
-                  <span className="text-[0.65rem] font-bold font-mono text-dg-movie tracking-wider bg-dg-movie/10 border border-dg-movie/30 rounded-sm px-1.5 py-0.5">
+                  <button
+                    type="button"
+                    onClick={switchSite}
+                    title="Go to the live site"
+                    className="dg-press text-[0.65rem] font-bold font-mono text-dg-movie tracking-wider bg-dg-movie/10 border border-dg-movie/30 rounded-sm px-1.5 py-0.5"
+                  >
                     DEV
-                  </span>
+                  </button>
                 )}
 
                 <div className="hidden sm:flex items-center gap-1">
