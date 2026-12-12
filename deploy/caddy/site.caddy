@@ -31,6 +31,9 @@ DOMAIN {
 		-Server
 	}
 
+	# The app's product numbers are for the machine's collector, which reads them on loopback.
+	respond /api/metrics 404
+
 	# placeholder serves a holding page; live serves the app.
 	import donguri/SITE_MODE.caddy
 }

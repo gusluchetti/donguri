@@ -30,6 +30,9 @@ services:
       PUBLIC_URL: https://${DOMAIN:?set DOMAIN in deploy/prod.env}
     expose:
       - "3000"
+    # Loopback only, for the machine's collector to read /api/metrics; visitors come through Caddy.
+    ports:
+      - "127.0.0.1:9188:3000"
     networks:
       default:
       web:
