@@ -5,6 +5,7 @@ import { WebhookAuthError } from "./features/subscription/subscription.provider"
 import { handlePaymentWebhook } from "./features/subscription/subscription.webhook";
 import { cleanEnv, getPublicUrl } from "./lib/env";
 import { formatSamples, productSamples } from "./metrics";
+import { sitemapResponse } from "./sitemap";
 
 const startHandler = createStartHandler(defaultStreamHandler);
 
@@ -62,6 +63,11 @@ const fetch = async (request: Request) => {
       const status = e instanceof WebhookAuthError ? 400 : 500;
       return Response.json({ error: "webhook failed" }, { status });
     }
+  }
+
+  if (url.pathname.startsWith("/sitemap")) {
+    const sitemap = await sitemapResponse(url.pathname, getPublicUrl());
+    if (sitemap) return sitemap;
   }
 
   // 301 redirect old /media/ paths to /catalog/

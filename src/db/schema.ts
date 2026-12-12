@@ -128,7 +128,12 @@ export const works = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (table) => [index("idx_works_kind_sitelinks").on(table.kind, table.sitelinks.desc(), table.id)],
+  (table) => [
+    // Both serve listWorkRows, which must order by "sitelinks desc nulls last" to use them:
+    // that is how Postgres stores a descending index column unless told otherwise.
+    index("idx_works_kind_sitelinks").on(table.kind, table.sitelinks.desc(), table.id),
+    index("idx_works_sitelinks").on(table.sitelinks.desc(), table.id),
+  ],
 );
 
 export const workTitles = pgTable(

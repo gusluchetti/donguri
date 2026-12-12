@@ -13,3 +13,5 @@ Disallow: /settings
 Disallow: /api/
 # One small server: crawlers that honour this wait between requests.
 Crawl-delay: 2
+
+Sitemap: https://donguri.app/sitemap.xml

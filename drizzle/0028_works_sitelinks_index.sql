@@ -1,0 +1,1 @@
+CREATE INDEX "idx_works_sitelinks" ON "works" USING btree ("sitelinks" DESC NULLS LAST,"id");

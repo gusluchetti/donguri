@@ -1,5 +1,5 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
-import { and, asc, desc, eq, inArray, isNotNull, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import {
   episodes,
@@ -36,6 +36,9 @@ export async function listWorkRows(
   if (match) {
     const sitelinks = Number.parseInt(match[1], 10);
     conditions.push(
+      // The first line is implied by the second; it is what lets the index start at the
+      // cursor instead of walking every row before it.
+      lte(works.sitelinks, sitelinks),
       or(
         lt(works.sitelinks, sitelinks),
         and(eq(works.sitelinks, sitelinks), sql`${works.id} > ${match[2]}`),
@@ -47,7 +50,9 @@ export async function listWorkRows(
     .select()
     .from(works)
     .where(and(...conditions))
-    .orderBy(desc(works.sitelinks), works.id)
+    // "nulls last" is what the indexes on works are built with; without it they go unused
+    // and every page sorts the whole table.
+    .orderBy(sql`${works.sitelinks} desc nulls last`, works.id)
     .limit(limit + 1);
   const items = rows.slice(0, limit);
   const last = items.at(-1);
