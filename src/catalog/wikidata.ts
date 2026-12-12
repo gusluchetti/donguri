@@ -117,15 +117,24 @@ export interface PartialDate {
   precision: DatePrecision;
 }
 
-/** Wikidata time precision: 9 = year, 10 = month, 11 = day. Coarser values are not a date. */
+/**
+ * Wikidata time precision: 9 = year, 10 = month, 11 = day. Coarser values are not a date.
+ * Wikidata does not check the calendar, so a day or month that does not exist (31 April,
+ * month 00) is dropped and the date kept as far as it is real.
+ */
 export function parseTime(value: { time: string; precision: number }): PartialDate | null {
   if (value.precision < 9) return null;
   const match = value.time.match(/^\+(\d{4})-(\d{2})-(\d{2})T/);
   if (!match) return null;
   const [, year, month, day] = match;
-  if (value.precision === 9) return { date: `${year}-01-01`, precision: "year" };
-  if (value.precision === 10 || day === "00") {
-    return { date: `${year}-${month === "00" ? "01" : month}-01`, precision: "month" };
+  if (year === "0000") return null;
+  const m = Number(month);
+  if (value.precision === 9 || m < 1 || m > 12) return { date: `${year}-01-01`, precision: "year" };
+  const d = Number(day);
+  // Day 0 of the next month is the last day of this one.
+  const daysInMonth = new Date(Date.UTC(Number(year), m, 0)).getUTCDate();
+  if (value.precision === 10 || d < 1 || d > daysInMonth) {
+    return { date: `${year}-${month}-01`, precision: "month" };
   }
   return { date: `${year}-${month}-${day}`, precision: "day" };
 }
