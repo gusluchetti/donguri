@@ -59,7 +59,7 @@ check "migrations apply" in_image bun dist/migrate.js
 check "migrations are safe to run twice" in_image bun dist/migrate.js
 check "seed catalog loads" in_image bun dist/catalog.js seed
 check "import run is recorded" sh -c "docker run --rm --network '$NAME' -e DATABASE_URL='$DB_URL' -e DATABASE_SSL=disable '$IMAGE' bun dist/catalog.js status | grep -q '^seed  *ok'"
-check "has the tools the dump stage pipes through" docker run --rm "$IMAGE" sh -c "echo x | gzip | gzip -dc | grep -F -q x && grep --version | grep -q GNU"
+check "has the tools the dump stage pipes through" docker run --rm "$IMAGE" sh -c "echo x | gzip | igzip -dc | rg -F -q x"| gzip | gzip -dc | grep -F -q x && grep --version | grep -q GNU"
 
 docker run -d --name "$NAME-app" --network "$NAME" -p "127.0.0.1:$PORT:3000" \
   -e DATABASE_URL="$DB_URL" -e DATABASE_SSL=disable -e PUBLIC_URL="$BASE" \
