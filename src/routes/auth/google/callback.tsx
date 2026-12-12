@@ -13,15 +13,16 @@ export const Route = createFileRoute("/auth/google/callback")({
     if (search.error) throw new Error("Authentication was denied or failed.");
     if (!search.code || !search.state) throw new Error("Missing authorization code.");
 
+    let to: "/" | "/settings";
     try {
-      await handleOAuthProviderCallback({
+      ({ to } = await handleOAuthProviderCallback({
         data: { provider: "google", code: search.code, state: search.state },
-      });
+      }));
     } catch {
       throw new Error("Authentication failed. Please try again.");
     }
     context.queryClient.removeQueries({ queryKey: ["auth"] });
-    throw redirect({ to: "/" });
+    throw redirect({ to });
   },
   errorComponent: AuthCallbackError,
 });

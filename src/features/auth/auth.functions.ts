@@ -12,13 +12,27 @@ import {
   type Provider,
 } from "~/features/auth/auth.providers";
 import {
+  BRIEF,
   endSession,
   getSessionData,
-  setOAuthState,
+  lastSignIn,
+  readBrief,
+  rememberSignIn,
+  requireAuth,
+  setBrief,
   startSession,
-  takeOAuthState,
+  takeBrief,
 } from "~/features/auth/auth.session";
-import { signInWithIdentity } from "~/features/auth/auth.store";
+import {
+  connectIdentity,
+  type IdentityProfile,
+  issueMergeTicket,
+  listIdentities,
+  mergeUsers,
+  otherAccount,
+  readMergeTicket,
+  signInWithIdentity,
+} from "~/features/auth/auth.store";
 import { syncEntriesWithPds } from "~/features/entries/entries.pds";
 import { cleanEnv } from "~/lib/env";
 import { log } from "~/lib/logger";
@@ -26,6 +40,47 @@ import { log } from "~/lib/logger";
 export type { SessionData } from "~/features/auth/auth.store";
 
 export const getAuthState = createServerFn({ method: "GET" }).handler(() => getSessionData());
+
+// ── What a callback does with a proven sign-in ──────────────────────────────
+
+function ticketSecret(): string {
+  const secret = cleanEnv(process.env.SESSION_SECRET);
+  if (!secret) throw new Error("SESSION_SECRET is not configured");
+  return secret;
+}
+
+/** Mark the sign-in about to start as "add this to my account". */
+async function beginConnect(): Promise<void> {
+  setBrief(BRIEF.connect, (await requireAuth()).userId);
+}
+
+/**
+ * The end of every provider's callback. Usually that signs the user in. If they are already
+ * signed in and asked to connect this sign-in, it is added to their account instead; and if
+ * it already has an account of its own, nothing changes until they agree to merge the two.
+ */
+async function finishSignIn(
+  profile: IdentityProfile,
+): Promise<{ to: "/settings" } | { to: "/"; userId: string }> {
+  const db = getDb();
+  const connectFor = takeBrief(BRIEF.connect);
+  const session = connectFor ? await getSessionData() : null;
+  if (session && session.userId === connectFor) {
+    const result = await connectIdentity(db, session.userId, profile);
+    if (result.outcome === "taken") {
+      setBrief(
+        BRIEF.merge,
+        await issueMergeTicket(ticketSecret(), session.userId, result.identityId),
+      );
+    }
+    return { to: "/settings" };
+  }
+
+  const { userId, identityId } = await signInWithIdentity(db, profile);
+  await startSession(userId, identityId);
+  rememberSignIn(profile.provider);
+  return { to: "/", userId };
+}
 
 // ── AT Protocol ─────────────────────────────────────────────────────────────
 
@@ -44,9 +99,12 @@ export const initiateLogin = createServerFn({ method: "POST" })
   .validator(
     z.object({
       handle: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(253))),
+      /** Add the sign-in to the account already signed in, rather than signing in. */
+      connect: z.optional(z.boolean()),
     }),
   )
   .handler(async ({ data }) => {
+    if (data.connect) await beginConnect();
     try {
       const client = await getOAuthClient();
       // A handle says which server holds the account. Without one, start at Bluesky's own
@@ -96,22 +154,20 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
     const did = session.did;
     const handle = await resolveHandle(did);
 
-    const { userId, identityId } = await signInWithIdentity(getDb(), {
-      provider: "atproto",
-      subject: did,
-      handle,
-    });
+    const result = await finishSignIn({ provider: "atproto", subject: did, handle });
 
-    // Bring the library and the user's PDS in line. Never blocks signing in.
-    try {
-      await syncEntriesWithPds(await getAuthenticatedAgent(did), userId, did);
-    } catch (err) {
-      console.error("[callback] PDS sync failed (sign-in continues):", err);
+    // Signing in brings the library and the user's PDS in line; it never blocks signing in.
+    // Connecting does not: the library goes to the PDS the first time they sign in this way.
+    if (result.to === "/") {
+      try {
+        await syncEntriesWithPds(await getAuthenticatedAgent(did), result.userId, did);
+      } catch (err) {
+        console.error("[callback] PDS sync failed (sign-in continues):", err);
+      }
     }
 
-    await startSession(userId, identityId);
     log.debug("[callback] signed in", did);
-    return { did, handle };
+    return { to: result.to };
   });
 
 // ── Google and GitHub ───────────────────────────────────────────────────────
@@ -123,39 +179,82 @@ const ENV_FOR_PROVIDER: Record<Provider, string> = {
   github: "GITHUB_CLIENT_ID",
 };
 
-/** Which sign-in methods this server is configured for; the page hides the others. */
+/**
+ * Which sign-in methods this server is configured for (the page hides the others), and
+ * which one this browser used last.
+ */
 export const getSignInMethods = createServerFn({ method: "GET" }).handler(() => ({
   atproto: Boolean(cleanEnv(process.env.OAUTH_PRIVATE_KEY_JWK)),
   google: Boolean(cleanEnv(process.env.GOOGLE_CLIENT_ID)),
   github: Boolean(cleanEnv(process.env.GITHUB_CLIENT_ID)),
+  lastUsed: lastSignIn(),
 }));
 
 export const initiateOAuthLogin = createServerFn({ method: "POST" })
-  .validator(z.object({ provider: providerSchema }))
+  .validator(z.object({ provider: providerSchema, connect: z.optional(z.boolean()) }))
   .handler(async ({ data }) => {
     const envVar = ENV_FOR_PROVIDER[data.provider];
     if (!cleanEnv(process.env[envVar])) throw new Error(`${envVar} is not configured`);
+    if (data.connect) await beginConnect();
     const state = crypto.randomUUID();
-    setOAuthState(oauthStateValue(data.provider, state));
+    setBrief(BRIEF.oauthState, oauthStateValue(data.provider, state));
     return { url: getAuthUrl(data.provider, state) };
   });
 
 export const handleOAuthProviderCallback = createServerFn({ method: "GET" })
   .validator(z.object({ provider: providerSchema, code: z.string(), state: z.string() }))
   .handler(async ({ data }) => {
-    if (!oauthStateMatches(takeOAuthState(), data.provider, data.state)) {
+    if (!oauthStateMatches(takeBrief(BRIEF.oauthState), data.provider, data.state)) {
       throw new Error("Sign-in did not start in this browser. Please try again.");
     }
     const profile = await exchangeCode(data.provider, data.code);
-    const { userId, identityId } = await signInWithIdentity(getDb(), {
+    const result = await finishSignIn({
       provider: data.provider,
       subject: profile.providerId,
       handle: profile.name,
       email: profile.email,
       avatarUrl: profile.avatarUrl,
     });
-    await startSession(userId, identityId);
-    return { ok: true };
+    return { to: result.to };
+  });
+
+// ── Several sign-ins on one account ─────────────────────────────────────────
+
+/** The account a pending merge ticket points at, if the ticket is this user's and still good. */
+async function pendingMerge(userId: string) {
+  const identityId = await readMergeTicket(ticketSecret(), readBrief(BRIEF.merge), userId);
+  return identityId ? otherAccount(getDb(), identityId, userId) : null;
+}
+
+/** The settings page: this account's sign-ins, and a merge waiting for an answer, if any. */
+export const getConnectedSignIns = createServerFn({ method: "GET" }).handler(async () => {
+  const session = await requireAuth();
+  const [signIns, merge] = await Promise.all([
+    listIdentities(getDb(), session.userId),
+    pendingMerge(session.userId),
+  ]);
+  return {
+    signIns: signIns.map((s) => ({
+      ...s,
+      lastLoginAt: s.lastLoginAt.toISOString(),
+      current: s.id === session.identityId,
+    })),
+    merge: merge && { provider: merge.provider, handle: merge.handle, entries: merge.entries },
+  };
+});
+
+/** Answer the merge prompt. Either way the ticket is spent. */
+export const answerMerge = createServerFn({ method: "POST" })
+  .validator(z.object({ merge: z.boolean() }))
+  .handler(async ({ data }) => {
+    const session = await requireAuth();
+    const other = await pendingMerge(session.userId);
+    takeBrief(BRIEF.merge);
+    if (!data.merge) return { merged: false };
+    if (!other) throw new Error("That took too long. Please connect the sign-in again.");
+    const counts = await mergeUsers(getDb(), other.userId, session.userId);
+    log.debug("[merge] accounts merged", counts);
+    return { merged: true };
   });
 
 export const logout = createServerFn({ method: "POST" }).handler(async () => {

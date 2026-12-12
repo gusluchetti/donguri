@@ -2,6 +2,7 @@ import { ArrowLeft, Monitor, Moon, SpeakerHigh, SpeakerNone, Sun } from "@phosph
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { NavToggle } from "~/components/NavToggle";
+import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { type ThemePreference, useTheme } from "~/lib/theme";
 
@@ -26,6 +27,7 @@ function SettingsPage() {
 
         <SoundSection />
         <ThemeSection />
+        <ConnectedSignIns />
       </div>
     </div>
   );
