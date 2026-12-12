@@ -2,7 +2,7 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { Button } from "~/components/Button";
-import { RelatedRow } from "~/features/media/components/RelatedWorks";
+import { RelatedRow, useAdultTitles } from "~/features/media/components/RelatedWorks";
 import { collectionOptions } from "~/features/media/media.queries";
 import { ogTags, pageTitle } from "~/lib/og";
 
@@ -40,10 +40,12 @@ function CollectionPage() {
   const { wikidataId } = Route.useParams();
   const { data } = useSuspenseQuery(collectionOptions(wikidataId));
   const { trackedIds } = rootRoute.useLoaderData();
+  const { visible, toggle } = useAdultTitles(data?.members ?? []);
   if (!data) return null;
 
-  const tracked = data.members.filter((work) => trackedIds[work.wikidataId]).length;
-  const numbered = data.members.some((work) => work.ordinal !== null);
+  const members = visible(data.members);
+  const tracked = members.filter((work) => trackedIds[work.wikidataId]).length;
+  const numbered = members.some((work) => work.ordinal !== null);
 
   return (
     <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
@@ -78,7 +80,7 @@ function CollectionPage() {
             </p>
           )}
           <div className="text-[0.75rem] font-mono text-dg-text-tertiary mt-2">
-            {data.members.length} titles
+            {members.length} titles
             {tracked > 0 ? ` · ${tracked} tracked` : ""}
           </div>
         </div>
@@ -87,12 +89,12 @@ function CollectionPage() {
           className="rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4"
           style={{ padding: "clamp(8px, 2%, 16px)" }}
         >
-          {data.members.length === 0 ? (
+          {members.length === 0 ? (
             <p className="text-[0.8rem] text-dg-text-tertiary m-0">
               Nothing from this collection is in the catalog yet.
             </p>
           ) : (
-            data.members.map((work) => (
+            members.map((work) => (
               <RelatedRow
                 key={work.wikidataId}
                 work={work}
@@ -102,6 +104,7 @@ function CollectionPage() {
             ))
           )}
         </div>
+        {toggle}
       </div>
     </div>
   );

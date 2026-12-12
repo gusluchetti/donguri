@@ -4,7 +4,7 @@
  * Server-side only. Everything is joined to `works`, so a link to a title we do not hold is
  * simply absent until that title arrives.
  */
-import { and, asc, eq, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import { collectionMembers, collections, type Work, workRelations, works } from "~/db/schema";
 
@@ -18,6 +18,11 @@ export interface RelatedWork {
   year: number | null;
   /** Position in the collection being listed, where Wikidata gives one. */
   ordinal: number | null;
+  /**
+   * Pornography listed beside a work that is not: a parody is "based on" the film it parodies,
+   * and nobody opening that film asked for it. Pages leave these out until asked to show them.
+   */
+  hidden: boolean;
 }
 
 export interface RelatedCollection {
@@ -56,6 +61,7 @@ const workColumns = {
   kind: works.kind,
   subkind: works.subkind,
   isAnime: works.isAnime,
+  isAdult: works.isAdult,
   releaseDate: works.releaseDate,
 };
 type WorkColumns = {
@@ -64,6 +70,7 @@ type WorkColumns = {
   kind: Work["kind"];
   subkind: string | null;
   isAnime: boolean;
+  isAdult: boolean;
   releaseDate: string | null;
 };
 
@@ -75,26 +82,16 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   isAnime: row.isAnime,
   year: row.releaseDate ? Number.parseInt(row.releaseDate.slice(0, 4), 10) : null,
   ordinal,
+  hidden: row.isAdult,
 });
 
-/**
- * Pornography stays out of the titles listed beside a work, unless the work is itself adult:
- * a parody is "based on" the film it parodies, and nobody opening that film asked for it.
- */
-const listedBeside = (work: Pick<Work, "isAdult">) =>
-  work.isAdult ? undefined : eq(works.isAdult, false);
-
 /** A collection's works in order: stated position first, then release date. */
-async function membersOf(
-  collectionId: string,
-  limit: number,
-  viewer: Pick<Work, "isAdult">,
-): Promise<RelatedWork[]> {
+async function membersOf(collectionId: string, limit: number): Promise<RelatedWork[]> {
   const rows = await getDb()
     .select({ ...workColumns, ordinal: collectionMembers.ordinal })
     .from(collectionMembers)
     .innerJoin(works, eq(works.wikidataId, collectionMembers.workWikidataId))
-    .where(and(eq(collectionMembers.collectionWikidataId, collectionId), listedBeside(viewer)))
+    .where(eq(collectionMembers.collectionWikidataId, collectionId))
     .orderBy(
       sql`${collectionMembers.ordinal} asc nulls last`,
       sql`${works.releaseDate} asc nulls last`,
@@ -120,7 +117,7 @@ async function collectionsOf(work: Work): Promise<RelatedCollection[]> {
   const filled = await Promise.all(
     held.slice(0, MAX_HELD).map(async (collection) => ({
       collection,
-      all: (await membersOf(collection.wikidataId, PAGE_SIZE, work)).filter(
+      all: (await membersOf(collection.wikidataId, PAGE_SIZE)).filter(
         (member) => !isAddOn(member) || member.wikidataId === work.wikidataId,
       ),
     })),
@@ -140,11 +137,12 @@ async function collectionsOf(work: Work): Promise<RelatedCollection[]> {
     if (out.length >= MAX_COLLECTIONS) break;
     // Alone in a collection, or a collection that only repeats one already shown (a game
     // series and its same-named franchise), adds nothing to the page.
-    if (all.length < 2) continue;
+    const visible = work.isAdult ? all : all.filter((member) => !member.hidden);
+    if (visible.length < 2) continue;
     const ids = new Set(all.map((member) => member.wikidataId));
     if (shown.some((earlier) => [...ids].every((id) => earlier.has(id)))) continue;
     shown.push(ids);
-    out.push({ ...collection, total: all.length, members: around(all, work.wikidataId) });
+    out.push({ ...collection, total: visible.length, members: around(all, work.wikidataId) });
   }
   return out;
 }
@@ -168,12 +166,12 @@ export async function relatedTo(work: Work): Promise<Related> {
       .select({ ...workColumns, type: workRelations.type })
       .from(workRelations)
       .innerJoin(works, eq(works.wikidataId, workRelations.toWikidataId))
-      .where(and(eq(workRelations.fromWikidataId, id), listedBeside(work))),
+      .where(eq(workRelations.fromWikidataId, id)),
     db
       .select({ ...workColumns, type: workRelations.type })
       .from(workRelations)
       .innerJoin(works, eq(works.wikidataId, workRelations.fromWikidataId))
-      .where(and(eq(workRelations.toWikidataId, id), listedBeside(work))),
+      .where(eq(workRelations.toWikidataId, id)),
     collectionsOf(work),
   ]);
 
@@ -196,7 +194,7 @@ export async function relatedTo(work: Work): Promise<Related> {
       .map((row) => asRelated(row))
       .sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title));
 
-  return {
+  const related: Related = {
     collections: inCollections,
     expansionOf: only(outgoing, "expansion_of"),
     expansions: only(incoming, "expansion_of"),
@@ -206,6 +204,17 @@ export async function relatedTo(work: Work): Promise<Related> {
     adaptations: pick("adapted_as", "based_on"),
     spinOffOf: only(incoming, "spin_off"),
     spinOffs: only(outgoing, "spin_off"),
+  };
+  if (!work.isAdult) return related;
+  // On an adult work's own page nothing beside it is a surprise.
+  const reveal = (list: RelatedWork[]) => list.map((item) => ({ ...item, hidden: false }));
+  const { collections: held, ...lists } = related;
+  return {
+    ...(Object.fromEntries(Object.entries(lists).map(([key, list]) => [key, reveal(list)])) as Omit<
+      Related,
+      "collections"
+    >),
+    collections: held.map((collection) => ({ ...collection, members: reveal(collection.members) })),
   };
 }
 
@@ -229,6 +238,6 @@ export async function getCollection(wikidataId: string): Promise<CollectionDetai
     type: row.type,
     title: row.title,
     description: row.description,
-    members: await membersOf(row.wikidataId, PAGE_SIZE, { isAdult: false }),
+    members: await membersOf(row.wikidataId, PAGE_SIZE),
   };
 }

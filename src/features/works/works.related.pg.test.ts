@@ -101,7 +101,9 @@ const related = async (wikidataId: string) => {
   if (!found) throw new Error(`${wikidataId} is not in the catalog`);
   return relatedTo(found.work);
 };
-const titles = (list: { title: string }[]) => list.map((work) => work.title);
+// What a page lists by default.
+const titles = (list: { title: string; hidden?: boolean }[]) =>
+  list.filter((work) => !work.hidden).map((work) => work.title);
 
 const cleanup = async () => {
   const db = getDb();
@@ -145,14 +147,19 @@ describe("related works", () => {
     expect((await related(GAME)).basedOn).toEqual([]);
   });
 
-  it("keeps an adult title off the pages of what it is based on, not off its own", async () => {
-    expect((await related(GAME)).adaptations).toEqual([]);
-    expect(titles((await getCollection(SERIES))?.members ?? [])).not.toContain(
-      "This Is Not First XXX",
-    );
+  it("marks an adult title as hidden beside what it is based on, not on its own page", async () => {
+    const beside = await related(GAME);
+    expect(beside.adaptations).toMatchObject([{ title: "This Is Not First XXX", hidden: true }]);
+    expect(beside.next).toMatchObject([{ title: "Second", hidden: false }]);
+    // The series counts what a page shows by default.
+    expect(beside.collections[0]?.total).toBe(3);
+    expect(beside.collections[0]?.members.filter((m) => m.hidden)).toHaveLength(1);
+    expect((await getCollection(SERIES))?.members.filter((m) => m.hidden)).toHaveLength(1);
+
     const own = await related(PARODY);
-    expect(titles(own.basedOn)).toEqual(["First"]);
-    expect(titles(own.collections[0]?.members ?? [])).toContain("This Is Not First XXX");
+    expect(own.basedOn).toMatchObject([{ title: "First", hidden: false }]);
+    expect(own.collections[0]?.members.every((m) => !m.hidden)).toBe(true);
+    expect(own.collections[0]?.total).toBe(4);
   });
 
   it("serves a collection's own page, add-ons included", async () => {
