@@ -49,9 +49,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover",
+        content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
-      { name: "theme-color", content: "#e8702e" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "donguri" },
@@ -214,6 +213,8 @@ function RootDocument({ children, theme }: { children: ReactNode; theme: string 
   return (
     <html lang="en" data-theme={theme} suppressHydrationWarning>
       <head>
+        {/* The browser bar takes the page's own background (--color-dg-bg) in the theme shown. */}
+        <meta name="theme-color" content={theme === "light" ? "#ece8de" : "#060e13"} />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script for theme init before paint */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />

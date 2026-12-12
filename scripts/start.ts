@@ -28,6 +28,8 @@ async function staticFile(pathname: string): Promise<Response | null> {
   }
   // The service worker must be re-checked on every visit or old clients never update.
   if (pathname === "/sw.js") headers["Cache-Control"] = "no-cache";
+  // Icons and splash screens keep their names when they change, so a day, not a year.
+  else if (file.type.startsWith("image/")) headers["Cache-Control"] = "public, max-age=86400";
   return new Response(file, { headers });
 }
 

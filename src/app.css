@@ -431,3 +431,15 @@ textarea {
 .dg-scrollbar::-webkit-scrollbar-thumb:hover {
   background: var(--color-dg-text-muted);
 }
+
+/*
+ * iOS zooms the page when a focused field's text is under 16px. The viewport no longer caps
+ * zoom (that also blocked pinch-zoom on Android), so fields are 16px there instead.
+ */
+@supports (-webkit-touch-callout: none) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
