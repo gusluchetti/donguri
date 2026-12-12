@@ -334,6 +334,26 @@ export async function seedEpisodes(options: StageOptions): Promise<Counts> {
 /** Seasons per query: a few thousand episodes, answered in a second or two. */
 const SEASONS_PER_QUERY = 200;
 
+/**
+ * Read a batch; when that fails, read each half on its own, down to single items. One slow
+ * item then costs a few extra requests instead of the whole run.
+ */
+export async function readHalving<T, R>(
+  items: T[],
+  read: (items: T[]) => Promise<R[]>,
+): Promise<R[]> {
+  try {
+    return await read(items);
+  } catch (error) {
+    if (items.length < 2) throw error;
+    const half = Math.ceil(items.length / 2);
+    return [
+      ...(await readHalving(items.slice(0, half), read)),
+      ...(await readHalving(items.slice(half), read)),
+    ];
+  }
+}
+
 async function fetchEpisodes(seasonIds: string[]): Promise<EpisodeRow[]> {
   return episodeRows(
     await sparql(`
@@ -393,7 +413,7 @@ export async function episodesStage(
     .slice(0, options.limit);
   let written = 0;
   for (const batch of chunks(wanted, SEASONS_PER_QUERY)) {
-    const rows = await fetchEpisodes(batch);
+    const rows = await readHalving(batch, fetchEpisodes);
     await replaceEpisodes(batch, rows);
     written += rows.length;
   }
