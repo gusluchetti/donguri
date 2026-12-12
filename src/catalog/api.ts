@@ -113,9 +113,10 @@ export async function sparql(query: string): Promise<Record<string, string>[]> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ query, format: "json" }),
   });
-  const body = (await response.json()) as {
-    results: { bindings: Record<string, { value: string }>[] };
-  };
+  // A query that runs out of time is answered 200 with the rows it had, cut off mid-JSON.
+  const body = (await response.json().catch(() => {
+    throw new Error("the query service cut its answer short");
+  })) as { results: { bindings: Record<string, { value: string }>[] } };
   return body.results.bindings.map((row) =>
     Object.fromEntries(Object.entries(row).map(([name, cell]) => [name, cell.value])),
   );

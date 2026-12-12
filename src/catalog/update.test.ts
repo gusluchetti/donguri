@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { episodeRows, MAX_REMOVAL_SHARE, planReconcile } from "./update";
+import { episodeRows, MAX_REMOVAL_SHARE, planReconcile, readHalving } from "./update";
 
 const ids = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `Q${from + i}`);
 
@@ -83,5 +83,27 @@ describe("episodeRows", () => {
         airDate: null,
       })),
     );
+  });
+});
+
+describe("readHalving", () => {
+  it("reads around the one item that makes a batch fail", async () => {
+    const calls: number[] = [];
+    const read = async (items: number[]) => {
+      calls.push(items.length);
+      if (items.length > 1 && items.includes(5)) throw new Error("cut short");
+      return items.map((n) => n * 10);
+    };
+    expect(await readHalving([1, 2, 3, 4, 5, 6, 7, 8], read)).toEqual([
+      10, 20, 30, 40, 50, 60, 70, 80,
+    ]);
+    expect(calls).toEqual([8, 4, 4, 2, 1, 1, 2]);
+  });
+
+  it("gives up on an item that fails alone", async () => {
+    const read = async (): Promise<number[]> => {
+      throw new Error("cut short");
+    };
+    await expect(readHalving([1, 2], read)).rejects.toThrow("cut short");
   });
 });
