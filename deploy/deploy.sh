@@ -42,6 +42,11 @@ if ! docker exec caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null; th
   exit 1
 fi
 
+# The scheduled jobs follow the checkout, so a change to deploy/cron takes effect here.
+install -d /var/log/donguri
+sed "s|REPO_DIR|$REPO_DIR|g" deploy/cron > /etc/cron.d/donguri
+chmod 644 /etc/cron.d/donguri
+
 echo "waiting for the app to report healthy…"
 for _ in $(seq 1 30); do
   status="$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q app)" 2>/dev/null || echo starting)"

@@ -90,8 +90,8 @@ deploy/catalog.sh status      # last run of each stage, with counts
 `bootstrap` streams the full Wikidata dump (158 GB) from a mirror without storing it; only the
 kept entities are written under `IMPORT_DATA_DIR`.
 
-After that the catalog follows Wikidata by itself. `setup-vm.sh` installs two cron entries
-(times in UTC, output in `/var/log/donguri/catalog.log`):
+After that the catalog follows Wikidata by itself. Every deploy installs `deploy/cron` as
+`/etc/cron.d/donguri` (times in UTC, output in `/var/log/donguri/catalog.log`):
 
 | When | Command | What it does |
 |---|---|---|
