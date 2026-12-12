@@ -1,0 +1,15 @@
+# donguri.app: a catalog of films, series and games, and what people have tracked.
+# Title pages (/catalog/Q...) and collections (/collection/Q...) are the content; crawl those.
+
+User-agent: *
+# Search and filter views of the catalog: endless variations of the same lists.
+Disallow: /catalog?
+# Signing in, and pages that only exist for a signed-in person.
+Disallow: /login
+Disallow: /auth/
+Disallow: /profile
+Disallow: /settings
+# Machine endpoints.
+Disallow: /api/
+# One small server: crawlers that honour this wait between requests.
+Crawl-delay: 2
