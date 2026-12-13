@@ -88,6 +88,19 @@ describe("load stage", () => {
     expect(row).toMatchObject({ endPrecision: "year", ageRatings: ["esrb:t"], logo: "Logo.svg" });
   });
 
+  it("refuses a date whose precision is missing or disagrees with it", async () => {
+    const db = getDb();
+    const set = (values: Partial<typeof works.$inferInsert>) =>
+      db.update(works).set(values).where(eq(works.wikidataId, "Q25188"));
+    await expect(set({ endDate: "2013-01-01", endPrecision: null })).rejects.toThrow();
+    await expect(set({ endDate: null, endPrecision: "year" })).rejects.toThrow();
+    await expect(set({ endDate: "2013-03-05", endPrecision: "year" })).rejects.toThrow();
+    await expect(set({ endDate: "2013-03-05", endPrecision: "month" })).rejects.toThrow();
+    await expect(set({ releaseDate: "2010-07-08", releasePrecision: null })).rejects.toThrow();
+    await set({ endDate: "2013-03-01", endPrecision: "month" });
+    await set({ endDate: "2013-03-05", endPrecision: "day" });
+  });
+
   it("removes a work that is now rejected, along with its child rows", async () => {
     const db = getDb();
     const [row] = await db.select().from(works).where(eq(works.wikidataId, "Q155653"));

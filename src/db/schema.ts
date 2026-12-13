@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -46,6 +47,23 @@ export type User = typeof users.$inferSelect;
 
 export const WORK_KINDS = ["movie", "tv", "game"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
+
+/**
+ * A date known only as far as its precision says is stored as a full date, the unknown month or
+ * day as 01, with the precision beside it. This check keeps the pair honest: both set or both
+ * empty, and nothing but 01 where the precision says "unknown". Read them through
+ * lib/partial-date.ts, never the date alone.
+ */
+const partialDate = (name: string, date: string, precision: string) =>
+  check(
+    name,
+    sql.raw(
+      `(${date} is null and ${precision} is null) or (${date} is not null and ${precision} is not null` +
+        ` and ${precision} in ('year', 'month', 'day')` +
+        ` and (${precision} <> 'year' or extract(month from ${date}) = 1)` +
+        ` and (${precision} = 'day' or extract(day from ${date}) = 1))`,
+    ),
+  );
 
 export const works = pgTable(
   "works",
@@ -103,6 +121,8 @@ export const works = pgTable(
     // that is how Postgres stores a descending index column unless told otherwise.
     index("idx_works_kind_sitelinks").on(table.kind, table.sitelinks.desc(), table.id),
     index("idx_works_sitelinks").on(table.sitelinks.desc(), table.id),
+    partialDate("works_release_date_precision", "release_date", "release_precision"),
+    partialDate("works_end_date_precision", "end_date", "end_precision"),
   ],
 );
 
@@ -160,7 +180,10 @@ export const seasons = pgTable(
     importHash: text("import_hash"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (table) => [index("idx_seasons_series").on(table.seriesWikidataId, table.number)],
+  (table) => [
+    index("idx_seasons_series").on(table.seriesWikidataId, table.number),
+    partialDate("seasons_start_date_precision", "start_date", "start_precision"),
+  ],
 );
 
 export type Season = typeof seasons.$inferSelect;

@@ -7,6 +7,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import { collectionMembers, collections, type Work, workRelations, works } from "~/db/schema";
+import { yearOf } from "~/lib/partial-date";
 
 /** A work as a row in a list of related titles. */
 export interface RelatedWork {
@@ -80,7 +81,7 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   kind: row.kind,
   subkind: row.subkind,
   isAnime: row.isAnime,
-  year: row.releaseDate ? Number.parseInt(row.releaseDate.slice(0, 4), 10) : null,
+  year: yearOf(row.releaseDate),
   ordinal,
   hidden: row.isAdult,
 });
