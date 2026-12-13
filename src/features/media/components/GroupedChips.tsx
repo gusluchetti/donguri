@@ -38,10 +38,14 @@ function groupItems(items: Item[]): {
   return { standalone, families: [...familyMap.values()] };
 }
 
-const CHIP =
+const FILLED_CHIP =
   "text-xs font-mono py-1.5 px-2.5 sm:py-1 sm:px-2 bg-dg-elevated border border-dg-border rounded-sm text-dg-text-secondary";
+const QUIET_CHIP =
+  "text-xs font-mono py-1.5 px-2.5 sm:py-1 sm:px-2 border border-dg-border-subtle rounded-sm text-dg-text-tertiary";
 
-export function GroupedChips({ items }: { items: Item[] }) {
+/** `quiet` draws the chips without a fill, for a second row that should not compete. */
+export function GroupedChips({ items, quiet }: { items: Item[]; quiet?: boolean }) {
+  const CHIP = quiet ? QUIET_CHIP : FILLED_CHIP;
   const { standalone, families } = groupItems(items);
   const total = standalone.length + families.reduce((n, f) => n + f.children.length, 0);
   const [expanded, setExpanded] = useState<string | null>(null);

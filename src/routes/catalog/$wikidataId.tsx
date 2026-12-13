@@ -8,7 +8,7 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { IconButton } from "~/components/IconButton";
 import { InfoCard } from "~/components/InfoCard";
 import { LinkButton } from "~/components/LinkButton";
@@ -32,6 +32,7 @@ import {
   type RunWatchedEpisodes,
   type WatchedEpisodes,
 } from "~/features/media/media-types";
+import type { EntityRole } from "~/features/works/works.entities";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -267,6 +268,18 @@ function MediaStubPage({
     </div>
   );
 }
+
+/** What each kind of link from a work is called on its page. */
+const ENTITY_LABELS: Record<EntityRole, string> = {
+  director: "director",
+  creator: "creator",
+  developer: "developer",
+  publisher: "publisher",
+  company: "studio",
+  broadcaster: "network",
+  subject: "about",
+  location: "set in",
+};
 
 function buildExternalLinks(
   data: NonNullable<Awaited<ReturnType<typeof getMedia>>>,
@@ -543,10 +556,23 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
           )}
           {data.platforms.length > 0 && <GroupedChips items={data.platforms} />}
           {data.genres.length > 0 && <GroupedChips items={data.genres} />}
+          {data.tags.length > 0 && <GroupedChips items={data.tags} quiet />}
           {data.description && (
             <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed line-clamp-3">
               {data.description}
             </p>
+          )}
+          {data.entities.length > 0 && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 m-0 text-xs font-mono">
+              {data.entities.map((group) => (
+                <Fragment key={group.role}>
+                  <dt className="text-dg-text-tertiary">{ENTITY_LABELS[group.role]}</dt>
+                  <dd className="m-0 text-dg-text-secondary">
+                    {group.items.map((item) => item.name).join(", ")}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
           )}
           <div className="flex flex-wrap gap-1.5 sm:mt-auto">
             {externalLinks.map((link) => (

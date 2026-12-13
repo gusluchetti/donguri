@@ -4,9 +4,12 @@ import {
   ADULT_TYPES,
   COLLECTION_TYPES,
   type CollectionType,
+  ENTITY_PROPERTIES,
+  type EntityRole,
   type Kind,
   type KindRule,
   MAX_ALIASES,
+  MAX_ENTITIES_PER_ROLE,
   MAX_TITLE_LENGTH,
   MEMBERSHIP_PROPERTIES,
   RELATION_PROPERTIES,
@@ -15,6 +18,7 @@ import {
   SEASON_TYPES,
   TITLE_LANGUAGES,
 } from "./rules";
+import { tagSlugs } from "./tags";
 import {
   bestClaims,
   type DatePrecision,
@@ -36,6 +40,15 @@ export interface Refs {
   languages: Record<string, string>;
   countries: Record<string, string>;
 }
+
+/** Where Wikidata says what a work is about, how it is made and who it is for. */
+const TAG_PROPERTIES = [
+  P.GENRE,
+  P.GAME_MODE,
+  P.COLOR,
+  P.HAS_CHARACTERISTIC,
+  P.FORM_OF_CREATIVE_WORK,
+];
 
 export interface ClassifiedWork {
   wikidataId: string;
@@ -61,6 +74,8 @@ export interface ClassifiedWork {
   platforms: string[];
   /** Genre slugs (see genres.ts). */
   genres: string[];
+  /** Theme, format and audience slugs (see tags.ts). */
+  tags: string[];
   sitelinks: number;
   wikidataRevision: number | null;
   titles: { language: string; title: string; isAlias: boolean }[];
@@ -69,6 +84,8 @@ export interface ClassifiedWork {
   collections: { id: string; ordinal: number | null }[];
   /** Links to other works, by Wikidata id; the other work may not be in the catalog. */
   relations: { type: RelationType; to: string }[];
+  /** Director, creator, companies, broadcaster, subjects and places, by Wikidata id. */
+  entities: { role: EntityRole; to: string }[];
   /** Country, language or platform QIDs we have no code for; reported, not stored. */
   unresolved: string[];
 }
@@ -176,12 +193,14 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         countries,
         platforms,
         genres: genreSlugs(entityIds(entity, P.GENRE)),
+        tags: tagSlugs(TAG_PROPERTIES.flatMap((property) => entityIds(entity, property))),
         sitelinks,
         wikidataRevision: entity.lastrevid ?? null,
         titles: collectTitles(entity),
         externalIds,
         collections: memberships(entity),
         relations: relations(entity),
+        entities: entities(entity),
         unresolved,
       },
     };
@@ -217,6 +236,14 @@ function relations(entity: WikidataEntity): ClassifiedWork["relations"] {
     }
   }
   return out;
+}
+
+function entities(entity: WikidataEntity): ClassifiedWork["entities"] {
+  return Object.entries(ENTITY_PROPERTIES).flatMap(([property, role]) =>
+    entityIds(entity, property)
+      .slice(0, MAX_ENTITIES_PER_ROLE)
+      .map((to) => ({ role, to })),
+  );
 }
 
 function classifyCollection(

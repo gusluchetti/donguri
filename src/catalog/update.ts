@@ -7,14 +7,24 @@
  *              of an accepted type), which an "edited since" query cannot see
  *   refresh    by hand, when the importer starts keeping something new: every stored work
  *              read again, best known first (--limit N for only the first N)
+ *   names      with each update and refresh: the names of the people, places, subjects and
+ *              companies that works point at, for those not named yet
  *   episodes   with each update: how many episode items point at each season (for the seasons
  *              that do not state an episode count themselves), and the episodes' names,
  *              numbers and air dates for seasons whose list changed; run by itself or with
  *              reconcile, it refreshes every season
  */
-import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { collections, episodes, importRuns, seasons, works } from "~/db/schema";
+import {
+  collections,
+  entities,
+  episodes,
+  importRuns,
+  seasons,
+  workEntities,
+  works,
+} from "~/db/schema";
 import {
   apiStats,
   BATCH_SIZE,
@@ -28,7 +38,7 @@ import { type Classified, classify } from "./classify";
 import { paths, readJsonl } from "./files";
 import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
-import { acceptedTypes } from "./rules";
+import { acceptedTypes, MAX_TITLE_LENGTH, TITLE_LANGUAGES } from "./rules";
 import type { Counts, StageOptions } from "./stages";
 
 const ENTITY_PROPS = "info|labels|descriptions|aliases|claims|sitelinks";
@@ -141,8 +151,10 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
   const applied = await applyChanges(todo, { getEntities });
   const counts = await finish(applied);
   const listed = await episodesStage(options, "changed");
+  const names = await namesStage(options);
   return {
     ...counts,
+    named: names.named,
     seasonEpisodeCounts: listed.changed,
     episodes: listed.episodes,
     since,
@@ -164,11 +176,50 @@ export async function refreshStage(options: StageOptions): Promise<Counts> {
     stored.map((work) => work.wikidataId),
     { getEntities },
   );
+  const counts = await finish(applied);
+  const names = await namesStage({ ...options, limit: undefined });
   return {
-    ...(await finish(applied)),
+    ...counts,
+    named: names.named,
     apiRequests: apiStats.requests,
     apiRetries: apiStats.retries,
   };
+}
+
+/**
+ * Name the people, places, subjects and companies that works point at and that have no name
+ * yet. Names are not refreshed once stored.
+ */
+export async function namesStage(options: StageOptions): Promise<Counts> {
+  const db = getDb();
+  const unnamed = await db
+    .selectDistinct({ id: workEntities.entityWikidataId })
+    .from(workEntities)
+    .leftJoin(entities, eq(entities.wikidataId, workEntities.entityWikidataId))
+    .where(isNull(entities.wikidataId))
+    .limit(options.limit ?? 10_000_000);
+  options.log(`${unnamed.length} items to name`);
+  let named = 0;
+  for (const batch of chunks(
+    unnamed.map((row) => row.id),
+    BATCH_SIZE,
+  )) {
+    const result = await getEntities(batch, "labels");
+    const byId = new Map(result.entities.map((entity) => [entity.id, entity]));
+    const rows = batch.map((id) => {
+      // A merged item answers under the id it was merged into.
+      const labels = byId.get(result.redirects[id] ?? id)?.labels;
+      const name =
+        labels?.en?.value ??
+        labels?.mul?.value ??
+        TITLE_LANGUAGES.map((language) => labels?.[language]?.value).find(Boolean) ??
+        null;
+      return { wikidataId: id, name: name?.trim().slice(0, MAX_TITLE_LENGTH) || null };
+    });
+    named += rows.filter((row) => row.name).length;
+    await db.insert(entities).values(rows).onConflictDoNothing();
+  }
+  return { named, withoutName: unnamed.length - named };
 }
 
 /**

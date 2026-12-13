@@ -21,6 +21,7 @@ import {
   episodes,
   seasons,
   wikidataRedirects,
+  workEntities,
   workExternalIds,
   workRelations,
   workSearch,
@@ -306,6 +307,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
           countries: w.countries,
           platforms: w.platforms ?? [],
           genres: w.genres ?? [],
+          tags: w.tags ?? [],
           sitelinks: w.sitelinks,
           wikidataRevision: w.wikidataRevision,
           importHash: hashes.get(w.wikidataId),
@@ -331,6 +333,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
           countries: sql`excluded.countries`,
           platforms: sql`excluded.platforms`,
           genres: sql`excluded.genres`,
+          tags: sql`excluded.tags`,
           sitelinks: sql`excluded.sitelinks`,
           wikidataRevision: sql`excluded.wikidata_revision`,
           importHash: sql`excluded.import_hash`,
@@ -380,6 +383,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     const qids = batch.map((w) => w.wikidataId);
     await tx.delete(collectionMembers).where(inArray(collectionMembers.workWikidataId, qids));
     await tx.delete(workRelations).where(inArray(workRelations.fromWikidataId, qids));
+    await tx.delete(workEntities).where(inArray(workEntities.workWikidataId, qids));
     const memberRows = batch.flatMap((w) =>
       (w.collections ?? []).map((c) => ({
         workWikidataId: w.wikidataId,
@@ -400,12 +404,26 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     for (let j = 0; j < relationRows.length; j += 5000) {
       await tx.insert(workRelations).values(relationRows.slice(j, j + 5000));
     }
+    // A work can name the same item twice in one role; the first mention keeps its place.
+    const entityRows = batch.flatMap((w) =>
+      [...new Map((w.entities ?? []).map((e) => [`${e.role}:${e.to}`, e])).values()].map(
+        (e, ordinal) => ({
+          workWikidataId: w.wikidataId,
+          role: e.role,
+          entityWikidataId: e.to,
+          ordinal,
+        }),
+      ),
+    );
+    for (let j = 0; j < entityRows.length; j += 5000) {
+      await tx.insert(workEntities).values(entityRows.slice(j, j + 5000));
+    }
     // After the memberships, which decide what a work inherits from its collections.
     const shorthand = await writeShorthand(
       tx,
       batch.map((w) => ({ ...w, id: idByQid.get(w.wikidataId) as string })),
     );
-    tally.relations += memberRows.length + relationRows.length;
+    tally.relations += memberRows.length + relationRows.length + entityRows.length;
     tally.upserted += rows.length;
     tally.searchTerms += searchRows.length + shorthand;
     tally.titles += titleRows.length;
@@ -420,6 +438,7 @@ async function removeLinks(
 ): Promise<void> {
   await db.delete(collectionMembers).where(inArray(collectionMembers.workWikidataId, wikidataIds));
   await db.delete(workRelations).where(inArray(workRelations.fromWikidataId, wikidataIds));
+  await db.delete(workEntities).where(inArray(workEntities.workWikidataId, wikidataIds));
   // Episodes go with their season.
   await db.delete(episodes).where(inArray(episodes.seasonWikidataId, wikidataIds));
 }
@@ -498,7 +517,7 @@ export async function finish(tally: Tally): Promise<Counts> {
   const db = getDb();
   // Fresh statistics, or the planner keeps treating a just-filled table as empty.
   await db.execute(
-    sql`analyze works, work_titles, work_external_ids, work_search, seasons, episodes, collections, collection_members, work_relations`,
+    sql`analyze works, work_titles, work_external_ids, work_search, seasons, episodes, collections, collection_members, work_relations, work_entities`,
   );
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
   return { ...tally, worksInDatabase: total };
