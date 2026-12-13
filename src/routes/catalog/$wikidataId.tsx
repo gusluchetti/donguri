@@ -100,6 +100,9 @@ export const Route = createFileRoute("/catalog/$wikidataId")({
           ? loaderData.stub.title
           : "Media";
 
+    // The year tells a remake from the original, as film sites do.
+    const year = loaderData?.kind === "full" ? loaderData.media.startYear : null;
+    const tab = pageTitle(year ? `${title} (${year})` : title);
     let description = "";
     let ogType = "website";
     let wikidataId = "";
@@ -127,10 +130,10 @@ export const Route = createFileRoute("/catalog/$wikidataId")({
 
     return {
       meta: [
-        { title: pageTitle(`${title} — donguri`) },
+        { title: tab },
         { name: "description", content: description },
         ...ogTags({
-          title: `${title} — donguri`,
+          title: tab,
           description,
           path: wikidataId ? `/catalog/${wikidataId}` : "/catalog",
           type: ogType,
