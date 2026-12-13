@@ -253,6 +253,8 @@ export const ENTITY_PROPERTIES = {
   P57: "director",
   P170: "creator",
   P86: "composer",
+  P161: "cast",
+  P725: "voice",
   P178: "developer",
   P123: "publisher",
   P272: "company",
@@ -263,6 +265,8 @@ export const ENTITY_PROPERTIES = {
 export type EntityRole = (typeof ENTITY_PROPERTIES)[keyof typeof ENTITY_PROPERTIES];
 /** An anthology can list thirty directors; the first few say what there is to say. */
 export const MAX_ENTITIES_PER_ROLE = 10;
+/** A cast runs longer than a crew, and the names past the leads still tell titles apart. */
+export const MAX_CAST = 20;
 
 /** Every "instance of" value the importer wants to see: works, seasons and collections. */
 export function acceptedTypes(): string[] {
