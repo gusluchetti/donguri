@@ -13,6 +13,7 @@ import {
 } from "~/features/works/works.data";
 import { type EntityGroup, entitiesOf } from "~/features/works/works.entities";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
+import { summaryOf } from "~/features/works/works.summary";
 import { filterForMediaType, type Media, workToMedia } from "~/features/works/works-as-media";
 
 export type PosterSize = "small" | "detail";
@@ -44,6 +45,8 @@ type MediaDetail = Media & {
   genres: { id: string; name: string }[];
   tags: { id: string; name: string; kind: TagKind }[];
   entities: EntityGroup[];
+  /** The opening of the English Wikipedia article, and the article it is from. */
+  summary: { text: string; article: string } | null;
   platforms: {
     id: string;
     slug: string;
@@ -131,6 +134,7 @@ export const getMedia = createServerFn({ method: "GET" })
       genres: genreRows(found.work.genres),
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),
+      summary: await summaryOf(found.work.wikidataId),
       platforms: platformRows(found.work.platforms),
       seasons: await seasonsOf(found.work),
       related: await relatedTo(found.work),

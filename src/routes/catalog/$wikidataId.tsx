@@ -595,6 +595,20 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
           {data.platforms.length > 0 && <Chips items={data.platforms} max={1} />}
           {data.genres.length > 0 && <Chips items={data.genres} />}
           {data.tags.length > 0 && <Chips items={data.tags} quiet />}
+          {data.summary && (
+            <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed">
+              {data.summary.text}{" "}
+              <a
+                href={`https://en.wikipedia.org/wiki/${encodeURIComponent(data.summary.article.replaceAll(" ", "_"))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Text from Wikipedia, under the CC BY-SA 4.0 licence"
+                className="text-xs font-mono text-dg-text-tertiary hover:text-dg-accent no-underline whitespace-nowrap"
+              >
+                wikipedia, cc by-sa {"\u2197"}
+              </a>
+            </p>
+          )}
           {entities.length > 0 && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 m-0 text-xs font-mono">
               {entities.map((group) => (

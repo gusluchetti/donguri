@@ -309,6 +309,20 @@ export const workEntities = pgTable(
 );
 
 /**
+ * The opening of a work's English Wikipedia article (the `summaries` stage). A row means the
+ * work has been asked about: `article` is null when there is no English article, and `extract`
+ * is null when the article gave nothing to show. `fetchedAt` is null until Wikipedia has been
+ * asked. The text is Wikipedia's, under CC BY-SA: show it with a link to the article.
+ */
+export const workSummaries = pgTable("work_summaries", {
+  wikidataId: text("wikidata_id").primaryKey(),
+  article: text("article"),
+  extract: text("extract"),
+  checkedAt: timestamp("checked_at").notNull().defaultNow(),
+  fetchedAt: timestamp("fetched_at"),
+});
+
+/**
  * One row per searchable title of a work, already normalised (see `searchKey`). Narrow on
  * purpose: type-ahead reads only this table, then joins the handful of hits back to `works`.
  * `rank` is a copy of the work's ordering value so results sort without touching `works`.

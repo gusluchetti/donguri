@@ -25,6 +25,7 @@ import {
   workExternalIds,
   workRelations,
   workSearch,
+  workSummaries,
   works,
   workTitles,
 } from "~/db/schema";
@@ -447,6 +448,7 @@ async function removeLinks(
   await db.delete(collectionMembers).where(inArray(collectionMembers.workWikidataId, wikidataIds));
   await db.delete(workRelations).where(inArray(workRelations.fromWikidataId, wikidataIds));
   await db.delete(workEntities).where(inArray(workEntities.workWikidataId, wikidataIds));
+  await db.delete(workSummaries).where(inArray(workSummaries.wikidataId, wikidataIds));
   // Episodes go with their season.
   await db.delete(episodes).where(inArray(episodes.seasonWikidataId, wikidataIds));
 }
