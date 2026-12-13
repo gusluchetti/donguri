@@ -274,6 +274,7 @@ function MediaStubPage({
 const ENTITY_LABELS: Record<EntityRole, string> = {
   director: "director",
   creator: "creator",
+  composer: "music",
   developer: "developer",
   publisher: "publisher",
   company: "studio",
@@ -298,6 +299,13 @@ function buildExternalLinks(
   if (data.imdbId) links.push({ label: "IMDb", url: `https://www.imdb.com/title/${data.imdbId}` });
   if (data.tmdbId && !isGame)
     links.push({ label: "TMDB", url: `https://www.themoviedb.org/${data.tmdbId}` });
+  if (data.letterboxdId)
+    links.push({ label: "Letterboxd", url: `https://letterboxd.com/film/${data.letterboxdId}/` });
+  if (data.rottenTomatoesId)
+    links.push({
+      label: "Rotten Tomatoes",
+      url: `https://www.rottentomatoes.com/${data.rottenTomatoesId}`,
+    });
   if (data.malId && isAnime)
     links.push({ label: "MyAnimeList", url: `https://myanimelist.net/anime/${data.malId}` });
   if (data.anilistId && isAnime)
@@ -311,6 +319,8 @@ function buildExternalLinks(
     });
   if (data.igdbId && isGame)
     links.push({ label: "IGDB", url: `https://www.igdb.com/games/${data.igdbId}` });
+  if (data.hltbId)
+    links.push({ label: "HowLongToBeat", url: `https://howlongtobeat.com/game/${data.hltbId}` });
   if (data.tvdbId && isTv) {
     const isNumeric = /^\d+$/.test(data.tvdbId);
     links.push({
@@ -342,6 +352,8 @@ function buildMetaParts(data: NonNullable<Awaited<ReturnType<typeof getMedia>>>)
   if (data.seasonCount) parts.push({ text: `${data.seasonCount} seasons` });
   if (data.episodeCount && data.episodeCount > 1)
     parts.push({ text: `${data.episodeCount} episodes` });
+  if (data.ageRatings.length > 0)
+    parts.push({ text: data.ageRatings[0], more: data.ageRatings.slice(1) });
   return parts;
 }
 

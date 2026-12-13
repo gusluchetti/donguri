@@ -58,7 +58,14 @@ export const MOVIE: KindRule = {
     "Q220898", // OVA
     "Q1047299", // ONA
   ],
-  externalIds: { imdb: "P345", tmdb_movie: "P4947", ...ANIME_IDS },
+  externalIds: {
+    imdb: "P345",
+    tmdb_movie: "P4947",
+    letterboxd: "P6127",
+    trakt: "P8013",
+    rotten_tomatoes: "P1258",
+    ...ANIME_IDS,
+  },
   animeSources: ANIME_SOURCES,
   episodic: false,
 };
@@ -93,7 +100,9 @@ export const TV: KindRule = {
     imdb: "P345",
     tmdb_tv: "P4983",
     tvdb: "P4835",
-    tvmaze: "P4372",
+    tvmaze: "P8600",
+    trakt: "P8013",
+    rotten_tomatoes: "P1258",
     ...ANIME_IDS,
   },
   animeSources: ANIME_SOURCES,
@@ -122,7 +131,13 @@ export const GAME: KindRule = {
     Q61475894: "cancelled_game",
   },
   episodicTypes: [],
-  externalIds: { igdb: "P5794", steam: "P1733", mobygames: "P11688", gog: "P2725" },
+  externalIds: {
+    igdb: "P5794",
+    steam: "P1733",
+    mobygames: "P11688",
+    gog: "P2725",
+    hltb: "P2816",
+  },
   animeSources: [],
   episodic: false,
 };
@@ -158,6 +173,31 @@ export const ADULT_TYPES = new Set([
   "Q172067", // hentai
   "Q7230210", // pornographic video game
 ]);
+
+/**
+ * Age ratings for games, by the property that states them. Items outside these tables
+ * ("Rating Pending", or an ESRB rating filed under PEGI) are left out.
+ */
+export const AGE_RATINGS: Record<string, Record<string, string>> = {
+  // ESRB rating
+  P852: {
+    Q14864327: "esrb:ec",
+    Q14864328: "esrb:e",
+    Q14864334: "esrb:e", // "Kids to Adults", what E was called until 1998
+    Q14864329: "esrb:e10+",
+    Q14864330: "esrb:t",
+    Q14864331: "esrb:m",
+    Q14864332: "esrb:ao",
+  },
+  // PEGI rating
+  P908: {
+    Q14915512: "pegi:3",
+    Q14915514: "pegi:7",
+    Q14915515: "pegi:12",
+    Q14915516: "pegi:16",
+    Q14915517: "pegi:18",
+  },
+};
 
 /** Seasons are not works: they are stored against the series they belong to. */
 export const SEASON_TYPES = [
@@ -212,6 +252,7 @@ export type RelationType = (typeof RELATION_PROPERTIES)[keyof typeof RELATION_PR
 export const ENTITY_PROPERTIES = {
   P57: "director",
   P170: "creator",
+  P86: "composer",
   P178: "developer",
   P123: "publisher",
   P272: "company",

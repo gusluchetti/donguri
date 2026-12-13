@@ -32,6 +32,11 @@ export type Media = {
   annId: string | null;
   tvdbId: string | null;
   tvmazeId: string | null;
+  letterboxdId: string | null;
+  rottenTomatoesId: string | null;
+  hltbId: string | null;
+  /** Games: "ESRB T", "PEGI 12". */
+  ageRatings: string[];
   posterUrl: string | null;
 };
 
@@ -74,6 +79,10 @@ export function workToMedia(
     annId: id("ann"),
     tvdbId: id("tvdb"),
     tvmazeId: id("tvmaze"),
+    letterboxdId: id("letterboxd"),
+    rottenTomatoesId: id("rotten_tomatoes"),
+    hltbId: id("hltb"),
+    ageRatings: work.ageRatings.map((rating) => rating.replace(":", " ").toUpperCase()),
     posterUrl: null,
   };
 }

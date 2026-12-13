@@ -2,6 +2,7 @@ import { PLATFORM_SLUGS } from "~/db/platform-data";
 import { genreSlugs } from "./genres";
 import {
   ADULT_TYPES,
+  AGE_RATINGS,
   COLLECTION_TYPES,
   type CollectionType,
   ENTITY_PROPERTIES,
@@ -41,8 +42,9 @@ export interface Refs {
   countries: Record<string, string>;
 }
 
-/** Where Wikidata says what a work is about, how it is made and who it is for. */
+/** Where Wikidata says what a work is about, how it is made and who it is for; its type says "animated" and "short". */
 const TAG_PROPERTIES = [
+  P.INSTANCE_OF,
   P.GENRE,
   P.GAME_MODE,
   P.COLOR,
@@ -67,6 +69,7 @@ export interface ClassifiedWork {
   runtimeMinutes: number | null;
   /** Series only. */
   endDate: string | null;
+  endPrecision: DatePrecision | null;
   episodeCount: number | null;
   seasonCount: number | null;
   countries: string[];
@@ -76,6 +79,10 @@ export interface ClassifiedWork {
   genres: string[];
   /** Theme, format and audience slugs (see tags.ts). */
   tags: string[];
+  /** Games: age ratings as "board:rating" ("esrb:t", "pegi:12"). */
+  ageRatings: string[];
+  /** File name of the logo on Wikimedia Commons. */
+  logo: string | null;
   sitelinks: number;
   wikidataRevision: number | null;
   titles: { language: string; title: string; isAlias: boolean }[];
@@ -100,6 +107,7 @@ export interface ClassifiedSeason {
   title: string | null;
   episodeCount: number | null;
   startDate: string | null;
+  startPrecision: DatePrecision | null;
   wikidataRevision: number | null;
 }
 
@@ -171,6 +179,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
     const release = rule.episodic
       ? earlier(earliestDate(entity, P.PUBLICATION_DATE), earliestDate(entity, P.START_TIME))
       : earliestDate(entity, P.PUBLICATION_DATE);
+    const end = rule.episodic ? latestDate(entity, P.END_TIME) : null;
 
     return {
       ok: true,
@@ -187,13 +196,16 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         releaseDate: release?.date ?? null,
         releasePrecision: release?.precision ?? null,
         runtimeMinutes: durationMinutes(entity, P.DURATION),
-        endDate: rule.episodic ? (latestDate(entity, P.END_TIME)?.date ?? null) : null,
+        endDate: end?.date ?? null,
+        endPrecision: end?.precision ?? null,
         episodeCount: rule.episodic ? count(entity, P.EPISODE_COUNT) : null,
         seasonCount: rule.episodic ? count(entity, P.SEASON_COUNT) : null,
         countries,
         platforms,
         genres: genreSlugs(entityIds(entity, P.GENRE)),
         tags: tagSlugs(TAG_PROPERTIES.flatMap((property) => entityIds(entity, property))),
+        ageRatings: ageRatings(entity),
+        logo: strings(entity, P.LOGO_IMAGE)[0] ?? null,
         sitelinks,
         wikidataRevision: entity.lastrevid ?? null,
         titles: collectTitles(entity),
@@ -236,6 +248,16 @@ function relations(entity: WikidataEntity): ClassifiedWork["relations"] {
     }
   }
   return out;
+}
+
+function ageRatings(entity: WikidataEntity): string[] {
+  return [
+    ...new Set(
+      Object.entries(AGE_RATINGS).flatMap(([property, ratings]) =>
+        entityIds(entity, property).flatMap((id) => ratings[id] ?? []),
+      ),
+    ),
+  ];
 }
 
 function entities(entity: WikidataEntity): ClassifiedWork["entities"] {
@@ -313,6 +335,10 @@ function classifySeason(
     if (!ordinal || !/^\d{1,3}$/.test(ordinal.trim())) {
       return reject("season_without_number", ordinal);
     }
+    const start = earlier(
+      earliestDate(entity, P.START_TIME),
+      earliestDate(entity, P.PUBLICATION_DATE),
+    );
     return {
       ok: true,
       item: {
@@ -322,9 +348,8 @@ function classifySeason(
         number: Number.parseInt(ordinal, 10),
         title: bestTitle(entity),
         episodeCount: count(entity, P.EPISODE_COUNT),
-        startDate:
-          earlier(earliestDate(entity, P.START_TIME), earliestDate(entity, P.PUBLICATION_DATE))
-            ?.date ?? null,
+        startDate: start?.date ?? null,
+        startPrecision: start?.precision ?? null,
         wikidataRevision: entity.lastrevid ?? null,
       },
     };

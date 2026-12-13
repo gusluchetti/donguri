@@ -71,8 +71,9 @@ export const works = pgTable(
     releaseDate: date("release_date", { mode: "string" }),
     releasePrecision: text("release_precision", { enum: ["year", "month", "day"] }),
     runtimeMinutes: integer("runtime_minutes"),
-    /** Series only: when it ended, and how many episodes and seasons Wikidata counts. */
+    /** Series only: when it ended (`endPrecision` as for the release date), and how many episodes and seasons Wikidata counts. */
     endDate: date("end_date", { mode: "string" }),
+    endPrecision: text("end_precision", { enum: ["year", "month", "day"] }),
     episodeCount: integer("episode_count"),
     seasonCount: integer("season_count"),
     /** ISO 3166-1 alpha-2 codes, in Wikidata's order. */
@@ -83,6 +84,10 @@ export const works = pgTable(
     genres: text("genres").array().notNull().default(sql`'{}'::text[]`),
     /** Theme, format and audience slugs (see catalog/tags.ts), in Wikidata's order. */
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    /** Games: age ratings as "board:rating" ("esrb:t", "pegi:12"; see catalog/rules.ts). */
+    ageRatings: text("age_ratings").array().notNull().default(sql`'{}'::text[]`),
+    /** File name of the logo on Wikimedia Commons, where Wikidata names one. */
+    logo: text("logo"),
 
     /** Number of Wikipedia editions with an article; the stand-in ordering until scores exist. */
     sitelinks: integer("sitelinks").notNull().default(0),
@@ -149,7 +154,9 @@ export const seasons = pgTable(
      * not state an episode count; written by the `episodes` stage, not by the loader.
      */
     episodeItems: integer("episode_items"),
+    /** Unknown month or day is stored as 01; `startPrecision` says how much is real. */
     startDate: date("start_date", { mode: "string" }),
+    startPrecision: text("start_precision", { enum: ["year", "month", "day"] }),
     importHash: text("import_hash"),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -242,6 +249,7 @@ export const workRelations = pgTable(
 export const ENTITY_ROLES = [
   "director",
   "creator",
+  "composer",
   "developer",
   "publisher",
   "company",
