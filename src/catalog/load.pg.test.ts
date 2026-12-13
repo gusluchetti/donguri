@@ -74,6 +74,20 @@ describe("load stage", () => {
     await loadWorks([fixture("Q155653")]);
   });
 
+  it("stores how exact the end date is, age ratings and the logo", async () => {
+    await loadWorks([
+      {
+        ...fixture("Q25188"),
+        endDate: "2013-01-01",
+        endPrecision: "year",
+        ageRatings: ["esrb:t"],
+        logo: "Logo.svg",
+      },
+    ]);
+    const [row] = await getDb().select().from(works).where(eq(works.wikidataId, "Q25188"));
+    expect(row).toMatchObject({ endPrecision: "year", ageRatings: ["esrb:t"], logo: "Logo.svg" });
+  });
+
   it("removes a work that is now rejected, along with its child rows", async () => {
     const db = getDb();
     const [row] = await db.select().from(works).where(eq(works.wikidataId, "Q155653"));

@@ -535,3 +535,49 @@ describe("people, places, subjects and companies", () => {
     expect(work.entities.filter((e) => e.role === "director")).toHaveLength(10);
   });
 });
+
+describe("what the second enrichment reads", () => {
+  const text = (value: string): Claim => ({
+    rank: "normal",
+    mainsnak: { snaktype: "value", datavalue: { type: "string", value } },
+  });
+
+  it("keeps how exact a series' end date is", () => {
+    expect(accepted("Q1079").endPrecision).toBe("day");
+    const yearOnly = accepted("Q1079", (e) =>
+      set(e, P.END_TIME, [time("+2013-00-00T00:00:00Z", 9)]),
+    );
+    expect(yearOnly).toMatchObject({ endDate: "2013-01-01", endPrecision: "year" });
+    expect(accepted("Q25188")).toMatchObject({ endDate: null, endPrecision: null });
+  });
+
+  it("reads a game's age ratings, each board from its own property", () => {
+    const game = accepted("Q18515944", (e) => {
+      set(e, "P852", [item("Q14864329"), item("Q14864333")]); // E10+, Rating Pending
+      set(e, "P908", [item("Q14915514"), item("Q14864330")]); // PEGI 7, and an ESRB item misfiled
+    });
+    expect(game.ageRatings).toEqual(["esrb:e10+", "pegi:7"]);
+  });
+
+  it("reads the logo file, the composer and the new link ids", () => {
+    const film = accepted("Q25188", (e) => {
+      set(e, P.LOGO_IMAGE, [text("Inception logo.svg")]);
+      set(e, "P86", [item("Q76364")]);
+      set(e, "P6127", [text("inception")]);
+      set(e, "P1258", [text("m/inception")]);
+    });
+    expect(film.logo).toBe("Inception logo.svg");
+    expect(film.entities).toContainEqual({ role: "composer", to: "Q76364" });
+    expect(film.externalIds).toEqual(
+      expect.arrayContaining([
+        { source: "letterboxd", value: "inception" },
+        { source: "rotten_tomatoes", value: "m/inception" },
+      ]),
+    );
+  });
+
+  it("tags animation from the work's type", () => {
+    const film = accepted("Q25188", (e) => set(e, P.INSTANCE_OF, [item("Q202866")]));
+    expect(film.tags).toContain("animation");
+  });
+});
