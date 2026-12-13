@@ -287,6 +287,20 @@ const SearchBar = forwardRef<
   );
 });
 
+/** True once `on` has stayed true for `ms`, so quick work shows no indicator at all. */
+function useLingering(on: boolean, ms: number): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!on) {
+      setShown(false);
+      return;
+    }
+    const timer = setTimeout(() => setShown(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return on && shown;
+}
+
 function CatalogPage() {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds: rootTrackedIds } = rootRoute.useLoaderData();
@@ -298,7 +312,8 @@ function CatalogPage() {
       ...catalogInfiniteOptions(mediaType, q || undefined),
       placeholderData: keepPreviousData,
     });
-  const isSearching = isFetching && !isFetchingNextPage && isPlaceholderData;
+  // Most searches answer faster than the eye; only a slow one dims the list and says so.
+  const isSearching = useLingering(isFetching && !isFetchingNextPage && isPlaceholderData, 200);
   const allItems = data?.pages.flatMap((p) => p.items) ?? [];
 
   const { quickAddState, handleQuickAdd } = useQuickAdd();
@@ -494,7 +509,7 @@ function CatalogPage() {
         <div className="max-w-[1100px] mx-auto w-full px-g1 sm:px-g3 pb-4 flex-1 flex flex-col min-h-0">
           <div
             className="relative flex-1 min-h-0 border border-dg-border rounded-md overflow-hidden flex flex-col bg-dg-surface"
-            style={{ opacity: isPlaceholderData ? 0.6 : 1 }}
+            style={{ opacity: isSearching ? 0.6 : 1 }}
           >
             {isSearching && (
               <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
@@ -518,9 +533,9 @@ function CatalogPage() {
                         className="w-full left-0 border-b border-dg-border-subtle absolute flex items-center justify-center overflow-hidden"
                         style={{ top: virtualRow.start, height: virtualRow.size }}
                       >
-                        <span className="text-dg-text-tertiary">
-                          {isFetchingNextPage ? "Loading..." : ""}
-                        </span>
+                        {isFetchingNextPage && (
+                          <CircleNotch size={16} className="animate-spin text-dg-text-tertiary" />
+                        )}
                       </div>
                     );
                   }
