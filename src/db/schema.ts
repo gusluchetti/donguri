@@ -81,6 +81,8 @@ export const works = pgTable(
     platforms: text("platforms").array().notNull().default(sql`'{}'::text[]`),
     /** Genre slugs (see catalog/genres.ts), in Wikidata's order. */
     genres: text("genres").array().notNull().default(sql`'{}'::text[]`),
+    /** Theme, format and audience slugs (see catalog/tags.ts), in Wikidata's order. */
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
 
     /** Number of Wikipedia editions with an article; the stand-in ordering until scores exist. */
     sitelinks: integer("sitelinks").notNull().default(0),

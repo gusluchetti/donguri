@@ -1,0 +1,1 @@
+ALTER TABLE "works" ADD COLUMN "tags" text[] DEFAULT '{}'::text[] NOT NULL;

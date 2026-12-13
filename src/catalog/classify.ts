@@ -15,6 +15,7 @@ import {
   SEASON_TYPES,
   TITLE_LANGUAGES,
 } from "./rules";
+import { tagSlugs } from "./tags";
 import {
   bestClaims,
   type DatePrecision,
@@ -36,6 +37,15 @@ export interface Refs {
   languages: Record<string, string>;
   countries: Record<string, string>;
 }
+
+/** Where Wikidata says what a work is about, how it is made and who it is for. */
+const TAG_PROPERTIES = [
+  P.GENRE,
+  P.GAME_MODE,
+  P.COLOR,
+  P.HAS_CHARACTERISTIC,
+  P.FORM_OF_CREATIVE_WORK,
+];
 
 export interface ClassifiedWork {
   wikidataId: string;
@@ -61,6 +71,8 @@ export interface ClassifiedWork {
   platforms: string[];
   /** Genre slugs (see genres.ts). */
   genres: string[];
+  /** Theme, format and audience slugs (see tags.ts). */
+  tags: string[];
   sitelinks: number;
   wikidataRevision: number | null;
   titles: { language: string; title: string; isAlias: boolean }[];
@@ -176,6 +188,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         countries,
         platforms,
         genres: genreSlugs(entityIds(entity, P.GENRE)),
+        tags: tagSlugs(TAG_PROPERTIES.flatMap((property) => entityIds(entity, property))),
         sitelinks,
         wikidataRevision: entity.lastrevid ?? null,
         titles: collectTitles(entity),

@@ -543,6 +543,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
           )}
           {data.platforms.length > 0 && <GroupedChips items={data.platforms} />}
           {data.genres.length > 0 && <GroupedChips items={data.genres} />}
+          {data.tags.length > 0 && <GroupedChips items={data.tags} quiet />}
           {data.description && (
             <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed line-clamp-3">
               {data.description}

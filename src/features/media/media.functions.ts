@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
 import { genreRows } from "~/catalog/genres";
+import { type TagKind, tagRows } from "~/catalog/tags";
 import { platformRows } from "~/db/platform-data";
 import {
   episodesOfSeason,
@@ -40,6 +41,7 @@ export function resolveMediaPoster<T extends { posterUrl: string | null }>(
 /** Return type of getMedia (defined explicitly to break circular inference). */
 type MediaDetail = Media & {
   genres: { id: string; name: string }[];
+  tags: { id: string; name: string; kind: TagKind }[];
   platforms: {
     id: string;
     slug: string;
@@ -125,6 +127,7 @@ export const getMedia = createServerFn({ method: "GET" })
     return {
       ...workToMedia(found.work, found.externalIds),
       genres: genreRows(found.work.genres),
+      tags: tagRows(found.work.tags),
       platforms: platformRows(found.work.platforms),
       seasons: await seasonsOf(found.work),
       related: await relatedTo(found.work),
