@@ -19,8 +19,6 @@ import {
 } from "~/features/media/media-types";
 import type { ProfileData } from "~/features/profile/profile.functions";
 import { profileDataOptions } from "~/features/profile/profile.queries";
-import { RangerPassCard, UpsellBanner } from "~/features/subscription/components/RangerPassCard";
-import { isSubscriptionActive } from "~/features/subscription/subscription.utils";
 import { ogTags, pageTitle } from "~/lib/og";
 
 export const Route = createFileRoute("/_authenticated/profile")({
@@ -44,25 +42,17 @@ export const Route = createFileRoute("/_authenticated/profile")({
 
 function ProfilePage() {
   const { data } = useSuspenseQuery(profileDataOptions());
-  const { stats, recent, user, daysActive, subscription } = data;
+  const { stats, recent, user, daysActive } = data;
   const handleLogout = useCallback(async () => {
     await logout();
     clear();
     window.location.href = "/";
   }, []);
 
-  const hasActiveSub = isSubscriptionActive(subscription);
-
   return (
     <div className="text-dg-text flex-1 overflow-y-auto font-body">
       <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4 flex flex-col gap-g3">
-        {!hasActiveSub && <UpsellBanner />}
-        <ProfileHeader
-          user={user}
-          daysActive={daysActive}
-          onLogout={handleLogout}
-          subscription={hasActiveSub ? subscription : null}
-        />
+        <ProfileHeader user={user} daysActive={daysActive} onLogout={handleLogout} />
         {stats.totalEntries === 0 ? (
           <div className="flex flex-col items-center justify-center py-g8 gap-g2">
             <p className="font-display text-[1.3rem] text-dg-text-secondary">
@@ -93,12 +83,10 @@ function ProfileHeader({
   user,
   daysActive,
   onLogout,
-  subscription,
 }: {
   user: ProfileData["user"];
   daysActive: number;
   onLogout: () => void;
-  subscription: { plan: string; status: string; createdAt: string | null } | null;
 }) {
   const authLabel =
     user.authMethod === "atproto" ? "bsky" : user.authMethod === "google" ? "google" : "github";
@@ -136,16 +124,7 @@ function ProfileHeader({
           )}
         </div>
       </div>
-      {subscription && (
-        <Link
-          to="/ranger-pass"
-          className="ml-auto mr-0 sm:ml-0 sm:mr-0 order-last sm:order-none sm:ml-auto no-underline"
-          onClick={() => SoundEngine.navForward()}
-        >
-          <RangerPassCard handle={user.handle} plan={subscription.plan} maxWidth={140} />
-        </Link>
-      )}
-      <div className={`${subscription ? "" : "ml-auto "}flex flex-col items-center gap-3 shrink-0`}>
+      <div className="ml-auto flex flex-col items-center gap-3 shrink-0">
         <Link
           to="/settings"
           className="text-dg-text-tertiary hover:text-dg-text-secondary no-underline"

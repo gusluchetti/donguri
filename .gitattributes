@@ -8,3 +8,4 @@ src/catalog/seed/*.qids.txt      -diff linguist-generated
 src/catalog/fixtures/*.json      linguist-generated
 bun.lock                         linguist-generated
 public/robots.txt text eol=lf
+deploy/logrotate text eol=lf

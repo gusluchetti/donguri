@@ -1,10 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { entries, subscriptions, users, works } from "~/db/schema";
+import { entries, users, works } from "~/db/schema";
 import { requireAuth } from "~/features/auth/auth.session";
 import type { StatusValue } from "~/features/media/media-types";
-import type { Plan } from "~/features/subscription/subscription.provider";
 
 export type ProfileStats = {
   totalEntries: number;
@@ -30,13 +29,6 @@ export type RecentEntry = {
   posterUrl: string | null;
 };
 
-export type ProfileSubscription = {
-  plan: Plan;
-  status: string;
-  tier: string;
-  createdAt: string | null;
-} | null;
-
 export type ProfileData = {
   stats: ProfileStats;
   recent: RecentEntry[];
@@ -47,7 +39,6 @@ export type ProfileData = {
     createdAt: string | null;
   };
   daysActive: number;
-  subscription: ProfileSubscription;
 };
 
 export const getProfileData = createServerFn({ method: "GET" }).handler(
@@ -99,13 +90,8 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
           avatarUrl: users.avatarUrl,
           authMethod: users.authMethod,
           createdAt: sql<string | null>`${users.createdAt}::text`,
-          subPlan: subscriptions.plan,
-          subStatus: subscriptions.status,
-          subTier: subscriptions.tier,
-          subCreatedAt: sql<string | null>`${subscriptions.createdAt}::text`,
         })
         .from(users)
-        .leftJoin(subscriptions, eq(users.subscriptionId, subscriptions.id))
         .where(eq(users.id, auth.userId))
         .limit(1),
 
@@ -147,16 +133,6 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
       Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24)),
     );
 
-    const subscription: ProfileSubscription =
-      user?.subPlan && user.subStatus && user.subTier
-        ? {
-            plan: user.subPlan,
-            status: user.subStatus,
-            tier: user.subTier,
-            createdAt: user.subCreatedAt ?? null,
-          }
-        : null;
-
     return {
       stats: {
         totalEntries: agg.totalEntries,
@@ -184,7 +160,6 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
         createdAt: user?.createdAt ?? null,
       },
       daysActive,
-      subscription,
     };
   },
 );

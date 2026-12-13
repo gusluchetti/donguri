@@ -46,6 +46,7 @@ fi
 install -d /var/log/donguri
 sed "s|REPO_DIR|$REPO_DIR|g" deploy/cron > /etc/cron.d/donguri
 chmod 644 /etc/cron.d/donguri
+install -m 644 deploy/logrotate /etc/logrotate.d/donguri
 
 echo "waiting for the app to report healthy…"
 for _ in $(seq 1 30); do

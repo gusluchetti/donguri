@@ -4,15 +4,7 @@
  */
 import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
 import type { getDb } from "~/db";
-import {
-  entries,
-  type IdentityProvider,
-  sessions,
-  subscriptions,
-  userIdentities,
-  users,
-} from "~/db/schema";
-import { getActiveTier } from "~/features/subscription/subscription.utils";
+import { entries, type IdentityProvider, sessions, userIdentities, users } from "~/db/schema";
 
 type Db = ReturnType<typeof getDb>;
 
@@ -23,7 +15,6 @@ export type SessionData = {
   handle: string;
   authMethod: IdentityProvider;
   did?: string;
-  tier?: string | null;
 };
 
 export interface IdentityProfile {
@@ -134,12 +125,10 @@ export async function readSession(db: Db, token: string): Promise<SessionData | 
       subject: userIdentities.subject,
       identityHandle: userIdentities.handle,
       userHandle: users.handle,
-      subscription: subscriptions,
     })
     .from(sessions)
     .innerJoin(userIdentities, eq(userIdentities.id, sessions.identityId))
     .innerJoin(users, eq(users.id, sessions.userId))
-    .leftJoin(subscriptions, eq(subscriptions.userId, sessions.userId))
     .where(and(eq(sessions.id, id), gt(sessions.expiresAt, new Date())))
     .limit(1);
   if (!row) return null;
@@ -157,7 +146,6 @@ export async function readSession(db: Db, token: string): Promise<SessionData | 
     handle: row.identityHandle ?? row.userHandle,
     authMethod: row.provider,
     did: row.provider === "atproto" ? row.subject : undefined,
-    tier: getActiveTier(row.subscription),
   };
 }
 
@@ -313,23 +301,6 @@ export async function mergeUsers(
     // Sessions of the old account name a user that is about to go.
     await tx.delete(sessions).where(eq(sessions.userId, fromUserId));
 
-    // A subscription follows its owner, unless the surviving account already has one; then
-    // the row stays where it is, unattached, for a person to sort out.
-    const [has] = await tx
-      .select({ id: subscriptions.id })
-      .from(subscriptions)
-      .where(eq(subscriptions.userId, intoUserId))
-      .limit(1);
-    if (!has) {
-      const [carried] = await tx
-        .update(subscriptions)
-        .set({ userId: intoUserId })
-        .where(eq(subscriptions.userId, fromUserId))
-        .returning({ id: subscriptions.id });
-      if (carried) {
-        await tx.update(users).set({ subscriptionId: carried.id }).where(eq(users.id, intoUserId));
-      }
-    }
     await tx.delete(users).where(eq(users.id, fromUserId));
     return { moved: moved.length, replaced: replaced.count, dropped: dropped.count };
   });

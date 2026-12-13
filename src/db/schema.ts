@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -15,30 +15,6 @@ import {
 import { ulid } from "ulid";
 import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/media/media-types";
 
-export const subscriptions = pgTable("subscriptions", {
-  id: text("id")
-    .primaryKey()
-    .$defaultFn(() => ulid()),
-  userId: text("user_id").notNull().unique(),
-  tier: text("tier", { enum: ["ranger_pass"] }).notNull(),
-  status: text("status", {
-    enum: ["active", "canceled", "past_due", "paused", "expired", "lifetime"],
-  }).notNull(),
-  provider: text("provider").notNull(),
-  providerCustomerId: text("provider_customer_id"),
-  providerSubscriptionId: text("provider_subscription_id"),
-  providerOrderId: text("provider_order_id"),
-  providerPriceId: text("provider_price_id"),
-  plan: text("plan", { enum: ["monthly", "annual", "lifetime"] }).notNull(),
-  currentPeriodStart: timestamp("current_period_start"),
-  currentPeriodEnd: timestamp("current_period_end"),
-  canceledAt: timestamp("canceled_at"),
-  pppRegion: text("ppp_region"),
-  pppDiscountApplied: boolean("ppp_discount_applied").default(false).notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
 export const users = pgTable("users", {
   id: text("id")
     .primaryKey()
@@ -48,7 +24,6 @@ export const users = pgTable("users", {
   authMethod: text("auth_method", {
     enum: ["atproto", "google", "github"],
   }).notNull(),
-  subscriptionId: text("subscription_id").references(() => subscriptions.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -64,21 +39,7 @@ export const oauthSessions = pgTable("oauth_sessions", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const usersRelations = relations(users, ({ one }) => ({
-  subscription: one(subscriptions, {
-    fields: [users.subscriptionId],
-    references: [subscriptions.id],
-  }),
-}));
-
-export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
-  user: one(users, { fields: [subscriptions.userId], references: [users.id] }),
-}));
-
 export type User = typeof users.$inferSelect;
-export type NewUser = typeof users.$inferInsert;
-export type Subscription = typeof subscriptions.$inferSelect;
-export type NewSubscription = typeof subscriptions.$inferInsert;
 
 // ═══ Catalog v2 ═════════════════════════════════════════════════════════════
 // Tables are added by the slice that first needs them.
@@ -456,5 +417,4 @@ export const entries = pgTable(
   ],
 );
 
-export type UserIdentity = typeof userIdentities.$inferSelect;
 export type Entry = typeof entries.$inferSelect;

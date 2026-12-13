@@ -1,0 +1,9 @@
+# Installed by deploy/deploy.sh as /etc/logrotate.d/donguri: the scheduled jobs append to
+# these logs forever otherwise.
+/var/log/donguri/*.log {
+	weekly
+	rotate 8
+	compress
+	missingok
+	notifempty
+}

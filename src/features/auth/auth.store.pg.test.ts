@@ -73,7 +73,6 @@ describe("sessions", () => {
       handle: "ann.test",
       authMethod: "atproto",
       did,
-      tier: null,
     });
     const rows = await db.select().from(sessions).where(eq(sessions.userId, account.userId));
     expect(rows.map((r) => r.id)).toEqual([await hashToken(token)]);
