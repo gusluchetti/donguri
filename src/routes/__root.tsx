@@ -229,10 +229,6 @@ function RootDocument({ children, theme }: { children: ReactNode; theme: string 
   );
 }
 
-const NAV_ITEMS: readonly { to: string; label: string; exact?: boolean }[] = [
-  { to: "/catalog", label: "search", exact: false },
-];
-
 function RootComponent() {
   const { auth, theme, queryClient } = Route.useRouteContext();
 
@@ -345,11 +341,14 @@ function RootComponent() {
                 )}
 
                 <div className="hidden sm:flex items-center gap-1">
-                  {NAV_ITEMS.map((item) => (
-                    <NavButton key={item.to} to={item.to} exact={item.exact !== false}>
-                      {item.label}
+                  <NavButton to="/catalog" exact={false}>
+                    search
+                  </NavButton>
+                  {auth && (
+                    <NavButton to="/" exact>
+                      catalog
                     </NavButton>
-                  ))}
+                  )}
                   {auth && (
                     <button
                       type="button"
@@ -399,7 +398,6 @@ function RootComponent() {
           <footer className="hidden sm:block border-t border-dg-border-subtle px-g3 py-g1 font-body shrink-0">
             <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-dg-text-tertiary">
               <span className="flex items-center gap-2">
-                <span>v2026.05.09</span>
                 <button
                   type="button"
                   onClick={() => setShowHelp(true)}
@@ -417,33 +415,6 @@ function RootComponent() {
                   className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
                 >
                   Wikidata
-                </a>
-                {" \u00b7 "}
-                <a
-                  href="https://www.themoviedb.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
-                >
-                  TMDB
-                </a>
-                {" \u00b7 "}
-                <a
-                  href="https://www.tvmaze.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
-                >
-                  TVMaze
-                </a>
-                {" \u00b7 "}
-                <a
-                  href="https://github.com/manami-project/anime-offline-database"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
-                >
-                  anime-offline-database
                 </a>
               </span>
             </div>
@@ -476,8 +447,8 @@ function GlobalShortcuts({
   useHotkey("?", () => setShowHelp((v) => !v));
   useHotkey(".", toggleTheme);
 
-  useHotkeySequence(["G", "H"], () => navigate({ to: "/" }));
-  useHotkeySequence(["G", "C"], () => navigate({ to: "/catalog" }));
+  useHotkeySequence(["G", "C"], () => navigate({ to: "/" }));
+  useHotkeySequence(["G", "S"], () => navigate({ to: "/catalog" }));
   useHotkeySequence(["G", "P"], () => navigate({ to: "/profile" }));
 
   return <HelpOverlay open={showHelp} onClose={() => setShowHelp(false)} />;

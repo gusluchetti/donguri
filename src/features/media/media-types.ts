@@ -39,7 +39,7 @@ export type StatusValue = (typeof STATUS_ORDER)[number];
 export const STATUS_LABELS_GENERIC: Record<StatusValue, string> = {
   in_progress: "In Progress",
   planned: "Planned",
-  on_hold: "On Hold",
+  on_hold: "Paused",
   completed: "Completed",
   dropped: "Dropped",
   mastered: "Mastered",

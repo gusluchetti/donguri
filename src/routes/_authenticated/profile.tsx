@@ -180,9 +180,9 @@ function StatsGrid({ stats, daysActive }: { stats: ProfileData["stats"]; daysAct
 
   const cells = [
     { value: stats.totalEntries, label: "Tracked" },
-    { value: finished, label: "Finished" },
+    { value: finished, label: "Completed" },
     { value: stats.favoritesCount, label: "Favorites" },
-    { value: avgDisplay, label: "Avg Rating" },
+    { value: avgDisplay, label: "Avg rating" },
     { value: stats.totalReplays, label: "Replayed" },
     { value: daysActive, label: "Days" },
   ];
