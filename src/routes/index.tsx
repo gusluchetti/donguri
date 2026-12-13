@@ -2,36 +2,35 @@ import { Star } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { AcornIcon } from "~/components/AcornIcon";
 import { LinkButton } from "~/components/LinkButton";
-import { trackedIdsOptions, watchlistOptions } from "~/features/catalog/catalog.queries";
-import { SoundEngine } from "~/features/catalog/catalog.sound";
-import { CoverThumb } from "~/features/catalog/components/CoverThumb";
-import { StampBadge } from "~/features/catalog/components/StampBadge";
-import { StatusIcon } from "~/features/catalog/components/StatusIcon";
-import { InstallBanner } from "~/features/install/InstallOffer";
-import { AcornIcon } from "~/features/media/components/AcornIcon";
-import { MediaCard } from "~/features/media/components/MediaCard";
-import { SectionHeader } from "~/features/media/components/SectionHeader";
-import { homepageSampleOptions } from "~/features/media/media.queries";
+import { SectionHeader } from "~/components/SectionHeader";
+import { StatusIcon } from "~/features/entries/components/StatusIcon";
+import { trackedIdsOptions, watchlistOptions } from "~/features/entries/entries.queries";
 import {
-  displayMediaType,
   normalizeRuns,
   type RunWatchedEpisodes,
   ratingColor,
   replayCountLabel,
-  STAMP_COLORS,
   STATUS_LABELS_GENERIC,
   STATUS_ORDER,
   type StatusValue,
   type WatchedEpisodes,
-} from "~/features/media/media-types";
+} from "~/features/entries/entries.tracking";
+import { InstallBanner } from "~/features/install/InstallOffer";
+import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { StampBadge } from "~/features/works/components/StampBadge";
+import { WorkCard } from "~/features/works/components/WorkCard";
+import { displayMediaType, STAMP_COLORS } from "~/features/works/works.format";
+import { homepageSampleOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
+import { SoundEngine } from "~/lib/sound";
 
 const rootRoute = getRouteApi("__root__");
 
-type CatalogEntryRow = {
+type EntryRow = {
   id: string;
-  mediaWikidataId: string;
+  workWikidataId: string;
   status: string | null;
   rating: number | null;
 
@@ -39,7 +38,7 @@ type CatalogEntryRow = {
   isFavorite: boolean;
   replayCount: number;
   updatedAt: Date | string | null;
-  mediaTitle: string | null;
+  workTitle: string | null;
   mediaType: string | null;
   animationOrigin: string | null;
   watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes | null;
@@ -50,14 +49,14 @@ type CatalogEntryRow = {
   mediaUpdatedAt: Date | string | null;
 };
 
-/** Check if media has been updated since user last edited the entry — kept for future notification system */
-function _hasMediaUpdate(item: CatalogEntryRow): boolean {
+/** Check if the work has been updated since the user last edited the entry — kept for future notification system */
+function _hasWorkUpdate(item: EntryRow): boolean {
   if (!item.mediaUpdatedAt || !item.updatedAt) return false;
   return new Date(item.mediaUpdatedAt).getTime() > new Date(item.updatedAt).getTime();
 }
 
 /** Compute "on s01e05" or "on ep 05" from watchedEpisodes map. */
-function episodePosition(item: CatalogEntryRow): string | null {
+function episodePosition(item: EntryRow): string | null {
   if (!item.watchedEpisodes) return null;
   if (item.mediaType !== "tv_series") return null;
   // Don't show position for completed entries
@@ -90,21 +89,21 @@ function episodePosition(item: CatalogEntryRow): string | null {
 export const Route = createFileRoute("/")({
   loader: async ({ context }) => {
     await context.queryClient.prefetchQuery(homepageSampleOptions());
-    if (!context.auth) return { entries: [] as CatalogEntryRow[] };
+    if (!context.auth) return { entries: [] as EntryRow[] };
     try {
       await context.queryClient.ensureQueryData(trackedIdsOptions());
       const entries = await context.queryClient
         .fetchQuery(watchlistOptions())
-        .catch(() => [] as CatalogEntryRow[]);
+        .catch(() => [] as EntryRow[]);
       return { entries };
     } catch {
-      return { entries: [] as CatalogEntryRow[] };
+      return { entries: [] as EntryRow[] };
     }
   },
   staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
-      { title: pageTitle("donguri") },
+      { title: pageTitle() },
       ...ogTags({
         title: "donguri — track movies, TV, anime, and games",
         description:
@@ -137,7 +136,7 @@ function EmptyLibrary() {
           Search for something you have watched, or want to, and add it.
         </p>
         <Link
-          to="/catalog"
+          to="/search"
           className="inline-block border border-dg-accent text-dg-accent rounded px-4 py-2 text-[0.85rem] no-underline hover:bg-dg-accent-soft"
         >
           search titles
@@ -215,13 +214,13 @@ function LoggedOutView() {
           <LinkButton to="/login" variant="primary" onClick={() => SoundEngine.click()}>
             Sign in
           </LinkButton>
-          <LinkButton to="/catalog" variant="secondary" onClick={() => SoundEngine.click()}>
+          <LinkButton to="/search" variant="secondary" onClick={() => SoundEngine.click()}>
             Search titles →
           </LinkButton>
         </div>
       </section>
 
-      {/* Media type cards */}
+      {/* One card per type */}
       <section className="py-3 sm:py-6 max-w-[1100px] mx-auto px-g3">
         <div className="text-[0.75rem] text-dg-text-tertiary uppercase tracking-wider mb-3">
           What is in it
@@ -230,7 +229,7 @@ function LoggedOutView() {
           {TYPE_CARDS.map((t) => (
             <Link
               key={t.type}
-              to="/catalog"
+              to="/search"
               search={{ type: t.type }}
               className="dg-press border border-dg-border-subtle rounded bg-dg-surface p-4 text-center no-underline hover:border-dg-border-strong"
               onClick={() => SoundEngine.click()}
@@ -295,13 +294,13 @@ function CarouselSection() {
     <section className="pt-4 sm:pt-6 pb-4 sm:pb-6 overflow-hidden">
       <div className="flex items-center justify-between mb-3 max-w-[1100px] mx-auto px-g3">
         <div className="text-[0.75rem] text-dg-text-tertiary uppercase tracking-wider">Popular</div>
-        <Link to="/catalog" className="text-[0.7rem] text-dg-accent no-underline">
+        <Link to="/search" className="text-[0.7rem] text-dg-accent no-underline">
           Search all →
         </Link>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-1">
         {samples.map((item, index) => (
-          <MediaCard key={item.id} item={item} index={index} />
+          <WorkCard key={item.id} item={item} index={index} />
         ))}
       </div>
     </section>
@@ -312,7 +311,7 @@ function LoggedInView() {
   const { entries } = Route.useLoaderData();
 
   const grouped = useMemo(() => {
-    const map = new Map<string, CatalogEntryRow[]>();
+    const map = new Map<string, EntryRow[]>();
     for (const status of STATUS_ORDER) {
       const items = entries
         .filter((e) => e.status === status)
@@ -348,7 +347,7 @@ function LoggedInView() {
   );
 }
 
-function WatchlistSection({ status, items }: { status: string; items: CatalogEntryRow[] }) {
+function WatchlistSection({ status, items }: { status: string; items: EntryRow[] }) {
   const s = status as StatusValue;
   const isGrid = GRID_STATUSES.has(status);
 
@@ -366,21 +365,21 @@ function WatchlistSection({ status, items }: { status: string; items: CatalogEnt
 }
 
 /** Cover grid for completed/mastered sections */
-function WatchlistGrid({ items }: { items: CatalogEntryRow[] }) {
+function WatchlistGrid({ items }: { items: EntryRow[] }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-g1">
       {items.map((item, i) => (
         <Link
           key={item.id}
-          to="/catalog/$wikidataId"
-          params={{ wikidataId: item.mediaWikidataId }}
+          to="/title/$wikidataId"
+          params={{ wikidataId: item.workWikidataId }}
           className="no-underline text-inherit cursor-pointer group"
           onClick={() => SoundEngine.navForward()}
         >
           <div className="w-full aspect-[2/3] rounded overflow-hidden relative">
             <div className="w-full h-full group-hover:scale-[1.03]">
               <CoverThumb
-                title={item.mediaTitle ?? "?"}
+                title={item.workTitle ?? "?"}
                 mediaType={
                   item.mediaType
                     ? displayMediaType(item.mediaType, item.animationOrigin)
@@ -397,9 +396,9 @@ function WatchlistGrid({ items }: { items: CatalogEntryRow[] }) {
             {item.isFavorite && (
               <Star size={10} weight="fill" className="text-dg-accent mr-0.5 inline-block" />
             )}
-            {item.mediaTitle ?? item.mediaWikidataId}
+            {item.workTitle ?? item.workWikidataId}
             {/* TODO: replace with dismissible notification (track WHAT changed; persist dismissal in browser state)
-            {hasMediaUpdate(item) && (
+            {hasWorkUpdate(item) && (
               <span
                 className="inline-block w-1.5 h-1.5 rounded-full bg-dg-accent ml-1 align-middle"
                 role="img"
@@ -429,7 +428,7 @@ function WatchlistGrid({ items }: { items: CatalogEntryRow[] }) {
   );
 }
 
-function WatchlistListItem({ item, index }: { item: CatalogEntryRow; index: number }) {
+function WatchlistListItem({ item, index }: { item: EntryRow; index: number }) {
   const pos = episodePosition(item);
   const replay = replayCountLabel(item.replayCount, item.mediaType ?? undefined);
   const typeColor =
@@ -439,8 +438,8 @@ function WatchlistListItem({ item, index }: { item: CatalogEntryRow; index: numb
   return (
     <Link
       key={item.id}
-      to="/catalog/$wikidataId"
-      params={{ wikidataId: item.mediaWikidataId }}
+      to="/title/$wikidataId"
+      params={{ wikidataId: item.workWikidataId }}
       className="flex items-center gap-3 px-3 sm:px-g3 py-3 sm:py-2.5 no-underline text-inherit relative group hover:bg-dg-row-hover hover:translate-x-[3px]"
       onClick={() => SoundEngine.navForward()}
       onMouseEnter={() => SoundEngine.tick()}
@@ -459,9 +458,9 @@ function WatchlistListItem({ item, index }: { item: CatalogEntryRow; index: numb
         {item.isFavorite && (
           <Star size={11} weight="fill" className="text-dg-accent mr-1 inline-block" />
         )}
-        {item.mediaTitle ?? item.mediaWikidataId}
+        {item.workTitle ?? item.workWikidataId}
         {/* TODO: replace with dismissible notification (track WHAT changed; persist dismissal in browser state)
-        {hasMediaUpdate(item) && (
+        {hasWorkUpdate(item) && (
           <span
             className="inline-block w-1.5 h-1.5 rounded-full bg-dg-accent ml-1.5 align-middle"
             role="img"
@@ -490,7 +489,7 @@ function WatchlistListItem({ item, index }: { item: CatalogEntryRow; index: numb
 }
 
 /** List rows for in-progress, planned, on-hold, dropped sections */
-function WatchlistList({ items }: { items: CatalogEntryRow[] }) {
+function WatchlistList({ items }: { items: EntryRow[] }) {
   return (
     <div className="border border-dg-border-subtle rounded bg-dg-surface divide-y divide-dg-border-subtle overflow-hidden">
       {items.map((item, i) => (

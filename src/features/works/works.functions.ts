@@ -14,11 +14,11 @@ import {
 import { type EntityGroup, entitiesOf } from "~/features/works/works.entities";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
 import { summaryOf } from "~/features/works/works.summary";
-import { filterForMediaType, type Media, workToMedia } from "~/features/works/works-as-media";
+import { filterForMediaType, toWorkView, type WorkView } from "~/features/works/works.view";
 
 export type PosterSize = "small" | "detail";
 
-export function resolveMediaPoster<T extends { posterUrl: string | null }>(
+export function resolvePoster<T extends { posterUrl: string | null }>(
   item: T,
   size: PosterSize,
 ): T {
@@ -40,8 +40,8 @@ export function resolveMediaPoster<T extends { posterUrl: string | null }>(
   return item;
 }
 
-/** Return type of getMedia (defined explicitly to break circular inference). */
-type MediaDetail = Media & {
+/** What getWork returns (written out to break circular inference). */
+type WorkDetail = WorkView & {
   genres: { id: string; name: string }[];
   tags: { id: string; name: string; kind: TagKind }[];
   entities: EntityGroup[];
@@ -65,25 +65,24 @@ type MediaDetail = Media & {
   related: Related;
 };
 
-const ListMediaInput = z.object({
+const ListWorksInput = z.object({
   cursor: z.optional(z.string()),
   limit: z._default(z.number().check(z.minimum(1), z.maximum(100)), 50),
   mediaType: z.optional(z.enum(["movie", "tv_series", "anime", "game"])),
   search: z.optional(z.string()),
 });
 
-const GetMediaInput = z.object({
+const GetWorkInput = z.object({
   wikidataId: z.string(),
 });
 
 /**
- * List media with cursor-based pagination, optional type filter and search.
+ * List works with cursor-based pagination, optional type filter and search.
  * Browse mode: keyset pagination, best known first.
  * Search mode: one capped page from the two-step search in works.search.ts.
- * Reads catalog v2 (`works`) and presents it in v1's `media` shape.
  */
-export const listMedia = createServerFn({ method: "GET" })
-  .validator(ListMediaInput)
+export const listWorks = createServerFn({ method: "GET" })
+  .validator(ListWorksInput)
   .handler(async ({ data }) => {
     const { cursor, limit, mediaType, search } = data;
     const trimmedSearch = search?.trim();
@@ -91,13 +90,13 @@ export const listMedia = createServerFn({ method: "GET" })
     const page = trimmedSearch
       ? await searchWorkRows(trimmedSearch, filter, limit)
       : await listWorkRows(filter, { cursor, limit });
-    return { items: page.items.map((work) => workToMedia(work)), nextCursor: page.nextCursor };
+    return { items: page.items.map((work) => toWorkView(work)), nextCursor: page.nextCursor };
   });
 
 /**
  * Get a random work's Wikidata ID.
  */
-export const getRandomMediaId = createServerFn({ method: "GET" }).handler(() => randomWorkId());
+export const getRandomWorkId = createServerFn({ method: "GET" }).handler(() => randomWorkId());
 
 /**
  * Homepage sample: well-known works that have a poster, in an order that rotates every 30
@@ -105,7 +104,7 @@ export const getRandomMediaId = createServerFn({ method: "GET" }).handler(() => 
  */
 export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(async () => {
   const page = await listWorkRows({}, { limit: 100 });
-  const samples: Media[] = page.items.map((work) => workToMedia(work)).filter((m) => m.posterUrl);
+  const samples: WorkView[] = page.items.map((work) => toWorkView(work)).filter((m) => m.posterUrl);
 
   // Seeded PRNG (mulberry32)
   let t = (Math.floor(Date.now() / 1_800_000) | 0) + 0x6d_2b_79_f5;
@@ -118,19 +117,19 @@ export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(a
     const j = Math.floor(rand() * (i + 1));
     [samples[i], samples[j]] = [samples[j], samples[i]];
   }
-  return samples.slice(0, 25).map((m) => resolveMediaPoster(m, "detail"));
+  return samples.slice(0, 25).map((m) => resolvePoster(m, "detail"));
 });
 
 /**
- * Get a single work by Wikidata ID, in v1's media-detail shape.
+ * Get a single work by Wikidata ID, with everything its page shows.
  */
-export const getMedia = createServerFn({ method: "GET" })
-  .validator(GetMediaInput)
-  .handler(async ({ data }): Promise<MediaDetail | null> => {
+export const getWork = createServerFn({ method: "GET" })
+  .validator(GetWorkInput)
+  .handler(async ({ data }): Promise<WorkDetail | null> => {
     const found = await getWorkWithIds(data.wikidataId);
     if (!found) return null;
     return {
-      ...workToMedia(found.work, found.externalIds),
+      ...toWorkView(found.work, found.externalIds),
       genres: genreRows(found.work.genres),
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),

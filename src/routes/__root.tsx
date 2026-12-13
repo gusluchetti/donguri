@@ -23,23 +23,23 @@ import { clear } from "idb-keyval";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { SessionData } from "~/features/auth/auth.functions";
 import "../app.css";
+import { AcornIcon } from "~/components/AcornIcon";
+import { BackgroundLayers } from "~/components/BackgroundLayers";
 import { Button } from "~/components/Button";
 import { IconButton } from "~/components/IconButton";
 import { LinkButton } from "~/components/LinkButton";
 import { logout } from "~/features/auth/auth.functions";
 import { authOptions, themeOptions } from "~/features/auth/auth.queries";
-import { getCatalogFingerprint } from "~/features/catalog/catalog.functions";
-import { trackedIdsOptions } from "~/features/catalog/catalog.queries";
-import { SoundEngine } from "~/features/catalog/catalog.sound";
+import { getMyFingerprint } from "~/features/entries/entries.functions";
+import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { InstallDialog } from "~/features/install/InstallOffer";
-import { AcornIcon } from "~/features/media/components/AcornIcon";
-import { BackgroundLayers } from "~/features/media/components/BackgroundLayers";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { checkCatalogFreshness } from "~/lib/query";
 import { countSwitchTap, switchSite } from "~/lib/site-switch";
+import { SoundEngine } from "~/lib/sound";
 import { ThemeProvider, useTheme } from "~/lib/theme";
 
 // Sets data-theme before first paint. Also syncs the cookie for SSR on next visit.
@@ -56,7 +56,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "donguri" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { title: pageTitle("donguri") },
+      { title: pageTitle() },
       {
         name: "description",
         content: "Track movies, TV, anime and games in one catalog that stays yours.",
@@ -68,7 +68,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       }),
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/acorn.svg" },
+      // The development site wears a filled tile, so its tabs are told from the live site's.
+      { rel: "icon", href: import.meta.env.DEV ? "/favicon-dev.ico" : "/favicon.ico" },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "apple-touch-icon", href: "/icon-180.png" },
       // Splash screens — light + dark per device
@@ -194,12 +195,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       try {
         const [ids, fingerprint] = await Promise.all([
           context.queryClient.fetchQuery(trackedIdsOptions()),
-          getCatalogFingerprint(),
+          getMyFingerprint(),
         ]);
         trackedIds = ids;
         checkCatalogFreshness(context.queryClient, fingerprint);
       } catch (err) {
-        console.error("[root] getUserTrackedIds FAILED:", err, "(continuing with empty)");
+        console.error("[root] getMyTrackedIds FAILED:", err, "(continuing with empty)");
       }
     }
     return { trackedIds };
@@ -341,7 +342,7 @@ function RootComponent() {
                 )}
 
                 <div className="hidden sm:flex items-center gap-1">
-                  <NavButton to="/catalog" exact={false}>
+                  <NavButton to="/search" exact={false}>
                     search
                   </NavButton>
                   {auth && (
@@ -449,7 +450,7 @@ function GlobalShortcuts({
   useHotkey(".", toggleTheme);
 
   useHotkeySequence(["G", "C"], () => navigate({ to: "/" }));
-  useHotkeySequence(["G", "S"], () => navigate({ to: "/catalog" }));
+  useHotkeySequence(["G", "S"], () => navigate({ to: "/search" }));
   useHotkeySequence(["G", "P"], () => navigate({ to: "/profile" }));
 
   return <HelpOverlay open={showHelp} onClose={() => setShowHelp(false)} />;
@@ -465,7 +466,7 @@ function RootError({ error, reset }: ErrorComponentProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Something went wrong — donguri</title>
+        <title>Something went wrong · donguri</title>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script for theme init before paint */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
@@ -572,7 +573,7 @@ function BottomNav() {
     >
       <div className="flex items-stretch h-14">
         <Link
-          to="/catalog"
+          to="/search"
           activeOptions={{ exact: false }}
           activeProps={active}
           inactiveProps={inactive}

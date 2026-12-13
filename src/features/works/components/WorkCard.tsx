@@ -1,14 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { SoundEngine } from "~/features/catalog/catalog.sound";
-import { CoverThumb } from "~/features/catalog/components/CoverThumb";
-import { StampBadge } from "~/features/catalog/components/StampBadge";
-import { displayMediaType } from "~/features/media/media-types";
-import type { Media } from "~/features/works/works-as-media";
+import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { StampBadge } from "~/features/works/components/StampBadge";
+import { displayMediaType } from "~/features/works/works.format";
+import type { WorkView } from "~/features/works/works.view";
+import { SoundEngine } from "~/lib/sound";
 
-export function MediaCard({ item, index = 0 }: { item: Media; index?: number }) {
+export function WorkCard({ item, index = 0 }: { item: WorkView; index?: number }) {
   return (
     <Link
-      to="/catalog/$wikidataId"
+      to="/title/$wikidataId"
       params={{ wikidataId: item.wikidataId }}
       className="shrink-0 w-[120px] no-underline text-inherit group"
       onClick={() => SoundEngine.navForward()}

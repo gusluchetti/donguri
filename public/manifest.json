@@ -23,7 +23,7 @@
     {
       "name": "Search titles",
       "short_name": "Search",
-      "url": "/catalog",
+      "url": "/search",
       "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {

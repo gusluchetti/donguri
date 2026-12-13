@@ -43,11 +43,11 @@ const [member] = await db
 
 const pages: { path: string; mustContain: string }[] = [
   { path: "/", mustContain: "donguri" },
-  { path: "/catalog", mustContain: movie.title },
-  { path: "/catalog?type=game", mustContain: game.title },
-  { path: `/catalog/${movie.id}`, mustContain: movie.title },
-  { path: `/catalog/${series.id}`, mustContain: series.title },
-  { path: `/catalog/${game.id}`, mustContain: game.title },
+  { path: "/search", mustContain: movie.title },
+  { path: "/search?type=game", mustContain: game.title },
+  { path: `/title/${movie.id}`, mustContain: movie.title },
+  { path: `/title/${series.id}`, mustContain: series.title },
+  { path: `/title/${game.id}`, mustContain: game.title },
 ];
 if (member) pages.push({ path: `/collection/${member.id}`, mustContain: "titles" });
 
@@ -86,7 +86,7 @@ for (const page of pages) {
     fail(`${page.path} took ${median.toFixed(0)} ms, budget ${RENDER_BUDGET_MS} ms`);
   }
   if (kb > HTML_BUDGET_KB) fail(`${page.path} is ${kb.toFixed(0)} kB, budget ${HTML_BUDGET_KB} kB`);
-  serverBuildId ??= /"(?:media|catalog)",(?:"browse",)?"([a-z0-9]{6,12})"/.exec(last.body)?.[1] ?? null;
+  serverBuildId ??= /"(?:work|works)",(?:"browse",)?"([a-z0-9]{6,12})"/.exec(last.body)?.[1] ?? null;
 }
 
 // The id is part of every query key. If the browser bundle does not hold the server's, every

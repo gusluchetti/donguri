@@ -10,7 +10,7 @@ export const Route = createFileRoute("/auth/google/callback")({
     error: z.optional(z.string()),
   }),
   beforeLoad: async ({ search, context }) => {
-    if (search.error) throw new Error("Sign-in was cancelled or failed.");
+    if (search.error) throw new Error("Sign-in was canceled or failed.");
     if (!search.code || !search.state) throw new Error("Missing authorization code.");
 
     let to: "/" | "/settings";

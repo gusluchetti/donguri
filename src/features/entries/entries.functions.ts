@@ -1,6 +1,6 @@
 /**
- * The library, as the pages use it. Reads and writes `entries` (see entries.data.ts) and
- * presents rows in the shape the v1 pages were written against.
+ * A user's entries, as the pages use them. Reads and writes `entries` (see entries.data.ts)
+ * and gives each row the title and type of its work.
  */
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
@@ -19,19 +19,19 @@ import {
   workFor,
 } from "~/features/entries/entries.data";
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
-import { STATUS_ORDER } from "~/features/media/media-types";
-import { mediaTypeOf } from "~/features/works/works-as-media";
+import { STATUS_ORDER } from "~/features/entries/entries.tracking";
+import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
 
 /** An entry as the pages use it: with its title and type, which live on the work. */
-export type CatalogEntry = ReturnType<typeof toCatalogEntry>;
+export type EntryView = ReturnType<typeof toEntryView>;
 
-function toCatalogEntry(entry: Entry, work: Work | null) {
+function toEntryView(entry: Entry, work: Work | null) {
   return {
     id: entry.id,
     userId: entry.userId,
-    mediaWikidataId: entry.wikidataId,
-    mediaTitle: work?.title ?? null,
+    workWikidataId: entry.wikidataId,
+    workTitle: work?.title ?? null,
     mediaType: work ? mediaTypeOf(work.kind) : null,
     animationOrigin: work?.isAnime ? "anime" : null,
     status: entry.status,
@@ -68,28 +68,28 @@ async function alsoOnPds(did: string | undefined, write: (did: string) => Promis
   }
 }
 
-export const getCatalogEntry = createServerFn({ method: "GET" })
+export const getMyEntry = createServerFn({ method: "GET" })
   .validator(z.object({ wikidataId: z.string() }))
-  .handler(async ({ data }): Promise<CatalogEntry | null> => {
+  .handler(async ({ data }): Promise<EntryView | null> => {
     const { userId } = await requireAuth();
     const db = getDb();
     const entry = await getEntry(db, userId, data.wikidataId);
-    return entry ? toCatalogEntry(entry, await workFor(db, data.wikidataId)) : null;
+    return entry ? toEntryView(entry, await workFor(db, data.wikidataId)) : null;
   });
 
-export const getUserCatalogEntries = createServerFn({ method: "GET" }).handler(async () => {
+export const getMyEntries = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
   const rows = await listEntries(getDb(), userId);
   return rows.map(({ entry, work }) => ({
     id: entry.id,
-    mediaWikidataId: entry.wikidataId,
+    workWikidataId: entry.wikidataId,
     status: entry.status,
     rating: entry.rating,
     episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
     replayCount: entry.replayCount,
     updatedAt: entry.updatedAt,
-    mediaTitle: work.title as string | null,
+    workTitle: work.title as string | null,
     mediaType: mediaTypeOf(work.kind) as string | null,
     animationOrigin: work.isAnime ? "anime" : null,
     watchedEpisodes: entry.watchedEpisodes,
@@ -101,12 +101,12 @@ export const getUserCatalogEntries = createServerFn({ method: "GET" }).handler(a
   }));
 });
 
-export const getUserTrackedIds = createServerFn({ method: "GET" }).handler(async () => {
+export const getMyTrackedIds = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
   return trackedStatuses(getDb(), userId);
 });
 
-export const setCatalogEntry = createServerFn({ method: "POST" })
+export const saveMyEntry = createServerFn({ method: "POST" })
   .validator(
     z.object({
       wikidataId: z.string().check(z.regex(/^Q\d+$/)),
@@ -139,7 +139,7 @@ export const setCatalogEntry = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const removeCatalogEntry = createServerFn({ method: "POST" })
+export const removeMyEntry = createServerFn({ method: "POST" })
   .validator(z.object({ wikidataId: z.string() }))
   .handler(async ({ data }) => {
     const { userId, did } = await requireAuth();
@@ -151,7 +151,7 @@ export const removeCatalogEntry = createServerFn({ method: "POST" })
   });
 
 /** Lightweight fingerprint for cache invalidation: count + latest change. */
-export const getCatalogFingerprint = createServerFn({ method: "GET" }).handler(
+export const getMyFingerprint = createServerFn({ method: "GET" }).handler(
   async (): Promise<string | null> => {
     const session = await getSessionData();
     return session ? libraryFingerprint(getDb(), session.userId) : null;

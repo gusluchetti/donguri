@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { AcornIcon } from "~/components/AcornIcon";
 import { SignInSection } from "~/features/auth/components/SignInSection";
-import { AcornIcon } from "~/features/media/components/AcornIcon";
 import { ogTags, pageTitle } from "~/lib/og";
 
 export const Route = createFileRoute("/login")({
@@ -9,10 +9,10 @@ export const Route = createFileRoute("/login")({
   },
   head: () => ({
     meta: [
-      { title: pageTitle("Sign in — donguri") },
+      { title: pageTitle("Sign in") },
       { name: "description", content: "Sign in to donguri with Bluesky, Google or GitHub." },
       ...ogTags({
-        title: "Sign in — donguri",
+        title: pageTitle("Sign in"),
         description: "Sign in with Bluesky, Google or GitHub to track movies, TV, anime and games.",
         path: "/login",
       }),

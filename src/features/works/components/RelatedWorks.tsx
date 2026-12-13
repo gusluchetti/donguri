@@ -1,16 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { StatusIcon } from "~/features/catalog/components/StatusIcon";
+import { StatusIcon } from "~/features/entries/components/StatusIcon";
 import {
-  displayMediaType,
-  mediaTypeLabel,
-  STAMP_COLORS,
   STATUS_BUTTON_COLORS,
   STATUS_ORDER,
   type StatusValue,
-} from "~/features/media/media-types";
+} from "~/features/entries/entries.tracking";
+import { displayMediaType, mediaTypeLabel, STAMP_COLORS } from "~/features/works/works.format";
 import type { Related, RelatedWork } from "~/features/works/works.related";
-import { mediaTypeOf } from "~/features/works/works-as-media";
+import { mediaTypeOf } from "~/features/works/works.view";
 
 type Tracked = Record<string, string | null>;
 
@@ -94,7 +92,7 @@ export function RelatedRow({
   }
   return (
     <Link
-      to="/catalog/$wikidataId"
+      to="/title/$wikidataId"
       params={{ wikidataId: work.wikidataId }}
       state={{ back: true }}
       preload="intent"

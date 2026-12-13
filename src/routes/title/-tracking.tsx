@@ -5,14 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/Button";
 import { IconButton } from "~/components/IconButton";
 import { Spinner } from "~/components/Spinner";
-import {
-  type CatalogEntry,
-  getCatalogEntry,
-  setCatalogEntry,
-} from "~/features/catalog/catalog.functions";
-import { useRemoveCatalogEntry } from "~/features/catalog/catalog.mutations";
-import { catalogEntryOptions } from "~/features/catalog/catalog.queries";
-import { SoundEngine } from "~/features/catalog/catalog.sound";
+import { type EntryView, getMyEntry, saveMyEntry } from "~/features/entries/entries.functions";
+import { useRemoveEntry } from "~/features/entries/entries.mutations";
+import { entryOptions } from "~/features/entries/entries.queries";
 import {
   availableStatuses,
   countWatchedEpisodes,
@@ -26,10 +21,11 @@ import {
   statusLabel,
   todayISO,
   type WatchedEpisodes,
-} from "~/features/media/media-types";
+} from "~/features/entries/entries.tracking";
 import { useAction } from "~/hooks/use-action";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
+import { SoundEngine } from "~/lib/sound";
 import type { Season } from "./-episodes";
 
 type StatePair<T> = { value: T; set: (v: T) => void };
@@ -37,7 +33,7 @@ type StatePair<T> = { value: T; set: (v: T) => void };
 export type TrackingPanelProps = {
   wikidataId: string;
   mediaType?: string;
-  initialEntry?: CatalogEntry | null;
+  initialEntry?: EntryView | null;
   statusState?: StatePair<string | null>;
   favoriteState?: StatePair<boolean>;
   replayCountState?: StatePair<number>;
@@ -557,9 +553,9 @@ export function TrackingPanel({
   const queryClient = useQueryClient();
   const hasInitial = initialEntry !== undefined;
   const action = useAction();
-  const removeEntry = useRemoveCatalogEntry();
+  const removeEntry = useRemoveEntry();
 
-  const [entry, setEntry] = useState<CatalogEntry | null>(hasInitial ? initialEntry : null);
+  const [entry, setEntry] = useState<EntryView | null>(hasInitial ? initialEntry : null);
   const [loaded, setLoaded] = useState(hasInitial);
   const [localRating, setLocalRating] = useState<number | null>(
     hasInitial ? (initialEntry?.rating ?? null) : null,
@@ -573,7 +569,7 @@ export function TrackingPanel({
   const [fallbackReplayCount, setFallbackReplayCount] = useState(
     hasInitial ? (initialEntry?.replayCount ?? 0) : 0,
   );
-  const serverEntry = useRef<CatalogEntry | null>(hasInitial ? (initialEntry ?? null) : null);
+  const serverEntry = useRef<EntryView | null>(hasInitial ? (initialEntry ?? null) : null);
 
   const localStatus = statusState ? statusState.value : fallbackStatus;
   const setLocalStatus = statusState ? statusState.set : setFallbackStatus;
@@ -587,7 +583,7 @@ export function TrackingPanel({
   const setLocalWatchedAt = watchedAtState?.set;
 
   const syncFromEntry = useCallback(
-    (e: CatalogEntry | null) => {
+    (e: EntryView | null) => {
       setLocalRating(e?.rating ?? null);
       setLocalStatus(e?.status ?? null);
       setLocalIsFavorite(e?.isFavorite ?? false);
@@ -614,7 +610,7 @@ export function TrackingPanel({
   }, [localStatus]);
 
   const entryQuery = useQuery({
-    ...catalogEntryOptions(wikidataId),
+    ...entryOptions(wikidataId),
     enabled: !hasInitial,
   });
 
@@ -639,7 +635,7 @@ export function TrackingPanel({
   const handleSaveRef = useRef<(() => void) | undefined>(undefined);
 
   const handleSave = useCallback(async () => {
-    const status = localStatus as NonNullable<CatalogEntry["status"]>;
+    const status = localStatus as NonNullable<EntryView["status"]>;
     if (!status) return;
     const prev = entry;
     setEntry((e) =>
@@ -655,8 +651,8 @@ export function TrackingPanel({
         : ({
             id: "",
             userId: "",
-            mediaWikidataId: wikidataId,
-            mediaTitle: null,
+            workWikidataId: wikidataId,
+            workTitle: null,
             mediaType: null,
             animationOrigin: null,
             status,
@@ -672,12 +668,12 @@ export function TrackingPanel({
             syncedAt: null,
             createdAt: new Date(),
             updatedAt: new Date(),
-          } as CatalogEntry),
+          } as EntryView),
     );
     await action.run(async () => {
       try {
         const hasWatchedEps = Object.keys(localWatchedEpisodes).length > 0;
-        await setCatalogEntry({
+        await saveMyEntry({
           data: {
             wikidataId,
             status,
@@ -690,7 +686,7 @@ export function TrackingPanel({
             watchedAt: localWatchedAt,
           },
         });
-        const fresh = await getCatalogEntry({ data: { wikidataId } });
+        const fresh = await getMyEntry({ data: { wikidataId } });
         setEntry(fresh);
         serverEntry.current = fresh;
         queryClient.invalidateQueries({ queryKey: ["user"] });

@@ -1,6 +1,6 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { AcornIcon } from "~/features/media/components/AcornIcon";
+import { AcornIcon } from "~/components/AcornIcon";
 
 /**
  * Shared error display for all OAuth callback routes.

@@ -90,7 +90,7 @@ describe("mergeMatches", () => {
 });
 
 describe("searchTerms", () => {
-  it("normalises, drops empties and removes duplicates", () => {
+  it("normalizes, drops empties and removes duplicates", () => {
     expect(
       searchTerms(["Amélie", "amelie", null, "…", "Le Fabuleux Destin d'Amélie Poulain"]),
     ).toEqual(["amelie", "le fabuleux destin d amelie poulain"]);

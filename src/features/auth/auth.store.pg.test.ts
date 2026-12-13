@@ -33,7 +33,7 @@ afterAll(async () => {
 });
 
 describe("signInWithIdentity", () => {
-  it("creates a user on first sign-in and finds the same one afterwards", async () => {
+  it("creates a user on first sign-in and finds the same one afterward", async () => {
     const profile = { provider: "google" as const, subject: subject("g"), handle: "ann" };
     const first = await signIn(profile);
     const again = await signIn({ ...profile, handle: "ann-renamed" });

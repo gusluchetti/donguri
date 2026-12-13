@@ -142,7 +142,7 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     if (data.error) {
       console.error("[callback] OAuth error from PDS:", data.error, data.error_description);
-      throw new Error("Sign-in was cancelled or failed. Try again.");
+      throw new Error("Sign-in was canceled or failed. Try again.");
     }
     if (!data.code || !data.state) {
       throw new Error("Missing required OAuth parameters (code/state).");

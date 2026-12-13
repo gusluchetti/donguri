@@ -165,7 +165,7 @@ export async function wikipediaIntros(titles: string[]): Promise<Map<string, str
   }
   const intros = new Map<string, string>();
   for (const asked of titles) {
-    // Asked title -> normalised title -> the article a redirect leads to.
+    // Asked title -> normalized title -> the article a redirect leads to.
     let title = asked;
     for (let hop = 0; hop < 3 && renamed.has(title); hop++) title = renamed.get(title) as string;
     const intro = byTitle.get(title);

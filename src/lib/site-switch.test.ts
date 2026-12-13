@@ -13,7 +13,7 @@ describe("countSwitchTap", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("asks on the fifth tap within three seconds, and goes only on a yes", () => {
-    const location = { hostname: "donguri.app", pathname: "/catalog/Q1", search: "?a=1", href: "" };
+    const location = { hostname: "donguri.app", pathname: "/title/Q1", search: "?a=1", href: "" };
     const confirm = vi.fn(() => false);
     vi.stubGlobal("window", { location, confirm });
 
@@ -25,7 +25,7 @@ describe("countSwitchTap", () => {
 
     confirm.mockReturnValue(true);
     for (let i = 0; i < 5; i++) countSwitchTap(2000 + i);
-    expect(location.href).toBe("https://dev.donguri.app/catalog/Q1?a=1");
+    expect(location.href).toBe("https://dev.donguri.app/title/Q1?a=1");
   });
 
   it("does not count slow taps", () => {

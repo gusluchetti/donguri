@@ -9,7 +9,7 @@ import type { Agent } from "@atproto/api";
 import { eq } from "drizzle-orm";
 import { getDb } from "~/db";
 import { type Entry, entries, type Work } from "~/db/schema";
-import { mediaTypeOf } from "~/features/works/works-as-media";
+import { mediaTypeOf } from "~/features/works/works.view";
 import {
   isEntryStatus,
   markSynced,

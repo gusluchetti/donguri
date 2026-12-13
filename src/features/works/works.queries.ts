@@ -1,16 +1,17 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
   getCollectionDetail,
-  getMedia,
   getSamplesForHomepage,
   getSeasonEpisodes,
-} from "~/features/media/media.functions";
+  getWork,
+  listWorks,
+} from "~/features/works/works.functions";
 import { DATA_VERSION, persister } from "~/lib/query";
 
-export function mediaDetailOptions(wikidataId: string) {
+export function workOptions(wikidataId: string) {
   return queryOptions({
-    queryKey: ["media", DATA_VERSION, wikidataId],
-    queryFn: () => getMedia({ data: { wikidataId } }),
+    queryKey: ["work", DATA_VERSION, wikidataId],
+    queryFn: () => getWork({ data: { wikidataId } }),
     staleTime: 60 * 60 * 1000,
     gcTime: 2 * 60 * 60 * 1000,
     persister,
@@ -43,5 +44,21 @@ export function homepageSampleOptions() {
     queryKey: ["homepage", "samples", DATA_VERSION],
     queryFn: () => getSamplesForHomepage({}),
     staleTime: 30 * 60 * 1000,
+  });
+}
+
+export function workListOptions(
+  mediaType?: "movie" | "tv_series" | "anime" | "game",
+  search?: string,
+) {
+  return infiniteQueryOptions({
+    queryKey: ["works", "browse", DATA_VERSION, mediaType ?? "all", search ?? ""],
+    queryFn: ({ pageParam }) =>
+      listWorks({ data: { cursor: pageParam, limit: 50, mediaType, search } }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    // The catalog changes when the importer runs, every 8 hours; a new build changes the key.
+    staleTime: 60 * 60 * 1000,
+    enabled: !search || search.length >= 2,
   });
 }
