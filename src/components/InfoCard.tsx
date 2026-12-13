@@ -29,7 +29,8 @@ export function InfoCard({
         className="flex flex-col sm:flex-row sm:items-stretch"
         style={{ gap: "clamp(8px, 2%, 16px)" }}
       >
-        <div className="shrink-0 rounded overflow-hidden w-[clamp(100px,40%,160px)] mx-auto sm:mx-0 sm:w-[clamp(88px,22%,160px)] aspect-[2/3]">
+        {/* Kept at its own shape at the top: a row that stretched it would distort the poster. */}
+        <div className="shrink-0 self-start rounded overflow-hidden w-[clamp(100px,40%,160px)] mx-auto sm:mx-0 sm:w-[clamp(88px,22%,160px)] aspect-[2/3]">
           {posterSlot}
         </div>
         <div className="min-w-0 flex-1 flex flex-col gap-1.5 sm:self-stretch">{children}</div>
