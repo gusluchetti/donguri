@@ -80,7 +80,7 @@ export const Route = createFileRoute("/catalog/$wikidataId")({
       return { kind: "full", media };
     }
 
-    throw new Error("Media not found");
+    throw new Error("Title not found");
   },
   pendingComponent: MediaDetailSkeleton,
   head: ({ loaderData }) => {
@@ -236,8 +236,8 @@ function MediaStubPage({
             {stub.title}
           </h1>
           <p className="text-[0.8rem] text-dg-text-tertiary m-0">
-            This title has not been imported into the catalog yet. Metadata will appear after the
-            next data import.
+            This title is not in donguri yet. Its details will appear after the next update from
+            Wikidata.
           </p>
           <div className="flex flex-wrap gap-1.5">
             <a
@@ -360,7 +360,7 @@ function buildActivityItems(
   if (entry.createdAt) {
     items.push({
       date: new Date(entry.createdAt).toISOString().slice(0, 10),
-      label: "Added to list",
+      label: "Added",
     });
   }
 
@@ -418,7 +418,7 @@ function ActivityTimeline({
 
 function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
   const { data } = useSuspenseQuery(mediaDetailOptions(wikidataId));
-  if (!data) throw new Error("Media not found");
+  if (!data) throw new Error("Title not found");
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
   const handleBack = useNavBack();
@@ -588,7 +588,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
               />
             ) : isTv ? (
               <div className="text-[0.7rem] text-dg-text-tertiary font-body py-2">
-                no episode data available yet
+                no episode list yet
               </div>
             ) : null}
           </TrackingPanel>
@@ -622,7 +622,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
               >
                 Sign in
               </LinkButton>{" "}
-              to track this title, rate it, and see detailed episode data.
+              to track and rate this title.
             </p>
           </div>
         )}

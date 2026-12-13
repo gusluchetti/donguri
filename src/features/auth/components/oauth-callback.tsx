@@ -21,7 +21,7 @@ export function AuthCallbackError({ error }: ErrorComponentProps) {
 
         <div className="border border-dg-movie/30 rounded p-5 bg-dg-surface">
           <p className="text-dg-movie text-[0.8rem] uppercase tracking-wider mb-3">
-            Authentication error
+            Sign-in failed
           </p>
           <p className="text-dg-text-secondary text-[0.85rem] leading-relaxed mb-4">
             {error instanceof Error ? error.message : String(error)}

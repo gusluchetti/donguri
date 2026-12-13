@@ -5,7 +5,7 @@ export function StampBadge({ type, index = 0 }: { type: string; index?: number }
   // Slight opacity variance per stamp for handmade feel
   const inkOpacity = 0.82 + (((index * 7) % 13) / 13) * 0.18;
   const innerBorderOpacity = 0.2 + (((index * 3) % 7) / 7) * 0.2;
-  const label = mediaTypeLabel(type, true);
+  const label = mediaTypeLabel(type);
 
   return (
     <span

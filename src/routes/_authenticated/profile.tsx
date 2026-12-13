@@ -91,12 +91,7 @@ function ProfileHeader({
   const authLabel =
     user.authMethod === "atproto" ? "bsky" : user.authMethod === "google" ? "google" : "github";
 
-  const memberSince = user.createdAt
-    ? new Date(user.createdAt).toLocaleDateString("en-US", {
-        month: "short",
-        year: "numeric",
-      })
-    : null;
+  const memberSince = user.createdAt ? new Date(user.createdAt).toISOString().slice(0, 7) : null;
 
   const displayHandle = user.handle.replace(/\.bsky\.social$/, "");
 
@@ -358,7 +353,7 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
   return (
     <div>
       <SectionHeader
-        label="recent trail"
+        label="recent"
         color="var(--color-dg-accent)"
         count={entries.length}
         icon={<ClockCounterClockwise size={12} weight="bold" />}

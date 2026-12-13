@@ -10,10 +10,10 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: pageTitle("Sign in — donguri") },
-      { name: "description", content: "Sign in to donguri with your Bluesky account." },
+      { name: "description", content: "Sign in to donguri with Bluesky, Google or GitHub." },
       ...ogTags({
         title: "Sign in — donguri",
-        description: "Sign in with your Bluesky account to track movies, TV, anime, and games.",
+        description: "Sign in with Bluesky, Google or GitHub to track movies, TV, anime and games.",
         path: "/login",
       }),
     ],
@@ -39,8 +39,7 @@ function LoginPage() {
         <SignInSection />
 
         <p className="text-[0.75rem] text-dg-text-tertiary mt-3 leading-relaxed px-1">
-          All sign-in methods give you full access to donguri. AT Protocol accounts get additional
-          benefits like data portability and cross-app interoperability.
+          With Google or GitHub, your catalog is private and kept on donguri only.
         </p>
 
         <div className="text-center mt-4 sm:mt-6">

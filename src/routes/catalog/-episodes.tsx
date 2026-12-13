@@ -541,7 +541,7 @@ export function EpisodeTracker({
 
         {hasIncompleteData && (
           <div className="text-[0.65rem] text-dg-text-tertiary font-body mb-2">
-            some season data is incomplete
+            some seasons are missing episodes
           </div>
         )}
 
@@ -596,7 +596,7 @@ export function EpisodeTracker({
 
       {hasIncompleteData && (
         <div className="text-[0.65rem] text-dg-text-tertiary font-body mb-2">
-          some season data is incomplete
+          some seasons are missing episodes
         </div>
       )}
 

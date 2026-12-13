@@ -519,9 +519,9 @@ function TrackingSaveBar({
           size="compact"
           onClick={onRemove}
           disabled={actionState === "pending"}
-          title="Remove from list"
+          title="Remove from your catalog"
         >
-          delete
+          remove
         </Button>
       )}
       <Button
@@ -917,7 +917,7 @@ export function TrackingPanel({
               onClick={handleCancelMarkAll}
               className="text-[0.7rem] px-3 py-1.5 bg-dg-surface text-dg-text rounded-sm border border-dg-border cursor-pointer hover:bg-dg-elevated"
             >
-              No, just complete
+              No, only the status
             </button>
           </div>
         </div>

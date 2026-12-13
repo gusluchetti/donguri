@@ -64,7 +64,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="bg-dg-surface border border-dg-border rounded max-w-[480px] w-[92vw] max-h-[80vh] overflow-y-auto p-4 sm:p-5 font-body">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-[0.9rem] font-semibold text-dg-text m-0">Send Feedback</h2>
+          <h2 className="text-[0.9rem] font-semibold text-dg-text m-0">Send feedback</h2>
           <button
             type="button"
             onClick={onClose}
@@ -76,7 +76,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
 
         {status === "success" ? (
           <div className="text-center py-6">
-            <p className="text-dg-accent text-[0.9rem] font-semibold">Thanks for the feedback!</p>
+            <p className="text-dg-accent text-[0.9rem] font-semibold">Sent. Thank you.</p>
             <p className="text-dg-text-tertiary text-[0.75rem] mt-1">
               A GitHub issue has been created.
             </p>
@@ -106,7 +106,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 onBlur={() => setTouched((t) => ({ ...t, title: true }))}
-                placeholder="Brief summary"
+                placeholder="Short summary"
                 maxLength={200}
                 className={FIELD_CLASS}
               />

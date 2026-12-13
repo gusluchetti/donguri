@@ -67,16 +67,15 @@ export const Route = createFileRoute("/catalog/")({
   staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
-      { title: pageTitle("catalog — donguri") },
+      { title: pageTitle("search — donguri") },
       {
         name: "description",
-        content:
-          "Browse 100k+ movies, TV shows, anime, and games. Search, filter, and add titles to your watchlist.",
+        content: "Search 640k movies, TV series, anime and games, and add them to your catalog.",
       },
       ...ogTags({
-        title: "Catalog — donguri",
+        title: "Search — donguri",
         description:
-          "Browse 100k+ movies, TV shows, anime, and games. Search, filter, and add titles to your watchlist.",
+          "Search 640k movies, TV series, anime and games, and add them to your catalog.",
         path: "/catalog",
       }),
     ],
@@ -246,7 +245,7 @@ const SearchBar = forwardRef<
         <input
           ref={ref}
           type="text"
-          placeholder="Search catalog..."
+          placeholder="Search titles"
           value={value}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}

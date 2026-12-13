@@ -1,5 +1,5 @@
-export function mediaTypeLabel(type: string, short = false): string {
-  if (type === "tv_series") return short ? "TV" : "TV Series";
+export function mediaTypeLabel(type: string): string {
+  if (type === "tv_series") return "TV";
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 

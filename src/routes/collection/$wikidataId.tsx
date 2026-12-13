@@ -91,7 +91,7 @@ function CollectionPage() {
         >
           {members.length === 0 ? (
             <p className="text-[0.8rem] text-dg-text-tertiary m-0">
-              Nothing from this collection is in the catalog yet.
+              Nothing from this collection is in donguri yet.
             </p>
           ) : (
             members.map((work) => (

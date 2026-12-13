@@ -10,7 +10,7 @@ export const Route = createFileRoute("/auth/github/callback")({
     error: z.optional(z.string()),
   }),
   beforeLoad: async ({ search, context }) => {
-    if (search.error) throw new Error("Authentication was denied or failed.");
+    if (search.error) throw new Error("Sign-in was cancelled or failed.");
     if (!search.code || !search.state) throw new Error("Missing authorization code.");
 
     let to: "/" | "/settings";
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/auth/github/callback")({
         data: { provider: "github", code: search.code, state: search.state },
       }));
     } catch {
-      throw new Error("Authentication failed. Please try again.");
+      throw new Error("Sign-in failed. Try again.");
     }
     context.queryClient.removeQueries({ queryKey: ["auth"] });
     throw redirect({ to });

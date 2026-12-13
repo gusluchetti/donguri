@@ -59,11 +59,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: pageTitle("donguri") },
       {
         name: "description",
-        content: "Track movies, TV, anime, and games. Your catalog, your data.",
+        content: "Track movies, TV, anime and games in one catalog that stays yours.",
       },
       ...ogTags({
         title: "donguri",
-        description: "Track movies, TV, anime, and games. Your catalog, your data.",
+        description: "Track movies, TV, anime and games in one catalog that stays yours.",
         path: "/",
       }),
     ],
@@ -230,7 +230,7 @@ function RootDocument({ children, theme }: { children: ReactNode; theme: string 
 }
 
 const NAV_ITEMS: readonly { to: string; label: string; exact?: boolean }[] = [
-  { to: "/catalog", label: "catalog", exact: false },
+  { to: "/catalog", label: "search", exact: false },
 ];
 
 function RootComponent() {
@@ -374,7 +374,7 @@ function RootComponent() {
                     </Link>
                     <div className="mx-1 w-px h-4 bg-dg-border" />
                     <Button variant="ghost" size="compact" onClick={handleLogout}>
-                      logout
+                      sign out
                     </Button>
                   </>
                 ) : (
@@ -607,7 +607,7 @@ function BottomNav() {
           onClick={() => SoundEngine.click()}
         >
           <MagnifyingGlass size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">catalog</span>
+          <span className="text-[0.625rem] uppercase tracking-wider">search</span>
         </Link>
 
         <Link
@@ -618,7 +618,7 @@ function BottomNav() {
           onClick={() => SoundEngine.click()}
         >
           <Bookmark size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">watchlist</span>
+          <span className="text-[0.625rem] uppercase tracking-wider">catalog</span>
         </Link>
 
         <Link
