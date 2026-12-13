@@ -5,6 +5,8 @@
  *   update     every 8 hours: items of an accepted type edited or created since the last run
  *   reconcile  nightly: works that are gone from Wikidata (deleted, merged away, or no longer
  *              of an accepted type), which an "edited since" query cannot see
+ *   refresh    by hand, when the importer starts keeping something new: every stored work
+ *              read again, best known first (--limit N for only the first N)
  *   episodes   with each update: how many episode items point at each season (for the seasons
  *              that do not state an episode count themselves), and the episodes' names,
  *              numbers and air dates for seasons whose list changed; run by itself or with
@@ -146,6 +148,24 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
     since,
     // A --limit run did not see everything, so it must not move the cursor.
     ...(options.limit ? {} : { until: until.toISOString() }),
+    apiRequests: apiStats.requests,
+    apiRetries: apiStats.retries,
+  };
+}
+
+export async function refreshStage(options: StageOptions): Promise<Counts> {
+  const stored = await getDb()
+    .select({ wikidataId: works.wikidataId })
+    .from(works)
+    .orderBy(desc(works.sitelinks), works.id)
+    .limit(options.limit ?? 10_000_000);
+  options.log(`${stored.length} works to read again`);
+  const applied = await applyChanges(
+    stored.map((work) => work.wikidataId),
+    { getEntities },
+  );
+  return {
+    ...(await finish(applied)),
     apiRequests: apiStats.requests,
     apiRetries: apiStats.retries,
   };

@@ -79,6 +79,8 @@ export const works = pgTable(
     countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
     /** Games: canonical platform slugs (see platform-data.ts), in Wikidata's order. */
     platforms: text("platforms").array().notNull().default(sql`'{}'::text[]`),
+    /** Genre slugs (see catalog/genres.ts), in Wikidata's order. */
+    genres: text("genres").array().notNull().default(sql`'{}'::text[]`),
 
     /** Number of Wikipedia editions with an article; the stand-in ordering until scores exist. */
     sitelinks: integer("sitelinks").notNull().default(0),

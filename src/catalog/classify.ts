@@ -1,4 +1,5 @@
 import { PLATFORM_SLUGS } from "~/db/platform-data";
+import { genreSlugs } from "./genres";
 import {
   ADULT_TYPES,
   COLLECTION_TYPES,
@@ -58,6 +59,8 @@ export interface ClassifiedWork {
   countries: string[];
   /** Games: canonical platform slugs. */
   platforms: string[];
+  /** Genre slugs (see genres.ts). */
+  genres: string[];
   sitelinks: number;
   wikidataRevision: number | null;
   titles: { language: string; title: string; isAlias: boolean }[];
@@ -172,6 +175,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         seasonCount: rule.episodic ? count(entity, P.SEASON_COUNT) : null,
         countries,
         platforms,
+        genres: genreSlugs(entityIds(entity, P.GENRE)),
         sitelinks,
         wikidataRevision: entity.lastrevid ?? null,
         titles: collectTitles(entity),
