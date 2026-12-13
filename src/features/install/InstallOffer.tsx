@@ -1,9 +1,10 @@
 import { Export } from "@phosphor-icons/react";
 import { Button } from "~/components/Button";
-import { closeInstall, showInstall, useInstallOffer } from "./install";
+import { closeInstall, install, showInstall, useInstallOffer, useOneTapInstall } from "./install";
 
 /** The explanation, shown once on its own and again whenever it is asked for. */
 export function InstallDialog() {
+  const oneTap = useOneTapInstall();
   if (useInstallOffer() !== "dialog") return null;
   return (
     <div
@@ -16,23 +17,34 @@ export function InstallDialog() {
           Add donguri to your home screen
         </h2>
         <ul className="m-0 pl-5 list-disc text-[0.85rem] text-dg-text-secondary leading-relaxed">
-          <li>Full screen, without Safari's bars.</li>
+          <li>Full screen, without the browser's bars.</li>
           <li>Opens from its own icon, like any app.</li>
         </ul>
-        <ol className="m-0 pl-5 list-decimal text-[0.85rem] text-dg-text leading-relaxed">
-          <li>
-            Tap <Export size={16} weight="bold" className="inline align-text-bottom" /> Share in
-            Safari.
-          </li>
-          <li>Choose "Add to Home Screen".</li>
-        </ol>
-        <div className="flex justify-end gap-2">
+        {!oneTap && (
+          <ol className="m-0 pl-5 list-decimal text-[0.85rem] text-dg-text leading-relaxed">
+            <li>
+              Tap <Export size={16} weight="bold" className="inline align-text-bottom" /> Share in
+              Safari.
+            </li>
+            <li>Choose "Add to Home Screen".</li>
+          </ol>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" size="compact" onClick={() => closeInstall("never")}>
             don't show again
           </Button>
-          <Button variant="accent" size="compact" onClick={() => closeInstall("later")}>
+          <Button
+            variant={oneTap ? "secondary" : "accent"}
+            size="compact"
+            onClick={() => closeInstall("later")}
+          >
             not now
           </Button>
+          {oneTap && (
+            <Button variant="accent" size="compact" onClick={install}>
+              install
+            </Button>
+          )}
         </div>
       </div>
     </div>

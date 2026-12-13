@@ -175,7 +175,7 @@ function AppSection() {
   );
 }
 
-/** In a Safari tab on an iPhone or iPad: the way back to the install steps, always there. */
+/** Where the app can be installed but is not: the way back to the offer, always there. */
 function InstallEntry() {
   if (useInstallOffer() === "hidden") return null;
   return (
