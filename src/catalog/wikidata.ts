@@ -2,6 +2,7 @@
  * Wikidata entity shape (as returned by the dump and by wbgetentities) and small readers for it.
  * Pure functions only: nothing here touches the network or the database.
  */
+import type { DatePrecision } from "~/lib/partial-date";
 
 export interface WikidataEntity {
   id: string;
@@ -116,7 +117,7 @@ export function monolingualText(
   return null;
 }
 
-export type DatePrecision = "year" | "month" | "day";
+export type { DatePrecision };
 export interface PartialDate {
   /** ISO date; unknown month or day is stored as 01. */
   date: string;

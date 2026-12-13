@@ -21,6 +21,7 @@ import {
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
 import { STATUS_ORDER } from "~/features/media/media-types";
 import { mediaTypeOf } from "~/features/works/works-as-media";
+import { yearOf } from "~/lib/partial-date";
 
 /** An entry as the pages use it: with its title and type, which live on the work. */
 export type CatalogEntry = ReturnType<typeof toCatalogEntry>;
@@ -95,7 +96,7 @@ export const getUserCatalogEntries = createServerFn({ method: "GET" }).handler(a
     episodeCount: work.episodeCount,
     seasonCount: work.seasonCount,
     posterUrl: null as string | null,
-    startYear: work.releaseDate ? Number.parseInt(work.releaseDate.slice(0, 4), 10) : null,
+    startYear: yearOf(work.releaseDate),
     mediaUpdatedAt: work.updatedAt,
   }));
 });

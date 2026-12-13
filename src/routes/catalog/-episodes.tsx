@@ -11,6 +11,7 @@ import {
   todayISO,
   type WatchedEpisodes,
 } from "~/features/media/media-types";
+import { formatWrittenDate } from "~/lib/partial-date";
 
 export type Season = {
   id: string;
@@ -22,27 +23,6 @@ export type Season = {
 
 function vibrate(ms = 8) {
   navigator.vibrate?.(ms);
-}
-
-function fmtDate(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-  // A date known only to the month or the year is shown that far and no further.
-  if (!m) return y;
-  return d ? `${months[Number(m) - 1]} ${Number(d)}, ${y}` : `${months[Number(m) - 1]} ${y}`;
 }
 
 function SeriesBar({
@@ -143,7 +123,7 @@ function EpisodePopover({
     >
       {name && <div className="text-dg-text mb-1 font-body leading-snug">{name}</div>}
       <div className="text-dg-text-secondary mb-2 font-mono tabular-nums">
-        ep {epNumber} &middot; {fmtDate(date)}
+        ep {epNumber} &middot; {formatWrittenDate(date)}
       </div>
       <button
         type="button"
@@ -233,7 +213,7 @@ function EpCell({
   const isNext = state === "next";
   const { bg, borderColor, textColor } = cellStyles(state);
   // What the episode is, on hover: "Cancer Man · aired Feb 17, 2008".
-  const hint = [info?.title, info?.airDate && `aired ${fmtDate(info.airDate)}`]
+  const hint = [info?.title, info?.airDate && `aired ${formatWrittenDate(info.airDate)}`]
     .filter(Boolean)
     .join(" · ");
 

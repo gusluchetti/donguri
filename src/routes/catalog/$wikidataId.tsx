@@ -286,7 +286,7 @@ const ENTITY_LABELS: Record<EntityRole, string> = {
 /** Long lists few readers want at a glance: shown once asked for. */
 const DETAIL_ROLES: ReadonlySet<EntityRole> = new Set(["subject", "location"]);
 
-type Fact = { text: string; more?: string[]; bold?: boolean };
+type Fact = { text: string; more?: string[]; bold?: boolean; hint?: string };
 
 function buildExternalLinks(
   data: NonNullable<Awaited<ReturnType<typeof getMedia>>>,
@@ -343,6 +343,8 @@ function buildMetaParts(data: NonNullable<Awaited<ReturnType<typeof getMedia>>>)
           ? `${data.startYear}\u2013${data.endYear}`
           : String(data.startYear),
       bold: true,
+      // The full dates, as far as Wikidata knows them, on hover.
+      hint: [data.released, data.ended].filter(Boolean).join(" \u2013 ") || undefined,
     });
   }
   if (data.countries.length > 0)
@@ -573,6 +575,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
               {metaParts.map((part, i) => (
                 <span
                   key={part.text}
+                  title={part.hint}
                   className={cn(
                     "flex items-center gap-2",
                     part.bold && "font-bold text-dg-text-secondary",

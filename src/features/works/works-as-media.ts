@@ -4,6 +4,7 @@
  * when the pages read works directly.
  */
 import type { Work, WorkKind } from "~/db/schema";
+import { formatPartialDate, yearOf } from "~/lib/partial-date";
 import { countryName } from "./works.format";
 
 /** The row shape the catalog pages were written against (v1's `media` table, long gone). */
@@ -18,6 +19,9 @@ export type Media = {
   description: string | null;
   startYear: number | null;
   endYear: number | null;
+  /** Release and end dates as far as they are known: "2008", "Feb 2008", "Feb 17, 2008". */
+  released: string | null;
+  ended: string | null;
   runtimeMinutes: number | null;
   seasonCount: number | null;
   episodeCount: number | null;
@@ -45,8 +49,6 @@ export function mediaTypeOf(kind: WorkKind): Media["mediaType"] {
   return kind === "tv" ? "tv_series" : kind;
 }
 
-const year = (date: string | null) => (date ? Number.parseInt(date.slice(0, 4), 10) : null);
-
 export function workToMedia(
   work: Work,
   externalIds: { source: string; value: string }[] = [],
@@ -63,8 +65,14 @@ export function workToMedia(
     originalTitle: work.originalTitle,
     originalLanguage: work.originalLanguage,
     description: work.description,
-    startYear: year(work.releaseDate),
-    endYear: year(work.endDate),
+    startYear: yearOf(work.releaseDate),
+    endYear: yearOf(work.endDate),
+    released:
+      work.releaseDate && work.releasePrecision
+        ? formatPartialDate(work.releaseDate, work.releasePrecision)
+        : null,
+    ended:
+      work.endDate && work.endPrecision ? formatPartialDate(work.endDate, work.endPrecision) : null,
     runtimeMinutes: work.runtimeMinutes,
     seasonCount: work.seasonCount,
     episodeCount: work.episodeCount,
