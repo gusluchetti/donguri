@@ -12,13 +12,13 @@ export const Route = createFileRoute("/auth/callback")({
     error_description: z.optional(z.string()),
   }),
   beforeLoad: async ({ search, context }) => {
-    if (search.error) throw new Error("Authentication was denied or failed.");
+    if (search.error) throw new Error("Sign-in was cancelled or failed.");
 
     let to: "/" | "/settings";
     try {
       ({ to } = await handleOAuthCallback({ data: search }));
     } catch {
-      throw new Error("Authentication failed. Please try again.");
+      throw new Error("Sign-in failed. Try again.");
     }
     context.queryClient.removeQueries({ queryKey: ["auth"] });
     throw redirect({ to });

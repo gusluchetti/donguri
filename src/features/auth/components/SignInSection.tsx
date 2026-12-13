@@ -98,7 +98,7 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
           rel="noopener noreferrer"
           className="text-inherit no-underline hover:text-dg-accent"
         >
-          AT Protocol
+          Bluesky
         </a>
         <span className="normal-case tracking-normal text-[0.65rem] text-dg-accent border border-dg-accent/30 rounded-sm px-1.5 py-px font-semibold">
           recommended
@@ -158,7 +158,7 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
         {useHandle ? "Sign in with Bluesky instead" : "Account on another server? Use your handle"}
       </button>
       <p className="text-[0.75rem] text-dg-text-tertiary mt-2">
-        Your library is stored on your own data server, so you can take it with you. Like your posts
+        Your catalog is saved to your Bluesky account, so you can take it with you. Like your posts
         there, it is public.
       </p>
     </div>

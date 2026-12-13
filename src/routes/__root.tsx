@@ -59,11 +59,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: pageTitle("donguri") },
       {
         name: "description",
-        content: "Track movies, TV, anime, and games. Your catalog, your data.",
+        content: "Track movies, TV, anime and games in one catalog that stays yours.",
       },
       ...ogTags({
         title: "donguri",
-        description: "Track movies, TV, anime, and games. Your catalog, your data.",
+        description: "Track movies, TV, anime and games in one catalog that stays yours.",
         path: "/",
       }),
     ],
@@ -229,10 +229,6 @@ function RootDocument({ children, theme }: { children: ReactNode; theme: string 
   );
 }
 
-const NAV_ITEMS: readonly { to: string; label: string; exact?: boolean }[] = [
-  { to: "/catalog", label: "catalog", exact: false },
-];
-
 function RootComponent() {
   const { auth, theme, queryClient } = Route.useRouteContext();
 
@@ -310,7 +306,7 @@ function RootComponent() {
         <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
         <div
           className="dg-shell h-dvh overflow-hidden flex flex-col relative z-[2]"
-          style={auth ? { paddingTop: "env(safe-area-inset-top)" } : undefined}
+          style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
           <nav
             className={`font-body shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
@@ -345,11 +341,14 @@ function RootComponent() {
                 )}
 
                 <div className="hidden sm:flex items-center gap-1">
-                  {NAV_ITEMS.map((item) => (
-                    <NavButton key={item.to} to={item.to} exact={item.exact !== false}>
-                      {item.label}
+                  <NavButton to="/catalog" exact={false}>
+                    search
+                  </NavButton>
+                  {auth && (
+                    <NavButton to="/" exact>
+                      catalog
                     </NavButton>
-                  ))}
+                  )}
                   {auth && (
                     <button
                       type="button"
@@ -374,7 +373,7 @@ function RootComponent() {
                     </Link>
                     <div className="mx-1 w-px h-4 bg-dg-border" />
                     <Button variant="ghost" size="compact" onClick={handleLogout}>
-                      logout
+                      sign out
                     </Button>
                   </>
                 ) : (
@@ -399,7 +398,6 @@ function RootComponent() {
           <footer className="hidden sm:block border-t border-dg-border-subtle px-g3 py-g1 font-body shrink-0">
             <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-dg-text-tertiary">
               <span className="flex items-center gap-2">
-                <span>v2026.05.09</span>
                 <button
                   type="button"
                   onClick={() => setShowHelp(true)}
@@ -417,33 +415,6 @@ function RootComponent() {
                   className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
                 >
                   Wikidata
-                </a>
-                {" \u00b7 "}
-                <a
-                  href="https://www.themoviedb.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
-                >
-                  TMDB
-                </a>
-                {" \u00b7 "}
-                <a
-                  href="https://www.tvmaze.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
-                >
-                  TVMaze
-                </a>
-                {" \u00b7 "}
-                <a
-                  href="https://github.com/manami-project/anime-offline-database"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
-                >
-                  anime-offline-database
                 </a>
               </span>
             </div>
@@ -476,8 +447,8 @@ function GlobalShortcuts({
   useHotkey("?", () => setShowHelp((v) => !v));
   useHotkey(".", toggleTheme);
 
-  useHotkeySequence(["G", "H"], () => navigate({ to: "/" }));
-  useHotkeySequence(["G", "C"], () => navigate({ to: "/catalog" }));
+  useHotkeySequence(["G", "C"], () => navigate({ to: "/" }));
+  useHotkeySequence(["G", "S"], () => navigate({ to: "/catalog" }));
   useHotkeySequence(["G", "P"], () => navigate({ to: "/profile" }));
 
   return <HelpOverlay open={showHelp} onClose={() => setShowHelp(false)} />;
@@ -607,7 +578,7 @@ function BottomNav() {
           onClick={() => SoundEngine.click()}
         >
           <MagnifyingGlass size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">catalog</span>
+          <span className="text-[0.625rem] uppercase tracking-wider">search</span>
         </Link>
 
         <Link
@@ -618,7 +589,7 @@ function BottomNav() {
           onClick={() => SoundEngine.click()}
         >
           <Bookmark size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">watchlist</span>
+          <span className="text-[0.625rem] uppercase tracking-wider">catalog</span>
         </Link>
 
         <Link

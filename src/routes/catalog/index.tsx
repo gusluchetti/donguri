@@ -26,7 +26,6 @@ import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { CoverThumb } from "~/features/catalog/components/CoverThumb";
 import { StampBadge } from "~/features/catalog/components/StampBadge";
 import { StatusIcon } from "~/features/catalog/components/StatusIcon";
-import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { getRandomMediaId } from "~/features/media/media.functions";
 import {
   displayMediaType,
@@ -67,16 +66,15 @@ export const Route = createFileRoute("/catalog/")({
   staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
-      { title: pageTitle("catalog — donguri") },
+      { title: pageTitle("search — donguri") },
       {
         name: "description",
-        content:
-          "Browse 100k+ movies, TV shows, anime, and games. Search, filter, and add titles to your watchlist.",
+        content: "Search 640k movies, TV series, anime and games, and add them to your catalog.",
       },
       ...ogTags({
-        title: "Catalog — donguri",
+        title: "Search — donguri",
         description:
-          "Browse 100k+ movies, TV shows, anime, and games. Search, filter, and add titles to your watchlist.",
+          "Search 640k movies, TV series, anime and games, and add them to your catalog.",
         path: "/catalog",
       }),
     ],
@@ -246,7 +244,7 @@ const SearchBar = forwardRef<
         <input
           ref={ref}
           type="text"
-          placeholder="Search catalog..."
+          placeholder="Search titles"
           value={value}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -274,6 +272,7 @@ const SearchBar = forwardRef<
           </button>
         )}
       </div>
+      {mobileExtra}
       <IconButton
         variant="surface"
         title="Random title"
@@ -282,7 +281,6 @@ const SearchBar = forwardRef<
       >
         <Shuffle size={17} weight="bold" />
       </IconButton>
-      {mobileExtra}
     </div>
   );
 });
@@ -320,7 +318,6 @@ function CatalogPage() {
   const parentRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [searchFocused, setSearchFocused] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
 
   const trackedIds: Record<string, string | null> = rootTrackedIds;
 
@@ -455,16 +452,6 @@ function CatalogPage() {
   return (
     <div className="text-dg-text flex-1 font-body flex flex-col overflow-hidden">
       <div className="max-w-[1100px] mx-auto w-full px-g1 sm:px-g3 pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
-        <div className="flex items-center justify-center gap-1.5 text-[0.7rem] text-dg-text-tertiary sm:hidden">
-          <button
-            type="button"
-            onClick={() => setShowFeedback(true)}
-            className="bg-transparent border-none p-0 cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary"
-          >
-            feedback
-          </button>
-        </div>
-
         <div className="relative" ref={filterDropdownRef}>
           <SearchBar
             ref={searchRef}
@@ -580,7 +567,6 @@ function CatalogPage() {
           </div>
         </div>
       </div>
-      {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
     </div>
   );
 }

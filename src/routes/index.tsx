@@ -107,7 +107,7 @@ export const Route = createFileRoute("/")({
       ...ogTags({
         title: "donguri — track movies, TV, anime, and games",
         description:
-          "Your personal catalog for movies, TV shows, anime, and games. Track what you've watched, rate titles, and keep your watchlist organized.",
+          "Track movies, TV, anime and games in one catalog. Rate what you have watched and keep a list of what is next.",
         path: "/",
       }),
     ],
@@ -131,15 +131,15 @@ function EmptyLibrary() {
   return (
     <div className="text-dg-text flex-1 overflow-y-auto font-body grid place-items-center">
       <div className="max-w-[420px] px-g3 py-10 text-center">
-        <h1 className="font-display text-[1.6rem] font-normal m-0">your library is empty</h1>
+        <h1 className="font-display text-[1.6rem] font-normal m-0">your catalog is empty</h1>
         <p className="text-[0.9rem] text-dg-text-secondary mt-2 mb-5 leading-relaxed">
-          Find something you have watched, or want to, and stamp it.
+          Search for something you have watched, or want to, and add it.
         </p>
         <Link
           to="/catalog"
           className="inline-block border border-dg-accent text-dg-accent rounded px-4 py-2 text-[0.85rem] no-underline hover:bg-dg-accent-soft"
         >
-          browse the catalog
+          search titles
         </Link>
       </div>
     </div>
@@ -169,44 +169,10 @@ function HomePage() {
 
 const TYPE_CARDS = [
   { type: "movie", label: "Movies", count: "340k+" },
-  { type: "tv_series", label: "TV Shows", count: "120k+" },
+  { type: "tv_series", label: "TV", count: "120k+" },
   { type: "anime", label: "Anime", count: "7k+" },
   { type: "game", label: "Games", count: "175k+" },
 ] as const;
-
-const AT_LINK = (
-  <a
-    href="https://atproto.com"
-    target="_blank"
-    rel="noopener noreferrer"
-    className="text-dg-text-secondary hover:text-dg-accent underline decoration-dg-border-strong underline-offset-2"
-  >
-    AT Protocol
-  </a>
-);
-
-const STEPS = [
-  {
-    step: "1",
-    title: "Create an account or sign in",
-    desc: (
-      <>
-        Use your {AT_LINK} identity, Google, or GitHub. We recommend AT Protocol for the full
-        experience.
-      </>
-    ),
-  },
-  {
-    step: "2",
-    title: "Browse and track",
-    desc: "Search across 640k+ titles. Mark what you\u2019re watching, playing, or planning to.",
-  },
-  {
-    step: "3",
-    title: "Your catalog, your way",
-    desc: <>Rate and organize. With {AT_LINK}, your data syncs to your own server.</>,
-  },
-];
 
 function LoggedOutView() {
   return (
@@ -229,9 +195,9 @@ function LoggedOutView() {
           All your media in one place.
         </p>
         <p className="text-dg-text-tertiary text-[0.85rem] leading-relaxed max-w-[420px] mx-auto mb-5">
-          Track movies, TV shows, anime, and games.
+          Track movies, TV, anime and games in one catalog.
           <br />
-          Built on{" "}
+          Sign in with Bluesky and it is saved to your own account, in the open{" "}
           <a
             href="https://atproto.com"
             target="_blank"
@@ -240,14 +206,14 @@ function LoggedOutView() {
           >
             AT Protocol
           </a>{" "}
-          — your catalog, your data.
+          format.
         </p>
         <div className="flex items-center justify-center gap-3 flex-wrap">
           <LinkButton to="/login" variant="primary" onClick={() => SoundEngine.click()}>
-            Get started
+            Sign in
           </LinkButton>
           <LinkButton to="/catalog" variant="secondary" onClick={() => SoundEngine.click()}>
-            Browse catalog →
+            Search titles →
           </LinkButton>
         </div>
       </section>
@@ -255,7 +221,7 @@ function LoggedOutView() {
       {/* Media type cards */}
       <section className="py-3 sm:py-6 max-w-[1100px] mx-auto px-g3">
         <div className="text-[0.75rem] text-dg-text-tertiary uppercase tracking-wider mb-3">
-          One place for everything
+          What is in it
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           {TYPE_CARDS.map((t) => (
@@ -276,35 +242,15 @@ function LoggedOutView() {
       {/* Catalog sample — right under type cards */}
       <CarouselSection />
 
-      {/* How it works */}
-      <section className="py-4 sm:py-6 max-w-[1100px] mx-auto px-g3">
-        <div className="text-[0.75rem] text-dg-text-tertiary uppercase tracking-wider mb-3">
-          How it works
-        </div>
-        <div className="flex flex-col gap-3">
-          {STEPS.map((s) => (
-            <div key={s.step} className="flex gap-3 items-start">
-              <div className="w-7 h-7 rounded-full border border-dg-border flex items-center justify-center shrink-0 text-[0.75rem] text-dg-accent font-semibold">
-                {s.step}
-              </div>
-              <div>
-                <div className="text-[0.85rem] font-medium text-dg-text mb-0.5">{s.title}</div>
-                <div className="text-[0.8rem] text-dg-text-tertiary leading-relaxed">{s.desc}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* Value props */}
       <section className="py-5 sm:py-8 max-w-[1100px] mx-auto px-g3">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="border border-dg-border-subtle rounded bg-dg-surface p-4 sm:p-5">
             <div className="font-body text-[0.85rem] font-semibold text-dg-text mb-1">
-              Your data, portable
+              Yours to keep
             </div>
             <div className="text-[0.8rem] text-dg-text-secondary leading-relaxed">
-              With{" "}
+              Sign in with Bluesky and your catalog is saved to your own account, in the open{" "}
               <a
                 href="https://atproto.com"
                 target="_blank"
@@ -312,38 +258,27 @@ function LoggedOutView() {
                 className="text-dg-text-secondary hover:text-dg-accent underline decoration-dg-border-strong underline-offset-2"
               >
                 AT Protocol
-              </a>
-              , your catalog syncs to your own data server. Take it anywhere.
+              </a>{" "}
+              format. Other apps can read it, and you can leave with it.
             </div>
           </div>
           <div className="border border-dg-border-subtle rounded bg-dg-surface p-4 sm:p-5">
             <div className="font-body text-[0.85rem] font-semibold text-dg-text mb-1">
-              640k+ titles
+              640k titles
             </div>
             <div className="text-[0.8rem] text-dg-text-secondary leading-relaxed">
-              Movies, TV, anime, and games — sourced from Wikidata, always growing.
+              From Wikidata, updated three times a day.
             </div>
           </div>
           <div className="border border-dg-border-subtle rounded bg-dg-surface p-4 sm:p-5">
             <div className="font-body text-[0.85rem] font-semibold text-dg-text mb-1">
-              Free and open
+              Free and open source
             </div>
             <div className="text-[0.8rem] text-dg-text-secondary leading-relaxed">
-              Open source. No ads, no tracking, no premium tiers gating core features.
+              No ad networks, no tracking. Tracking your titles stays free.
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Bottom CTA */}
-      <section className="py-5 sm:py-8 text-center border-t border-dg-border-subtle max-w-[1100px] mx-auto px-g3">
-        <p className="font-display text-[1.3rem] sm:text-[1.5rem] text-dg-text mb-2">
-          Ready to start tracking?
-        </p>
-        <p className="text-[0.8rem] text-dg-text-tertiary mb-4">Free and open source.</p>
-        <LinkButton to="/login" variant="primary" onClick={() => SoundEngine.click()}>
-          Get started
-        </LinkButton>
       </section>
     </div>
   );
@@ -356,11 +291,9 @@ function CarouselSection() {
   return (
     <section className="pt-4 sm:pt-6 pb-4 sm:pb-6 overflow-hidden">
       <div className="flex items-center justify-between mb-3 max-w-[1100px] mx-auto px-g3">
-        <div className="text-[0.75rem] text-dg-text-tertiary uppercase tracking-wider">
-          From the catalog
-        </div>
+        <div className="text-[0.75rem] text-dg-text-tertiary uppercase tracking-wider">Popular</div>
         <Link to="/catalog" className="text-[0.7rem] text-dg-accent no-underline">
-          Browse all →
+          Search all →
         </Link>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-1">
@@ -396,7 +329,7 @@ function LoggedInView() {
       {grouped.size === 0 ? (
         <div className="border border-dg-border-subtle rounded p-4 sm:p-5 bg-dg-surface">
           <p className="text-dg-text-secondary text-[0.85rem] leading-relaxed">
-            Your watchlist is empty. Browse the catalog to add titles.
+            Your catalog is empty. Search for a title to add it.
           </p>
         </div>
       ) : (
@@ -467,8 +400,8 @@ function WatchlistGrid({ items }: { items: CatalogEntryRow[] }) {
               <span
                 className="inline-block w-1.5 h-1.5 rounded-full bg-dg-accent ml-1 align-middle"
                 role="img"
-                aria-label="catalog updated since you last edited"
-                title="catalog updated since you last edited"
+                aria-label="details changed since you last edited"
+                title="details changed since you last edited"
               />
             )}
             */}
@@ -529,8 +462,8 @@ function WatchlistListItem({ item, index }: { item: CatalogEntryRow; index: numb
           <span
             className="inline-block w-1.5 h-1.5 rounded-full bg-dg-accent ml-1.5 align-middle"
             role="img"
-            aria-label="catalog updated since you last edited"
-            title="catalog updated since you last edited"
+            aria-label="details changed since you last edited"
+            title="details changed since you last edited"
           />
         )}
         */}

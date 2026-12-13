@@ -121,7 +121,7 @@ export const setCatalogEntry = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { userId, did } = await requireAuth();
     const db = getDb();
-    if (!(await workFor(db, data.wikidataId))) throw new Error("That title is not in the catalog.");
+    if (!(await workFor(db, data.wikidataId))) throw new Error("That title is not in donguri.");
 
     const entry = await saveEntry(db, userId, {
       wikidataId: data.wikidataId,

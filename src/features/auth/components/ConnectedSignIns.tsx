@@ -21,8 +21,8 @@ const ICON: Record<Provider, React.ReactNode> = {
   github: <GithubLogo size={18} weight="bold" />,
 };
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** Dates read the same everywhere in the app: 2026-12-13. */
+const day = (iso: string) => new Date(iso).toISOString().slice(0, 10);
 
 /** Settings: the ways into this account, adding another, and merging one that has its own. */
 export function ConnectedSignIns() {
@@ -44,7 +44,7 @@ export function ConnectedSignIns() {
   const canConnect = PROVIDERS.filter((p) => methods?.[p] && !connected.has(p));
 
   const failed = (err: unknown) => {
-    setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
     setBusy(null);
   };
 
@@ -101,10 +101,10 @@ export function ConnectedSignIns() {
           <p className="text-sm text-dg-text m-0">
             That {NAME[data.merge.provider]} sign-in
             {data.merge.handle ? ` (${data.merge.handle})` : ""} already has its own account, with{" "}
-            {data.merge.entries} {data.merge.entries === 1 ? "title" : "titles"} in its library.
+            {data.merge.entries} {data.merge.entries === 1 ? "title" : "titles"} in its catalog.
           </p>
           <p className="text-[0.8rem] text-dg-text-secondary m-0">
-            Merging moves its library and sign-ins into this account and deletes the other one.
+            Merging moves its catalog and sign-ins into this account and deletes the other one.
             Where both have the same title, the one edited last is kept. This cannot be undone.
           </p>
           <div className="flex gap-2">
@@ -167,7 +167,7 @@ export function ConnectedSignIns() {
       )}
       {canConnect.includes("atproto") && (
         <p className="text-[0.75rem] text-dg-text-tertiary m-0">
-          Once you sign in with Bluesky, your library is stored on your own data server, where it is
+          Once you sign in with Bluesky, your catalog is saved to your Bluesky account, where it is
           public.
         </p>
       )}

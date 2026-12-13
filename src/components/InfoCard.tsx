@@ -3,21 +3,28 @@ import { cn } from "~/lib/cn";
 
 export function InfoCard({
   posterSlot,
+  actions,
   children,
   className,
 }: {
   posterSlot: ReactNode;
+  /**
+   * Buttons that form the card's top right corner. They sit on the card's own border, so the
+   * last one is exactly where the shuffle button is on the search page.
+   */
+  actions?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        "rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4",
+        "relative rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4",
         className,
       )}
       style={{ padding: "clamp(8px, 2%, 16px)", paddingBottom: "clamp(12px, 3%, 20px)" }}
     >
+      {actions && <div className="absolute -top-px -right-px flex">{actions}</div>}
       <div
         className="flex flex-col sm:flex-row sm:items-stretch"
         style={{ gap: "clamp(8px, 2%, 16px)" }}

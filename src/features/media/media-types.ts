@@ -1,5 +1,5 @@
-export function mediaTypeLabel(type: string, short = false): string {
-  if (type === "tv_series") return short ? "TV" : "TV Series";
+export function mediaTypeLabel(type: string): string {
+  if (type === "tv_series") return "TV";
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
@@ -39,7 +39,7 @@ export type StatusValue = (typeof STATUS_ORDER)[number];
 export const STATUS_LABELS_GENERIC: Record<StatusValue, string> = {
   in_progress: "In Progress",
   planned: "Planned",
-  on_hold: "On Hold",
+  on_hold: "Paused",
   completed: "Completed",
   dropped: "Dropped",
   mastered: "Mastered",

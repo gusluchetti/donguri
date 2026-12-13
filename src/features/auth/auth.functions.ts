@@ -121,9 +121,11 @@ export const initiateLogin = createServerFn({ method: "POST" })
       // The user's server refused us, as opposed to the handle not being found. The usual
       // cause is this machine's clock running ahead: the signed request is "from the future".
       if (err instanceof Error && /invalid_client|client_assertion/.test(err.message)) {
-        throw new Error("Sign-in is not working on our side right now. Please try again shortly.");
+        throw new Error(
+          "Sign-in is not working on our side right now. Try again in a few minutes.",
+        );
       }
-      throw new Error("Could not sign in. Please check your handle and try again.");
+      throw new Error("Could not sign in. Check your handle and try again.");
     }
   });
 
@@ -140,7 +142,7 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     if (data.error) {
       console.error("[callback] OAuth error from PDS:", data.error, data.error_description);
-      throw new Error("Authentication was denied or failed. Please try again.");
+      throw new Error("Sign-in was cancelled or failed. Try again.");
     }
     if (!data.code || !data.state) {
       throw new Error("Missing required OAuth parameters (code/state).");
@@ -206,7 +208,7 @@ export const handleOAuthProviderCallback = createServerFn({ method: "GET" })
   .validator(z.object({ provider: providerSchema, code: z.string(), state: z.string() }))
   .handler(async ({ data }) => {
     if (!oauthStateMatches(takeBrief(BRIEF.oauthState), data.provider, data.state)) {
-      throw new Error("Sign-in did not start in this browser. Please try again.");
+      throw new Error("Sign-in did not start in this browser. Try again.");
     }
     const profile = await exchangeCode(data.provider, data.code);
     const result = await finishSignIn({
@@ -269,7 +271,7 @@ export const answerMerge = createServerFn({ method: "POST" })
     const other = await pendingMerge(session.userId);
     takeBrief(BRIEF.merge);
     if (!data.merge) return { merged: false };
-    if (!other) throw new Error("That took too long. Please connect the sign-in again.");
+    if (!other) throw new Error("That took too long. Connect the sign-in again.");
     const counts = await mergeUsers(getDb(), other.userId, session.userId);
     log.debug("[merge] accounts merged", counts);
     return { merged: true };

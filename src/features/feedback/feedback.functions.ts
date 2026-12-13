@@ -6,12 +6,11 @@ import { entries, users } from "~/db/schema";
 import { requireAuth } from "~/features/auth/auth.session";
 import { cleanEnv } from "~/lib/env";
 
-export const FEEDBACK_TYPES = ["bug", "enhancement", "documentation", "question"] as const;
+export const FEEDBACK_TYPES = ["bug", "enhancement", "question"] as const;
 
 const TITLE_PREFIX: Record<(typeof FEEDBACK_TYPES)[number], string> = {
   bug: "[Bug]",
   enhancement: "[Enhancement]",
-  documentation: "[Documentation]",
   question: "[Question]",
 };
 
@@ -48,7 +47,7 @@ function checkRateLimit(userId: string): void {
   }
 
   if (entry.count >= RATE_LIMIT) {
-    throw new Error("Too many submissions. Please wait a few minutes before trying again.");
+    throw new Error("Too many submissions. Wait a few minutes and try again.");
   }
 
   entry.count++;
@@ -123,7 +122,7 @@ export const submitFeedback = createServerFn({ method: "POST" })
     if (!res.ok) {
       const text = await res.text();
       console.error("[feedback] GitHub API error:", res.status, text);
-      throw new Error("Failed to submit feedback. Please try again later.");
+      throw new Error("Feedback could not be sent. Try again later.");
     }
 
     return { ok: true };
