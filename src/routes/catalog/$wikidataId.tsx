@@ -171,21 +171,30 @@ const INFO_CARD_PAD = "clamp(8px, 2%, 16px)";
 // Same size as the shuffle button on the search page; the card pins them to its corner.
 const ACTION_CLASS = "rounded! -ml-px";
 
-/** The opening of the Wikipedia article, with the link and license notice its license asks for. */
+/**
+ * The opening of the Wikipedia article, with the link and license notice its license asks for.
+ * In the card's column on a wide screen it is one justified block, cut with an ellipsis at the
+ * number of lines that fit beside the poster, so it never makes the card taller.
+ */
 function Summary({ text, article }: { text: string; article: string }) {
+  const source = (
+    <a
+      href={`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Text from Wikipedia, under the CC BY-SA 4.0 license"
+      className="text-xs font-mono text-dg-text-tertiary hover:text-dg-accent no-underline whitespace-nowrap"
+    >
+      wikipedia, cc by-sa {"\u2197"}
+    </a>
+  );
   return (
-    <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed lg:text-right">
-      {text}{" "}
-      <a
-        href={`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Text from Wikipedia, under the CC BY-SA 4.0 license"
-        className="text-xs font-mono text-dg-text-tertiary hover:text-dg-accent no-underline whitespace-nowrap"
-      >
-        wikipedia, cc by-sa {"\u2197"}
-      </a>
-    </p>
+    <div className="text-[0.8rem] text-dg-text-secondary font-body leading-relaxed">
+      <p className="m-0 lg:text-justify lg:hyphens-auto lg:line-clamp-14">
+        {text} <span className="lg:hidden">{source}</span>
+      </p>
+      <div className="hidden lg:block text-right">{source}</div>
+    </div>
   );
 }
 
