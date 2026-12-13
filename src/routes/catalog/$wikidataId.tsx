@@ -219,7 +219,11 @@ function MediaStubPage({
       <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
         <NavButtons onBack={handleBack} onShuffle={handleShuffle} />
 
-        <InfoCard posterSlot={<CoverThumb title={stub.title} size={160} loading="eager" />}>
+        <InfoCard
+          posterSlot={
+            <CoverThumb title={stub.title} mediaType={displayType} size={160} loading="eager" />
+          }
+        >
           {stub.mediaType && (
             <div>
               <StampBadge type={displayType} />
@@ -504,6 +508,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
             <CoverThumb
               title={data.title}
               year={data.startYear}
+              mediaType={mediaDisplayType}
               posterUrl={data.posterUrl ?? undefined}
               size={160}
               loading="eager"

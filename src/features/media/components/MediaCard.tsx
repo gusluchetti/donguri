@@ -17,6 +17,7 @@ export function MediaCard({ item, index = 0 }: { item: Media; index?: number }) 
         <div className="w-full h-full group-hover:scale-[1.03]">
           <CoverThumb
             title={item.title ?? "?"}
+            mediaType={displayMediaType(item.mediaType, item.animationOrigin)}
             year={item.startYear}
             size={120}
             posterUrl={item.posterUrl ?? undefined}

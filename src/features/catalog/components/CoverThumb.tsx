@@ -1,15 +1,54 @@
-import { useEffect, useRef, useState } from "react";
-import { posterArt } from "~/lib/poster-art";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type PosterSpec, posterSpec } from "./poster";
 
 /** Image URLs already loaded in this session: a cover that mounts again shows at once. */
 const loadedUrls = new Set<string>();
 
-// One monospace glyph at font-size 100: how wide it advances and how tall a capital stands.
-const GLYPH_WIDTH = 60;
-const CAP_HEIGHT = 72;
+type Theme = "dark" | "light";
+
+// The theme as the page shows it, read from <html data-theme>. Null on the server and while
+// hydrating, so both render the same markup; the poster is drawn in the next render.
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+const pageTheme = (): Theme =>
+  document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+const noTheme = () => null;
+
+/** The CSS variable holding a kind's stamp color; every poster color starts from it. */
+function stampVariable(mediaType: string | undefined): string {
+  const kind = mediaType === "tv_series" ? "tv" : mediaType;
+  return `--color-dg-${kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie"}`;
+}
+
+// Posters are pure functions of their inputs, so each is worked out once. A long scroll
+// through the catalog would grow this without end; past the cap it starts over.
+const specs = new Map<string, PosterSpec | null>();
+const MAX_SPECS = 2000;
+
+function specFor(
+  title: string,
+  year: number | null | undefined,
+  variable: string,
+  theme: Theme,
+  width: number,
+): PosterSpec | null {
+  const key = `${theme}|${variable}|${width}|${year ?? ""}|${title}`;
+  let spec = specs.get(key);
+  if (spec === undefined) {
+    const stamp = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+    spec = /^#[0-9a-f]{6}$/i.test(stamp) ? posterSpec({ title, year }, theme, stamp, width) : null;
+    if (specs.size >= MAX_SPECS) specs.clear();
+    specs.set(key, spec);
+  }
+  return spec;
+}
 
 type CoverThumbProps = {
   title: string;
+  mediaType?: string;
   year?: number | null;
   /** Up to 60: a fixed thumbnail for list rows. Above: fills its container. */
   size?: number;
@@ -18,18 +57,22 @@ type CoverThumbProps = {
 };
 
 /**
- * A title's cover. Until the catalog has images, this is a drawn poster: colors from the
- * title and year, and the initials stretched to fill the frame (see poster-art.ts).
+ * A title's cover. Until the catalog has images this is a drawn poster (see poster.ts);
+ * a real image, when there is one, loads on top of it.
  */
 export function CoverThumb({
   title,
+  mediaType,
   year,
   size = 36,
   posterUrl,
   loading = "lazy",
 }: CoverThumbProps) {
-  const art = posterArt(title, year);
   const isLarge = size > 60;
+  const theme = useSyncExternalStore(subscribeTheme, pageTheme, noTheme);
+  const variable = stampVariable(mediaType);
+  // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
+  const spec = theme ? specFor(title, year, variable, theme, isLarge ? 80 : size) : null;
 
   const alreadyCached = posterUrl ? loadedUrls.has(posterUrl) : false;
   const [loaded, setLoaded] = useState(alreadyCached || loading === "eager");
@@ -53,42 +96,30 @@ export function CoverThumb({
     }
   }, [posterUrl]);
 
-  const rowHeight = 100 / art.rows.length;
-
   return (
     <div
-      className={`dg-poster relative overflow-hidden border border-dg-border ${
-        isLarge ? "w-full h-full rounded" : "shrink-0 rounded-[3px]"
-      }`}
-      style={isLarge ? undefined : { width: size, height: Math.round(size * 1.5) }}
+      aria-hidden="true"
+      className={`relative overflow-hidden rounded-[3px] ${isLarge ? "w-full h-full" : "shrink-0"}`}
+      style={{
+        ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
+        // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
+        background: spec?.ground ?? `color-mix(in oklch, var(${variable}) 35%, var(--color-dg-bg))`,
+      }}
     >
-      <div className="dg-poster-art absolute inset-0" style={{ background: art.background }} />
-      <svg
-        className="dg-poster-letters absolute inset-0 w-full h-full"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        {art.rows.map((row, r) =>
-          row.map((letter, c) => (
-            <svg
-              // biome-ignore lint/suspicious/noArrayIndexKey: letters repeat; position is their identity
-              key={`${r}-${c}`}
-              x={(c * 100) / row.length + 3}
-              y={r * rowHeight + 3}
-              width={100 / row.length - 6}
-              height={rowHeight - 6}
-              viewBox={`0 0 ${GLYPH_WIDTH * letter.length} ${CAP_HEIGHT}`}
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <text x="0" y={CAP_HEIGHT} fontSize="100">
-                {letter}
-              </text>
-            </svg>
-          )),
-        )}
-      </svg>
+      {spec && (
+        <>
+          <svg
+            className="absolute inset-0 block w-full h-full"
+            viewBox={`0 0 ${spec.width} ${spec.height}`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d={spec.letters} fill={spec.ink} />
+            <path d={spec.dots} fill={spec.dotsFill} style={{ mixBlendMode: spec.dotsBlend }} />
+          </svg>
+          <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
+        </>
+      )}
       {posterUrl && (
         <img
           ref={imgRef}

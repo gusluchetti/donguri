@@ -445,6 +445,11 @@ function WatchlistGrid({ items }: { items: CatalogEntryRow[] }) {
             <div className="w-full h-full group-hover:scale-[1.03]">
               <CoverThumb
                 title={item.mediaTitle ?? "?"}
+                mediaType={
+                  item.mediaType
+                    ? displayMediaType(item.mediaType, item.animationOrigin)
+                    : undefined
+                }
                 year={item.startYear}
                 size={200}
                 posterUrl={item.posterUrl ?? undefined}
