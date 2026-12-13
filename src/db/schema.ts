@@ -239,6 +239,44 @@ export const workRelations = pgTable(
   ],
 );
 
+export const ENTITY_ROLES = [
+  "director",
+  "creator",
+  "developer",
+  "publisher",
+  "company",
+  "broadcaster",
+  "subject",
+  "location",
+] as const;
+
+/**
+ * A person, place, subject or company that works point at: any Wikidata item, known here
+ * only by its name. A null name means Wikidata was asked and has none we can show.
+ */
+export const entities = pgTable("entities", {
+  wikidataId: text("wikidata_id").primaryKey(),
+  name: text("name"),
+});
+
+/**
+ * What a work points at and in which role, stored on the work that states it, in Wikidata's
+ * order. The entity may have no row in `entities` yet; the link shows once it is named.
+ */
+export const workEntities = pgTable(
+  "work_entities",
+  {
+    workWikidataId: text("work_wikidata_id").notNull(),
+    role: text("role", { enum: ENTITY_ROLES }).notNull(),
+    entityWikidataId: text("entity_wikidata_id").notNull(),
+    ordinal: integer("ordinal").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workWikidataId, table.role, table.entityWikidataId] }),
+    index("idx_work_entities_entity").on(table.entityWikidataId, table.role),
+  ],
+);
+
 /**
  * One row per searchable title of a work, already normalised (see `searchKey`). Narrow on
  * purpose: type-ahead reads only this table, then joins the handful of hits back to `works`.

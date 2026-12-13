@@ -513,3 +513,25 @@ describe("adult works", () => {
     expect(accepted("Q25188", (e) => set(e, "P136", [item("Q599558")])).isAdult).toBe(false);
   });
 });
+
+describe("people, places, subjects and companies", () => {
+  it("keeps what a work points at, by role, in Wikidata's order", () => {
+    const work = accepted("Q25188", (e) => {
+      set(e, "P57", [item("Q1"), item("Q2")]);
+      set(e, "P921", [item("Q3")]);
+    });
+    expect(work.entities).toEqual(
+      expect.arrayContaining([
+        { role: "director", to: "Q1" },
+        { role: "director", to: "Q2" },
+        { role: "subject", to: "Q3" },
+      ]),
+    );
+  });
+
+  it("stops at ten per role", () => {
+    const many = Array.from({ length: 30 }, (_, i) => item(`Q${i + 1}`));
+    const work = accepted("Q25188", (e) => set(e, "P57", many));
+    expect(work.entities.filter((e) => e.role === "director")).toHaveLength(10);
+  });
+});

@@ -4,9 +4,12 @@ import {
   ADULT_TYPES,
   COLLECTION_TYPES,
   type CollectionType,
+  ENTITY_PROPERTIES,
+  type EntityRole,
   type Kind,
   type KindRule,
   MAX_ALIASES,
+  MAX_ENTITIES_PER_ROLE,
   MAX_TITLE_LENGTH,
   MEMBERSHIP_PROPERTIES,
   RELATION_PROPERTIES,
@@ -81,6 +84,8 @@ export interface ClassifiedWork {
   collections: { id: string; ordinal: number | null }[];
   /** Links to other works, by Wikidata id; the other work may not be in the catalog. */
   relations: { type: RelationType; to: string }[];
+  /** Director, creator, companies, broadcaster, subjects and places, by Wikidata id. */
+  entities: { role: EntityRole; to: string }[];
   /** Country, language or platform QIDs we have no code for; reported, not stored. */
   unresolved: string[];
 }
@@ -195,6 +200,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         externalIds,
         collections: memberships(entity),
         relations: relations(entity),
+        entities: entities(entity),
         unresolved,
       },
     };
@@ -230,6 +236,14 @@ function relations(entity: WikidataEntity): ClassifiedWork["relations"] {
     }
   }
   return out;
+}
+
+function entities(entity: WikidataEntity): ClassifiedWork["entities"] {
+  return Object.entries(ENTITY_PROPERTIES).flatMap(([property, role]) =>
+    entityIds(entity, property)
+      .slice(0, MAX_ENTITIES_PER_ROLE)
+      .map((to) => ({ role, to })),
+  );
 }
 
 function classifyCollection(

@@ -7,6 +7,7 @@
  * catalog). Chains: all (fetch → classify → load) and bootstrap (dump → classify → load).
  * Keeping it current: update (changes since the last run), reconcile (deletions and merges),
  * refresh (read every stored work again, after the importer starts keeping something new),
+ * names (names of the people, places, subjects and companies works point at),
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
  * Wikidata's episode items; also run by update and reconcile).
  * status prints the last run of each stage.
@@ -16,7 +17,14 @@ import { paths } from "./files";
 import { loadStage } from "./load";
 import { lastRuns, recordRun } from "./runs";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
-import { episodesStage, reconcileStage, refreshStage, seedEpisodes, updateStage } from "./update";
+import {
+  episodesStage,
+  namesStage,
+  reconcileStage,
+  refreshStage,
+  seedEpisodes,
+  updateStage,
+} from "./update";
 
 /** This is a command-line tool: its output is the product, not logging. */
 const out = (line: string) => process.stdout.write(`${line}\n`);
@@ -34,11 +42,12 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   update: updateStage,
   reconcile: reconcileStage,
   refresh: refreshStage,
+  names: namesStage,
   episodes: (options) => episodesStage(options),
 };
 const CHAINS: Record<string, string[]> = {
-  all: ["fetch", "classify", "load", "episodes"],
-  bootstrap: ["dump", "classify", "load", "episodes"],
+  all: ["fetch", "classify", "load", "episodes", "names"],
+  bootstrap: ["dump", "classify", "load", "episodes", "names"],
 };
 
 function parseArgs(argv: string[]) {

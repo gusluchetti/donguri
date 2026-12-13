@@ -204,6 +204,25 @@ export const RELATION_PROPERTIES = {
 } as const;
 export type RelationType = (typeof RELATION_PROPERTIES)[keyof typeof RELATION_PROPERTIES];
 
+/**
+ * The people, places, subjects and companies a work points at, by the part they play. They
+ * are Wikidata items of any kind, kept by id; their names are looked up afterwards (the
+ * "names" stage).
+ */
+export const ENTITY_PROPERTIES = {
+  P57: "director",
+  P170: "creator",
+  P178: "developer",
+  P123: "publisher",
+  P272: "company",
+  P449: "broadcaster",
+  P921: "subject",
+  P840: "location",
+} as const;
+export type EntityRole = (typeof ENTITY_PROPERTIES)[keyof typeof ENTITY_PROPERTIES];
+/** An anthology can list thirty directors; the first few say what there is to say. */
+export const MAX_ENTITIES_PER_ROLE = 10;
+
 /** Every "instance of" value the importer wants to see: works, seasons and collections. */
 export function acceptedTypes(): string[] {
   return [
