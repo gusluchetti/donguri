@@ -168,10 +168,10 @@ function HomePage() {
 }
 
 const TYPE_CARDS = [
-  { type: "movie", label: "Movies", count: "28k+" },
-  { type: "tv_series", label: "TV Shows", count: "12k+" },
-  { type: "anime", label: "Anime", count: "8k+" },
-  { type: "game", label: "Games", count: "15k+" },
+  { type: "movie", label: "Movies", count: "340k+" },
+  { type: "tv_series", label: "TV Shows", count: "120k+" },
+  { type: "anime", label: "Anime", count: "7k+" },
+  { type: "game", label: "Games", count: "175k+" },
 ] as const;
 
 const AT_LINK = (
@@ -199,12 +199,12 @@ const STEPS = [
   {
     step: "2",
     title: "Browse and track",
-    desc: "Search across 100k+ titles. Mark what you\u2019re watching, playing, or planning to.",
+    desc: "Search across 640k+ titles. Mark what you\u2019re watching, playing, or planning to.",
   },
   {
     step: "3",
     title: "Your catalog, your way",
-    desc: <>Rate, review, and organize. With {AT_LINK}, your data syncs to your own server.</>,
+    desc: <>Rate and organize. With {AT_LINK}, your data syncs to your own server.</>,
   },
 ];
 
@@ -212,7 +212,7 @@ function LoggedOutView() {
   return (
     <div className="text-dg-text flex-1 overflow-y-auto font-body">
       {/* Hero */}
-      <section className="pt-3 sm:pt-6 pb-5 sm:pb-8 text-center">
+      <section className="pt-3 sm:pt-6 pb-5 sm:pb-8 px-g3 text-center">
         <h1 className="font-display text-[2.5rem] sm:text-[3.5rem] font-normal tracking-[-0.04em] mb-3 text-dg-text flex items-center justify-center">
           d
           <span className="text-dg-accent inline-flex items-center" style={{ margin: "0 -0.06em" }}>
@@ -318,7 +318,7 @@ function LoggedOutView() {
           </div>
           <div className="border border-dg-border-subtle rounded bg-dg-surface p-4 sm:p-5">
             <div className="font-body text-[0.85rem] font-semibold text-dg-text mb-1">
-              100k+ titles
+              640k+ titles
             </div>
             <div className="text-[0.8rem] text-dg-text-secondary leading-relaxed">
               Movies, TV, anime, and games — sourced from Wikidata, always growing.

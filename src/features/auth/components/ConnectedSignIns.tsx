@@ -132,13 +132,10 @@ export function ConnectedSignIns() {
               </span>
               <span className="text-[0.75rem] text-dg-text-tertiary">
                 last used {day(s.lastLoginAt)}
+                {s.current && <span className="text-dg-accent"> · signed in with this</span>}
               </span>
             </span>
-            {s.current ? (
-              <span className="text-[0.65rem] text-dg-accent border border-dg-accent/30 rounded-sm px-1.5 py-px font-semibold shrink-0">
-                signed in with this
-              </span>
-            ) : (
+            {!s.current && (
               <Button
                 variant="danger"
                 size="compact"

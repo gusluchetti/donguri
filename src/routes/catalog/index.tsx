@@ -677,9 +677,7 @@ const MediaRow = memo(function MediaRow({
             )}
           </div>
           {subtitle && (
-            <div className="text-[0.7rem] text-dg-text-tertiary truncate hidden sm:block">
-              {subtitle}
-            </div>
+            <div className="text-[0.7rem] text-dg-text-tertiary truncate">{subtitle}</div>
           )}
         </div>
 

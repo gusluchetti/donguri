@@ -118,8 +118,10 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
     const statusByType: Record<string, Record<string, number>> = {};
     for (const row of statusByTypeRows) {
       if (!row.resolvedType || !row.status) continue;
-      statusByType[row.resolvedType] ??= {};
-      statusByType[row.resolvedType][row.status] = row.count;
+      // The page names series the way the rest of the interface does.
+      const type = row.resolvedType === "tv" ? "tv_series" : row.resolvedType;
+      statusByType[type] ??= {};
+      statusByType[type][row.status] = row.count;
     }
 
     const typeCounts: Record<string, number> = {};
