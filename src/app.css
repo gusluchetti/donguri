@@ -444,20 +444,6 @@ textarea {
   }
 }
 
-/*
- * Installed on iOS, with the page drawn under the status bar, "100dvh" comes out short by
- * the height of that bar, leaving an empty band under the bottom navigation (WebKit bugs
- * 237961 and 254868). An installed app has no browser toolbar to make room for, so the
- * plain viewport height is the whole screen there.
- */
-@supports (-webkit-touch-callout: none) {
-  @media (display-mode: standalone) {
-    .dg-shell {
-      height: 100vh;
-    }
-  }
-}
-
 /* A drawn poster arriving over the flat color the server sent (CoverThumb). */
 @keyframes dg-poster-in {
   from {
