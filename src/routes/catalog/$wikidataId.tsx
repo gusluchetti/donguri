@@ -541,9 +541,12 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
             </p>
           )}
           {metaParts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.8rem] text-dg-text-tertiary font-mono">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.9rem] text-dg-text-tertiary font-mono">
               {metaParts.map((part, i) => (
-                <span key={part} className="flex items-center gap-2">
+                <span
+                  key={part}
+                  className={`flex items-center gap-2 ${i === 0 && data.startYear ? "font-bold text-dg-text-secondary" : ""}`}
+                >
                   {i > 0 && (
                     <span className="hidden sm:inline" aria-hidden>
                       &middot;
@@ -557,11 +560,6 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
           {data.platforms.length > 0 && <GroupedChips items={data.platforms} />}
           {data.genres.length > 0 && <GroupedChips items={data.genres} />}
           {data.tags.length > 0 && <GroupedChips items={data.tags} quiet />}
-          {data.description && (
-            <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed line-clamp-3">
-              {data.description}
-            </p>
-          )}
           {data.entities.length > 0 && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 m-0 text-xs font-mono">
               {data.entities.map((group) => (
