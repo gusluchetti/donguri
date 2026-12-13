@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { NavToggle } from "~/components/NavToggle";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
+import { pageTitle } from "~/lib/og";
 import { countSwitchTap } from "~/lib/site-switch";
 import { type ThemePreference, useTheme } from "~/lib/theme";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+  head: () => ({ meta: [{ title: pageTitle("settings — donguri") }] }),
   component: SettingsPage,
 });
 
