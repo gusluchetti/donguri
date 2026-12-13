@@ -5,7 +5,7 @@ const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_URLS = [
   OFFLINE_URL,
-  "/acorn.svg",
+  "/favicon.ico",
   "/icon-180.png",
   "/icon-192.png",
   "/icon-512.png",
