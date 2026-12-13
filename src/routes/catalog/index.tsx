@@ -64,15 +64,15 @@ export const Route = createFileRoute("/catalog/")({
     return {};
   },
   staleTime: 5 * 60 * 1000,
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
-      { title: pageTitle("search — donguri") },
+      { title: pageTitle(match.search.q ? `${match.search.q} \u00b7 Search` : "Search") },
       {
         name: "description",
         content: "Search 640k movies, TV series, anime and games, and add them to your catalog.",
       },
       ...ogTags({
-        title: "Search — donguri",
+        title: pageTitle("Search"),
         description:
           "Search 640k movies, TV series, anime and games, and add them to your catalog.",
         path: "/catalog",

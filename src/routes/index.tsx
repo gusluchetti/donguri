@@ -104,7 +104,7 @@ export const Route = createFileRoute("/")({
   staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
-      { title: pageTitle("donguri") },
+      { title: pageTitle() },
       ...ogTags({
         title: "donguri — track movies, TV, anime, and games",
         description:

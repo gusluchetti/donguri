@@ -1,9 +1,11 @@
 import { getPublicUrl } from "./env";
 
-const IS_DEV = process.env.NODE_ENV === "development";
-
-export function pageTitle(title: string): string {
-  return IS_DEV ? `(DEV) ${title}` : title;
+/**
+ * A browser tab's title: what the page is, then the site, so a narrow tab still shows the part
+ * that tells tabs apart. The home page is the site alone.
+ */
+export function pageTitle(page?: string): string {
+  return page ? `${page} \u00b7 donguri` : "donguri";
 }
 
 const PUBLIC_URL = getPublicUrl();

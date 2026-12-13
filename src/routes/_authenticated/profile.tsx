@@ -31,9 +31,9 @@ export const Route = createFileRoute("/_authenticated/profile")({
   staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
-      { title: pageTitle("profile — donguri") },
+      { title: pageTitle("Profile") },
       ...ogTags({
-        title: "profile — donguri",
+        title: pageTitle("Profile"),
         description: "Your tracking stats and recent activity.",
         path: "/profile",
       }),

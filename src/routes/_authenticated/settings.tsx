@@ -12,7 +12,7 @@ import { countSwitchTap } from "~/lib/site-switch";
 import { type ThemePreference, useTheme } from "~/lib/theme";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: pageTitle("settings — donguri") }] }),
+  head: () => ({ meta: [{ title: pageTitle("Settings") }] }),
   component: SettingsPage,
 });
 
