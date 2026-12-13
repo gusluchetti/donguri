@@ -10,6 +10,7 @@
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 import { getDb } from "~/db";
 import { IDENTITY_PROVIDERS, type IdentityProvider } from "~/db/schema";
+import { note } from "~/lib/request-log";
 import {
   createSession,
   deleteSession,
@@ -38,7 +39,9 @@ export async function startSession(userId: string, identityId: string): Promise<
 export async function getSessionData(): Promise<SessionData | null> {
   const token = getCookie(COOKIE_NAME);
   if (!token) return null;
-  return readSession(getDb(), token);
+  const session = await readSession(getDb(), token);
+  if (session) note({ user: session.userId });
+  return session;
 }
 
 /** Sign out: the session row is deleted, so a copied cookie stops working too. */
