@@ -24,7 +24,7 @@ describe("requestLine", () => {
 
   it("marks a failure and leaves out a function name on a page", () => {
     const line = JSON.parse(
-      requestLine({ method: "GET", pathname: "/catalog" }, 500, 3, { fn: "x", error: "boom" }),
+      requestLine({ method: "GET", pathname: "/search" }, 500, 3, { fn: "x", error: "boom" }),
     );
     expect(line.level).toBe("error");
     expect(line.error).toBe("boom");

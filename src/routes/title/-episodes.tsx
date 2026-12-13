@@ -1,7 +1,6 @@
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { seasonEpisodesOptions } from "~/features/media/media.queries";
 import {
   clearSeasonFrom,
   countSeasonWatched,
@@ -10,7 +9,8 @@ import {
   markThroughEpisode,
   todayISO,
   type WatchedEpisodes,
-} from "~/features/media/media-types";
+} from "~/features/entries/entries.tracking";
+import { seasonEpisodesOptions } from "~/features/works/works.queries";
 import { formatWrittenDate } from "~/lib/partial-date";
 
 export type Season = {

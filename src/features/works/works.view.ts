@@ -1,14 +1,16 @@
 /**
- * Presents a v2 `works` row in the shape of v1's `media` row, so the existing catalog pages
- * keep working while the tables underneath are replaced kind by kind. Temporary: it goes away
- * when the pages read works directly.
+ * A work as the pages read it: the `works` row with its years and dates worded, its countries
+ * named and its ids on other sites laid out one per field.
+ *
+ * `mediaType` ("tv_series" where the table's `kind` says "tv") is the name the records in
+ * people's own repositories use; the pages still read it. Moving them to `kind` is its own
+ * change.
  */
 import type { Work, WorkKind } from "~/db/schema";
 import { formatPartialDate, yearOf } from "~/lib/partial-date";
 import { countryName } from "./works.format";
 
-/** The row shape the catalog pages were written against (v1's `media` table, long gone). */
-export type Media = {
+export type WorkView = {
   id: string;
   wikidataId: string;
   mediaType: "movie" | "tv_series" | "game";
@@ -44,15 +46,15 @@ export type Media = {
   posterUrl: string | null;
 };
 
-/** The name v1's pages and AT records use for a kind. */
-export function mediaTypeOf(kind: WorkKind): Media["mediaType"] {
+/** The name the pages and AT records use for a kind. */
+export function mediaTypeOf(kind: WorkKind): WorkView["mediaType"] {
   return kind === "tv" ? "tv_series" : kind;
 }
 
-export function workToMedia(
+export function toWorkView(
   work: Work,
   externalIds: { source: string; value: string }[] = [],
-): Media {
+): WorkView {
   const id = (source: string) => externalIds.find((e) => e.source === source)?.value ?? null;
   const tmdbMovie = id("tmdb_movie");
   const tmdbTv = id("tmdb_tv");
@@ -97,7 +99,7 @@ export function workToMedia(
 
 type FilterType = "movie" | "tv_series" | "anime" | "game";
 
-/** v1's type filter in v2 terms. */
+/** The search page's type filter, as a filter on works. */
 export function filterForMediaType(mediaType: FilterType | undefined): {
   kind?: WorkKind;
   anime?: boolean;

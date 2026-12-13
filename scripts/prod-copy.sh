@@ -8,7 +8,7 @@
 #
 # Sessions and sign-in tokens are left out, so nothing that signs a person in on production
 # reaches this machine. Accounts and libraries are loaded; the dump file itself holds email
-# addresses and is yours to delete afterwards.
+# addresses and is yours to delete afterward.
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 

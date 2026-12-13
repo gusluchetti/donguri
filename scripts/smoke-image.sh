@@ -73,8 +73,8 @@ echo "over HTTP:"
 check "health endpoint answers" test "$(status /api/health)" = 200
 check "home page renders" sh -c "curl -s --max-time 15 '$BASE/' | grep -q donguri"
 check "sign-in page renders" test "$(status /login)" = 200
-check "film page reads the database" sh -c "curl -s --max-time 15 '$BASE/catalog/Q47703' | grep -q Godfather"
-check "search finds a film" sh -c "curl -s --max-time 15 '$BASE/catalog?q=godfather' | grep -q Godfather"
+check "film page reads the database" sh -c "curl -s --max-time 15 '$BASE/title/Q47703' | grep -q Godfather"
+check "search finds a film" sh -c "curl -s --max-time 15 '$BASE/search?q=godfather' | grep -q Godfather"
 check "product numbers are served" sh -c "curl -s --max-time 15 '$BASE/api/metrics' | grep -q '^donguri_accounts '"
 check "profile sends a visitor to sign in" test "$(status /profile)" = 307
 check "unknown page is a 404" test "$(status /no-such-page)" = 404

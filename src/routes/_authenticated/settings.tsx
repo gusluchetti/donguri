@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { Button } from "~/components/Button";
 import { NavToggle } from "~/components/NavToggle";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
-import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
 import { countSwitchTap } from "~/lib/site-switch";
+import { SoundEngine } from "~/lib/sound";
 import { type ThemePreference, useTheme } from "~/lib/theme";
 
 export const Route = createFileRoute("/_authenticated/settings")({

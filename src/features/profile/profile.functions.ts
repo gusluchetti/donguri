@@ -3,7 +3,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import { entries, users, works } from "~/db/schema";
 import { requireAuth } from "~/features/auth/auth.session";
-import type { StatusValue } from "~/features/media/media-types";
+import type { StatusValue } from "~/features/entries/entries.tracking";
 
 export type ProfileStats = {
   totalEntries: number;
@@ -18,8 +18,8 @@ export type ProfileStats = {
 };
 
 export type RecentEntry = {
-  mediaWikidataId: string;
-  mediaTitle: string | null;
+  workWikidataId: string;
+  workTitle: string | null;
   mediaType: string | null;
   animationOrigin: string | null;
   status: StatusValue | null;
@@ -69,8 +69,8 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
 
       db
         .select({
-          mediaWikidataId: entries.wikidataId,
-          mediaTitle: sql<string | null>`${works.title}`,
+          workWikidataId: entries.wikidataId,
+          workTitle: sql<string | null>`${works.title}`,
           mediaType: sql<string | null>`${works.kind}`,
           animationOrigin: sql<string | null>`CASE WHEN ${works.isAnime} THEN 'anime' END`,
           status: entries.status,

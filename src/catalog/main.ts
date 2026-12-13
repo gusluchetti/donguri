@@ -8,6 +8,7 @@
  * Keeping it current: update (changes since the last run), reconcile (deletions and merges),
  * refresh (read every stored work again, after the importer starts keeping something new),
  * names (names of the people, places, subjects and companies works point at),
+ * summaries (the opening of each work's English Wikipedia article),
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
  * Wikidata's episode items; also run by update and reconcile).
  * status prints the last run of each stage.
@@ -17,6 +18,7 @@ import { paths } from "./files";
 import { loadStage } from "./load";
 import { lastRuns, recordRun } from "./runs";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
+import { summariesStage } from "./summaries";
 import {
   episodesStage,
   namesStage,
@@ -43,11 +45,12 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   reconcile: reconcileStage,
   refresh: refreshStage,
   names: namesStage,
+  summaries: summariesStage,
   episodes: (options) => episodesStage(options),
 };
 const CHAINS: Record<string, string[]> = {
-  all: ["fetch", "classify", "load", "episodes", "names"],
-  bootstrap: ["dump", "classify", "load", "episodes", "names"],
+  all: ["fetch", "classify", "load", "episodes", "names", "summaries"],
+  bootstrap: ["dump", "classify", "load", "episodes", "names", "summaries"],
 };
 
 function parseArgs(argv: string[]) {

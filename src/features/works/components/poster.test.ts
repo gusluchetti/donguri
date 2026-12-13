@@ -70,7 +70,7 @@ describe("the small parts", () => {
   it("grows dots from nothing to a solid field", () => {
     const radii = [...growDots(80, 120, 8, 0).matchAll(/a([\d.]+) /g)].map((m) => Number(m[1]));
     expect(Math.min(...radii)).toBeGreaterThanOrEqual(0.28);
-    // At half the pitch neighbours touch.
+    // At half the pitch neighbors touch.
     expect(Math.max(...radii)).toBeGreaterThan(4);
   });
 });

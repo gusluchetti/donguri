@@ -19,25 +19,24 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as z from "zod/mini";
 import { IconButton } from "~/components/IconButton";
-import { useCatalogCursor } from "~/features/catalog/catalog.cursor";
-import { useSetCatalogEntry } from "~/features/catalog/catalog.mutations";
-import { catalogInfiniteOptions } from "~/features/catalog/catalog.queries";
-import { SoundEngine } from "~/features/catalog/catalog.sound";
-import { CoverThumb } from "~/features/catalog/components/CoverThumb";
-import { StampBadge } from "~/features/catalog/components/StampBadge";
-import { StatusIcon } from "~/features/catalog/components/StatusIcon";
-import { getRandomMediaId } from "~/features/media/media.functions";
+import { StatusIcon } from "~/features/entries/components/StatusIcon";
+import { useSaveEntry } from "~/features/entries/entries.mutations";
 import {
-  displayMediaType,
-  STAMP_COLORS,
   STATUS_BUTTON_COLORS,
   STATUS_ORDER,
   type StatusValue,
-} from "~/features/media/media-types";
-import type { Media } from "~/features/works/works-as-media";
+} from "~/features/entries/entries.tracking";
+import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { StampBadge } from "~/features/works/components/StampBadge";
+import { displayMediaType, STAMP_COLORS } from "~/features/works/works.format";
+import { getRandomWorkId } from "~/features/works/works.functions";
+import { workListOptions } from "~/features/works/works.queries";
+import type { WorkView } from "~/features/works/works.view";
+import { useListCursor } from "~/hooks/use-list-cursor";
 import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
+import { SoundEngine } from "~/lib/sound";
 
 const rootRoute = getRouteApi("__root__");
 
@@ -54,13 +53,13 @@ const MEDIA_TYPES = [
   { value: "game" as const, label: "Games" },
 ];
 
-export const Route = createFileRoute("/catalog/")({
+export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,
   loaderDeps: ({ search }) => ({ mediaType: search.type }),
   loader: async ({ deps, context }) => {
     const { mediaType } = deps;
 
-    await context.queryClient.prefetchInfiniteQuery(catalogInfiniteOptions(mediaType, undefined));
+    await context.queryClient.prefetchInfiniteQuery(workListOptions(mediaType, undefined));
     return {};
   },
   staleTime: 5 * 60 * 1000,
@@ -75,7 +74,7 @@ export const Route = createFileRoute("/catalog/")({
         title: pageTitle("Search"),
         description:
           "Search 640k movies, TV series, anime and games, and add them to your catalog.",
-        path: "/catalog",
+        path: "/search",
       }),
     ],
   }),
@@ -85,7 +84,7 @@ export const Route = createFileRoute("/catalog/")({
 type QuickAddState = "pending" | "done";
 
 function useQuickAdd() {
-  const mutation = useSetCatalogEntry();
+  const mutation = useSaveEntry();
   const [quickAddState, setQuickAddState] = useState<Record<string, QuickAddState>>({});
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
@@ -185,7 +184,7 @@ const SearchBar = forwardRef<
     mobileExtra?: React.ReactNode;
   }
 >(function SearchBar({ initialValue, onRandom, onFocusChange, mobileExtra }, ref) {
-  const navigate = useNavigate({ from: "/catalog/" });
+  const navigate = useNavigate({ from: "/search" });
   const { q } = Route.useSearch();
   const [value, setValue] = useState(initialValue);
   const [focused, setFocused] = useState(false);
@@ -303,11 +302,11 @@ function CatalogPage() {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds: rootTrackedIds } = rootRoute.useLoaderData();
   const { q, type: mediaType } = Route.useSearch();
-  const navigate = useNavigate({ from: "/catalog/" });
+  const navigate = useNavigate({ from: "/search" });
 
   const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isPlaceholderData } =
     useInfiniteQuery({
-      ...catalogInfiniteOptions(mediaType, q || undefined),
+      ...workListOptions(mediaType, q || undefined),
       placeholderData: keepPreviousData,
     });
   // Most searches answer faster than the eye; only a slow one dims the list and says so.
@@ -352,7 +351,7 @@ function CatalogPage() {
 
   const virtualItems = virtualizer.getVirtualItems();
 
-  const { selectedIndex, setSelectedIndex } = useCatalogCursor({
+  const { selectedIndex, setSelectedIndex } = useListCursor({
     itemCount: allItems.length,
     virtualizer,
     fetchNextPage,
@@ -374,7 +373,7 @@ function CatalogPage() {
     const item = allItems[selectedIndex];
     if (item) {
       SoundEngine.navForward();
-      navigate({ to: "/catalog/$wikidataId", params: { wikidataId: item.wikidataId } });
+      navigate({ to: "/title/$wikidataId", params: { wikidataId: item.wikidataId } });
     }
   }, [allItems, selectedIndex, navigate]);
 
@@ -435,9 +434,9 @@ function CatalogPage() {
 
   const handleRandom = useCallback(async () => {
     SoundEngine.dice();
-    const id = await getRandomMediaId();
+    const id = await getRandomWorkId();
     if (id) {
-      navigate({ to: "/catalog/$wikidataId", params: { wikidataId: id } });
+      navigate({ to: "/title/$wikidataId", params: { wikidataId: id } });
     }
   }, [navigate]);
 
@@ -537,7 +536,7 @@ function CatalogPage() {
                   return (
                     <Link
                       key={item.id}
-                      to="/catalog/$wikidataId"
+                      to="/title/$wikidataId"
                       params={{ wikidataId: item.wikidataId }}
                       preload="intent"
                       className={`w-full left-0 absolute no-underline text-inherit block group border-b border-dg-border-subtle${isCursorActive ? " dg-cursor-active" : ""}`}
@@ -571,7 +570,7 @@ function CatalogPage() {
   );
 }
 
-function formatMeta(item: Media): string {
+function formatMeta(item: WorkView): string {
   const { mediaType, seasonCount, episodeCount, runtimeMinutes } = item;
   if (mediaType === "tv_series") {
     const parts: string[] = [];
@@ -597,7 +596,7 @@ const MediaRow = memo(function MediaRow({
   addState,
   onQuickAdd,
 }: {
-  item: Media;
+  item: WorkView;
   index: number;
   trackedStatus: string | null;
   showAdd: boolean;

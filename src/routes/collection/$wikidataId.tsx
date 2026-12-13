@@ -2,8 +2,8 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { Button } from "~/components/Button";
-import { RelatedRow, useAdultTitles } from "~/features/media/components/RelatedWorks";
-import { collectionOptions } from "~/features/media/media.queries";
+import { RelatedRow, useAdultTitles } from "~/features/works/components/RelatedWorks";
+import { collectionOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
 
 const rootRoute = getRouteApi("__root__");
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/collection/$wikidataId")({
         ...ogTags({
           title,
           description: "Every title in this collection, in order.",
-          path: loaderData ? `/collection/${loaderData.wikidataId}` : "/catalog",
+          path: loaderData ? `/collection/${loaderData.wikidataId}` : "/search",
           type: "website",
         }),
       ],

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/auth/callback")({
     error_description: z.optional(z.string()),
   }),
   beforeLoad: async ({ search, context }) => {
-    if (search.error) throw new Error("Sign-in was cancelled or failed.");
+    if (search.error) throw new Error("Sign-in was canceled or failed.");
 
     let to: "/" | "/settings";
     try {

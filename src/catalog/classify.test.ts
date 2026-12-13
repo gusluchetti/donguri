@@ -358,7 +358,7 @@ describe("games", () => {
     }
   });
 
-  it("rejects a cancelled game and a mod; a game series is a collection", () => {
+  it("rejects a canceled game and a mod; a game series is a collection", () => {
     const typed =
       (...types: string[]) =>
       (e: WikidataEntity) =>

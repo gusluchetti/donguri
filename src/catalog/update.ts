@@ -40,6 +40,7 @@ import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
 import { acceptedTypes, MAX_TITLE_LENGTH, TITLE_LANGUAGES } from "./rules";
 import type { Counts, StageOptions } from "./stages";
+import { summariesStage } from "./summaries";
 
 const ENTITY_PROPS = "info|labels|descriptions|aliases|claims|sitelinks";
 /** Re-read this much before the cursor, so an edit made right at the boundary is never lost. */
@@ -152,9 +153,12 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
   const counts = await finish(applied);
   const listed = await episodesStage(options, "changed");
   const names = await namesStage(options);
+  // New works, and works whose article was written since they were last asked about.
+  const summarized = await summariesStage({ ...options, limit: SUMMARIES_PER_UPDATE });
   return {
     ...counts,
     named: names.named,
+    summaries: summarized.summaries,
     seasonEpisodeCounts: listed.changed,
     episodes: listed.episodes,
     since,
@@ -164,6 +168,9 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
     apiRetries: apiStats.retries,
   };
 }
+
+/** Enough for a day of new works; the first fill of a catalog is the `summaries` stage itself. */
+const SUMMARIES_PER_UPDATE = 5000;
 
 export async function refreshStage(options: StageOptions): Promise<Counts> {
   const stored = await getDb()

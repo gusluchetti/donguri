@@ -1,5 +1,6 @@
 /**
  * Wikidata API and query service client: updates, fixture catalogs, tracing single entities.
+ * Also asks English Wikipedia for article introductions.
  * A full catalog is quicker from the dump (dump.ts), but this works for that too.
  */
 import type { WikidataEntity } from "./wikidata";
@@ -8,15 +9,20 @@ import type { WikidataEntity } from "./wikidata";
 const USER_AGENT = "donguri-import-bot/2.0 (https://donguri.app)";
 const API = "https://www.wikidata.org/w/api.php";
 const SPARQL = "https://query.wikidata.org/sparql";
+const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
 export const BATCH_SIZE = 50;
+/** Wikipedia returns at most this many introductions per request. */
+export const INTROS_PER_REQUEST = 20;
 const PACE_MS = 400;
+/** Wikipedia asks only that requests come one at a time, which they do. */
+const WIKIPEDIA_PACE_MS = 100;
 
 /** What the client did, for a run's counts: slow runs show up as retries or refetches. */
 export const apiStats = { requests: 0, retries: 0, refetched: 0 };
 
-async function request(url: string, init?: RequestInit): Promise<Response> {
+async function request(url: string, init?: RequestInit, pace = PACE_MS): Promise<Response> {
   let lastError: unknown;
-  let wait = PACE_MS;
+  let wait = pace;
   for (let attempt = 0; attempt < 7; attempt++) {
     // Unauthenticated clients get a small burst allowance, so every request is paced.
     await new Promise((r) => setTimeout(r, wait));
@@ -38,7 +44,7 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
       lastError = error;
     }
   }
-  throw new Error(`Wikidata request failed: ${url.slice(0, 120)}`, { cause: lastError });
+  throw new Error(`request failed: ${url.slice(0, 120)}`, { cause: lastError });
 }
 
 export interface FetchedBatch {
@@ -48,8 +54,12 @@ export interface FetchedBatch {
   missing: string[];
 }
 
-/** Fetch up to BATCH_SIZE entities. `props` follows wbgetentities. */
-export async function getEntities(ids: string[], props: string): Promise<FetchedBatch> {
+/** Fetch up to BATCH_SIZE entities. `props` and `extra` follow wbgetentities. */
+export async function getEntities(
+  ids: string[],
+  props: string,
+  extra: Record<string, string> = {},
+): Promise<FetchedBatch> {
   if (ids.length > BATCH_SIZE) throw new Error(`at most ${BATCH_SIZE} ids per request`);
   const params = new URLSearchParams({
     action: "wbgetentities",
@@ -57,6 +67,7 @@ export async function getEntities(ids: string[], props: string): Promise<Fetched
     ids: ids.join("|"),
     props,
     redirects: "yes",
+    ...extra,
   });
   const body = (await (await request(`${API}?${params}`)).json()) as {
     entities?: Record<
@@ -73,7 +84,7 @@ export async function getEntities(ids: string[], props: string): Promise<Fetched
       const others = ids.filter((id) => id !== unknown);
       const rest: FetchedBatch =
         others.length > 0
-          ? await getEntities(others, props)
+          ? await getEntities(others, props, extra)
           : { entities: [], redirects: {}, missing: [] };
       return { ...rest, missing: [...rest.missing, unknown] };
     }
@@ -98,12 +109,69 @@ export async function getEntities(ids: string[], props: string): Promise<Fetched
   if (dropped.length > 0) {
     if (dropped.length === ids.length) throw new Error("Wikidata returned none of the ids");
     apiStats.refetched += dropped.length;
-    const rest = await getEntities(dropped, props);
+    const rest = await getEntities(dropped, props, extra);
     batch.entities.push(...rest.entities);
     batch.missing.push(...rest.missing);
     Object.assign(batch.redirects, rest.redirects);
   }
   return batch;
+}
+
+/**
+ * The plain-text introductions of English Wikipedia articles, by the title asked for. A title
+ * that leads nowhere, or to a disambiguation page, has no entry.
+ */
+export async function wikipediaIntros(titles: string[]): Promise<Map<string, string>> {
+  if (titles.length > INTROS_PER_REQUEST) {
+    throw new Error(`at most ${INTROS_PER_REQUEST} titles per request`);
+  }
+  type Body = {
+    continue?: Record<string, string>;
+    query?: {
+      normalized?: { from: string; to: string }[];
+      redirects?: { from: string; to: string }[];
+      pages?: { title: string; extract?: string; pageprops?: { disambiguation?: string } }[];
+    };
+  };
+  const renamed = new Map<string, string>();
+  const byTitle = new Map<string, string>();
+  let more: Record<string, string> | undefined = {};
+  // A long answer comes in parts; each part says how to ask for the next.
+  for (let part = 0; more && part < 10; part++) {
+    const params = new URLSearchParams({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      prop: "extracts|pageprops",
+      ppprop: "disambiguation",
+      exintro: "1",
+      explaintext: "1",
+      exlimit: "max",
+      redirects: "1",
+      titles: titles.join("|"),
+      ...more,
+    });
+    const response = await request(`${WIKIPEDIA}?${params}`, undefined, WIKIPEDIA_PACE_MS);
+    const body = (await response.json()) as Body;
+    for (const step of [...(body.query?.normalized ?? []), ...(body.query?.redirects ?? [])]) {
+      renamed.set(step.from, step.to);
+    }
+    for (const page of body.query?.pages ?? []) {
+      if (page.extract && page.pageprops?.disambiguation === undefined) {
+        byTitle.set(page.title, page.extract);
+      }
+    }
+    more = body.continue;
+  }
+  const intros = new Map<string, string>();
+  for (const asked of titles) {
+    // Asked title -> normalized title -> the article a redirect leads to.
+    let title = asked;
+    for (let hop = 0; hop < 3 && renamed.has(title); hop++) title = renamed.get(title) as string;
+    const intro = byTitle.get(title);
+    if (intro) intros.set(asked, intro);
+  }
+  return intros;
 }
 
 /** Run a SPARQL query and return its rows as variable -> value. */

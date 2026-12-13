@@ -246,6 +246,13 @@
       "when": 1797186507612,
       "tag": "0034_date_precision_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797190479858,
+      "tag": "0035_work_summaries",
+      "breakpoints": true
     }
   ]
 }
