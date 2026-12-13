@@ -2,12 +2,13 @@ import { JoseKey } from "@atproto/jwk-jose";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { catalogStatus } from "~/catalog/runs";
 import { cleanEnv, getPublicUrl } from "./lib/env";
+import { logged } from "./lib/request-log";
 import { formatSamples, productSamples } from "./metrics";
 import { sitemapResponse } from "./sitemap";
 
 const startHandler = createStartHandler(defaultStreamHandler);
 
-const fetch = async (request: Request) => {
+const respond = async (request: Request) => {
   const url = new URL(request.url);
 
   if (url.pathname === "/.well-known/oauth-client-metadata.json") {
@@ -84,5 +85,7 @@ const fetch = async (request: Request) => {
 
   return startHandler(request);
 };
+
+const fetch = (request: Request) => logged(request, respond);
 
 export default { fetch };

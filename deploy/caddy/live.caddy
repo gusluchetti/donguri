@@ -1,5 +1,9 @@
 # "donguri" is the app container's name on the shared "web" network.
 reverse_proxy donguri:3000 {
 	health_uri /api/health
-	health_interval 15s
+	health_interval 2s
+	# A deploy restarts the app for a few seconds: hold the request until it is back instead of
+	# answering 503.
+	lb_try_duration 20s
+	lb_try_interval 250ms
 }
