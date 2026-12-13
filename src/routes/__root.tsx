@@ -32,6 +32,7 @@ import { getCatalogFingerprint } from "~/features/catalog/catalog.functions";
 import { trackedIdsOptions } from "~/features/catalog/catalog.queries";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
+import { InstallDialog } from "~/features/install/InstallOffer";
 import { AcornIcon } from "~/features/media/components/AcornIcon";
 import { BackgroundLayers } from "~/features/media/components/BackgroundLayers";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
@@ -423,6 +424,7 @@ function RootComponent() {
         </div>
 
         {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
+        {auth && <InstallDialog />}
       </ThemeProvider>
       {import.meta.env.DEV && (
         <>

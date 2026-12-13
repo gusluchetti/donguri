@@ -5,6 +5,7 @@ import { Button } from "~/components/Button";
 import { NavToggle } from "~/components/NavToggle";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
+import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
 import { countSwitchTap } from "~/lib/site-switch";
@@ -134,7 +135,7 @@ function AppSection() {
     );
   }, []);
 
-  if (!installed) return null;
+  if (!installed) return <InstallEntry />;
 
   const check = async () => {
     setState("checking");
@@ -170,6 +171,21 @@ function AppSection() {
           Could not check. Try again when you are online.
         </p>
       )}
+    </section>
+  );
+}
+
+/** In a Safari tab on an iPhone or iPad: the way back to the install steps, always there. */
+function InstallEntry() {
+  if (useInstallOffer() === "hidden") return null;
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-dg-text-tertiary m-0">
+        app
+      </h2>
+      <Button variant="secondary" onClick={showInstall} className="self-start">
+        add to home screen
+      </Button>
     </section>
   );
 }

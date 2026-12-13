@@ -8,6 +8,7 @@ import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { CoverThumb } from "~/features/catalog/components/CoverThumb";
 import { StampBadge } from "~/features/catalog/components/StampBadge";
 import { StatusIcon } from "~/features/catalog/components/StatusIcon";
+import { InstallBanner } from "~/features/install/InstallOffer";
 import { AcornIcon } from "~/features/media/components/AcornIcon";
 import { MediaCard } from "~/features/media/components/MediaCard";
 import { SectionHeader } from "~/features/media/components/SectionHeader";
@@ -141,6 +142,7 @@ function EmptyLibrary() {
         >
           search titles
         </Link>
+        <InstallBanner className="mt-6" />
       </div>
     </div>
   );
@@ -161,6 +163,7 @@ function HomePage() {
   return (
     <div className="text-dg-text flex-1 overflow-y-auto font-body">
       <div className="max-w-[1100px] mx-auto px-g3 py-4 sm:py-6">
+        <InstallBanner className="mb-4" />
         <LoggedInView />
       </div>
     </div>
