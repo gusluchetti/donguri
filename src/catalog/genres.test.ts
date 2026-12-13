@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { genreRows, genreSlugs } from "./genres";
+
+describe("genres", () => {
+  it("folds Wikidata's per-medium genre items into one genre", () => {
+    // drama film, drama television series
+    expect(genreSlugs(["Q130232", "Q1366112"])).toEqual(["drama"]);
+  });
+
+  it("gives both genres for a combined item, and keeps Wikidata's order", () => {
+    // science fiction film, comedy drama, action role-playing game
+    expect(genreSlugs(["Q471839", "Q859369", "Q1422746"])).toEqual([
+      "sci-fi",
+      "drama",
+      "comedy",
+      "action",
+      "rpg",
+    ]);
+  });
+
+  it("leaves out themes and anything unknown", () => {
+    // LGBTQ-related film, Christmas film, not a genre at all
+    expect(genreSlugs(["Q20442589", "Q28026639", "Q1"])).toEqual([]);
+  });
+
+  it("names stored slugs for display and drops ones that no longer exist", () => {
+    expect(genreRows(["sci-fi", "retired"])).toEqual([{ id: "sci-fi", name: "Sci-fi" }]);
+  });
+});

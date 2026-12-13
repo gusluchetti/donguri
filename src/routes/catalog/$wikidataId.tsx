@@ -268,12 +268,6 @@ function MediaStubPage({
   );
 }
 
-/** Suppress standalone parents when any of their children are present. */
-function dedupHierarchy<T extends { id: string; parentId: string | null }>(items: T[]): T[] {
-  const childParentIds = new Set(items.flatMap((i) => (i.parentId ? [i.parentId] : [])));
-  return items.filter((i) => i.parentId || !childParentIds.has(i.id));
-}
-
 function buildExternalLinks(
   data: NonNullable<Awaited<ReturnType<typeof getMedia>>>,
 ): { label: string; url: string }[] {
@@ -502,7 +496,6 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
   }, [localStatus, currentRunWatchedEps, totalEps]);
 
   const mediaDisplayType = displayMediaType(data.mediaType, data.animationOrigin);
-  const visibleGenres = useMemo(() => dedupHierarchy(data.genres), [data.genres]);
   const externalLinks = useMemo(() => buildExternalLinks(data), [data]);
   const metaParts = useMemo(() => buildMetaParts(data), [data]);
 
@@ -549,7 +542,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
             </div>
           )}
           {data.platforms.length > 0 && <GroupedChips items={data.platforms} />}
-          {visibleGenres.length > 0 && <GroupedChips items={visibleGenres} />}
+          {data.genres.length > 0 && <GroupedChips items={data.genres} />}
           {data.description && (
             <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed line-clamp-3">
               {data.description}

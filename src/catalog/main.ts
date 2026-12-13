@@ -6,6 +6,7 @@
  * Filling a catalog: select, fetch, dump, classify, load, seed (load the checked-in fixture
  * catalog). Chains: all (fetch → classify → load) and bootstrap (dump → classify → load).
  * Keeping it current: update (changes since the last run), reconcile (deletions and merges),
+ * refresh (read every stored work again, after the importer starts keeping something new),
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
  * Wikidata's episode items; also run by update and reconcile).
  * status prints the last run of each stage.
@@ -15,7 +16,7 @@ import { paths } from "./files";
 import { loadStage } from "./load";
 import { lastRuns, recordRun } from "./runs";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
-import { episodesStage, reconcileStage, seedEpisodes, updateStage } from "./update";
+import { episodesStage, reconcileStage, refreshStage, seedEpisodes, updateStage } from "./update";
 
 /** This is a command-line tool: its output is the product, not logging. */
 const out = (line: string) => process.stdout.write(`${line}\n`);
@@ -32,6 +33,7 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   }),
   update: updateStage,
   reconcile: reconcileStage,
+  refresh: refreshStage,
   episodes: (options) => episodesStage(options),
 };
 const CHAINS: Record<string, string[]> = {

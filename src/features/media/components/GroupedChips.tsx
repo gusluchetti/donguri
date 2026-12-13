@@ -3,11 +3,9 @@ import { cn } from "~/lib/cn";
 
 type Item = {
   id: string;
-  slug: string;
   name: string;
-  parentId: string | null;
-  sortOrder: number | null;
-  parentName: string | null;
+  parentId?: string | null;
+  parentName?: string | null;
 };
 
 type ItemGroup = {

@@ -1,0 +1,118 @@
+/**
+ * The genres donguri shows, and the Wikidata genre items that count as each.
+ *
+ * Wikidata has thousands of genre items, one per medium and combination ("drama film",
+ * "drama television series", "comedy drama"). Each is folded into one or more of these; an
+ * item listed under two genres gives both. Items that describe a theme, a format or an
+ * audience rather than a genre (LGBT-related, Christmas, independent, anthology) are left out.
+ * Measured on 12,000 titles: every genre item carried by 3 or more of them is either here or
+ * left out on purpose.
+ */
+const GENRES: Record<string, [name: string, wikidataIds: string]> = {
+  drama: [
+    "Drama",
+    "Q130232 Q1366112 Q1287716 Q25372 Q21010853 Q1919632 Q191489 Q859369 Q113485322 Q63214877 Q116514801 Q7168625 Q542475 Q192881 Q643873 Q1786567 Q7210294 Q3038946 Q482612 Q15637299 Q15712927 Q102429885 Q102430221 Q135684998 Q11396323 Q775344 Q3072039",
+  ],
+  comedy: [
+    "Comedy",
+    "Q157443 Q9335576 Q7696995 Q40831 Q859369 Q170238 Q17113138 Q4765080 Q118612349 Q860626 Q136116331 Q5778924 Q53094 Q20652466 Q2678111 Q224700 Q108466999 Q1788980 Q761469 Q1637212 Q1548170 Q2991560 Q622548 Q138603203 Q128758 Q138603206 Q7225114 Q624771 Q131994264 Q248583 Q459435 Q743934 Q1092460 Q60548032 Q135309453 Q15286013 Q15712927 Q4984974 Q192881 Q113940299 Q113939436",
+  ],
+  action: [
+    "Action",
+    "Q188473 Q343782 Q1762165 Q3990883 Q20656232 Q2678111 Q1033891 Q3745429 Q2642760 Q1776156 Q4984974 Q15637293 Q111997258 Q275934 Q270948 Q343568 Q1422746 Q1163960 Q401831 Q2281709 Q113645065 Q2070892 Q105475134 Q30680823 Q16538713",
+  ],
+  adventure: [
+    "Adventure",
+    "Q319221 Q56064758 Q15712918 Q111997258 Q222639 Q2096633 Q22981906 Q23916 Q343568 Q11590806 Q2628513 Q1635956 Q1143118 Q33183362 Q8018891",
+  ],
+  thriller: [
+    "Thriller",
+    "Q2484376 Q67175872 Q182015 Q19367312 Q109733304 Q590103 Q3990883 Q109733333 Q622291 Q580850 Q11304653 Q2297927 Q56320653 Q101240755 Q846544 Q15898171",
+  ],
+  fantasy: [
+    "Fantasy",
+    "Q157394 Q98526245 Q5434357 Q132311 Q15637301 Q794912 Q1188977 Q1080374 Q1637212 Q1957385 Q3634883 Q61942616 Q102706436 Q752321 Q101860688 Q42409239 Q111184276",
+  ],
+  "sci-fi": [
+    "Sci-fi",
+    "Q471839 Q140472311 Q24925 Q5366020 Q20656232 Q10663882 Q761469 Q108084492 Q1080374 Q20443008 Q1341051 Q47009776 Q104123273 Q103016666 Q104765957 Q174526 Q1077883 Q223685 Q468478 Q2447078 Q1065444 Q4292083 Q112254601 Q27670585 Q115101598 Q54323360 Q107542373 Q16681627",
+  ],
+  crime: [
+    "Crime",
+    "Q959790 Q9335577 Q19367312 Q113485322 Q1788980 Q7444356 Q496523 Q2421031 Q185867 Q2321734 Q109733630 Q11396323 Q586250 Q5897543 Q133884291",
+  ],
+  romance: [
+    "Romance",
+    "Q1054574 Q84270297 Q118612349 Q860626 Q136116331 Q3038946 Q15637310 Q8018891",
+  ],
+  horror: [
+    "Horror",
+    "Q200092 Q20220309 Q16575965 Q853630 Q909586 Q1342372 Q31888058 Q2137852 Q3072049 Q5258881 Q224700 Q108466999 Q10663882 Q109629396 Q604725 Q43911809 Q102260466 Q5769663 Q114413232 Q101893835 Q101761418 Q333967 Q11338014 Q113940368 Q113259205 Q123198231",
+  ],
+  mystery: ["Mystery", "Q1200678 Q101898470 Q15637305 Q25533274 Q56878968 Q186424 Q60617825"],
+  musical: ["Musical", "Q842256 Q132083517 Q1548170"],
+  documentary: ["Documentary", "Q93204 Q7603925 Q622370"],
+  biography: ["Biography", "Q645928 Q622370"],
+  history: [
+    "History",
+    "Q17013749 Q20267837 Q116514801 Q7168625 Q542475 Q652256 Q1433443 Q3327002 Q629917 Q11084095",
+  ],
+  war: ["War", "Q369747 Q4774498 Q102245189"],
+  western: ["Western", "Q172980 Q7988576"],
+  family: ["Family", "Q1361932 Q178840 Q2143665 Q1273568 Q1957385"],
+  teen: ["Teen", "Q1146335 Q17113138 Q775344 Q1711400"],
+  superhero: ["Superhero", "Q1535153 Q141622854 Q7643432"],
+  sport: ["Sports", "Q1339864 Q895583 Q131359 Q1190039 Q868217 Q1478420 Q62019045 Q105221690"],
+  silent: ["Silent", "Q226730"],
+  "slice-of-life": ["Slice of life", "Q15428604"],
+  mecha: ["Mecha", "Q4292083"],
+  soap: ["Soap opera", "Q23739 Q23745"],
+  reality: ["Reality", "Q182415 Q1484397 Q338632"],
+  "game-show": ["Game show", "Q846662"],
+  "talk-show": ["Talk show", "Q622812"],
+  variety: ["Variety", "Q336181"],
+  news: ["News", "Q1358344"],
+  music: ["Music", "Q11664270 Q6942441"],
+  educational: ["Educational", "Q861402 Q1224999"],
+  rpg: ["RPG", "Q744038 Q1422746 Q175173 Q1529437 Q104735362 Q5923834 Q1265717 Q105475134"],
+  strategy: [
+    "Strategy",
+    "Q472055 Q208189 Q2176159 Q3139142 Q2313710 Q4375640 Q603555 Q2454898 Q1529437 Q1137896 Q1189206 Q1143087 Q48997688 Q71679871",
+  ],
+  simulation: [
+    "Simulation",
+    "Q1610017 Q1199309 Q7551387 Q1198141 Q588289 Q1036289 Q4740553 Q1892535 Q603481 Q19683436 Q4451239 Q134029474 Q536420 Q61507686",
+  ],
+  shooter: [
+    "Shooter",
+    "Q185029 Q380266 Q1260861 Q4282636 Q1044478 Q104830011 Q108882014 Q129695809 Q2127647 Q60480500 Q821157 Q30607131 Q122207",
+  ],
+  platformer: ["Platformer", "Q828322 Q116790414 Q116790461 Q62591185 Q104819482 Q19643088"],
+  racing: ["Racing", "Q860750 Q18759108 Q1417032 Q131317489"],
+  puzzle: ["Puzzle", "Q54767 Q62591185 Q13717398"],
+  fighting: ["Fighting", "Q846224 Q130270628 Q110639931"],
+  stealth: ["Stealth", "Q858523"],
+  survival: ["Survival", "Q21030988 Q333967"],
+  sandbox: ["Sandbox", "Q25397095"],
+  casual: ["Casual", "Q1050023 Q57775833"],
+  rhythm: ["Rhythm", "Q584105 Q2632782 Q2187138"],
+  party: ["Party", "Q7888616"],
+  "visual-novel": ["Visual novel", "Q689445"],
+  mmo: ["MMO", "Q862490 Q175173 Q1143087"],
+  roguelike: ["Roguelike", "Q1143132 Q105098453"],
+};
+
+const SLUGS_BY_ITEM = new Map<string, string[]>();
+for (const [slug, [, ids]] of Object.entries(GENRES)) {
+  for (const id of ids.split(" ")) SLUGS_BY_ITEM.set(id, [...(SLUGS_BY_ITEM.get(id) ?? []), slug]);
+}
+
+/** Wikidata genre items -> donguri genre slugs, in Wikidata's order, each once. */
+export function genreSlugs(wikidataIds: string[]): string[] {
+  return [...new Set(wikidataIds.flatMap((id) => SLUGS_BY_ITEM.get(id) ?? []))];
+}
+
+/** Stored slugs as the chips a page draws. */
+export function genreRows(slugs: string[]): { id: string; name: string }[] {
+  return slugs.flatMap((slug) => (GENRES[slug] ? [{ id: slug, name: GENRES[slug][0] }] : []));
+}

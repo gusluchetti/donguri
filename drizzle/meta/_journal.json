@@ -211,6 +211,13 @@
       "when": 1797115577177,
       "tag": "0029_drop_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797143462057,
+      "tag": "0030_work_genres",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "works" ADD COLUMN "genres" text[] DEFAULT '{}'::text[] NOT NULL;
