@@ -1,8 +1,15 @@
 import { ArrowLeft, Shuffle } from "@phosphor-icons/react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, getRouteApi, redirect, useNavigate } from "@tanstack/react-router";
+import {
+  ClientOnly,
+  createFileRoute,
+  getRouteApi,
+  redirect,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "~/components/Button";
+import { IconButton } from "~/components/IconButton";
 import { InfoCard } from "~/components/InfoCard";
 import { LinkButton } from "~/components/LinkButton";
 import { Spinner } from "~/components/Spinner";
@@ -145,7 +152,7 @@ function useShuffleNav() {
     SoundEngine.dice();
     const id = await getRandomMediaId();
     if (id) {
-      navigate({ to: "/catalog/$wikidataId", params: { wikidataId: id } });
+      navigate({ to: "/catalog/$wikidataId", params: { wikidataId: id }, state: { back: true } });
     }
   }, [navigate]);
 }
@@ -159,37 +166,41 @@ function MediaDetailRouter() {
 const INFO_CARD_CLASS = "rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4";
 const INFO_CARD_PAD = "clamp(8px, 2%, 16px)";
 
-function NavButtons({ onBack, onShuffle }: { onBack: () => void; onShuffle: () => void }) {
+const ACTION_CLASS = "rounded! w-9! h-9! sm:w-7! sm:h-7!";
+
+/**
+ * Top right of the title card: shuffle, and "back" once this title was reached from another
+ * one (a shuffle or a related title). Search is in the navigation, so it is not repeated here.
+ */
+function TitleActions() {
+  const back = useNavBack();
+  const shuffle = useShuffleNav();
+  const cameFromTitle = useRouterState({ select: (state) => state.location.state.back === true });
   return (
-    <div className="flex items-center gap-1.5 mb-g2">
-      <Button
-        variant="secondary"
-        size="compact"
-        onClick={onBack}
-        className="text-[0.8rem]! h-[34px]"
-      >
-        <ArrowLeft size={14} weight="bold" /> back
-      </Button>
-      <Button
-        variant="secondary"
-        size="compact"
-        onClick={onShuffle}
-        className="ml-auto text-[0.8rem]! h-[34px]"
-      >
-        <Shuffle size={14} weight="bold" /> shuffle
-      </Button>
-    </div>
+    <>
+      {/* History state only exists in the browser, so the server never draws this one. */}
+      <ClientOnly>
+        {cameFromTitle && (
+          <IconButton title="Back to the previous title" onClick={back} className={ACTION_CLASS}>
+            <ArrowLeft size={15} weight="bold" />
+          </IconButton>
+        )}
+      </ClientOnly>
+      <IconButton title="Random title" onClick={shuffle} className={ACTION_CLASS}>
+        <Shuffle size={15} weight="bold" />
+      </IconButton>
+    </>
   );
 }
 
 function MediaDetailSkeleton() {
-  const handleBack = useNavBack();
-  const handleShuffle = useShuffleNav();
   return (
     <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
       <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
-        <NavButtons onBack={handleBack} onShuffle={handleShuffle} />
-        <InfoCard posterSlot={<div className="w-full h-full bg-dg-elevated" />}>
+        <InfoCard
+          actions={<TitleActions />}
+          posterSlot={<div className="w-full h-full bg-dg-elevated" />}
+        >
           <div className="flex items-center justify-center h-full">
             <Spinner />
           </div>
@@ -210,16 +221,13 @@ function MediaStubPage({
   };
 }) {
   const { auth } = rootRoute.useRouteContext();
-  const handleBack = useNavBack();
-  const handleShuffle = useShuffleNav();
   const displayType = displayMediaType(stub.mediaType ?? "movie", stub.animationOrigin ?? null);
 
   return (
     <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
       <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
-        <NavButtons onBack={handleBack} onShuffle={handleShuffle} />
-
         <InfoCard
+          actions={<TitleActions />}
           posterSlot={
             <CoverThumb title={stub.title} mediaType={displayType} size={160} loading="eager" />
           }
@@ -422,7 +430,6 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
   const handleBack = useNavBack();
-  const handleShuffle = useShuffleNav();
 
   const [localIsFavorite, setLocalIsFavorite] = useState(false);
   const [localRunsData, setLocalRunsData] = useState<RunWatchedEpisodes>({ runs: [{}] });
@@ -501,9 +508,8 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
   return (
     <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
       <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
-        <NavButtons onBack={handleBack} onShuffle={handleShuffle} />
-
         <InfoCard
+          actions={<TitleActions />}
           posterSlot={
             <CoverThumb
               title={data.title}

@@ -96,6 +96,7 @@ export function RelatedRow({
     <Link
       to="/catalog/$wikidataId"
       params={{ wikidataId: work.wikidataId }}
+      state={{ back: true }}
       preload="intent"
       className={`${className} hover:bg-dg-row-hover`}
     >
