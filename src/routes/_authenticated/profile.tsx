@@ -1,8 +1,9 @@
-import { ClockCounterClockwise, Gear, SignOut } from "@phosphor-icons/react";
+import { ChatText, ClockCounterClockwise, Gear, SignOut } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { logout } from "~/features/auth/auth.functions";
 import { SoundEngine } from "~/features/catalog/catalog.sound";
@@ -10,6 +11,7 @@ import { CoverThumb } from "~/features/catalog/components/CoverThumb";
 import { StampBadge } from "~/features/catalog/components/StampBadge";
 import { StatusBadge } from "~/features/catalog/components/StatusBadge";
 import { StatusIcon } from "~/features/catalog/components/StatusIcon";
+import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { SectionHeader } from "~/features/media/components/SectionHeader";
 import {
   displayMediaType,
@@ -43,6 +45,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 function ProfilePage() {
   const { data } = useSuspenseQuery(profileDataOptions());
   const { stats, recent, user, daysActive } = data;
+  const [showFeedback, setShowFeedback] = useState(false);
   const handleLogout = useCallback(async () => {
     await logout();
     clear();
@@ -56,10 +59,10 @@ function ProfilePage() {
         {stats.totalEntries === 0 ? (
           <div className="flex flex-col items-center justify-center py-g8 gap-g2">
             <p className="font-display text-[1.3rem] text-dg-text-secondary">
-              nothing tracked yet.
+              your catalog is empty
             </p>
             <LinkButton to="/catalog" variant="accent" onClick={() => SoundEngine.click()}>
-              explore catalog
+              search titles
             </LinkButton>
           </div>
         ) : (
@@ -74,7 +77,16 @@ function ProfilePage() {
             <RecentTrail entries={recent} />
           </>
         )}
+        {/* On wider screens feedback is in the top navigation. */}
+        <Button
+          variant="secondary"
+          onClick={() => setShowFeedback(true)}
+          className="sm:hidden self-center"
+        >
+          <ChatText size={16} weight="bold" /> send feedback
+        </Button>
       </div>
+      {showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
     </div>
   );
 }

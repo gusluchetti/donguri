@@ -26,7 +26,6 @@ import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { CoverThumb } from "~/features/catalog/components/CoverThumb";
 import { StampBadge } from "~/features/catalog/components/StampBadge";
 import { StatusIcon } from "~/features/catalog/components/StatusIcon";
-import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { getRandomMediaId } from "~/features/media/media.functions";
 import {
   displayMediaType,
@@ -319,7 +318,6 @@ function CatalogPage() {
   const parentRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [searchFocused, setSearchFocused] = useState(false);
-  const [showFeedback, setShowFeedback] = useState(false);
 
   const trackedIds: Record<string, string | null> = rootTrackedIds;
 
@@ -489,16 +487,6 @@ function CatalogPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-center gap-1.5 text-[0.7rem] text-dg-text-tertiary sm:hidden">
-          <button
-            type="button"
-            onClick={() => setShowFeedback(true)}
-            className="bg-transparent border-none p-0 cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary"
-          >
-            feedback
-          </button>
-        </div>
-
         <div className="hidden sm:block">
           <TypeFilterBar mediaType={mediaType} onTypeChange={handleTypeChange} />
         </div>
@@ -579,7 +567,6 @@ function CatalogPage() {
           </div>
         </div>
       </div>
-      {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
     </div>
   );
 }
