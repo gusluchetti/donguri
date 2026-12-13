@@ -457,3 +457,18 @@ textarea {
     }
   }
 }
+
+/* A drawn poster arriving over the flat color the server sent (CoverThumb). */
+@keyframes dg-poster-in {
+  from {
+    opacity: 0;
+  }
+}
+.dg-poster-in {
+  animation: dg-poster-in 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-poster-in {
+    animation: none;
+  }
+}

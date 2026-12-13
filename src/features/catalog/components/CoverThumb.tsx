@@ -70,6 +70,9 @@ export function CoverThumb({
 }: CoverThumbProps) {
   const isLarge = size > 60;
   const theme = useSyncExternalStore(subscribeTheme, pageTheme, noTheme);
+  // A cover that came from the server starts as a flat color; its poster fades in over it.
+  // A cover created in the browser has its poster from the start and needs no fade.
+  const fadeIn = useRef(theme === null).current;
   const variable = stampVariable(mediaType);
   // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
   const spec = theme ? specFor(title, year, variable, theme, isLarge ? 80 : size) : null;
@@ -104,10 +107,11 @@ export function CoverThumb({
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
         // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
         background: spec?.ground ?? `color-mix(in oklch, var(${variable}) 35%, var(--color-dg-bg))`,
+        transition: fadeIn ? "background-color 220ms ease-out" : undefined,
       }}
     >
       {spec && (
-        <>
+        <div className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}>
           <svg
             className="absolute inset-0 block w-full h-full"
             viewBox={`0 0 ${spec.width} ${spec.height}`}
@@ -118,7 +122,7 @@ export function CoverThumb({
             <path d={spec.dots} fill={spec.dotsFill} style={{ mixBlendMode: spec.dotsBlend }} />
           </svg>
           <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
-        </>
+        </div>
       )}
       {posterUrl && (
         <img
