@@ -1,4 +1,4 @@
-import { createMiddleware, createStart } from "@tanstack/react-start";
+import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { note } from "~/lib/request-log";
 
 // Every server function tells the request log its name, and its error if it fails.
@@ -12,4 +12,14 @@ const named = createMiddleware({ type: "function" }).server(async ({ next, serve
   }
 });
 
-export const startInstance = createStart(() => ({ functionMiddleware: [named] }));
+// Server functions answer only this site's own pages. The session cookie is already kept out of
+// other sites' requests (SameSite=Lax); this also refuses a request from a sibling subdomain,
+// or from anything that does not say where it comes from, before a handler runs.
+const sameOriginOnly = createCsrfMiddleware({
+  filter: (ctx) => ctx.handlerType === "serverFn",
+});
+
+export const startInstance = createStart(() => ({
+  requestMiddleware: [sameOriginOnly],
+  functionMiddleware: [named],
+}));
