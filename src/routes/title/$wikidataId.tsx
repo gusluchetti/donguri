@@ -176,7 +176,7 @@ const ACTION_CLASS = "rounded! -ml-px";
 /** The opening of the Wikipedia article, with the link and license notice its license asks for. */
 function Summary({ text, article }: { text: string; article: string }) {
   return (
-    <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed">
+    <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed lg:text-right">
       {text}{" "}
       <a
         href={`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
