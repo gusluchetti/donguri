@@ -22,7 +22,7 @@ export type Media = {
   seasonCount: number | null;
   episodeCount: number | null;
   sitelinksCount: number | null;
-  countryOfOrigin: string | null;
+  countries: string[];
   imdbId: string | null;
   tmdbId: string | null;
   malId: string | null;
@@ -64,7 +64,7 @@ export function workToMedia(
     seasonCount: work.seasonCount,
     episodeCount: work.episodeCount,
     sitelinksCount: work.sitelinks,
-    countryOfOrigin: work.countries.map(countryName).join(", ") || null,
+    countries: work.countries.map(countryName),
     imdbId: id("imdb"),
     tmdbId: tmdbTv ? `tv/${tmdbTv}` : tmdbMovie ? `movie/${tmdbMovie}` : null,
     malId: id("mal"),

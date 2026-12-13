@@ -17,7 +17,7 @@ import { catalogEntryOptions, trackedIdsOptions } from "~/features/catalog/catal
 import { SoundEngine } from "~/features/catalog/catalog.sound";
 import { CoverThumb } from "~/features/catalog/components/CoverThumb";
 import { StampBadge } from "~/features/catalog/components/StampBadge";
-import { GroupedChips } from "~/features/media/components/GroupedChips";
+import { Chips, More } from "~/features/media/components/Chips";
 import { RelatedSections } from "~/features/media/components/RelatedWorks";
 import type { getMedia } from "~/features/media/media.functions";
 import { getRandomMediaId } from "~/features/media/media.functions";
@@ -33,6 +33,7 @@ import {
   type WatchedEpisodes,
 } from "~/features/media/media-types";
 import type { EntityRole } from "~/features/works/works.entities";
+import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -281,6 +282,11 @@ const ENTITY_LABELS: Record<EntityRole, string> = {
   location: "set in",
 };
 
+/** Long lists few readers want at a glance: shown once asked for. */
+const DETAIL_ROLES: ReadonlySet<EntityRole> = new Set(["subject", "location"]);
+
+type Fact = { text: string; more?: string[]; bold?: boolean };
+
 function buildExternalLinks(
   data: NonNullable<Awaited<ReturnType<typeof getMedia>>>,
 ): { label: string; url: string }[] {
@@ -318,19 +324,24 @@ function buildExternalLinks(
   return links;
 }
 
-function buildMetaParts(data: NonNullable<Awaited<ReturnType<typeof getMedia>>>): string[] {
-  const parts: string[] = [];
+function buildMetaParts(data: NonNullable<Awaited<ReturnType<typeof getMedia>>>): Fact[] {
+  const parts: Fact[] = [];
   if (data.startYear) {
-    parts.push(
-      data.endYear && data.endYear !== data.startYear
-        ? `${data.startYear}\u2013${data.endYear}`
-        : String(data.startYear),
-    );
+    parts.push({
+      text:
+        data.endYear && data.endYear !== data.startYear
+          ? `${data.startYear}\u2013${data.endYear}`
+          : String(data.startYear),
+      bold: true,
+    });
   }
-  if (data.countryOfOrigin) parts.push(data.countryOfOrigin);
-  if (data.runtimeMinutes && data.mediaType === "movie") parts.push(`${data.runtimeMinutes} min`);
-  if (data.seasonCount) parts.push(`${data.seasonCount} seasons`);
-  if (data.episodeCount && data.episodeCount > 1) parts.push(`${data.episodeCount} episodes`);
+  if (data.countries.length > 0)
+    parts.push({ text: data.countries[0], more: data.countries.slice(1) });
+  if (data.runtimeMinutes && data.mediaType === "movie")
+    parts.push({ text: `${data.runtimeMinutes} min` });
+  if (data.seasonCount) parts.push({ text: `${data.seasonCount} seasons` });
+  if (data.episodeCount && data.episodeCount > 1)
+    parts.push({ text: `${data.episodeCount} episodes` });
   return parts;
 }
 
@@ -511,6 +522,11 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
   const mediaDisplayType = displayMediaType(data.mediaType, data.animationOrigin);
   const externalLinks = useMemo(() => buildExternalLinks(data), [data]);
   const metaParts = useMemo(() => buildMetaParts(data), [data]);
+  const [showDetails, setShowDetails] = useState(false);
+  const hasDetails = data.entities.some((group) => DETAIL_ROLES.has(group.role));
+  const entities = showDetails
+    ? data.entities
+    : data.entities.filter((group) => !DETAIL_ROLES.has(group.role));
 
   return (
     <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
@@ -544,25 +560,29 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.9rem] text-dg-text-tertiary font-mono">
               {metaParts.map((part, i) => (
                 <span
-                  key={part}
-                  className={`flex items-center gap-2 ${i === 0 && data.startYear ? "font-bold text-dg-text-secondary" : ""}`}
+                  key={part.text}
+                  className={cn(
+                    "flex items-center gap-2",
+                    part.bold && "font-bold text-dg-text-secondary",
+                  )}
                 >
                   {i > 0 && (
                     <span className="hidden sm:inline" aria-hidden>
                       &middot;
                     </span>
                   )}
-                  {part}
+                  {part.text}
+                  {part.more && <More names={part.more} />}
                 </span>
               ))}
             </div>
           )}
-          {data.platforms.length > 0 && <GroupedChips items={data.platforms} />}
-          {data.genres.length > 0 && <GroupedChips items={data.genres} />}
-          {data.tags.length > 0 && <GroupedChips items={data.tags} quiet />}
-          {data.entities.length > 0 && (
+          {data.platforms.length > 0 && <Chips items={data.platforms} max={1} />}
+          {data.genres.length > 0 && <Chips items={data.genres} />}
+          {data.tags.length > 0 && <Chips items={data.tags} quiet />}
+          {entities.length > 0 && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 m-0 text-xs font-mono">
-              {data.entities.map((group) => (
+              {entities.map((group) => (
                 <Fragment key={group.role}>
                   <dt className="text-dg-text-tertiary">{ENTITY_LABELS[group.role]}</dt>
                   <dd className="m-0 text-dg-text-secondary">
@@ -571,6 +591,15 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
                 </Fragment>
               ))}
             </dl>
+          )}
+          {hasDetails && (
+            <button
+              type="button"
+              onClick={() => setShowDetails(!showDetails)}
+              className="self-start p-0 bg-transparent border-0 cursor-pointer text-xs font-mono text-dg-text-tertiary hover:text-dg-accent"
+            >
+              {showDetails ? "less" : "more"}
+            </button>
           )}
           <div className="flex flex-wrap gap-1.5 sm:mt-auto">
             {externalLinks.map((link) => (
