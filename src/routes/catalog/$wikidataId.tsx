@@ -174,6 +174,24 @@ const INFO_CARD_PAD = "clamp(8px, 2%, 16px)";
 // Same size as the shuffle button on the search page; the card pins them to its corner.
 const ACTION_CLASS = "rounded! -ml-px";
 
+/** The opening of the Wikipedia article, with the link and license notice its license asks for. */
+function Summary({ text, article }: { text: string; article: string }) {
+  return (
+    <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed">
+      {text}{" "}
+      <a
+        href={`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Text from Wikipedia, under the CC BY-SA 4.0 license"
+        className="text-xs font-mono text-dg-text-tertiary hover:text-dg-accent no-underline whitespace-nowrap"
+      >
+        wikipedia, cc by-sa {"\u2197"}
+      </a>
+    </p>
+  );
+}
+
 /**
  * Top right of the title card: shuffle, and "back" once this title was reached from another
  * one (a shuffle or a related title). Search is in the navigation, so it is not repeated here.
@@ -545,11 +563,15 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
     ? data.entities
     : data.entities.filter((group) => !DETAIL_ROLES.has(group.role));
 
+  // Beside the facts on a wide screen, among them on a narrow one.
+  const summary = data.summary && <Summary {...data.summary} />;
+
   return (
     <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
       <div className="max-w-[1100px] mx-auto px-g1 sm:px-g3 pt-2 sm:pt-3 pb-g3 sm:pb-g4">
         <InfoCard
           actions={<TitleActions />}
+          aside={summary}
           posterSlot={
             <CoverThumb
               title={data.title}
@@ -598,20 +620,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
           {data.platforms.length > 0 && <Chips items={data.platforms} max={1} />}
           {data.genres.length > 0 && <Chips items={data.genres} />}
           {data.tags.length > 0 && <Chips items={data.tags} quiet />}
-          {data.summary && (
-            <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 leading-relaxed">
-              {data.summary.text}{" "}
-              <a
-                href={`https://en.wikipedia.org/wiki/${encodeURIComponent(data.summary.article.replaceAll(" ", "_"))}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Text from Wikipedia, under the CC BY-SA 4.0 licence"
-                className="text-xs font-mono text-dg-text-tertiary hover:text-dg-accent no-underline whitespace-nowrap"
-              >
-                wikipedia, cc by-sa {"\u2197"}
-              </a>
-            </p>
-          )}
+          {summary && <div className="lg:hidden">{summary}</div>}
           {entities.length > 0 && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 m-0 text-xs font-mono">
               {entities.map((group) => (
