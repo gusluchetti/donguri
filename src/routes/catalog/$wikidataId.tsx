@@ -166,7 +166,8 @@ function MediaDetailRouter() {
 const INFO_CARD_CLASS = "rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4";
 const INFO_CARD_PAD = "clamp(8px, 2%, 16px)";
 
-const ACTION_CLASS = "rounded! w-9! h-9! sm:w-7! sm:h-7!";
+// Same size as the shuffle button on the search page; the card pins them to its corner.
+const ACTION_CLASS = "rounded! -ml-px";
 
 /**
  * Top right of the title card: shuffle, and "back" once this title was reached from another
@@ -182,12 +183,12 @@ function TitleActions() {
       <ClientOnly>
         {cameFromTitle && (
           <IconButton title="Back to the previous title" onClick={back} className={ACTION_CLASS}>
-            <ArrowLeft size={15} weight="bold" />
+            <ArrowLeft size={17} weight="bold" />
           </IconButton>
         )}
       </ClientOnly>
       <IconButton title="Random title" onClick={shuffle} className={ACTION_CLASS}>
-        <Shuffle size={15} weight="bold" />
+        <Shuffle size={17} weight="bold" />
       </IconButton>
     </>
   );
@@ -195,8 +196,8 @@ function TitleActions() {
 
 function MediaDetailSkeleton() {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
-      <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
+    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+      <div className="max-w-[1100px] mx-auto px-g1 sm:px-g3 pt-2 sm:pt-3 pb-g3 sm:pb-g4">
         <InfoCard
           actions={<TitleActions />}
           posterSlot={<div className="w-full h-full bg-dg-elevated" />}
@@ -224,8 +225,8 @@ function MediaStubPage({
   const displayType = displayMediaType(stub.mediaType ?? "movie", stub.animationOrigin ?? null);
 
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
-      <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
+    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+      <div className="max-w-[1100px] mx-auto px-g1 sm:px-g3 pt-2 sm:pt-3 pb-g3 sm:pb-g4">
         <InfoCard
           actions={<TitleActions />}
           posterSlot={
@@ -506,8 +507,8 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
   const metaParts = useMemo(() => buildMetaParts(data), [data]);
 
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
-      <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
+    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+      <div className="max-w-[1100px] mx-auto px-g1 sm:px-g3 pt-2 sm:pt-3 pb-g3 sm:pb-g4">
         <InfoCard
           actions={<TitleActions />}
           posterSlot={

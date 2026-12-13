@@ -8,7 +8,10 @@ export function InfoCard({
   className,
 }: {
   posterSlot: ReactNode;
-  /** Buttons for the card's top right corner. */
+  /**
+   * Buttons that form the card's top right corner. They sit on the card's own border, so the
+   * last one is exactly where the shuffle button is on the search page.
+   */
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -21,14 +24,7 @@ export function InfoCard({
       )}
       style={{ padding: "clamp(8px, 2%, 16px)", paddingBottom: "clamp(12px, 3%, 20px)" }}
     >
-      {actions && (
-        <div
-          className="absolute flex gap-1.5"
-          style={{ top: "clamp(8px, 2%, 16px)", right: "clamp(8px, 2%, 16px)" }}
-        >
-          {actions}
-        </div>
-      )}
+      {actions && <div className="absolute -top-px -right-px flex">{actions}</div>}
       <div
         className="flex flex-col sm:flex-row sm:items-stretch"
         style={{ gap: "clamp(8px, 2%, 16px)" }}

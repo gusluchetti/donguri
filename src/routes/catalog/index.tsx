@@ -273,6 +273,7 @@ const SearchBar = forwardRef<
           </button>
         )}
       </div>
+      {mobileExtra}
       <IconButton
         variant="surface"
         title="Random title"
@@ -281,7 +282,6 @@ const SearchBar = forwardRef<
       >
         <Shuffle size={17} weight="bold" />
       </IconButton>
-      {mobileExtra}
     </div>
   );
 });
@@ -454,16 +454,6 @@ function CatalogPage() {
   return (
     <div className="text-dg-text flex-1 font-body flex flex-col overflow-hidden">
       <div className="max-w-[1100px] mx-auto w-full px-g1 sm:px-g3 pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
-        <div className="flex items-center justify-center gap-1.5 text-[0.7rem] text-dg-text-tertiary sm:hidden">
-          <button
-            type="button"
-            onClick={() => setShowFeedback(true)}
-            className="bg-transparent border-none p-0 cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary"
-          >
-            feedback
-          </button>
-        </div>
-
         <div className="relative" ref={filterDropdownRef}>
           <SearchBar
             ref={searchRef}
@@ -497,6 +487,16 @@ function CatalogPage() {
               />
             </div>
           )}
+        </div>
+
+        <div className="flex items-center justify-center gap-1.5 text-[0.7rem] text-dg-text-tertiary sm:hidden">
+          <button
+            type="button"
+            onClick={() => setShowFeedback(true)}
+            className="bg-transparent border-none p-0 cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary"
+          >
+            feedback
+          </button>
         </div>
 
         <div className="hidden sm:block">
