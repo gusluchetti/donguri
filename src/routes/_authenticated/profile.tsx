@@ -382,8 +382,8 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
             >
               <div className="absolute left-0 top-[15%] bottom-[15%] w-[2.5px] rounded-r-sm bg-transparent group-hover:bg-[var(--line-color)] group-hover:shadow-[0_0_8px_var(--line-color)]" />
               <CoverThumb
-                mediaType={type}
                 title={entry.mediaTitle ?? ""}
+                year={entry.startYear}
                 size={32}
                 posterUrl={entry.posterUrl ?? undefined}
               />

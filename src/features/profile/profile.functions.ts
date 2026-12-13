@@ -27,6 +27,7 @@ export type RecentEntry = {
   isFavorite: boolean;
   updatedAt: string | null;
   posterUrl: string | null;
+  startYear: number | null;
 };
 
 export type ProfileData = {
@@ -77,6 +78,7 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
           isFavorite: entries.isFavorite,
           updatedAt: sql<string | null>`${entries.updatedAt}::text`,
           posterUrl: sql<string | null>`NULL`,
+          startYear: sql<number | null>`extract(year from ${works.releaseDate})::int`,
         })
         .from(entries)
         .innerJoin(works, eq(works.wikidataId, entries.wikidataId))

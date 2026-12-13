@@ -95,6 +95,7 @@ export const getUserCatalogEntries = createServerFn({ method: "GET" }).handler(a
     episodeCount: work.episodeCount,
     seasonCount: work.seasonCount,
     posterUrl: null as string | null,
+    startYear: work.releaseDate ? Number.parseInt(work.releaseDate.slice(0, 4), 10) : null,
     mediaUpdatedAt: work.updatedAt,
   }));
 });
