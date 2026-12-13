@@ -69,11 +69,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       // The development site wears a filled tile, so its tabs are told from the live site's.
-      {
-        rel: "icon",
-        type: "image/svg+xml",
-        href: import.meta.env.DEV ? "/acorn-dev.svg" : "/acorn.svg",
-      },
+      { rel: "icon", href: import.meta.env.DEV ? "/favicon-dev.ico" : "/favicon.ico" },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "apple-touch-icon", href: "/icon-180.png" },
       // Splash screens — light + dark per device
