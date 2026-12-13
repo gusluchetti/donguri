@@ -56,7 +56,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "donguri" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { title: pageTitle("donguri") },
+      { title: pageTitle() },
       {
         name: "description",
         content: "Track movies, TV, anime and games in one catalog that stays yours.",
@@ -68,7 +68,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       }),
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/acorn.svg" },
+      // The development site wears a filled tile, so its tabs are told from the live site's.
+      {
+        rel: "icon",
+        type: "image/svg+xml",
+        href: import.meta.env.DEV ? "/acorn-dev.svg" : "/acorn.svg",
+      },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "apple-touch-icon", href: "/icon-180.png" },
       // Splash screens — light + dark per device
@@ -465,7 +470,7 @@ function RootError({ error, reset }: ErrorComponentProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Something went wrong — donguri</title>
+        <title>Something went wrong · donguri</title>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script for theme init before paint */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />

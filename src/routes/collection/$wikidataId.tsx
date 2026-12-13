@@ -20,10 +20,10 @@ export const Route = createFileRoute("/collection/$wikidataId")({
   },
   staleTime: 5 * 60 * 1000,
   head: ({ loaderData }) => {
-    const title = `${loaderData?.title ?? "Collection"} — donguri`;
+    const title = pageTitle(loaderData?.title ?? "Collection");
     return {
       meta: [
-        { title: pageTitle(title) },
+        { title },
         ...ogTags({
           title,
           description: "Every title in this collection, in order.",
