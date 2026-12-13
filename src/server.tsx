@@ -2,6 +2,7 @@ import { JoseKey } from "@atproto/jwk-jose";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { catalogStatus } from "~/catalog/runs";
 import { cleanEnv, getPublicUrl } from "./lib/env";
+import { movedTo } from "./lib/moved";
 import { logged } from "./lib/request-log";
 import { formatSamples, productSamples } from "./metrics";
 import { sitemapResponse } from "./sitemap";
@@ -56,13 +57,10 @@ const respond = async (request: Request) => {
     if (sitemap) return sitemap;
   }
 
-  // 301 redirect old /media/ paths to /catalog/
-  if (url.pathname.startsWith("/media/")) {
-    const newPath = url.pathname.replace(/^\/media\//, "/catalog/");
-    return new Response(null, {
-      status: 301,
-      headers: { Location: `${newPath}${url.search}` },
-    });
+  // Addresses this site used to have, sent on for good: links and bookmarks keep working.
+  const moved = movedTo(url.pathname);
+  if (moved) {
+    return new Response(null, { status: 301, headers: { Location: `${moved}${url.search}` } });
   }
 
   if (url.pathname === "/.well-known/jwks.json") {

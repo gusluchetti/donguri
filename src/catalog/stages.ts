@@ -1,5 +1,5 @@
 /**
- * Network and file stages of the catalog importer. Each reads the previous stage's artefact and
+ * Network and file stages of the catalog importer. Each reads the previous stage's artifact and
  * writes its own, so any of them can be re-run alone. Nothing here holds the catalog in memory.
  *
  *   select    query service      -> qids.txt
@@ -46,7 +46,7 @@ export type Counts = Record<string, number | string | Record<string, number>>;
 
 /**
  * Every item of an accepted type. With --limit, only the best-known ones by number of
- * Wikipedia editions: a small, recognisable catalog for fixtures and development.
+ * Wikipedia editions: a small, recognizable catalog for fixtures and development.
  */
 export async function select(options: StageOptions): Promise<Counts> {
   const types = acceptedTypes();

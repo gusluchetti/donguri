@@ -246,7 +246,7 @@ export type RelationType = (typeof RELATION_PROPERTIES)[keyof typeof RELATION_PR
 
 /**
  * The people, places, subjects and companies a work points at, by the part they play. They
- * are Wikidata items of any kind, kept by id; their names are looked up afterwards (the
+ * are Wikidata items of any kind, kept by id; their names are looked up afterward (the
  * "names" stage).
  */
 export const ENTITY_PROPERTIES = {

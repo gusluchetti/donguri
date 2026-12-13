@@ -14,7 +14,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { ulid } from "ulid";
-import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/media/media-types";
+import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/entries/entries.tracking";
 
 export const users = pgTable("users", {
   id: text("id")
@@ -323,7 +323,7 @@ export const workSummaries = pgTable("work_summaries", {
 });
 
 /**
- * One row per searchable title of a work, already normalised (see `searchKey`). Narrow on
+ * One row per searchable title of a work, already normalized (see `searchKey`). Narrow on
  * purpose: type-ahead reads only this table, then joins the handful of hits back to `works`.
  * `rank` is a copy of the work's ordering value so results sort without touching `works`.
  *
@@ -486,7 +486,7 @@ export const entries = pgTable(
     replayCount: integer("replay_count").notNull().default(0),
     /** The day the user says they watched it. */
     watchedOn: date("watched_on"),
-    /** Series: which episodes were watched and when, per season; see media-types.ts. */
+    /** Series: which episodes were watched and when, per season; see entries.tracking.ts. */
     watchedEpisodes: jsonb("watched_episodes").$type<WatchedEpisodes | RunWatchedEpisodes>(),
     /** Series without episode-level data: how many episodes in. */
     episodeProgress: integer("episode_progress"),

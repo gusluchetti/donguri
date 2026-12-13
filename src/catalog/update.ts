@@ -154,11 +154,11 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
   const listed = await episodesStage(options, "changed");
   const names = await namesStage(options);
   // New works, and works whose article was written since they were last asked about.
-  const summarised = await summariesStage({ ...options, limit: SUMMARIES_PER_UPDATE });
+  const summarized = await summariesStage({ ...options, limit: SUMMARIES_PER_UPDATE });
   return {
     ...counts,
     named: names.named,
-    summaries: summarised.summaries,
+    summaries: summarized.summaries,
     seasonEpisodeCounts: listed.changed,
     episodes: listed.episodes,
     since,

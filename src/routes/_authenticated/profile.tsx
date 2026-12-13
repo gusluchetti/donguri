@@ -5,23 +5,19 @@ import { clear } from "idb-keyval";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
+import { SectionHeader } from "~/components/SectionHeader";
 import { logout } from "~/features/auth/auth.functions";
-import { SoundEngine } from "~/features/catalog/catalog.sound";
-import { CoverThumb } from "~/features/catalog/components/CoverThumb";
-import { StampBadge } from "~/features/catalog/components/StampBadge";
-import { StatusBadge } from "~/features/catalog/components/StatusBadge";
-import { StatusIcon } from "~/features/catalog/components/StatusIcon";
+import { StatusBadge } from "~/features/entries/components/StatusBadge";
+import { StatusIcon } from "~/features/entries/components/StatusIcon";
+import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
-import { SectionHeader } from "~/features/media/components/SectionHeader";
-import {
-  displayMediaType,
-  STAMP_COLORS,
-  STATUS_ORDER,
-  type StatusValue,
-} from "~/features/media/media-types";
 import type { ProfileData } from "~/features/profile/profile.functions";
 import { profileDataOptions } from "~/features/profile/profile.queries";
+import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { StampBadge } from "~/features/works/components/StampBadge";
+import { displayMediaType, STAMP_COLORS } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
+import { SoundEngine } from "~/lib/sound";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   loader: async ({ context }) => {
@@ -61,7 +57,7 @@ function ProfilePage() {
             <p className="font-display text-[1.3rem] text-dg-text-secondary">
               your catalog is empty
             </p>
-            <LinkButton to="/catalog" variant="accent" onClick={() => SoundEngine.click()}>
+            <LinkButton to="/search" variant="accent" onClick={() => SoundEngine.click()}>
               search titles
             </LinkButton>
           </div>
@@ -376,9 +372,9 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
           const typeColor = STAMP_COLORS[type] ?? "var(--color-dg-accent)";
           return (
             <Link
-              key={entry.mediaWikidataId}
-              to="/catalog/$wikidataId"
-              params={{ wikidataId: entry.mediaWikidataId }}
+              key={entry.workWikidataId}
+              to="/title/$wikidataId"
+              params={{ wikidataId: entry.workWikidataId }}
               className="flex items-center gap-g1 px-2 py-1.5 no-underline text-dg-text hover:bg-dg-row-hover hover:translate-x-[3px] relative group"
               style={
                 {
@@ -390,13 +386,13 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
               <div className="absolute left-0 top-[15%] bottom-[15%] w-[2.5px] rounded-r-sm bg-transparent group-hover:bg-[var(--line-color)] group-hover:shadow-[0_0_8px_var(--line-color)]" />
               <CoverThumb
                 mediaType={type}
-                title={entry.mediaTitle ?? ""}
+                title={entry.workTitle ?? ""}
                 year={entry.startYear}
                 size={32}
                 posterUrl={entry.posterUrl ?? undefined}
               />
               <span className="flex-1 min-w-0 text-[0.8rem] truncate">
-                {entry.mediaTitle ?? "Untitled"}
+                {entry.workTitle ?? "Untitled"}
               </span>
               <div className="w-5 shrink-0">
                 <StampBadge type={type} index={i} />

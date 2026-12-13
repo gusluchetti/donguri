@@ -1,4 +1,4 @@
-/** Where each stage keeps its artefact, and line-delimited JSON helpers. */
+/** Where each stage keeps its artifact, and line-delimited JSON helpers. */
 import {
   closeSync,
   createReadStream,

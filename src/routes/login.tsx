@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { AcornIcon } from "~/components/AcornIcon";
 import { SignInSection } from "~/features/auth/components/SignInSection";
-import { AcornIcon } from "~/features/media/components/AcornIcon";
 import { ogTags, pageTitle } from "~/lib/og";
 
 export const Route = createFileRoute("/login")({

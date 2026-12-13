@@ -13,30 +13,29 @@ import { IconButton } from "~/components/IconButton";
 import { InfoCard } from "~/components/InfoCard";
 import { LinkButton } from "~/components/LinkButton";
 import { Spinner } from "~/components/Spinner";
-import { catalogEntryOptions, trackedIdsOptions } from "~/features/catalog/catalog.queries";
-import { SoundEngine } from "~/features/catalog/catalog.sound";
-import { CoverThumb } from "~/features/catalog/components/CoverThumb";
-import { StampBadge } from "~/features/catalog/components/StampBadge";
-import { Chips, More } from "~/features/media/components/Chips";
-import { RelatedSections } from "~/features/media/components/RelatedWorks";
-import type { getMedia } from "~/features/media/media.functions";
-import { getRandomMediaId } from "~/features/media/media.functions";
-import { mediaDetailOptions } from "~/features/media/media.queries";
+import { entryOptions, trackedIdsOptions } from "~/features/entries/entries.queries";
 import {
   countWatchedEpisodes,
   currentRunWatched,
-  displayMediaType,
   flattenForSave,
-  mediaTypeLabel,
   normalizeRuns,
   type RunWatchedEpisodes,
   type WatchedEpisodes,
-} from "~/features/media/media-types";
+} from "~/features/entries/entries.tracking";
+import { Chips, More } from "~/features/works/components/Chips";
+import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { RelatedSections } from "~/features/works/components/RelatedWorks";
+import { StampBadge } from "~/features/works/components/StampBadge";
 import type { EntityRole } from "~/features/works/works.entities";
+import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
+import type { getWork } from "~/features/works/works.functions";
+import { getRandomWorkId } from "~/features/works/works.functions";
+import { workOptions } from "~/features/works/works.queries";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
+import { SoundEngine } from "~/lib/sound";
 import { EpisodeTracker } from "./-episodes";
 import { TrackingPanel } from "./-tracking";
 
@@ -44,7 +43,7 @@ const rootRoute = getRouteApi("__root__");
 
 type FullLoaderData = {
   kind: "full";
-  media: NonNullable<Awaited<ReturnType<typeof getMedia>>>;
+  work: NonNullable<Awaited<ReturnType<typeof getWork>>>;
 };
 
 type StubLoaderData = {
@@ -59,56 +58,56 @@ type StubLoaderData = {
 
 type LoaderData = FullLoaderData | StubLoaderData;
 
-export const Route = createFileRoute("/catalog/$wikidataId")({
+export const Route = createFileRoute("/title/$wikidataId")({
   loader: async ({ params, context }): Promise<LoaderData> => {
     if (context.auth) {
       context.queryClient.ensureQueryData(trackedIdsOptions()).then(
         () => {
-          context.queryClient.prefetchQuery(catalogEntryOptions(params.wikidataId));
+          context.queryClient.prefetchQuery(entryOptions(params.wikidataId));
         },
         () => {},
       );
     }
 
-    const media = await context.queryClient.ensureQueryData(mediaDetailOptions(params.wikidataId));
+    const work = await context.queryClient.ensureQueryData(workOptions(params.wikidataId));
 
     // A title merged into another on Wikidata comes back under the surviving id.
-    if (media && media.wikidataId !== params.wikidataId) {
+    if (work && work.wikidataId !== params.wikidataId) {
       throw redirect({
-        to: "/catalog/$wikidataId",
-        params: { wikidataId: media.wikidataId },
+        to: "/title/$wikidataId",
+        params: { wikidataId: work.wikidataId },
         replace: true,
       });
     }
 
-    if (media?.posterUrl) {
-      prefetchImage(media.posterUrl);
+    if (work?.posterUrl) {
+      prefetchImage(work.posterUrl);
     }
 
-    if (media) {
-      return { kind: "full", media };
+    if (work) {
+      return { kind: "full", work };
     }
 
     throw new Error("Title not found");
   },
-  pendingComponent: MediaDetailSkeleton,
+  pendingComponent: WorkSkeleton,
   head: ({ loaderData }) => {
     const title =
       loaderData?.kind === "full"
-        ? loaderData.media.title
+        ? loaderData.work.title
         : loaderData?.kind === "stub"
           ? loaderData.stub.title
-          : "Media";
+          : "WorkView";
 
     // The year tells a remake from the original, as film sites do.
-    const year = loaderData?.kind === "full" ? loaderData.media.startYear : null;
+    const year = loaderData?.kind === "full" ? loaderData.work.startYear : null;
     const tab = pageTitle(year ? `${title} (${year})` : title);
     let description = "";
     let ogType = "website";
     let wikidataId = "";
 
     if (loaderData?.kind === "full") {
-      const m = loaderData.media;
+      const m = loaderData.work;
       wikidataId = m.wikidataId;
       description = m.description ?? "";
 
@@ -135,13 +134,13 @@ export const Route = createFileRoute("/catalog/$wikidataId")({
         ...ogTags({
           title: tab,
           description,
-          path: wikidataId ? `/catalog/${wikidataId}` : "/catalog",
+          path: wikidataId ? `/title/${wikidataId}` : "/search",
           type: ogType,
         }),
       ],
     };
   },
-  component: MediaDetailRouter,
+  component: WorkRoute,
 });
 
 function useNavBack() {
@@ -155,17 +154,17 @@ function useShuffleNav() {
   const navigate = useNavigate();
   return useCallback(async () => {
     SoundEngine.dice();
-    const id = await getRandomMediaId();
+    const id = await getRandomWorkId();
     if (id) {
-      navigate({ to: "/catalog/$wikidataId", params: { wikidataId: id }, state: { back: true } });
+      navigate({ to: "/title/$wikidataId", params: { wikidataId: id }, state: { back: true } });
     }
   }, [navigate]);
 }
 
-function MediaDetailRouter() {
+function WorkRoute() {
   const loaderData = Route.useLoaderData();
-  if (loaderData.kind === "stub") return <MediaStubPage stub={loaderData.stub} />;
-  return <MediaDetailPage wikidataId={loaderData.media.wikidataId} />;
+  if (loaderData.kind === "stub") return <WorkStubPage stub={loaderData.stub} />;
+  return <WorkPage wikidataId={loaderData.work.wikidataId} />;
 }
 
 const INFO_CARD_CLASS = "rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4";
@@ -217,7 +216,7 @@ function TitleActions() {
   );
 }
 
-function MediaDetailSkeleton() {
+function WorkSkeleton() {
   return (
     <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
       <div className="max-w-[1100px] mx-auto px-g1 sm:px-g3 pt-2 sm:pt-3 pb-g3 sm:pb-g4">
@@ -234,7 +233,7 @@ function MediaDetailSkeleton() {
   );
 }
 
-function MediaStubPage({
+function WorkStubPage({
   stub,
 }: {
   stub: {
@@ -310,7 +309,7 @@ const DETAIL_ROLES: ReadonlySet<EntityRole> = new Set(["subject", "location"]);
 type Fact = { text: string; more?: string[]; bold?: boolean; hint?: string };
 
 function buildExternalLinks(
-  data: NonNullable<Awaited<ReturnType<typeof getMedia>>>,
+  data: NonNullable<Awaited<ReturnType<typeof getWork>>>,
 ): { label: string; url: string }[] {
   const links: { label: string; url: string }[] = [];
   const isAnime = data.animationOrigin === "anime";
@@ -355,7 +354,7 @@ function buildExternalLinks(
   return links;
 }
 
-function buildMetaParts(data: NonNullable<Awaited<ReturnType<typeof getMedia>>>): Fact[] {
+function buildMetaParts(data: NonNullable<Awaited<ReturnType<typeof getWork>>>): Fact[] {
   const parts: Fact[] = [];
   if (data.startYear) {
     parts.push({
@@ -478,8 +477,8 @@ function ActivityTimeline({
   );
 }
 
-function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
-  const { data } = useSuspenseQuery(mediaDetailOptions(wikidataId));
+function WorkPage({ wikidataId }: { wikidataId: string }) {
+  const { data } = useSuspenseQuery(workOptions(wikidataId));
   if (!data) throw new Error("Title not found");
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
@@ -492,7 +491,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
   const [localStatus, setLocalStatus] = useState<string | null>(null);
 
   const entryQuery = useQuery({
-    ...catalogEntryOptions(wikidataId),
+    ...entryOptions(wikidataId),
     enabled: !!auth,
   });
 

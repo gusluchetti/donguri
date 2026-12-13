@@ -1,4 +1,4 @@
-import { STATUS_LABELS_GENERIC, type StatusValue } from "~/features/media/media-types";
+import { STATUS_LABELS_GENERIC, type StatusValue } from "~/features/entries/entries.tracking";
 import { StatusIcon } from "./StatusIcon";
 
 const STATUS_COLOR_MAP: Record<StatusValue, string> = {

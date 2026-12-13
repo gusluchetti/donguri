@@ -32,16 +32,16 @@ let listening = false;
 
 const isLetter = (key: string) => /^[a-z]$/.test(key);
 /** Letters compare case-insensitively; whether Shift was held is checked separately. */
-const normalise = (key: string) => (key.length === 1 ? key.toLowerCase() : key);
+const normalize = (key: string) => (key.length === 1 ? key.toLowerCase() : key);
 
 function parse(hotkey: string): { key: string; shift: boolean } {
   const parts = hotkey.split("+");
-  return { key: normalise(parts.at(-1) ?? ""), shift: parts.includes("Shift") };
+  return { key: normalize(parts.at(-1) ?? ""), shift: parts.includes("Shift") };
 }
 
 function onKeyDown(event: KeyboardEvent) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const key = normalise(event.key);
+  const key = normalize(event.key);
   const typing = isInputFocused();
   const now = Date.now();
 
@@ -114,8 +114,8 @@ export function useHotkeySequence(
   useEffect(
     () =>
       register(sequences, {
-        first: normalise(first),
-        second: normalise(second),
+        first: normalize(first),
+        second: normalize(second),
         enabled: () => latest.current.options.enabled !== false,
         run: () => latest.current.callback(),
       }),

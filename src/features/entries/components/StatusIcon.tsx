@@ -1,6 +1,6 @@
 import type { Icon as IconType, IconWeight } from "@phosphor-icons/react";
 import { Check, CircleDashed, Pause, Play, Star, X } from "@phosphor-icons/react";
-import type { StatusValue } from "~/features/media/media-types";
+import type { StatusValue } from "~/features/entries/entries.tracking";
 
 const STATUS_ICON_MAP: Record<StatusValue, { Icon: IconType; weight: IconWeight }> = {
   planned: { Icon: CircleDashed, weight: "bold" },

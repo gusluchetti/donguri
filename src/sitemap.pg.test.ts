@@ -30,15 +30,15 @@ describe("sitemap", () => {
     const page = await sitemapPage(base, 0);
     expect(page).toContain(`<url><loc>${base}/</loc></url>`);
     expect(page).toContain(
-      `<url><loc>${base}/catalog/${ids[0]}</loc><lastmod>2026-03-04</lastmod></url>`,
+      `<url><loc>${base}/title/${ids[0]}</loc><lastmod>2026-03-04</lastmod></url>`,
     );
-    expect(page).toContain(`${base}/catalog/${ids[2]}<`);
+    expect(page).toContain(`${base}/title/${ids[2]}<`);
     expect(page).not.toContain(ids[1]);
   });
 
   it("splits titles over pages without repeating or losing any", async () => {
     const locs = (xml: string | null) =>
-      [...(xml ?? "").matchAll(/\/catalog\/(Q\d+)</g)].map((m) => m[1]);
+      [...(xml ?? "").matchAll(/\/title\/(Q\d+)</g)].map((m) => m[1]);
     const all = locs(await sitemapPage(base, 0));
     const paged = [...locs(await sitemapPage(base, 0, 2)), ...locs(await sitemapPage(base, 1, 2))];
     expect(paged).toEqual(all.slice(0, 4));
@@ -56,6 +56,6 @@ describe("sitemap", () => {
     expect(await (await sitemapResponse("/sitemap-0.xml", base))?.text()).toContain("<urlset");
     expect(await sitemapResponse("/sitemap-x.xml", base)).toBeNull();
     expect(await sitemapResponse("/sitemap-9999.xml", base)).toBeNull();
-    expect(await sitemapResponse("/catalog", base)).toBeNull();
+    expect(await sitemapResponse("/search", base)).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ import { works } from "~/db/schema";
 
 export const PAGE_SIZE = 50_000;
 /** Pages that are not titles; they lead the first page. */
-const FIXED_PATHS = ["/", "/catalog"];
+const FIXED_PATHS = ["/", "/search"];
 
 const XML = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
@@ -47,7 +47,7 @@ export async function sitemapPage(
   if (page > 0 && rows.length === 0) return null;
   const urls = rows.map(
     (row) =>
-      `<url><loc>${base}/catalog/${row.wikidataId}</loc><lastmod>${day(row.updatedAt)}</lastmod></url>`,
+      `<url><loc>${base}/title/${row.wikidataId}</loc><lastmod>${day(row.updatedAt)}</lastmod></url>`,
   );
   if (page === 0)
     urls.unshift(...FIXED_PATHS.map((path) => `<url><loc>${base}${path}</loc></url>`));

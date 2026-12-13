@@ -1,7 +1,4 @@
-export function mediaTypeLabel(type: string): string {
-  if (type === "tv_series") return "TV";
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
+/** What tracking a title involves: statuses and their wording, ratings, watched episodes. */
 
 /**
  * Maps 0–100 rating to a color: dark red → amber → green.
@@ -77,7 +74,7 @@ export function statusLabel(status: StatusValue, mediaType?: string): string | n
   return STATUS_LABELS_GENERIC[status];
 }
 
-/** Filters STATUS_ORDER to visible statuses for the given media type. */
+/** Filters STATUS_ORDER to visible statuses for the given type of work. */
 export function availableStatuses(mediaType?: string): StatusValue[] {
   if (!mediaType) return [...STATUS_ORDER];
   return STATUS_ORDER.filter((s) => statusLabel(s, mediaType) !== null);
@@ -129,20 +126,6 @@ export const STATUS_BUTTON_INACTIVE: Record<StatusValue, string> = {
   dropped: "border-dg-dropped/25 hover:border-dg-dropped/40",
 };
 
-/** Display type: animation origin when present, otherwise base type. Used for badges/colors/filters. */
-export function displayMediaType(mediaType: string, animationOrigin: string | null): string {
-  return animationOrigin ?? mediaType;
-}
-
-/** Stamp (type badge) color token name per media type */
-export const STAMP_COLORS: Record<string, string> = {
-  movie: "var(--color-dg-movie)",
-  tv_series: "var(--color-dg-tv)",
-  anime: "var(--color-dg-anime)",
-  game: "var(--color-dg-game)",
-};
-
-// HSL hues matching the stamp color CSS vars (for gradient placeholders)
 export type WatchedEpisodes = Record<string, Record<string, string>>;
 export type RunWatchedEpisodes = { runs: WatchedEpisodes[] };
 

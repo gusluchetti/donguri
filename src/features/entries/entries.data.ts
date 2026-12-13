@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import * as z from "zod/mini";
 import type { getDb } from "~/db";
 import { ENTRY_STATUSES, type Entry, entries, type Work, works } from "~/db/schema";
-import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/media/media-types";
+import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/entries/entries.tracking";
 
 type Db = ReturnType<typeof getDb>;
 
