@@ -384,6 +384,7 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
               <CoverThumb
                 mediaType={type}
                 title={entry.mediaTitle ?? ""}
+                year={entry.startYear}
                 size={32}
                 posterUrl={entry.posterUrl ?? undefined}
               />

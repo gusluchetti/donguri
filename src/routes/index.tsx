@@ -45,6 +45,7 @@ type CatalogEntryRow = {
   episodeCount: number | null;
   seasonCount: number | null;
   posterUrl: string | null;
+  startYear: number | null;
   mediaUpdatedAt: Date | string | null;
 };
 
@@ -449,6 +450,7 @@ function WatchlistGrid({ items }: { items: CatalogEntryRow[] }) {
                     ? displayMediaType(item.mediaType, item.animationOrigin)
                     : undefined
                 }
+                year={item.startYear}
                 size={200}
                 posterUrl={item.posterUrl ?? undefined}
                 loading="eager"

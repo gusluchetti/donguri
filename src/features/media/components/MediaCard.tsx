@@ -18,6 +18,7 @@ export function MediaCard({ item, index = 0 }: { item: Media; index?: number }) 
           <CoverThumb
             title={item.title ?? "?"}
             mediaType={displayMediaType(item.mediaType, item.animationOrigin)}
+            year={item.startYear}
             size={120}
             posterUrl={item.posterUrl ?? undefined}
             loading="eager"

@@ -654,6 +654,7 @@ const MediaRow = memo(function MediaRow({
         <CoverThumb
           title={item.title}
           mediaType={displayType}
+          year={item.startYear}
           size={36}
           posterUrl={item.posterUrl ?? undefined}
         />

@@ -1,192 +1,140 @@
-import { useEffect, useRef, useState } from "react";
-import { TYPE_HUES } from "~/features/media/media-types";
-import { useTheme } from "~/lib/theme";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type PosterSpec, posterSpec } from "./poster";
 
-/**
- * Module-level set of image URLs that have already loaded in this session.
- * When a CoverThumb mounts with a URL that's already been loaded, it starts
- * with opacity 1 instead of fading in again — prevents the "flash" when
- * components re-mount from persisted cache on return visits.
- */
+/** Image URLs already loaded in this session: a cover that mounts again shows at once. */
 const loadedUrls = new Set<string>();
 
-/**
- * Hue-based gradient placeholder with first-letter watermark,
- * or real poster when posterUrl is available.
- *
- * Two sizes:
- * - **Small** (default, size <= 60): ~4:3 portrait thumbnail for list rows (36×47).
- * - **Large** (size > 60): 2/3 aspect card for cover grids, deeper gradient,
- *   bigger watermark letter, heavier inner shadow.
- *
- * Poster URLs are stored as full CDN URLs at smallest size (TMDB w92, AniList
- * medium, IGDB cover_small). The server upsizes for detail contexts only.
- */
+type Theme = "dark" | "light";
+
+// The theme as the page shows it, read from <html data-theme>. Null on the server and while
+// hydrating, so both render the same markup; the poster is drawn in the next render.
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+const pageTheme = (): Theme =>
+  document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+const noTheme = () => null;
+
+/** The CSS variable holding a kind's stamp color; every poster color starts from it. */
+function stampVariable(mediaType: string | undefined): string {
+  const kind = mediaType === "tv_series" ? "tv" : mediaType;
+  return `--color-dg-${kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie"}`;
+}
+
+// Posters are pure functions of their inputs, so each is worked out once. A long scroll
+// through the catalog would grow this without end; past the cap it starts over.
+const specs = new Map<string, PosterSpec | null>();
+const MAX_SPECS = 2000;
+
+function specFor(
+  title: string,
+  year: number | null | undefined,
+  variable: string,
+  theme: Theme,
+  width: number,
+): PosterSpec | null {
+  const key = `${theme}|${variable}|${width}|${year ?? ""}|${title}`;
+  let spec = specs.get(key);
+  if (spec === undefined) {
+    const stamp = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+    spec = /^#[0-9a-f]{6}$/i.test(stamp) ? posterSpec({ title, year }, theme, stamp, width) : null;
+    if (specs.size >= MAX_SPECS) specs.clear();
+    specs.set(key, spec);
+  }
+  return spec;
+}
 
 type CoverThumbProps = {
-  hue?: number;
-  mediaType?: string;
   title: string;
+  mediaType?: string;
+  year?: number | null;
+  /** Up to 60: a fixed thumbnail for list rows. Above: fills its container. */
   size?: number;
   posterUrl?: string;
   loading?: "lazy" | "eager";
 };
 
-function buildInitials(title: string): string {
-  return (
-    title
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((w) => w[0].toUpperCase())
-      .join("")
-      .slice(0, 5) || "?"
-  );
-}
-
-function initialsSize(count: number, large: boolean): number {
-  if (large) {
-    if (count <= 1) return 32;
-    if (count <= 2) return 26;
-    if (count <= 3) return 20;
-    if (count <= 4) return 16;
-    return 13;
-  }
-  if (count <= 1) return 14;
-  if (count <= 2) return 12;
-  if (count <= 3) return 10;
-  if (count <= 4) return 8;
-  return 7;
-}
-
+/**
+ * A title's cover. Until the catalog has images this is a drawn poster (see poster.ts);
+ * a real image, when there is one, loads on top of it.
+ */
 export function CoverThumb({
-  hue,
-  mediaType,
   title,
+  mediaType,
+  year,
   size = 36,
   posterUrl,
   loading = "lazy",
 }: CoverThumbProps) {
-  const { theme } = useTheme();
-
-  const isLight = theme === "light";
   const isLarge = size > 60;
-  const h = hue ?? (mediaType ? (TYPE_HUES[mediaType] ?? 0) : 0);
-  const initials = buildInitials(title);
-  const fontSize = initialsSize(initials.length, isLarge);
+  const theme = useSyncExternalStore(subscribeTheme, pageTheme, noTheme);
+  // A cover that came from the server starts as a flat color; its poster fades in over it.
+  // A cover created in the browser has its poster from the start and needs no fade.
+  const fadeIn = useRef(theme === null).current;
+  const variable = stampVariable(mediaType);
+  // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
+  const spec = theme ? specFor(title, year, variable, theme, isLarge ? 80 : size) : null;
 
-  const imgSrc = posterUrl;
-
-  // Start with loaded=true if this URL was already seen in this session,
-  // so we skip the fade-in flash on return visits / re-renders.
-  const alreadyCached = imgSrc ? loadedUrls.has(imgSrc) : false;
+  const alreadyCached = posterUrl ? loadedUrls.has(posterUrl) : false;
   const [loaded, setLoaded] = useState(alreadyCached || loading === "eager");
 
-  // If the posterUrl changes, reset loaded state (unless the new URL is also cached).
-  const prevSrc = useRef(imgSrc);
-  if (prevSrc.current !== imgSrc) {
-    prevSrc.current = imgSrc;
-    const nowCached = imgSrc ? loadedUrls.has(imgSrc) : false;
+  const prevSrc = useRef(posterUrl);
+  if (prevSrc.current !== posterUrl) {
+    prevSrc.current = posterUrl;
+    const nowCached = posterUrl ? loadedUrls.has(posterUrl) : false;
     if (loaded !== nowCached) setLoaded(nowCached);
   }
 
-  // Ref for detecting images that loaded before React hydration.
-  // During SSR, images render with opacity:0 and the browser may load them
-  // before React attaches the onLoad handler — so onLoad never fires.
+  // An image can finish loading before React attaches onLoad; then onLoad never fires.
   const imgRef = useRef<HTMLImageElement>(null);
   const loadedRef = useRef(loaded);
   loadedRef.current = loaded;
   useEffect(() => {
     const img = imgRef.current;
     if (img?.complete && img.naturalWidth > 0 && !loadedRef.current) {
-      if (imgSrc) loadedUrls.add(imgSrc);
+      if (posterUrl) loadedUrls.add(posterUrl);
       setLoaded(true);
     }
-  }, [imgSrc]);
-
-  const onImageLoad = () => {
-    if (imgSrc) loadedUrls.add(imgSrc);
-    setLoaded(true);
-  };
-
-  if (isLarge) {
-    return (
-      <div
-        className="w-full h-full rounded flex items-center justify-center relative overflow-hidden"
-        style={{
-          background: isLight
-            ? `linear-gradient(160deg, hsl(${h},20%,82%) 0%, hsl(${h + 25},16%,74%) 100%)`
-            : `linear-gradient(160deg, hsl(${h},22%,18%) 0%, hsl(${h + 25},18%,10%) 100%)`,
-          border: "1px solid var(--color-dg-border)",
-        }}
-      >
-        <span
-          className="relative font-display font-semibold select-none tracking-tight"
-          style={{
-            fontSize,
-            color: isLight ? `hsla(${h},30%,30%,0.15)` : `hsla(${h},25%,70%,0.15)`,
-          }}
-        >
-          {initials}
-        </span>
-        <div
-          className="absolute inset-0 rounded pointer-events-none"
-          style={{
-            boxShadow: isLight
-              ? "inset 0 0 0 1px rgba(0,0,0,0.04), inset 0 2px 10px rgba(0,0,0,0.06)"
-              : "inset 0 0 0 1px rgba(255,255,255,0.025), inset 0 2px 10px rgba(0,0,0,0.25)",
-          }}
-        />
-        {imgSrc && (
-          <img
-            ref={imgRef}
-            src={imgSrc}
-            alt=""
-            loading={loading}
-            onLoad={onImageLoad}
-            className="absolute inset-0 w-full h-full object-cover rounded"
-            style={{ opacity: loaded ? 1 : 0 }}
-          />
-        )}
-      </div>
-    );
-  }
+  }, [posterUrl]);
 
   return (
     <div
-      className="rounded-[3px] border border-dg-border shrink-0 flex items-center justify-center relative overflow-hidden"
+      aria-hidden="true"
+      className={`relative overflow-hidden rounded-[3px] ${isLarge ? "w-full h-full" : "shrink-0"}`}
       style={{
-        width: size,
-        height: Math.round(size * 1.5),
-        background: isLight
-          ? `linear-gradient(135deg, hsl(${h},20%,80%) 0%, hsl(${h + 30},16%,72%) 100%)`
-          : `linear-gradient(135deg, hsl(${h},22%,20%) 0%, hsl(${h + 30},18%,13%) 100%)`,
+        ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
+        // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
+        background: spec?.ground ?? `color-mix(in oklch, var(${variable}) 35%, var(--color-dg-bg))`,
+        transition: fadeIn ? "background-color 220ms ease-out" : undefined,
       }}
     >
-      <span
-        className="relative font-display font-semibold select-none tracking-tight"
-        style={{
-          fontSize,
-          color: isLight ? `hsla(${h},30%,30%,0.3)` : `hsla(${h},25%,70%,0.3)`,
-        }}
-      >
-        {initials}
-      </span>
-      <div
-        className="absolute inset-0 rounded-[3px] pointer-events-none"
-        style={{
-          boxShadow: isLight
-            ? "inset 0 0 0 1px rgba(0,0,0,0.04), inset 0 1px 3px rgba(0,0,0,0.06)"
-            : "inset 0 0 0 1px rgba(255,255,255,0.03), inset 0 1px 3px rgba(0,0,0,0.2)",
-        }}
-      />
-      {imgSrc && (
+      {spec && (
+        <div className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}>
+          <svg
+            className="absolute inset-0 block w-full h-full"
+            viewBox={`0 0 ${spec.width} ${spec.height}`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d={spec.letters} fill={spec.ink} />
+            <path d={spec.dots} fill={spec.dotsFill} style={{ mixBlendMode: spec.dotsBlend }} />
+          </svg>
+          <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
+        </div>
+      )}
+      {posterUrl && (
         <img
           ref={imgRef}
-          src={imgSrc}
+          src={posterUrl}
           alt=""
           loading={loading}
-          onLoad={onImageLoad}
-          className="absolute inset-0 w-full h-full object-cover rounded-[3px]"
+          onLoad={() => {
+            loadedUrls.add(posterUrl);
+            setLoaded(true);
+          }}
+          className="absolute inset-0 w-full h-full object-cover"
           style={{ opacity: loaded ? 1 : 0 }}
         />
       )}

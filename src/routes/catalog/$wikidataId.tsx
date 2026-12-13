@@ -507,6 +507,7 @@ function MediaDetailPage({ wikidataId }: { wikidataId: string }) {
           posterSlot={
             <CoverThumb
               title={data.title}
+              year={data.startYear}
               mediaType={mediaDisplayType}
               posterUrl={data.posterUrl ?? undefined}
               size={160}
