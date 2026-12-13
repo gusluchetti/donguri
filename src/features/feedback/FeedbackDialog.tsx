@@ -6,7 +6,6 @@ import { FEEDBACK_TYPES, submitFeedback } from "./feedback.functions";
 const TYPE_LABELS: Record<(typeof FEEDBACK_TYPES)[number], string> = {
   bug: "Bug",
   enhancement: "Enhancement",
-  documentation: "Docs",
   question: "Question",
 };
 
