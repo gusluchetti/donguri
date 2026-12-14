@@ -51,6 +51,7 @@ const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] 
       ["lettersScreen", "Dots inside the letters", 0, 1.4, 0.05],
       ["groundScreen", "Dots over the ground", 0, 1.4, 0.05],
       ["pitch", "Coarseness of the dots", 0.5, 2.5, 0.05],
+      ["vivid", "Strength of the colors", 0, 2, 0.05],
       ["contrast", "Letters against ground", -0.1, 0.2, 0.01],
       ["spread", "Hue a genre may shift, degrees", 0, 40, 1],
       ["soft", "Light from above", 0, 30, 1],

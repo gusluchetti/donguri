@@ -35,6 +35,21 @@ describe("posterSpec", () => {
     expect(of(1927).lettersDots).toBe(of(1950).lettersDots);
   });
 
+  it("makes every color stronger or weaker with one number", () => {
+    const chroma = (color: string) => Number(color.split(" ")[1]);
+    const usual = posterSpec({ title: "Jaws" }, "dark", MOVIE, 80);
+    POSTER.vivid = 0.5;
+    try {
+      const weak = posterSpec({ title: "Jaws" }, "dark", MOVIE, 80);
+      for (const part of ["ground", "ink", "lettersDotsFill"] as const) {
+        expect(chroma(weak[part])).toBeLessThan(chroma(usual[part]));
+      }
+      expect(weak.letters).toBe(usual.letters);
+    } finally {
+      POSTER.vivid = 1;
+    }
+  });
+
   it("moves the hue by genre", () => {
     const plain = posterSpec({ title: "Dune" }, "dark", MOVIE, 80);
     const sciFi = posterSpec({ title: "Dune", genre: "sci-fi" }, "dark", MOVIE, 80);
