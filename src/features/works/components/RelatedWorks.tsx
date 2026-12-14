@@ -41,7 +41,7 @@ export function TitlesTable({
   currentId?: string;
   lead?: { heading: string; numeric?: boolean };
 }) {
-  const hasYours = rows.some(({ work }) => tracked[work.wikidataId]);
+  const hasStatus = rows.some(({ work }) => tracked[work.wikidataId]);
   return (
     <table className="rt tight">
       <thead>
@@ -50,7 +50,7 @@ export function TitlesTable({
           <th>Title</th>
           <th>Type</th>
           <th className="num">Year</th>
-          {hasYours && <th>Yours</th>}
+          {hasStatus && <th>Status</th>}
         </tr>
       </thead>
       <tbody>
@@ -85,7 +85,7 @@ export function TitlesTable({
               </td>
               <td>{SUBKIND_LABEL[work.subkind ?? ""] ?? mediaTypeLabel(type)}</td>
               <td className="num">{work.year}</td>
-              {hasYours && <td>{status ? STATUS_LABELS[status] : null}</td>}
+              {hasStatus && <td>{status ? STATUS_LABELS[status] : null}</td>}
             </tr>
           );
         })}

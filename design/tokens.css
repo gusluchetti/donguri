@@ -22,9 +22,9 @@
   --color-tv: #6699ff;
   --color-anime: #ff66cc;
   --color-game: #66cc33;
-  --color-grade-low: #ff6666;
+  --color-grade-low: #ff3333;
   --color-grade-mid: #ffcc33;
-  --color-grade-high: #66cc66;
+  --color-grade-high: #669933;
 
   --radius-0: 0px;
   --radius-1: 2px;
@@ -44,19 +44,19 @@
   --text-wordmark: 18px;
   --text-wordmark--line-height: 22px;
   --text-wordmark--font-weight: 600;
-  --text-body: 14px;
-  --text-body--line-height: 19px;
+  --text-body: 15px;
+  --text-body--line-height: 20px;
   --text-body--font-weight: 400;
-  --text-control: 14px;
-  --text-control--line-height: 16px;
+  --text-control: 15px;
+  --text-control--line-height: 17px;
   --text-control--font-weight: 600;
-  --text-cell: 13.5px;
-  --text-cell--line-height: 17px;
+  --text-cell: 14.5px;
+  --text-cell--line-height: 18px;
   --text-cell--font-weight: 400;
-  --text-meta: 12.5px;
-  --text-meta--line-height: 16px;
+  --text-meta: 13.5px;
+  --text-meta--line-height: 17px;
   --text-meta--font-weight: 400;
-  --text-th: 12px;
-  --text-th--line-height: 16px;
+  --text-th: 13px;
+  --text-th--line-height: 17px;
   --text-th--font-weight: 600;
 }
