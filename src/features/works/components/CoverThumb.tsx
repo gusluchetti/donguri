@@ -30,7 +30,7 @@ function specFor(
   const key = `${variable}|${width}|${year ?? ""}|${title}`;
   let spec = specs.get(key);
   if (spec === undefined) {
-    // The built stylesheet writes #ff9933 as #f93; the poster wants all six digits.
+    // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
     const stamp = getComputedStyle(document.documentElement)
       .getPropertyValue(variable)
       .trim()

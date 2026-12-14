@@ -1,4 +1,4 @@
-import { ClockCounterClockwise, Gear, SignOut } from "@phosphor-icons/react";
+import { Gear, SignOut } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { RelativeDay } from "~/components/RelativeDay";
-import { SectionHeader } from "~/components/SectionHeader";
+import { SectionHeading } from "~/components/SectionHeading";
 import { logout } from "~/features/auth/auth.functions";
 import { StatusBadge } from "~/features/entries/components/StatusBadge";
 import { StatusIcon } from "~/features/entries/components/StatusIcon";
@@ -54,8 +54,8 @@ function ProfilePage() {
         {stats.totalEntries === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">
             <p className="font-serif text-[1.3rem] text-ink-2">your catalog is empty</p>
-            <LinkButton to="/search" variant="accent" onClick={() => SoundEngine.click()}>
-              search titles
+            <LinkButton to="/search" variant="primary" onClick={() => SoundEngine.click()}>
+              Search titles
             </LinkButton>
           </div>
         ) : (
@@ -220,12 +220,7 @@ function TerritoryBar({
                 minWidth: 24,
               }}
             >
-              <span
-                className="text-xs font-bold text-white tabular-nums"
-                style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
-              >
-                {count}
-              </span>
+              <span className="text-xs font-bold text-bg tabular-nums">{count}</span>
             </div>
           );
         })}
@@ -272,12 +267,9 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
 
   return (
     <div>
-      <SectionHeader
-        label="recent"
-        color="var(--color-accent)"
-        count={entries.length}
-        icon={<ClockCounterClockwise size={12} weight="bold" />}
-      />
+      <SectionHeading end={entries.length} className="mb-2">
+        Recent
+      </SectionHeading>
       <div className="flex flex-col border border-line rounded bg-surface">
         {entries.map((entry, i) => {
           const type = displayMediaType(entry.mediaType ?? "movie", entry.animationOrigin);

@@ -52,12 +52,7 @@ function CollectionPage() {
     <PageScroll className="overflow-x-hidden">
       <div className="max-w-[1100px] mx-auto px-6 py-6 sm:py-8">
         <div className="flex items-center gap-1.5 mb-4">
-          <Button
-            variant="secondary"
-            size="compact"
-            onClick={() => window.history.back()}
-            className="text-[0.8rem]! h-[34px]"
-          >
+          <Button size="small" onClick={() => window.history.back()}>
             <ArrowLeft size={14} weight="bold" /> back
           </Button>
         </div>
