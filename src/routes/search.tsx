@@ -1,12 +1,4 @@
-import {
-  Check,
-  CircleNotch,
-  DotsThree,
-  MagnifyingGlass,
-  Plus,
-  Shuffle,
-  X,
-} from "@phosphor-icons/react";
+import { CircleNotch } from "@phosphor-icons/react";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
@@ -16,20 +8,20 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as z from "zod/mini";
 import { Button } from "~/components/Button";
-import { Choice } from "~/components/Choice";
-import { StatusIcon } from "~/features/entries/components/StatusIcon";
+import { Tabs } from "~/components/Tabs";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
-import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
+import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { StampBadge } from "~/features/works/components/StampBadge";
-import { displayMediaType, STAMP_COLORS } from "~/features/works/works.format";
-import { getRandomWorkId } from "~/features/works/works.functions";
+import { KindWord } from "~/features/works/components/KindWord";
+import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
+import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
+import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { SoundEngine } from "~/lib/sound";
@@ -41,13 +33,17 @@ const catalogSearchSchema = z.object({
   type: z.catch(z.optional(z.enum(["movie", "tv_series", "anime", "game"])), undefined),
 });
 
-const KIND_OPTIONS = [
+const KIND_TABS = [
   { value: "all", label: "All" },
   { value: "movie", label: "Movies" },
   { value: "tv_series", label: "TV" },
   { value: "anime", label: "Anime" },
   { value: "game", label: "Games" },
 ] as const;
+
+/** A result is a table row from this width, and a taller row under a thumb below it (layouts.css). */
+const TABLE_FROM = "(min-width: 640px)";
+const ROW_HEIGHT = { table: 32, list: 72 };
 
 export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,
@@ -61,7 +57,7 @@ export const Route = createFileRoute("/search")({
   staleTime: 5 * 60 * 1000,
   head: ({ match }) => ({
     meta: [
-      { title: pageTitle(match.search.q ? `${match.search.q} \u00b7 Search` : "Search") },
+      { title: pageTitle(match.search.q ? `${match.search.q} · Search` : "Search") },
       {
         name: "description",
         content: "Search 640k movies, TV series, anime and games, and add them to your catalog.",
@@ -74,182 +70,34 @@ export const Route = createFileRoute("/search")({
       }),
     ],
   }),
-  component: CatalogPage,
+  component: SearchPage,
 });
 
-type QuickAddState = "pending" | "done";
+type FilterType = "movie" | "tv_series" | "anime" | "game" | undefined;
 
+/** Puts a title in the catalog from its row: a movie as planned, anything else as started. */
 function useQuickAdd() {
   const mutation = useSaveEntry();
-  const [quickAddState, setQuickAddState] = useState<Record<string, QuickAddState>>({});
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-
-  const handleQuickAdd = useCallback(
-    (wikidataId: string, itemMediaType: string, e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const defaultStatus: "planned" | "started" =
-        itemMediaType === "movie" ? "planned" : "started";
-      setQuickAddState((prev) => ({ ...prev, [wikidataId]: "pending" }));
+  const [adding, setAdding] = useState<ReadonlySet<string>>(new Set());
+  const add = useCallback(
+    (wikidataId: string, mediaType: string) => {
+      setAdding((prev) => new Set(prev).add(wikidataId));
       mutation.mutate(
-        { wikidataId, status: defaultStatus },
+        { wikidataId, status: mediaType === "movie" ? "planned" : "started" },
         {
-          onSuccess: () => {
-            setQuickAddState((prev) => ({ ...prev, [wikidataId]: "done" }));
-            clearTimeout(timers.current.get(wikidataId));
-            timers.current.set(
-              wikidataId,
-              setTimeout(() => {
-                timers.current.delete(wikidataId);
-                setQuickAddState((prev) => {
-                  const next = { ...prev };
-                  delete next[wikidataId];
-                  return next;
-                });
-              }, 1500),
-            );
-          },
-          onError: () => {
-            setQuickAddState((prev) => {
-              const next = { ...prev };
-              delete next[wikidataId];
+          onSettled: () =>
+            setAdding((prev) => {
+              const next = new Set(prev);
+              next.delete(wikidataId);
               return next;
-            });
-          },
+            }),
         },
       );
     },
     [mutation],
   );
-
-  useEffect(
-    () => () => {
-      for (const t of timers.current.values()) clearTimeout(t);
-    },
-    [],
-  );
-
-  return { quickAddState, handleQuickAdd };
+  return { adding, add };
 }
-
-type FilterType = "movie" | "tv_series" | "anime" | "game" | undefined;
-
-function TypeFilterBar({
-  mediaType,
-  onTypeChange,
-}: {
-  mediaType: FilterType;
-  onTypeChange: (type: FilterType) => void;
-}) {
-  return (
-    <Choice
-      label="Kind"
-      options={KIND_OPTIONS}
-      value={mediaType ?? "all"}
-      onChange={(kind) => onTypeChange(kind === "all" ? undefined : kind)}
-    />
-  );
-}
-
-const SearchBar = forwardRef<
-  HTMLInputElement,
-  {
-    initialValue: string;
-    onRandom?: () => void;
-    onFocusChange?: (focused: boolean) => void;
-    mobileExtra?: React.ReactNode;
-  }
->(function SearchBar({ initialValue, onRandom, onFocusChange, mobileExtra }, ref) {
-  const navigate = useNavigate({ from: "/search" });
-  const { q } = Route.useSearch();
-  const [value, setValue] = useState(initialValue);
-  const [focused, setFocused] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  // Sync when URL changes externally (back/forward) but not while typing
-  useEffect(() => {
-    if (!focused && !timeoutRef.current) setValue(q ?? "");
-  }, [q, focused]);
-
-  useEffect(
-    () => () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    },
-    [],
-  );
-
-  const flush = (input: string) => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = undefined;
-    navigate({
-      search: (prev) => ({ ...prev, q: input || undefined }),
-      replace: true,
-    });
-  };
-
-  const handleChange = (input: string) => {
-    setValue(input);
-    if (input.length > 0) SoundEngine.keystroke();
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(() => flush(input), 350);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      flush(value);
-      (e.target as HTMLInputElement).blur();
-    }
-  };
-
-  const handleClear = () => {
-    setValue("");
-    flush("");
-  };
-
-  return (
-    <div className="relative flex gap-1.5">
-      <div className="relative flex-1">
-        <div
-          className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          style={{ color: focused ? "var(--color-accent)" : "var(--color-ink-3)" }}
-        >
-          <MagnifyingGlass size={14} weight="bold" />
-        </div>
-        <input
-          ref={ref}
-          type="text"
-          placeholder="Search titles"
-          value={value}
-          onChange={(e) => handleChange(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onFocus={() => {
-            setFocused(true);
-            onFocusChange?.(true);
-          }}
-          onBlur={() => {
-            setFocused(false);
-            onFocusChange?.(false);
-          }}
-          className="field w-full pl-9 pr-8"
-        />
-        {value && (
-          <button
-            type="button"
-            onClick={handleClear}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-surface border-none rounded-sm w-4 h-4 flex items-center justify-center cursor-pointer text-ink-3 hover:text-ink-2"
-          >
-            <X size={10} />
-          </button>
-        )}
-      </div>
-      {mobileExtra}
-      <Button icon title="Random title" onClick={() => onRandom?.()}>
-        <Shuffle size={17} weight="bold" />
-      </Button>
-    </div>
-  );
-});
 
 /** True once `on` has stayed true for `ms`, so quick work shows no indicator at all. */
 function useLingering(on: boolean, ms: number): boolean {
@@ -265,11 +113,28 @@ function useLingering(on: boolean, ms: number): boolean {
   return on && shown;
 }
 
-function CatalogPage() {
+/**
+ * How tall a result is at this width. The rows themselves are sized in CSS, so the server and
+ * the first paint need no answer; this only tells the list how far apart they are.
+ */
+function useRowHeight(): number {
+  const [table, setTable] = useState(false);
+  useLayoutEffect(() => {
+    const query = window.matchMedia(TABLE_FROM);
+    const read = () => setTable(query.matches);
+    read();
+    query.addEventListener("change", read);
+    return () => query.removeEventListener("change", read);
+  }, []);
+  return table ? ROW_HEIGHT.table : ROW_HEIGHT.list;
+}
+
+function SearchPage() {
   const { auth } = rootRoute.useRouteContext();
-  const { trackedIds: rootTrackedIds } = rootRoute.useLoaderData();
+  const { trackedIds } = rootRoute.useLoaderData();
   const { q, type: mediaType } = Route.useSearch();
   const navigate = useNavigate({ from: "/search" });
+  const randomTitle = useRandomTitle();
 
   const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isPlaceholderData } =
     useInfiniteQuery({
@@ -280,12 +145,8 @@ function CatalogPage() {
   const isSearching = useLingering(isFetching && !isFetchingNextPage && isPlaceholderData, 200);
   const allItems = data?.pages.flatMap((p) => p.items) ?? [];
 
-  const { quickAddState, handleQuickAdd } = useQuickAdd();
+  const { adding, add } = useQuickAdd();
   const parentRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const [searchFocused, setSearchFocused] = useState(false);
-
-  const trackedIds: Record<string, string | null> = rootTrackedIds;
 
   const handleTypeChange = useCallback(
     (type: FilterType) => {
@@ -309,12 +170,17 @@ function CatalogPage() {
     el.scrollTop = scrollEntry.scrollY;
   }, [allItems.length, scrollEntry]);
 
+  const rowHeight = useRowHeight();
   const virtualizer = useVirtualizer({
-    count: hasNextPage ? allItems.length + 1 : allItems.length,
+    count: allItems.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 60,
+    estimateSize: () => rowHeight,
     overscan: 10,
   });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rows are placed again when their height changes
+  useLayoutEffect(() => {
+    virtualizer.measure();
+  }, [rowHeight, virtualizer]);
 
   const virtualItems = virtualizer.getVirtualItems();
 
@@ -323,7 +189,6 @@ function CatalogPage() {
     virtualizer,
     fetchNextPage,
     hasNextPage,
-    enabled: !searchFocused,
   });
 
   const prevQ = useRef(q);
@@ -345,67 +210,27 @@ function CatalogPage() {
   }, [allItems, selectedIndex, navigate]);
 
   useHotkey("Enter", openSelected, { ignoreInputs: true });
-
-  useHotkey("L", openSelected, { enabled: !searchFocused && selectedIndex >= 0 });
-  useHotkey("ArrowRight", openSelected, { enabled: !searchFocused && selectedIndex >= 0 });
-
-  useHotkey("/", () => searchRef.current?.focus());
-
-  useHotkey(
-    "Escape",
-    () => {
-      if (document.activeElement === searchRef.current) {
-        searchRef.current?.blur();
-      } else {
-        setSelectedIndex(-1);
-      }
-    },
-    { ignoreInputs: false },
-  );
+  useHotkey("L", openSelected, { enabled: selectedIndex >= 0 });
+  useHotkey("ArrowRight", openSelected, { enabled: selectedIndex >= 0 });
+  useHotkey("Escape", () => setSelectedIndex(-1));
 
   // f + key — type filter sequences
   const applyTypeFilter = (type: FilterType) => () => handleTypeChange(type);
-  useHotkeySequence(["F", "F"], applyTypeFilter(undefined), { enabled: !searchFocused });
-  useHotkeySequence(["F", "M"], applyTypeFilter("movie"), { enabled: !searchFocused });
-  useHotkeySequence(["F", "T"], applyTypeFilter("tv_series"), { enabled: !searchFocused });
-  useHotkeySequence(["F", "A"], applyTypeFilter("anime"), { enabled: !searchFocused });
-  useHotkeySequence(["F", "G"], applyTypeFilter("game"), { enabled: !searchFocused });
+  useHotkeySequence(["F", "F"], applyTypeFilter(undefined));
+  useHotkeySequence(["F", "M"], applyTypeFilter("movie"));
+  useHotkeySequence(["F", "T"], applyTypeFilter("tv_series"));
+  useHotkeySequence(["F", "A"], applyTypeFilter("anime"));
+  useHotkeySequence(["F", "G"], applyTypeFilter("game"));
 
   // a — quick-add selected item
   useHotkey(
     "A",
     () => {
       const item = allItems[selectedIndex];
-      if (!item || !auth) return;
-      const status = trackedIds[item.wikidataId] ?? null;
-      if (status !== null) return;
-      const fakeEvent = { preventDefault: () => {}, stopPropagation: () => {} } as React.MouseEvent;
-      handleQuickAdd(item.wikidataId, item.mediaType, fakeEvent);
+      if (item && !trackedIds[item.wikidataId]) add(item.wikidataId, item.mediaType);
     },
-    { enabled: !searchFocused && selectedIndex >= 0 && !!auth },
+    { enabled: selectedIndex >= 0 && !!auth },
   );
-
-  const [filterOpen, setFilterOpen] = useState(false);
-  const filterDropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!filterOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (filterDropdownRef.current && !filterDropdownRef.current.contains(e.target as Node)) {
-        setFilterOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [filterOpen]);
-
-  const handleRandom = useCallback(async () => {
-    SoundEngine.dice();
-    const id = await getRandomWorkId();
-    if (id) {
-      navigate({ to: "/title/$wikidataId", params: { wikidataId: id } });
-    }
-  }, [navigate]);
 
   useEffect(() => {
     const lastItem = virtualItems[virtualItems.length - 1];
@@ -416,273 +241,149 @@ function CatalogPage() {
   }, [virtualItems, allItems.length, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
-    <div className="text-ink flex-1 flex flex-col overflow-hidden">
-      <div className="page pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
-        <div className="relative" ref={filterDropdownRef}>
-          <SearchBar
-            ref={searchRef}
-            initialValue={q ?? ""}
-            onRandom={handleRandom}
-            onFocusChange={setSearchFocused}
-            mobileExtra={
-              <Button
-                icon
-                title="Filters"
-                onClick={() => setFilterOpen((o) => !o)}
-                className="sm:hidden"
-                style={{
-                  color: filterOpen ? "var(--color-accent)" : undefined,
-                  borderColor: filterOpen ? "var(--color-accent)" : undefined,
-                }}
-              >
-                <DotsThree size={20} weight="bold" />
-              </Button>
-            }
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="page">
+        <SearchField className="sm:hidden pt-3 pb-2" />
+        <div className="flex items-end justify-between gap-4 sm:pt-2">
+          <Tabs
+            label="Kind"
+            tabs={KIND_TABS}
+            value={mediaType ?? "all"}
+            onChange={(kind) => handleTypeChange(kind === "all" ? undefined : kind)}
+            className="flex-1"
           />
-
-          {filterOpen && (
-            <div className="absolute left-0 right-0 top-full mt-1 z-20 sm:hidden">
-              <TypeFilterBar
-                mediaType={mediaType}
-                onTypeChange={(t) => {
-                  handleTypeChange(t);
-                  setFilterOpen(false);
-                }}
-              />
-            </div>
-          )}
         </div>
-
-        <div className="hidden sm:block">
-          <TypeFilterBar mediaType={mediaType} onTypeChange={handleTypeChange} />
+        <div className="flex items-center justify-between h-8 text-meta text-ink-3 sm:hidden">
+          <span>{isSearching ? "Searching" : null}</span>
+          <button type="button" className="linklike" onClick={randomTitle}>
+            Random title
+          </button>
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        <div className="page pb-4 flex-1 flex flex-col min-h-0">
-          <div
-            className="relative flex-1 min-h-0 border border-line rounded-md overflow-hidden flex flex-col bg-surface"
-            style={{ opacity: isSearching ? 0.6 : 1 }}
-          >
-            {isSearching && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-sm bg-surface border border-line shadow-md">
-                  <CircleNotch size={13} className="animate-spin text-accent" />
-                  <span className="text-[0.75rem] text-ink-2">Searching...</span>
-                </div>
-              </div>
-            )}
-            <div ref={parentRef} className="flex-1 min-h-0 overflow-auto dg-scrollbar pr-1.5">
-              <div
-                style={{ height: virtualizer.getTotalSize(), width: "100%", position: "relative" }}
-              >
-                {virtualItems.map((virtualRow) => {
-                  if (virtualRow.index >= allItems.length) {
-                    return (
-                      <div
-                        key="loader"
-                        className="w-full left-0 border-b border-line absolute flex items-center justify-center overflow-hidden"
-                        style={{ top: virtualRow.start, height: virtualRow.size }}
-                      >
-                        {isFetchingNextPage && (
-                          <CircleNotch size={16} className="animate-spin text-ink-3" />
-                        )}
-                      </div>
-                    );
-                  }
-
-                  const item = allItems[virtualRow.index];
-                  const status = trackedIds[item.wikidataId] ?? null;
-                  const isTracked = status !== null;
-                  const showAdd = auth && !isTracked;
-                  const addState = quickAddState[item.wikidataId] ?? null;
-                  const isCursorActive = virtualRow.index === selectedIndex;
-
-                  return (
-                    <Link
-                      key={item.id}
-                      to="/title/$wikidataId"
-                      params={{ wikidataId: item.wikidataId }}
-                      preload="intent"
-                      className={`w-full left-0 absolute no-underline text-inherit block group border-b border-line${isCursorActive ? " dg-cursor-active" : ""}`}
-                      style={{
-                        top: virtualRow.start,
-                        height: virtualRow.size,
-                        ["--type-color" as string]:
-                          STAMP_COLORS[displayMediaType(item.mediaType, item.animationOrigin)] ??
-                          "var(--color-accent)",
-                      }}
-                      onClick={() => SoundEngine.navForward()}
-                      onMouseEnter={() => SoundEngine.tick()}
-                    >
-                      <MediaRow
-                        item={item}
-                        index={virtualRow.index}
-                        trackedStatus={status}
-                        showAdd={!!showAdd}
-                        addState={addState}
-                        onQuickAdd={handleQuickAdd}
-                      />
-                    </Link>
-                  );
-                })}
-              </div>
+      <div className="page flex-1 min-h-0 flex flex-col max-sm:px-0">
+        <div className="hits-head max-sm:hidden">
+          <span className="col-span-2">Title</span>
+          <span>Type</span>
+          <span className="num">Year</span>
+          <span className="num">Length</span>
+          <span>{auth ? "Yours" : null}</span>
+        </div>
+        <div
+          ref={parentRef}
+          className={cn("flex-1 min-h-0 overflow-auto dg-scrollbar", isSearching && "opacity-60")}
+        >
+          {allItems.length === 0 && !isFetching && (
+            <p className="meta m-0 px-4 py-6 sm:px-2">
+              {q ? `No title matches "${q}".` : "No titles yet."}
+            </p>
+          )}
+          {/* Rows sit in the page's own flow, pushed down past the ones not drawn. */}
+          <div style={{ height: virtualizer.getTotalSize() }}>
+            <div style={{ transform: `translateY(${virtualItems[0]?.start ?? 0}px)` }}>
+              {virtualItems.map((row) => {
+                const item = allItems[row.index];
+                const status = (trackedIds[item.wikidataId] as StatusValue | null) ?? null;
+                return (
+                  <Hit
+                    key={item.id}
+                    item={item}
+                    status={status}
+                    picked={row.index === selectedIndex}
+                    canAdd={!!auth && !status}
+                    adding={adding.has(item.wikidataId)}
+                    onAdd={add}
+                  />
+                );
+              })}
             </div>
           </div>
+          {isFetchingNextPage && (
+            <div className="flex justify-center py-3">
+              <CircleNotch size={16} className="animate-spin text-ink-3" />
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function formatMeta(item: WorkView): string {
-  const { mediaType, seasonCount, episodeCount, runtimeMinutes } = item;
-  if (mediaType === "tv_series") {
-    const parts: string[] = [];
-    if (seasonCount || (episodeCount && episodeCount > 1)) {
-      const epToShow = episodeCount && episodeCount > 1 ? episodeCount : null;
-      const maxDigits = Math.max(String(seasonCount ?? 0).length, String(epToShow ?? 0).length);
-      if (seasonCount) parts.push(`S${String(seasonCount).padStart(maxDigits, "0")}`);
-      if (epToShow) parts.push(`E${String(epToShow).padStart(maxDigits, "0")}`);
-    }
-    return parts.join("");
-  }
-  if (mediaType === "movie" && runtimeMinutes) {
-    return `${runtimeMinutes} min`;
-  }
-  return "";
+/** How long a title runs, as short as a column allows: "814 ep", "125 min". */
+function lengthOf(item: WorkView): string | null {
+  if (item.mediaType === "tv_series" && item.episodeCount && item.episodeCount > 1)
+    return `${item.episodeCount} ep`;
+  if (item.mediaType === "movie" && item.runtimeMinutes) return `${item.runtimeMinutes} min`;
+  return null;
 }
 
-const MediaRow = memo(function MediaRow({
+/**
+ * One result. From 640 wide it is a table row: poster chip, title, type, year, length, yours.
+ * Under that it is a taller row: the poster, the title over one line of facts, yours at the end.
+ * The title's link covers the whole row either way.
+ */
+const Hit = memo(function Hit({
   item,
-  index,
-  trackedStatus,
-  showAdd,
-  addState,
-  onQuickAdd,
+  status,
+  picked,
+  canAdd,
+  adding,
+  onAdd,
 }: {
   item: WorkView;
-  index: number;
-  trackedStatus: string | null;
-  showAdd: boolean;
-  addState: QuickAddState | null;
-  onQuickAdd: (wikidataId: string, mediaType: string, e: React.MouseEvent) => void;
+  status: StatusValue | null;
+  picked: boolean;
+  canAdd: boolean;
+  adding: boolean;
+  onAdd: (wikidataId: string, mediaType: string) => void;
 }) {
-  const meta = formatMeta(item);
-  const displayType = displayMediaType(item.mediaType, item.animationOrigin);
-  const validStatus: StatusValue | null = STATUS_ORDER.find((v) => v === trackedStatus) ?? null;
+  const type = displayMediaType(item.mediaType, item.animationOrigin);
   const year = item.startYear
-    ? `${item.startYear}${item.endYear && item.endYear !== item.startYear ? `\u2013${item.endYear}` : ""}`
-    : "";
-  const subtitle = [item.originalTitle, year].filter(Boolean).join(" \u00b7 ");
-
-  const [swiped, setSwiped] = useState(false);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const panelOpen = addState !== null || swiped;
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (!showAdd) return;
-    touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!touchStart.current) return;
-    const dx = e.changedTouches[0].clientX - touchStart.current.x;
-    const dy = e.changedTouches[0].clientY - touchStart.current.y;
-    touchStart.current = null;
-    // Threshold: horizontal gesture beats vertical by 1.2× to avoid interfering with scroll
-    if (Math.abs(dx) < Math.abs(dy) * 1.2) return;
-    if (dx < -30) setSwiped(true);
-    else if (dx > 20) setSwiped(false);
-  };
-
-  const handleQuickAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    setSwiped(false);
-    onQuickAdd(item.wikidataId, item.mediaType, e);
-  };
+    ? `${item.startYear}${item.endYear && item.endYear !== item.startYear ? `–${item.endYear}` : ""}`
+    : null;
+  const length = lengthOf(item);
 
   return (
-    <div
-      className="h-full flex items-center relative"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
-      <div
-        className="absolute left-0 top-0 bottom-0 w-[2.5px] opacity-0 group-hover:opacity-100"
-        style={{ backgroundColor: "var(--type-color)" }}
-      />
-
-      <div
-        className="grid items-center flex-1 min-w-0 gap-1.5 sm:gap-2 py-1.5 px-2 sm:px-3 group-hover:bg-surface"
-        style={{ gridTemplateColumns: "36px auto 1fr auto" }}
-      >
+    <div className={cn("hit", picked && "picked")}>
+      <span className="hit-poster">
         <CoverThumb
           title={item.title}
-          mediaType={displayType}
+          mediaType={type}
           year={item.startYear}
-          size={36}
+          size={80}
           posterUrl={item.posterUrl ?? undefined}
         />
-
-        <div className="flex items-center gap-1 self-center">
-          <StampBadge type={displayType} index={index} />
-        </div>
-
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[0.85rem] font-medium text-ink truncate flex-1 min-w-0">
-              {item.title}
-            </span>
-            {validStatus && (
-              <span className="text-[0.58rem] font-bold uppercase tracking-wider px-1.5 py-[2px] rounded-sm border shrink-0 leading-none flex items-center justify-center border-line-strong text-ink-2">
-                <StatusIcon status={validStatus} size={9} />
-              </span>
+      </span>
+      <Link
+        to="/title/$wikidataId"
+        params={{ wikidataId: item.wikidataId }}
+        preload="intent"
+        className={cn("hit-title", status && "seen")}
+        onClick={() => SoundEngine.navForward()}
+      >
+        {item.title}
+      </Link>
+      <span className="hit-meta sm:hidden">
+        <KindWord type={type} />
+        {year && ` · ${year}`}
+        {length && ` · ${length}`}
+      </span>
+      <span className="max-sm:hidden">{mediaTypeLabel(type)}</span>
+      <span className="num max-sm:hidden">{year}</span>
+      <span className="num max-sm:hidden">{length ?? "–"}</span>
+      <span className="hit-yours">
+        {status
+          ? STATUS_LABELS[status]
+          : canAdd && (
+              <Button
+                size="small"
+                disabled={adding}
+                onClick={() => onAdd(item.wikidataId, item.mediaType)}
+              >
+                Add
+              </Button>
             )}
-          </div>
-          {subtitle && <div className="text-[0.7rem] text-ink-3 truncate">{subtitle}</div>}
-        </div>
-
-        <div className="w-[4.5rem] flex items-center justify-end shrink-0">
-          {item.episodeCount && item.mediaType === "tv_series" ? (
-            <span className="text-[0.7rem] text-ink-3 tabular-nums text-right">
-              {item.episodeCount}&nbsp;ep
-            </span>
-          ) : meta ? (
-            <span className="text-[0.7rem] text-ink-3 tabular-nums text-right">{meta}</span>
-          ) : null}
-        </div>
-      </div>
-
-      {showAdd && (
-        <div
-          className={`shrink-0 overflow-hidden h-full flex items-center ${panelOpen ? "w-10" : "w-0 group-hover:w-10"}`}
-        >
-          <div
-            className="w-10 h-full flex items-center justify-center"
-            style={{
-              borderLeft: "2px solid var(--type-color)",
-              background: "var(--color-surface)",
-            }}
-          >
-            <button
-              type="button"
-              onClick={handleQuickAddClick}
-              className="w-full h-full flex items-center justify-center bg-transparent border-none cursor-pointer"
-              style={{
-                color: addState === "done" ? "var(--color-accent)" : "var(--color-ink-3)",
-              }}
-            >
-              {addState === "pending" ? (
-                <CircleNotch size={14} className="animate-spin" />
-              ) : addState === "done" ? (
-                <Check size={14} weight="bold" />
-              ) : (
-                <Plus size={14} weight="bold" />
-              )}
-            </button>
-          </div>
-        </div>
-      )}
+      </span>
     </div>
   );
 });

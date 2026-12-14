@@ -38,10 +38,3 @@ declare module "@tanstack/react-router" {
     router: ReturnType<typeof getRouter>;
   }
 }
-
-declare module "@tanstack/history" {
-  interface HistoryState {
-    /** Set by links that lead from one title to the next, so that title offers "back". */
-    back?: boolean;
-  }
-}

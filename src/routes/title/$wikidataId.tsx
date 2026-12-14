@@ -1,15 +1,6 @@
-import { ArrowLeft, Shuffle } from "@phosphor-icons/react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  ClientOnly,
-  createFileRoute,
-  getRouteApi,
-  redirect,
-  useNavigate,
-  useRouterState,
-} from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
@@ -33,7 +24,6 @@ import { RelatedSections } from "~/features/works/components/RelatedWorks";
 import type { EntityRole } from "~/features/works/works.entities";
 import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
 import type { getWork } from "~/features/works/works.functions";
-import { getRandomWorkId } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
@@ -118,17 +108,6 @@ function useNavBack() {
   }, []);
 }
 
-function useShuffleNav() {
-  const navigate = useNavigate();
-  return useCallback(async () => {
-    SoundEngine.dice();
-    const id = await getRandomWorkId();
-    if (id) {
-      navigate({ to: "/title/$wikidataId", params: { wikidataId: id }, state: { back: true } });
-    }
-  }, [navigate]);
-}
-
 function WorkRoute() {
   const { work } = Route.useLoaderData();
   return <WorkPage wikidataId={work.wikidataId} />;
@@ -149,31 +128,6 @@ function Lead({ text, article }: { text: string; article: string }) {
         Wikipedia, CC BY-SA
       </a>
     </p>
-  );
-}
-
-/**
- * Beside the title: shuffle, and "back" once this title was reached from another one (a shuffle
- * or a related title).
- */
-function TitleActions() {
-  const back = useNavBack();
-  const shuffle = useShuffleNav();
-  const cameFromTitle = useRouterState({ select: (state) => state.location.state.back === true });
-  return (
-    <div className="flex flex-none gap-1.5">
-      {/* History state only exists in the browser, so the server never draws this one. */}
-      <ClientOnly>
-        {cameFromTitle && (
-          <Button icon size="small" title="Back to the previous title" onClick={back}>
-            <ArrowLeft size={14} />
-          </Button>
-        )}
-      </ClientOnly>
-      <Button icon size="small" title="Random title" onClick={shuffle}>
-        <Shuffle size={14} />
-      </Button>
-    </div>
   );
 }
 
@@ -527,12 +481,9 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
         </aside>
 
         <header className="title-head">
-          <div className="flex items-start justify-between gap-3">
-            <h1 className="m-0 font-serif text-[24px] leading-[28px] font-medium sm:text-title">
-              {data.title}
-            </h1>
-            <TitleActions />
-          </div>
+          <h1 className="m-0 font-serif text-[24px] leading-[28px] font-medium sm:text-title">
+            {data.title}
+          </h1>
           {data.originalTitle && <p className="m-0 text-ink-2">{data.originalTitle}</p>}
           <p className="meta m-0 mt-0.5">
             <KindWord type={mediaDisplayType} />
