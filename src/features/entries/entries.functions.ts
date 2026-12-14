@@ -86,6 +86,22 @@ const GENRES_IN_A_ROW = 2;
 export const getMyEntries = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
   const rows = await listEntries(getDb(), userId);
+  // A started series carries its seasons, so "Log next" can show the next episode before the
+  // server has answered. A person has a handful of these, so each is looked up on its own.
+  const seasonsBySeries = new Map(
+    await Promise.all(
+      rows
+        .filter(({ entry, work }) => entry.status === "started" && work.kind === "tv")
+        .map(async ({ work }) => {
+          const seasons = await seasonsOf(work);
+          const counts = seasons.map(({ seasonNumber, episodeCount }) => ({
+            seasonNumber,
+            episodeCount,
+          }));
+          return [work.wikidataId, counts] as const;
+        }),
+    ),
+  );
   return rows.map(({ entry, work }) => ({
     id: entry.id,
     workWikidataId: entry.wikidataId,
@@ -102,6 +118,7 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     animationOrigin: work.isAnime ? "anime" : null,
     watchedEpisodes: entry.watchedEpisodes,
     episodeCount: work.episodeCount,
+    seasons: seasonsBySeries.get(work.wikidataId) ?? null,
     runtimeMinutes: work.runtimeMinutes,
     /** The first two, by name: what a table's column has room for. */
     genres: genreRows(work.genres)

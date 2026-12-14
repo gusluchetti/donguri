@@ -6,7 +6,7 @@ import {
   trackedIdsOptions,
   watchlistOptions,
 } from "~/features/entries/entries.queries";
-import { type StatusValue, todayISO } from "~/features/entries/entries.tracking";
+import { logNextEpisode, type StatusValue, todayISO } from "~/features/entries/entries.tracking";
 import { libraryChanged } from "~/lib/query";
 
 export function useSaveEntry() {
@@ -40,14 +40,44 @@ export function useSaveEntry() {
   });
 }
 
-/** "Log next": the next episode of a series, watched today, from a list that has no log open. */
+const LOG_NEXT = ["log-next"];
+
+/**
+ * "Log next": the next episode of a series, watched today, from a list that has no log open.
+ * The list shows the episode at once, worked out here as the server will work it out, and goes
+ * back to what it was if the save fails.
+ */
 export function useLogNextEpisode() {
   const queryClient = useQueryClient();
   const router = useRouter();
+  const opts = watchlistOptions();
   return useMutation({
+    mutationKey: LOG_NEXT,
+    // One at a time: the server works each out from the entry as the one before left it.
+    scope: { id: "log-next" },
     mutationFn: (vars: { wikidataId: string }) =>
       logMyNextEpisode({ data: { wikidataId: vars.wikidataId, on: todayISO() } }),
+
+    onMutate: async (vars) => {
+      await queryClient.cancelQueries({ queryKey: opts.queryKey });
+      const previous = queryClient.getQueryData(opts.queryKey);
+      queryClient.setQueryData(opts.queryKey, (old) =>
+        old?.map((entry) => {
+          if (entry.workWikidataId !== vars.wikidataId) return entry;
+          const change = logNextEpisode(entry, entry.seasons ?? [], todayISO());
+          return change ? { ...entry, ...change, updatedAt: new Date() } : entry;
+        }),
+      );
+      return { previous };
+    },
+
+    onError: (_err, _vars, ctx) => {
+      if (ctx) queryClient.setQueryData(opts.queryKey, ctx.previous);
+    },
+
     onSettled: async () => {
+      // More presses are waiting their turn: reading the list back now would undo them on screen.
+      if (queryClient.isMutating({ mutationKey: LOG_NEXT }) > 1) return;
       await libraryChanged(queryClient);
       await router.invalidate();
     },
