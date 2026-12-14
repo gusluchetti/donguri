@@ -143,13 +143,40 @@ function Bench() {
   const samples = own.title ? [own, ...SAMPLES] : SAMPLES;
 
   return (
-    <div className="grid gap-6 p-4 lg:grid-cols-[300px_1fr]">
-      <div className="flex flex-col gap-4 self-start lg:sticky lg:top-16">
+    // The page scrolls as one column on a phone; from 1024 wide the settings and the posters
+    // scroll apart, so both stay in reach.
+    <main className="grid min-h-0 flex-1 gap-6 overflow-y-auto p-4 lg:grid-cols-[300px_1fr] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+      <div className="flex flex-col gap-4 lg:overflow-y-auto lg:pr-2">
         <h1 className="font-serif text-title">Poster bench</h1>
         <p className="meta">
           Development only. The numbers hold in this tab: go to search or your catalog from here and
           every poster is drawn with them, until a reload.
         </p>
+        <section className="flex flex-col gap-2 text-meta">
+          <h2 className="font-serif text-heading">What you changed</h2>
+          <p>{asText || "Nothing: these are the designed numbers."}</p>
+          <p className="meta">
+            Kept on this device as you go. Copy them out when they should become the app's own.
+          </p>
+          <span className="flex gap-2">
+            <button
+              type="button"
+              className="btn btn-small"
+              disabled={!changed.length}
+              onClick={() => navigator.clipboard.writeText(asText)}
+            >
+              Copy
+            </button>
+            <button
+              type="button"
+              className="btn btn-small"
+              disabled={!changed.length}
+              onClick={() => use(DESIGNED)}
+            >
+              Back to the design
+            </button>
+          </span>
+        </section>
         {KNOBS.map(({ heading, knobs }) => (
           <section key={heading} className="flex flex-col gap-2">
             <h2 className="font-serif text-heading">{heading}</h2>
@@ -218,30 +245,8 @@ function Bench() {
             />
           </label>
         </section>
-        <section className="flex flex-col gap-2 text-meta">
-          <h2 className="font-serif text-heading">What you changed</h2>
-          <p>{asText || "Nothing: these are the designed numbers."}</p>
-          <span className="flex gap-2">
-            <button
-              type="button"
-              className="btn btn-small"
-              disabled={!changed.length}
-              onClick={() => navigator.clipboard.writeText(asText)}
-            >
-              Copy
-            </button>
-            <button
-              type="button"
-              className="btn btn-small"
-              disabled={!changed.length}
-              onClick={() => use(DESIGNED)}
-            >
-              Back to the design
-            </button>
-          </span>
-        </section>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-4">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-4 lg:overflow-y-auto">
         {samples.map((sample) => (
           <div key={sample.title} className="flex flex-col gap-1 text-meta">
             <div className="relative aspect-[2/3]">
@@ -278,6 +283,6 @@ function Bench() {
           </div>
         ))}
       </div>
-    </div>
+    </main>
   );
 }
