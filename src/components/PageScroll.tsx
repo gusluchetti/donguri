@@ -4,11 +4,11 @@ import { cn } from "~/lib/cn";
 import { PAGE_SCROLL_ID, scrollKey } from "~/lib/scroll";
 
 /**
- * The box a page scrolls in: everything under the top bar. Every page is wrapped in one, so the
+ * The box a page scrolls in, and its main landmark: everything under the top bar. Every page is wrapped in one, so the
  * router can put the reader back where they were (see lib/scroll.ts).
  */
-export function PageScroll({ className, ...props }: React.ComponentProps<"div">) {
-  const ref = useRef<HTMLDivElement>(null);
+export function PageScroll({ className, ...props }: React.ComponentProps<"main">) {
+  const ref = useRef<HTMLElement>(null);
   const remembered = useElementScrollRestoration({ id: PAGE_SCROLL_ID, getKey: scrollKey });
 
   // The router restores once, when the route has rendered. A page that was still loading then
@@ -19,7 +19,7 @@ export function PageScroll({ className, ...props }: React.ComponentProps<"div">)
   }, []);
 
   return (
-    <div
+    <main
       ref={ref}
       data-scroll-restoration-id={PAGE_SCROLL_ID}
       {...props}

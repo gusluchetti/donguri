@@ -19,7 +19,7 @@ import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { KindWord } from "~/features/works/components/KindWord";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
-import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
+import { displayMediaType, lengthOf, mediaTypeLabel } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
@@ -263,7 +263,8 @@ function SearchPage() {
   const previewed = hasPreview ? (allItems[selectedIndex] ?? allItems[0]) : undefined;
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
+    <main className="flex-1 flex flex-col overflow-hidden">
+      <h1 className="sr-only">Search</h1>
       <div className="page">
         <SearchField className="sm:hidden pt-3 pb-2" />
         <div className="flex flex-wrap items-center gap-x-4 sm:pt-2">
@@ -294,14 +295,24 @@ function SearchPage() {
       </div>
 
       <div className={cn("page flex-1 min-h-0 flex max-sm:px-0", hasPreview && "with-preview")}>
-        <div className="flex-1 min-w-0 flex flex-col">
+        {previewed && (
+          <Preview
+            item={previewed}
+            meta={factsOf(previewed)}
+            seen={!!trackedIds[previewed.wikidataId]}
+            signedIn={!!auth}
+          />
+        )}
+        <div className="hits flex-1 min-w-0 flex flex-col">
           {!posters && (
             <div className="hits-head max-sm:hidden">
               <span className="col-span-2">Title</span>
               <span>Type</span>
               <span className="num">Year</span>
+              <span className="c-genre">Genre</span>
+              <span className="c-country">Country</span>
               <span className="num">Length</span>
-              <span>{auth ? "Yours" : null}</span>
+              <span>{auth ? "Status" : null}</span>
             </div>
           )}
           <div
@@ -360,16 +371,8 @@ function SearchPage() {
             )}
           </div>
         </div>
-        {previewed && (
-          <Preview
-            item={previewed}
-            meta={factsOf(previewed)}
-            seen={!!trackedIds[previewed.wikidataId]}
-            signedIn={!!auth}
-          />
-        )}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -386,17 +389,11 @@ function factsOf(item: WorkView): string {
   return [yearsOf(item), lengthOf(item)].filter(Boolean).join(" \u00b7 ");
 }
 
-/** How long a title runs, as short as a column allows: "814 ep", "125 min". */
-function lengthOf(item: WorkView): string | null {
-  if (item.mediaType === "tv_series" && item.episodeCount && item.episodeCount > 1)
-    return `${item.episodeCount} ep`;
-  if (item.mediaType === "movie" && item.runtimeMinutes) return `${item.runtimeMinutes} min`;
-  return null;
-}
+const nameOf = (named: { name: string }) => named.name;
 
 /**
- * One result. From 640 wide it is a table row: poster chip, title, type, year, length, yours.
- * Under that it is a taller row: the poster, the title over one line of facts, yours at the end.
+ * One result. From 640 wide it is a table row: poster chip, title, type, year, genre, country, length, status.
+ * Under that it is a taller row: the poster, the title over one line of facts, its status at the end.
  * The title's link covers the whole row either way.
  */
 const Hit = memo(function Hit({
@@ -457,6 +454,8 @@ const Hit = memo(function Hit({
       </span>
       <span className="max-sm:hidden">{mediaTypeLabel(type)}</span>
       <span className="num max-sm:hidden">{year}</span>
+      <span className="c-genre">{item.genres.slice(0, 2).map(nameOf).join(", ")}</span>
+      <span className="c-country">{item.countries[0]}</span>
       <span className="num max-sm:hidden">{length ?? "–"}</span>
       <span className="hit-yours">
         {status

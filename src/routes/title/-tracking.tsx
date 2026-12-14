@@ -599,7 +599,7 @@ export function TrackingPanel({
                   {progress.watched} of {progress.total} episodes
                 </span>
               </p>
-              <ProgressBar value={progress.watched} max={progress.total} />
+              <ProgressBar label="Episodes watched" value={progress.watched} max={progress.total} />
             </>
           )}
           {localStatus && isMovie && setLocalWatchedAt && (
