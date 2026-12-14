@@ -7,6 +7,7 @@ import {
   watchlistOptions,
 } from "~/features/entries/entries.queries";
 import type { StatusValue } from "~/features/entries/entries.tracking";
+import { libraryChanged } from "~/lib/query";
 
 export function useSaveEntry() {
   const queryClient = useQueryClient();
@@ -33,7 +34,7 @@ export function useSaveEntry() {
     },
 
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
+      libraryChanged(queryClient);
       router.invalidate();
     },
   });
@@ -83,7 +84,7 @@ export function useRemoveEntry() {
     },
 
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["user"] });
+      libraryChanged(queryClient);
       router.invalidate();
     },
   });

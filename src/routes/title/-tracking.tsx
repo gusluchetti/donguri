@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/Button";
 import { IconButton } from "~/components/IconButton";
 import { Spinner } from "~/components/Spinner";
-import { type EntryView, getMyEntry, saveMyEntry } from "~/features/entries/entries.functions";
+import { type EntryView, saveMyEntry } from "~/features/entries/entries.functions";
 import { useRemoveEntry } from "~/features/entries/entries.mutations";
 import { entryOptions } from "~/features/entries/entries.queries";
 import {
@@ -25,6 +25,7 @@ import {
 import { useAction } from "~/hooks/use-action";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
+import { libraryChanged } from "~/lib/query";
 import { SoundEngine } from "~/lib/sound";
 import type { Season } from "./-episodes";
 
@@ -633,10 +634,18 @@ export function TrackingPanel({
     localWatchedAt !== (serverEntry.current?.watchedAt ?? null);
 
   const handleSaveRef = useRef<(() => void) | undefined>(undefined);
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // One save at a time. The timer can come due while a save is still on its way (a slow
+  // connection, or a save made by hand a moment earlier): that call does nothing, and once the
+  // save has settled the timer looks again and sends whatever is still unsaved.
+  const saving = useRef(false);
+  const [savesSettled, setSavesSettled] = useState(0);
 
   const handleSave = useCallback(async () => {
     const status = localStatus as NonNullable<EntryView["status"]>;
-    if (!status) return;
+    if (!status || saving.current) return;
+    saving.current = true;
+    clearTimeout(autoSaveTimer.current);
     const prev = entry;
     setEntry((e) =>
       e
@@ -670,33 +679,40 @@ export function TrackingPanel({
             updatedAt: new Date(),
           } as EntryView),
     );
-    await action.run(async () => {
-      try {
-        const hasWatchedEps = Object.keys(localWatchedEpisodes).length > 0;
-        await saveMyEntry({
-          data: {
-            wikidataId,
-            status,
-            rating: localRating,
+    try {
+      await action.run(async () => {
+        try {
+          const hasWatchedEps = Object.keys(localWatchedEpisodes).length > 0;
+          await saveMyEntry({
+            data: {
+              wikidataId,
+              status,
+              rating: localRating,
 
-            episodeProgress: prev?.episodeProgress,
-            isFavorite: localIsFavorite,
-            replayCount: localReplayCount,
-            watchedEpisodes: hasWatchedEps ? localWatchedEpisodes : undefined,
-            watchedAt: localWatchedAt,
-          },
-        });
-        const fresh = await getMyEntry({ data: { wikidataId } });
-        setEntry(fresh);
-        serverEntry.current = fresh;
-        queryClient.invalidateQueries({ queryKey: ["user"] });
-        router.invalidate();
-      } catch (err) {
-        setEntry(prev);
-        syncFromEntry(prev);
-        throw err;
-      }
-    });
+              episodeProgress: prev?.episodeProgress,
+              isFavorite: localIsFavorite,
+              replayCount: localReplayCount,
+              watchedEpisodes: hasWatchedEps ? localWatchedEpisodes : undefined,
+              watchedAt: localWatchedAt,
+            },
+          });
+          // One read brings back what was stored: the entry is refetched with the rest of this
+          // person's data on screen, and read from there.
+          await libraryChanged(queryClient);
+          const fresh = await queryClient.fetchQuery(entryOptions(wikidataId));
+          setEntry(fresh);
+          serverEntry.current = fresh;
+          router.invalidate();
+        } catch (err) {
+          setEntry(prev);
+          syncFromEntry(prev);
+          throw err;
+        }
+      });
+    } finally {
+      saving.current = false;
+      setSavesSettled((n) => n + 1);
+    }
   }, [
     entry,
     localStatus,
@@ -714,8 +730,7 @@ export function TrackingPanel({
 
   handleSaveRef.current = handleSave;
 
-  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: unified auto-save watches all dirty fields
+  // biome-ignore lint/correctness/useExhaustiveDependencies: unified auto-save watches all dirty fields, and looks again when a save settles
   useEffect(() => {
     if (!localStatus || !isDirty) return;
     clearTimeout(autoSaveTimer.current);
@@ -731,6 +746,7 @@ export function TrackingPanel({
     localReplayCount,
     localWatchedEpisodes,
     localWatchedAt,
+    savesSettled,
   ]);
 
   async function handleRemove() {
