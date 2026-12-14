@@ -58,16 +58,32 @@
 
   /* ─── The bar across the top, and the phone's bar across the bottom ─── */
 
-  .bar {
-    flex: none;
-    height: 48px;
-    background: linear-gradient(to bottom, var(--color-raised-bottom), var(--color-bg));
-    border-bottom: 1px solid var(--color-line);
+  /*
+   * Fixed to the top edge, full width, with one solid color under its gradient. An installed
+   * web app on iOS 26 and later lays a blur over the top of the page, about 105 points deep,
+   * unless such a bar touches the top edge; with one, the status bar takes the bar's color and
+   * nothing is blurred. The page's shell leaves the bar's height free above itself.
+   */
+  :root {
+    --bar-h: 48px;
   }
   @media (min-width: 640px) {
-    .bar {
-      height: 44px;
+    :root {
+      --bar-h: 44px;
     }
+  }
+  .bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    /* Over the page, and so its list of suggestions is; under a dialog. */
+    z-index: 40;
+    height: calc(var(--bar-h) + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    background-color: var(--color-raised-bottom);
+    background-image: linear-gradient(to bottom, var(--color-raised-bottom), var(--color-bg));
+    border-bottom: 1px solid var(--color-line);
   }
   .brand {
     display: inline-flex;
