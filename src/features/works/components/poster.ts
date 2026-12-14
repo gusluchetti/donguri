@@ -102,6 +102,8 @@ export const POSTER = {
   decadeTurns: true,
   /** The screen's coarseness. */
   pitch: 0.95,
+  /** How strong every color on the sheet is. 1 is the kind's own color; 0 is gray. */
+  vivid: 1,
   /** Pushes the letters lighter and the ground darker by this much lightness. */
   contrast: 0,
 };
@@ -397,7 +399,7 @@ export function posterSpec(
   const stamp = oklch(stampHex);
   const genre = (work.genre && GENRE[work.genre]) || [0, 1, 0, stamp[2]];
   const hue = Math.round(stamp[2] + genre[0] * POSTER.spread + (h % 7) - 3);
-  const chroma = Math.max(stamp[1], 0.11) * genre[1];
+  const chroma = Math.max(stamp[1], 0.11) * genre[1] * POSTER.vivid;
   const dark = theme === "dark";
   const ok = (l: number, c: number, hh: number) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${hh})`;
   const pitch = (width > 60 ? Math.max(5.5, 0.069 * width) : 3.6) * 1.5 * POSTER.pitch;
@@ -420,7 +422,11 @@ export function posterSpec(
     letters: fitTitle(work.title, width, height, POSTER.wobble),
     lettersDots: growDots(width, height, pitch, screen, POSTER.lettersScreen),
     // A darker neighbor of the letter ink, so the title reads as two tones of one color.
-    lettersDotsFill: ok(dark ? 0.52 : 0.6, Math.max(chroma * 0.9, 0.12), (hue + 35) % 360),
+    lettersDotsFill: ok(
+      dark ? 0.52 : 0.6,
+      Math.max(chroma * 0.9, 0.12 * POSTER.vivid),
+      (hue + 35) % 360,
+    ),
     // The same screen from another corner: quiet, in the genre's dot hue.
     groundDots: growDots(width, height, pitch, screen ^ (1 << 19), POSTER.groundScreen),
     groundDotsFill: `rgb(${laid.join(" ")})`,
