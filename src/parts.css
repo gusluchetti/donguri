@@ -237,6 +237,49 @@
     opacity: 1;
   }
 
+  /* A slider keeps the browser's own drawing, in the action color. */
+  .range {
+    height: 16px;
+    accent-color: var(--color-accent);
+  }
+  /* A key of the keyboard, named in text. */
+  kbd {
+    display: inline-block;
+    min-width: 20px;
+    padding: 0 4px;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-1);
+  }
+
+  /* ─── Dialog: a panel over the page, for one thing to answer or read ─── */
+
+  .dialog-back {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+  }
+  .dialog {
+    width: 92vw;
+    max-width: 480px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 12px 16px 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-0);
+  }
+  .dialog.wide {
+    max-width: 720px;
+  }
+
   /* ─── Kind: the word beside a title, in the kind's color. Never a pill. ─── */
 
   [data-kind="movie"] {
@@ -908,6 +951,20 @@
     line-height: var(--text-meta--line-height);
     color: var(--color-ink-3);
     white-space: nowrap;
+  }
+
+  /* A small heading on a rule, in the text's own face: a rail's sections, a dialog's groups. */
+  .sh {
+    margin: 16px 0 4px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--color-line-strong);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .sh:first-child {
+    margin-top: 0;
   }
 
   /* ─── States ────────────────────────────────────────────────── */

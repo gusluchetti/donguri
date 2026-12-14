@@ -311,19 +311,17 @@ function RootError({ error, reset }: ErrorComponentProps) {
         <HeadContent />
       </head>
       <body className="bg-bg m-0 p-0">
-        <div className="min-h-dvh flex items-center justify-center text-ink">
-          <div className="text-center px-4 py-16">
-            <p className="font-serif text-[2rem] font-normal text-anime mb-2">error</p>
-            <p className="text-[0.9rem] text-ink-2 mb-6">Something went wrong.</p>
-            <div className="flex items-center justify-center gap-3">
-              <Button variant="primary" onClick={reset}>
-                Try again
-              </Button>
-              <a href="/" className={buttonClass({})}>
-                Go home
-              </a>
-            </div>
-          </div>
+        <div className="page py-6 text-ink">
+          <h1 className="page-title">Something went wrong</h1>
+          <p className="m-0 mt-1 mb-3 text-ink-2">The page could not be shown.</p>
+          <p className="m-0 flex gap-2">
+            <Button variant="primary" onClick={reset}>
+              Try again
+            </Button>
+            <a href="/" className={buttonClass({})}>
+              Go home
+            </a>
+          </p>
         </div>
         <Scripts />
       </body>
@@ -333,10 +331,10 @@ function RootError({ error, reset }: ErrorComponentProps) {
 
 function NotFound() {
   return (
-    <PageScroll className="flex items-center justify-center">
-      <div className="text-center px-4 py-16">
-        <p className="font-serif text-[2rem] font-normal text-accent mb-2">404</p>
-        <p className="text-[0.9rem] text-ink-2 mb-6">Page not found.</p>
+    <PageScroll>
+      <div className="page py-4 sm:py-6">
+        <h1 className="page-title">Page not found</h1>
+        <p className="m-0 mt-1 mb-3 text-ink-2">There is nothing at this address.</p>
         <LinkButton to="/" variant="primary">
           Go home
         </LinkButton>

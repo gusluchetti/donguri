@@ -33,18 +33,6 @@
   .railed > * {
     min-width: 0;
   }
-  .rail > h2 {
-    margin: 16px 0 4px;
-    padding-bottom: 3px;
-    border-bottom: 1px solid var(--color-line-strong);
-    font-size: 13px;
-    line-height: 18px;
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  .rail > h2:first-child {
-    margin-top: 0;
-  }
   @media (min-width: 1024px) {
     .railed {
       grid-template-columns: minmax(0, 1fr) 280px;

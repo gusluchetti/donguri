@@ -174,11 +174,11 @@ function ProfilePage() {
         </main>
         {entries.length > 0 && (
           <aside className="rail">
-            <h2>By kind</h2>
+            <h2 className="sh">By kind</h2>
             <KindBars counts={figures.kinds} />
             {figures.best.length > 0 && (
               <>
-                <h2>Ratings</h2>
+                <h2 className="sh">Ratings</h2>
                 <RatingChart counts={figures.ratings} />
               </>
             )}

@@ -41,8 +41,6 @@ describe("design tokens", () => {
     const allowed: Record<string, RegExp> = {
       // The browser bar's color is a meta tag; the test above holds it to the bg token.
       "src/routes/__root.tsx": /<meta name="theme-color" content="#[0-9a-f]{6}" \/>/,
-      // The old rating color, computed. It goes when the rating knob is rebuilt on the grade tokens.
-      "src/features/entries/entries.tracking.ts": /return `hsl\(.*`;/,
     };
     // The poster generator draws with colors it computes: that is its job.
     const skipped = /\.test\.tsx?$|\/poster(\.ts|-glyphs\.json)$|^src\/fonts\.css$|\.gen\.ts$/;
