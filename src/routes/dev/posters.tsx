@@ -22,7 +22,7 @@ type Settings = typeof POSTER;
 type Knob = keyof { [K in keyof Settings as Settings[K] extends number ? K : never]: true };
 const DESIGNED: Settings = { ...POSTER };
 // The number at the end changes when the defaults do, so numbers kept from before are dropped.
-const KEPT = "donguri-poster-bench-5";
+const KEPT = "donguri-poster-bench-6";
 
 const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] }[] = [
   {
@@ -33,6 +33,7 @@ const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] 
       ["bleedTall", "Bleed off the top and foot", 0, 0.3, 0.01],
       ["gap", "Space between letters and rows", 0, 0.08, 0.005],
       ["wordGap", "Space between words", 0, 0.2, 0.005],
+      ["markSize", "Size of punctuation", 0.4, 1, 0.05],
     ],
   },
   {
@@ -79,6 +80,9 @@ const SAMPLES: Sample[] = [
   { title: "Akira", type: "anime", year: 1988, genre: "sci-fi action" },
   { title: "Se7en", type: "movie", year: 1995, genre: "thriller" },
   { title: "8½", type: "movie", year: 1963, genre: "drama" },
+  { title: "Alien³", type: "movie", year: 1992, genre: "sci-fi horror" },
+  { title: "A 1ª Vez", type: "tv", year: 2019, genre: "comedy" },
+  { title: "Spy × Family", type: "anime", year: 2022, genre: "action comedy" },
   { title: "Go, Dog. Go!", type: "tv_series", year: 2021, genre: "family comedy" },
   { title: "Half-Life 2", type: "game", year: 2004, genre: "shooter sci-fi" },
   { title: "Mr. & Mrs. Smith", type: "movie", year: 2005, genre: "action comedy" },
