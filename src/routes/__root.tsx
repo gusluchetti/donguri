@@ -9,7 +9,6 @@ import {
   UserCircle,
 } from "@phosphor-icons/react";
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
   createRootRouteWithContext,
   type ErrorComponentProps,
@@ -19,7 +18,6 @@ import {
   Scripts,
   useNavigate,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { clear } from "idb-keyval";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { SessionData } from "~/features/auth/auth.functions";
@@ -432,12 +430,6 @@ function RootComponent() {
         {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
         {auth && <InstallDialog />}
       </ThemeProvider>
-      {import.meta.env.DEV && (
-        <>
-          <ReactQueryDevtools buttonPosition="bottom-left" />
-          <TanStackRouterDevtools position="bottom-right" />
-        </>
-      )}
     </RootDocument>
   );
 }
