@@ -2,6 +2,7 @@ import { GithubLogo, GoogleLogo } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "~/components/Button";
+import { Field } from "~/components/Field";
 import {
   getSignInMethods,
   initiateLogin,
@@ -107,12 +108,7 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
       </div>
 
       {!useHandle ? (
-        <Button
-          variant="accent"
-          disabled={loading}
-          onClick={() => signIn()}
-          className="w-full py-2.5! sm:py-2!"
-        >
+        <Button variant="primary" disabled={loading} onClick={() => signIn()} className="w-full">
           {loading ? <span className="dg-ellipsis">Opening Bluesky</span> : "Sign in with Bluesky"}
         </Button>
       ) : (
@@ -121,9 +117,8 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
             Your handle
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
-            <input
+            <Field
               id={inputId}
-              type="text"
               value={handle}
               onChange={(e) => setHandle(e.target.value)}
               placeholder="you.example.com"
@@ -131,14 +126,9 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              className="flex-1 bg-bg border border-line rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent disabled:opacity-50"
+              className="flex-1"
             />
-            <Button
-              type="submit"
-              variant="accent"
-              disabled={loading || !handle.trim()}
-              className="py-2.5! sm:py-2!"
-            >
+            <Button type="submit" variant="primary" disabled={loading || !handle.trim()}>
               {loading ? <span className="dg-ellipsis">Signing in</span> : "Sign in"}
             </Button>
           </div>
@@ -189,12 +179,7 @@ function OAuthButton({
   };
 
   return (
-    <Button
-      variant="secondary"
-      onClick={onClick}
-      disabled={loading}
-      className="w-full py-2.5! sm:py-2!"
-    >
+    <Button onClick={onClick} disabled={loading} className="w-full">
       {loading ? (
         <span className="dg-ellipsis">Redirecting</span>
       ) : (

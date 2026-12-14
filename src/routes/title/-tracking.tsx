@@ -1,9 +1,10 @@
-import { Archive, Check, Compass, Minus, Play, Star } from "@phosphor-icons/react";
+import { Check, Minus, Star } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/Button";
-import { IconButton } from "~/components/IconButton";
+import { Choice } from "~/components/Choice";
+import { Field } from "~/components/Field";
 import { Spinner } from "~/components/Spinner";
 import { type EntryView, saveMyEntry } from "~/features/entries/entries.functions";
 import { useRemoveEntry } from "~/features/entries/entries.mutations";
@@ -16,7 +17,6 @@ import {
   replayCountLabel,
   STATUS_LABELS,
   STATUS_ORDER,
-  type StatusValue,
   TAG_LABELS,
   type TagValue,
   todayISO,
@@ -146,57 +146,8 @@ function useTrackingShortcuts({
   });
 }
 
-const STATUS_ICONS: Record<
-  StatusValue,
-  React.ComponentType<{ size: number; className: string }>
-> = {
-  planned: Compass,
-  started: Play,
-  done: Check,
-  archived: Archive,
-};
-
-/** How a chosen and an unchosen status or tag look. One action color, no color per status. */
-const CHOICE_ON = "bg-accent text-on-accent border-accent-bottom";
-const CHOICE_OFF = "border-line-strong text-ink-2 bg-transparent hover:brightness-110";
-
-type StatusButtonsProps = {
-  localStatus: string | null;
-  localReplayCount: number;
-  onStatusChange: (s: string) => void;
-};
-
-function StatusButtons({ localStatus, localReplayCount, onStatusChange }: StatusButtonsProps) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {STATUS_ORDER.map((s) => {
-        const isActive = localStatus === s;
-        const showBadge = s === "done" && localReplayCount > 0;
-        const Icon = STATUS_ICONS[s];
-        return (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={isActive}
-            onClick={() => onStatusChange(s)}
-            className={cn(
-              "dg-press relative flex items-center justify-center gap-1 text-[0.8rem] py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 rounded-sm border flex-1 min-w-fit",
-              isActive ? CHOICE_ON : CHOICE_OFF,
-            )}
-          >
-            <Icon size={15} className={isActive ? "opacity-70" : "opacity-40"} />
-            {STATUS_LABELS[s]}
-            {showBadge && (
-              <span className="absolute -top-1.5 -right-1.5 text-[0.55rem] bg-surface text-ink border border-line-strong px-1 py-px rounded-full leading-none">
-                &times;{localReplayCount + 1}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const STATUS_OPTIONS = STATUS_ORDER.map((value) => ({ value, label: STATUS_LABELS[value] }));
+const asStatus = (value: string | null) => STATUS_ORDER.find((s) => s === value) ?? null;
 
 /** The tags an entry holds; none when there is no entry yet. */
 const tagsOf = (entry: EntryView | null | undefined): TagValue[] => entry?.tags ?? [];
@@ -219,24 +170,16 @@ function TagButtons({
   const choices = availableTags(mediaType);
   if (status !== "done" || choices.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-1.5 mt-1.5">
-      {choices.map((tag) => {
-        const on = tags.includes(tag);
-        return (
-          <button
-            key={tag}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onChange(toggleTag(tags, tag))}
-            className={cn(
-              "dg-press text-[0.8rem] py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 rounded-sm border",
-              on ? CHOICE_ON : CHOICE_OFF,
-            )}
-          >
-            {TAG_LABELS[tag]}
-          </button>
-        );
-      })}
+    <div className="flex flex-wrap gap-2 mt-2">
+      {choices.map((tag) => (
+        <Button
+          key={tag}
+          aria-pressed={tags.includes(tag)}
+          onClick={() => onChange(toggleTag(tags, tag))}
+        >
+          {TAG_LABELS[tag]}
+        </Button>
+      ))}
     </div>
   );
 }
@@ -521,32 +464,31 @@ function TrackingSaveBar({
 }: TrackingSaveBarProps) {
   const saved = (
     <span className="inline-flex items-center gap-1">
-      <Check size={12} weight="bold" /> saved
+      <Check size={12} weight="bold" /> Saved
     </span>
   );
   const saveLabel = (() => {
-    if (actionState === "pending") return <span className="dg-ellipsis">saving</span>;
+    if (actionState === "pending") return <span className="dg-ellipsis">Saving</span>;
     if (actionState === "done") return saved;
-    if (actionState === "error") return "error \u2014 retry";
-    return isDirty ? "save" : saved;
+    if (actionState === "error") return "Not saved. Try again";
+    return isDirty ? "Save" : saved;
   })();
 
   return (
     <div className="flex items-center justify-between pt-3 mt-4 border-t border-line">
       {hasServerEntry && (
         <Button
-          variant="danger"
-          size="compact"
+          size="small"
           onClick={onRemove}
           disabled={actionState === "pending"}
           title="Remove from your catalog"
         >
-          remove
+          Remove
         </Button>
       )}
       <Button
-        variant={isDirty ? "accent" : "secondary"}
-        size="compact"
+        variant={isDirty ? "primary" : undefined}
+        size="small"
         onClick={onSave}
         disabled={actionState === "pending" || !isDirty}
         title="Save changes"
@@ -933,10 +875,11 @@ export function TrackingPanel({
           </button>
         )}
       </div>
-      <StatusButtons
-        localStatus={localStatus}
-        localReplayCount={localReplayCount}
-        onStatusChange={handleStatusChange}
+      <Choice
+        label="Status"
+        options={STATUS_OPTIONS}
+        value={asStatus(localStatus)}
+        onChange={handleStatusChange}
       />
       <TagButtons
         status={localStatus}
@@ -949,20 +892,12 @@ export function TrackingPanel({
         <div className="mt-4 p-3 border border-accent/20 bg-surface rounded">
           <p className="text-[0.8rem] text-ink m-0 mb-2">Mark all episodes as watched?</p>
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={handleMarkAllEpisodes}
-              className="text-[0.7rem] px-3 py-1.5 bg-accent text-on-accent rounded-sm border-none cursor-pointer hover:brightness-110"
-            >
+            <Button variant="primary" size="small" onClick={handleMarkAllEpisodes}>
               Yes, mark all
-            </button>
-            <button
-              type="button"
-              onClick={handleCancelMarkAll}
-              className="text-[0.7rem] px-3 py-1.5 bg-surface text-ink rounded-sm border border-line cursor-pointer hover:bg-surface"
-            >
+            </Button>
+            <Button size="small" onClick={handleCancelMarkAll}>
               No, only the status
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -970,12 +905,11 @@ export function TrackingPanel({
       {localStatus && isMovie && setLocalWatchedAt && (
         <div className="mt-4">
           <p className="text-[0.7rem] text-ink-3 uppercase tracking-wider m-0 mb-1.5">Watched on</p>
-          <input
+          <Field
             type="date"
             value={localWatchedAt ?? ""}
             max={today}
             onChange={(e) => setLocalWatchedAt(e.target.value || null)}
-            className="text-[0.8rem] bg-bg border border-line rounded-sm px-2 py-1.5 text-ink outline-none focus:border-accent hover:border-line-strong"
           />
         </div>
       )}
@@ -989,14 +923,14 @@ export function TrackingPanel({
       {showReplay && localReplayCount > 0 && (
         <div className="flex items-center gap-2 mt-4">
           <ReplayBadge replayCount={localReplayCount} />
-          <IconButton
-            variant="ghost"
-            size="compact"
+          <Button
+            icon
+            size="small"
             onClick={() => setLocalReplayCount(Math.max(0, localReplayCount - 1))}
             title="Decrement replay count"
           >
             <Minus size={14} weight="bold" />
-          </IconButton>
+          </Button>
         </div>
       )}
 

@@ -1,0 +1,221 @@
+/*
+ * The shared parts, as designed in design/reference/parts.css: each part and its hover, pressed,
+ * focus and disabled states, written once on the tokens. A page uses a part through its React
+ * component in src/components; change how a part looks here and every page follows.
+ *
+ * In the components layer, so a utility class on one element can still adjust it.
+ */
+@layer components {
+  /* A control is 30px tall beside a pointer and 40px under a thumb. */
+  :root {
+    --control-h: 40px;
+    --control-h-small: 32px;
+    --control-text: 16px;
+  }
+  @media (min-width: 640px) {
+    :root {
+      --control-h: 30px;
+      --control-h-small: 24px;
+      --control-text: var(--text-control);
+    }
+  }
+
+  /* ─── Link ──────────────────────────────────────────────────── */
+
+  a {
+    color: var(--color-link);
+    text-decoration: none;
+  }
+  /* A title already in the reader's catalog. */
+  .seen {
+    color: var(--color-link-seen);
+  }
+
+  /* ─── Button ────────────────────────────────────────────────── */
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--control-h);
+    padding: 0 12px;
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    white-space: nowrap;
+    color: var(--color-ink);
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-raised-bottom));
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-1);
+    box-shadow: var(--shadow-lip);
+    cursor: pointer;
+  }
+  .btn:active {
+    background: var(--color-raised-bottom);
+    transform: translateY(1px);
+  }
+  /* The page's main action, and a toggle that is on. */
+  .btn-primary,
+  .btn[aria-pressed="true"] {
+    background: linear-gradient(to bottom, var(--color-accent-top), var(--color-accent-bottom));
+    border-color: var(--color-accent-bottom);
+    color: var(--color-on-accent);
+  }
+  .btn-primary:active,
+  .btn[aria-pressed="true"]:active {
+    background: var(--color-accent-bottom);
+  }
+  .btn-small {
+    height: var(--control-h-small);
+    padding: 0 8px;
+    font-size: var(--text-meta);
+  }
+  /* A button that holds one icon and no words. */
+  .btn-icon {
+    width: var(--control-h);
+    padding: 0;
+    flex: none;
+  }
+  .btn-icon.btn-small {
+    width: var(--control-h-small);
+  }
+
+  /* ─── Choice: one of a few, side by side ────────────────────── */
+
+  .seg {
+    display: flex;
+  }
+  .seg > button {
+    flex: 1;
+    height: var(--control-h);
+    padding: 0 8px;
+    font-size: var(--text-control);
+    font-weight: var(--text-control--font-weight);
+    white-space: nowrap;
+    color: var(--color-ink-2);
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-raised-bottom));
+    border: 1px solid var(--color-line-strong);
+    margin-left: -1px;
+    box-shadow: var(--shadow-lip);
+    cursor: pointer;
+  }
+  .seg > button:first-child {
+    margin-left: 0;
+    border-radius: var(--radius-1) 0 0 var(--radius-1);
+  }
+  .seg > button:last-child {
+    border-radius: 0 var(--radius-1) var(--radius-1) 0;
+  }
+  .seg > button[aria-checked="true"] {
+    position: relative;
+    color: var(--color-on-accent);
+    background: linear-gradient(to bottom, var(--color-accent-top), var(--color-accent-bottom));
+    border-color: var(--color-accent-bottom);
+  }
+  .seg > button:active {
+    background: var(--color-raised-bottom);
+  }
+  .seg > button[aria-checked="true"]:active {
+    background: var(--color-accent-bottom);
+  }
+
+  /* ─── Field ─────────────────────────────────────────────────── */
+
+  .field {
+    height: var(--control-h);
+    padding: 0 8px;
+    min-width: 0;
+    /* 16px under a thumb: a phone zooms the page for anything smaller. */
+    font-size: var(--control-text);
+    font-weight: 400;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-1);
+  }
+  textarea.field {
+    height: auto;
+    padding: 8px;
+    line-height: var(--text-body--line-height);
+  }
+  .field::placeholder {
+    color: var(--color-ink-3);
+    opacity: 1;
+  }
+
+  /* ─── Section heading: a serif heading on a rule, its link at the far end ─── */
+
+  .mh {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+  .mh > h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
+    font-weight: var(--text-heading--font-weight);
+    color: var(--color-ink);
+  }
+  .mh > :not(h2) {
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-3);
+    white-space: nowrap;
+  }
+
+  /* ─── States ────────────────────────────────────────────────── */
+
+  /* Hover is instant, and only where a pointer can hover. */
+  @media (hover: hover) {
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    a.btn:hover {
+      text-decoration: none;
+    }
+    .btn:hover,
+    .seg > button:hover {
+      filter: brightness(1.14);
+    }
+    .field:hover {
+      border-color: var(--color-ink-2);
+    }
+  }
+
+  /* Disabled is flat: a gradient means it can be pressed. */
+  .btn:disabled,
+  .seg > button:disabled {
+    background: var(--color-surface);
+    border-color: var(--color-line);
+    color: var(--color-ink-3);
+    box-shadow: none;
+    filter: none;
+    transform: none;
+    cursor: default;
+  }
+  .seg > button[aria-checked="true"]:disabled {
+    border-color: var(--color-line-strong);
+    color: var(--color-ink-2);
+  }
+  .field:disabled {
+    background: var(--color-bg);
+    border-color: var(--color-line);
+    color: var(--color-ink-3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

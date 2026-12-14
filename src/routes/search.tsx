@@ -18,7 +18,8 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { forwardRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as z from "zod/mini";
-import { IconButton } from "~/components/IconButton";
+import { Button } from "~/components/Button";
+import { Choice } from "~/components/Choice";
 import { StatusIcon } from "~/features/entries/components/StatusIcon";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
 import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
@@ -29,7 +30,6 @@ import { getRandomWorkId } from "~/features/works/works.functions";
 import { workListOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
-import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { SoundEngine } from "~/lib/sound";
@@ -41,13 +41,13 @@ const catalogSearchSchema = z.object({
   type: z.catch(z.optional(z.enum(["movie", "tv_series", "anime", "game"])), undefined),
 });
 
-const MEDIA_TYPES = [
-  { value: undefined, label: "All" },
-  { value: "movie" as const, label: "Movies" },
-  { value: "tv_series" as const, label: "TV" },
-  { value: "anime" as const, label: "Anime" },
-  { value: "game" as const, label: "Games" },
-];
+const KIND_OPTIONS = [
+  { value: "all", label: "All" },
+  { value: "movie", label: "Movies" },
+  { value: "tv_series", label: "TV" },
+  { value: "anime", label: "Anime" },
+  { value: "game", label: "Games" },
+] as const;
 
 export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,
@@ -142,32 +142,12 @@ function TypeFilterBar({
   onTypeChange: (type: FilterType) => void;
 }) {
   return (
-    <div className="flex gap-0 border border-line rounded-sm overflow-hidden bg-surface">
-      {MEDIA_TYPES.map((t, i) => {
-        const isActive = mediaType === t.value;
-        return (
-          <button
-            type="button"
-            key={t.label}
-            onClick={() => onTypeChange(t.value)}
-            className={cn(
-              "dg-press py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 text-xs flex items-center gap-1.5 flex-1 justify-center relative uppercase tracking-[0.04em]",
-              isActive
-                ? "bg-surface text-accent font-semibold"
-                : "bg-transparent text-ink-3 font-normal",
-            )}
-            style={
-              i < MEDIA_TYPES.length - 1
-                ? { borderRight: "1px solid var(--color-line)" }
-                : undefined
-            }
-          >
-            {t.label}
-            {isActive && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent" />}
-          </button>
-        );
-      })}
-    </div>
+    <Choice
+      label="Kind"
+      options={KIND_OPTIONS}
+      value={mediaType ?? "all"}
+      onChange={(kind) => onTypeChange(kind === "all" ? undefined : kind)}
+    />
   );
 }
 
@@ -251,11 +231,7 @@ const SearchBar = forwardRef<
             setFocused(false);
             onFocusChange?.(false);
           }}
-          className="w-full py-2 sm:py-2.5 pl-9 pr-8 bg-bg border rounded-sm text-ink text-[0.85rem] sm:text-[0.85rem] outline-none box-border"
-          style={{
-            borderColor: focused ? "var(--color-accent)" : "var(--color-line)",
-            boxShadow: focused ? "0 0 0 2px var(--color-focus)" : "none",
-          }}
+          className="field w-full pl-9 pr-8"
         />
         {value && (
           <button
@@ -268,14 +244,9 @@ const SearchBar = forwardRef<
         )}
       </div>
       {mobileExtra}
-      <IconButton
-        variant="surface"
-        title="Random title"
-        onClick={() => onRandom?.()}
-        className="self-stretch rounded!"
-      >
+      <Button icon title="Random title" onClick={() => onRandom?.()}>
         <Shuffle size={17} weight="bold" />
-      </IconButton>
+      </Button>
     </div>
   );
 });
@@ -454,18 +425,18 @@ function CatalogPage() {
             onRandom={handleRandom}
             onFocusChange={setSearchFocused}
             mobileExtra={
-              <IconButton
-                variant="surface"
+              <Button
+                icon
                 title="Filters"
                 onClick={() => setFilterOpen((o) => !o)}
-                className="self-stretch rounded! sm:hidden"
+                className="sm:hidden"
                 style={{
                   color: filterOpen ? "var(--color-accent)" : undefined,
                   borderColor: filterOpen ? "var(--color-accent)" : undefined,
                 }}
               >
                 <DotsThree size={20} weight="bold" />
-              </IconButton>
+              </Button>
             }
           />
 

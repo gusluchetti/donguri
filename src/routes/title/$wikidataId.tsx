@@ -9,7 +9,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { IconButton } from "~/components/IconButton";
+import { Button } from "~/components/Button";
 import { InfoCard } from "~/components/InfoCard";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
@@ -172,7 +172,7 @@ const INFO_CARD_CLASS = "rounded border border-line bg-surface mb-6 sm:mb-8";
 const INFO_CARD_PAD = "clamp(8px, 2%, 16px)";
 
 // Same size as the shuffle button on the search page; the card pins them to its corner.
-const ACTION_CLASS = "rounded! -ml-px";
+const ACTION_CLASS = "-ml-px";
 
 /**
  * The opening of the Wikipedia article, with the link and license notice its license asks for.
@@ -214,14 +214,14 @@ function TitleActions() {
       {/* History state only exists in the browser, so the server never draws this one. */}
       <ClientOnly>
         {cameFromTitle && (
-          <IconButton title="Back to the previous title" onClick={back} className={ACTION_CLASS}>
+          <Button icon title="Back to the previous title" onClick={back} className={ACTION_CLASS}>
             <ArrowLeft size={17} weight="bold" />
-          </IconButton>
+          </Button>
         )}
       </ClientOnly>
-      <IconButton title="Random title" onClick={shuffle} className={ACTION_CLASS}>
+      <Button icon title="Random title" onClick={shuffle} className={ACTION_CLASS}>
         <Shuffle size={17} weight="bold" />
-      </IconButton>
+      </Button>
     </>
   );
 }
@@ -703,7 +703,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
               <LinkButton
                 to="/login"
                 variant="primary"
-                size="compact"
+                size="small"
                 onClick={() => SoundEngine.click()}
                 className="mr-1.5"
               >

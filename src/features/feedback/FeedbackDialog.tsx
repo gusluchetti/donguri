@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Button } from "~/components/Button";
+import { Choice } from "~/components/Choice";
+import { Field, TextArea } from "~/components/Field";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { FEEDBACK_TYPES, submitFeedback } from "./feedback.functions";
 
@@ -13,9 +15,6 @@ type FeedbackType = (typeof FEEDBACK_TYPES)[number];
 
 const MIN_TITLE = 3;
 const MIN_DESCRIPTION = 10;
-const FIELD_CLASS =
-  "w-full bg-bg border border-line rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent";
-
 export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   useHotkey("Escape", onClose);
 
@@ -80,32 +79,21 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            <div className="flex gap-1">
-              {FEEDBACK_TYPES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setType(t)}
-                  className={`dg-press flex-1 text-[0.7rem] uppercase tracking-wider py-1.5 px-1 rounded-sm border ${
-                    type === t
-                      ? "bg-surface border-accent text-accent font-semibold"
-                      : "bg-transparent border-line text-ink-3 hover:text-ink-2"
-                  }`}
-                >
-                  {TYPE_LABELS[t]}
-                </button>
-              ))}
-            </div>
+            <Choice
+              label="Kind of feedback"
+              options={FEEDBACK_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+              value={type}
+              onChange={setType}
+            />
 
             <div>
-              <input
-                type="text"
+              <Field
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 onBlur={() => setTouched((t) => ({ ...t, title: true }))}
                 placeholder="Short summary"
                 maxLength={200}
-                className={FIELD_CLASS}
+                className="w-full"
               />
               {touched.title && titleError && (
                 <p className="text-movie text-[0.75rem] mt-1">{titleError}</p>
@@ -113,14 +101,14 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
             </div>
 
             <div>
-              <textarea
+              <TextArea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 onBlur={() => setTouched((t) => ({ ...t, description: true }))}
                 placeholder="What happened? What did you expect?"
                 rows={4}
                 maxLength={5000}
-                className={`${FIELD_CLASS} resize-y`}
+                className="w-full"
               />
               {touched.description && descriptionError && (
                 <p className="text-movie text-[0.75rem] mt-1">{descriptionError}</p>
@@ -130,11 +118,11 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
             {status === "error" && <p className="text-movie text-[0.8rem]">{errorMsg}</p>}
 
             <div className="flex justify-end gap-2 mt-1">
-              <Button type="button" variant="ghost" size="compact" onClick={onClose}>
-                cancel
+              <Button type="button" size="small" onClick={onClose}>
+                Cancel
               </Button>
-              <Button type="submit" variant="accent" size="compact" disabled={!canSubmit}>
-                {sending ? <span className="dg-ellipsis">Sending</span> : "submit"}
+              <Button type="submit" variant="primary" size="small" disabled={!canSubmit}>
+                {sending ? <span className="dg-ellipsis">Sending</span> : "Send"}
               </Button>
             </div>
           </form>

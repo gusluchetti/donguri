@@ -24,8 +24,7 @@ import { PageScroll } from "~/components/PageScroll";
 import type { SessionData } from "~/features/auth/auth.functions";
 import "../app.css";
 import { AcornIcon } from "~/components/AcornIcon";
-import { Button } from "~/components/Button";
-import { IconButton } from "~/components/IconButton";
+import { Button, buttonClass } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { logout } from "~/features/auth/auth.functions";
 import { authOptions } from "~/features/auth/auth.queries";
@@ -328,8 +327,8 @@ function RootComponent() {
                     {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
                   </Link>
                   <div className="mx-1 w-px h-4 bg-line" />
-                  <Button variant="ghost" size="compact" onClick={handleLogout}>
-                    sign out
+                  <Button size="small" onClick={handleLogout}>
+                    Sign out
                   </Button>
                 </>
               ) : (
@@ -337,12 +336,11 @@ function RootComponent() {
                   <SoundToggle />
                   <LinkButton
                     to="/login"
-                    variant="accent"
-                    size="compact"
-                    className="hidden! sm:inline-flex!"
+                    size="small"
+                    className="max-sm:hidden"
                     onClick={() => SoundEngine.click()}
                   >
-                    sign in
+                    Sign in
                   </LinkButton>
                 </>
               )}
@@ -420,13 +418,10 @@ function RootError({ error, reset }: ErrorComponentProps) {
             <p className="font-serif text-[2rem] font-normal text-anime mb-2">error</p>
             <p className="text-[0.9rem] text-ink-2 mb-6">Something went wrong.</p>
             <div className="flex items-center justify-center gap-3">
-              <Button variant="accent" onClick={reset}>
+              <Button variant="primary" onClick={reset}>
                 Try again
               </Button>
-              <a
-                href="/"
-                className="dg-press inline-flex items-center justify-center text-[0.85rem] text-ink-2 no-underline py-2 px-4 border border-line rounded-sm"
-              >
+              <a href="/" className={buttonClass({})}>
                 Go home
               </a>
             </div>
@@ -444,7 +439,7 @@ function NotFound() {
       <div className="text-center px-4 py-16">
         <p className="font-serif text-[2rem] font-normal text-accent mb-2">404</p>
         <p className="text-[0.9rem] text-ink-2 mb-6">Page not found.</p>
-        <LinkButton to="/" variant="accent">
+        <LinkButton to="/" variant="primary">
           Go home
         </LinkButton>
       </div>
@@ -563,9 +558,8 @@ function SoundToggle() {
   }, []);
 
   return (
-    <IconButton
-      size="nav"
-      variant="ghost"
+    <Button
+      icon
       onClick={() => {
         const next = SoundEngine.toggle();
         setOn(next);
@@ -576,6 +570,6 @@ function SoundToggle() {
       title={on ? "Mute sounds" : "Unmute sounds"}
     >
       {on ? <SpeakerHigh size={13} weight="bold" /> : <SpeakerNone size={13} weight="bold" />}
-    </IconButton>
+    </Button>
   );
 }
