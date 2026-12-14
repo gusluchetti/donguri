@@ -1,0 +1,98 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { LinkButton } from "~/components/LinkButton";
+import { PageScroll } from "~/components/PageScroll";
+import { SectionHeading } from "~/components/SectionHeading";
+import { PosterTile } from "~/features/works/components/PosterTile";
+import { displayMediaType } from "~/features/works/works.format";
+import { homepageSampleOptions } from "~/features/works/works.queries";
+
+/** What the catalog holds, by kind. Round figures, updated by hand when they are far off. */
+const KINDS = [
+  { type: "movie", label: "movies", count: "340k" },
+  { type: "tv_series", label: "TV series", count: "120k" },
+  { type: "anime", label: "anime", count: "7k" },
+  { type: "game", label: "games", count: "175k" },
+] as const;
+
+/** The home page for someone who is not signed in: what donguri is, and a look at the catalog. */
+export function Landing() {
+  const { data: samples } = useQuery(homepageSampleOptions());
+  return (
+    <PageScroll>
+      <div className="page py-4 sm:py-6">
+        <h1 className="page-title">One catalog for movies, TV, anime and games</h1>
+        <p className="m-0 mt-1 mb-3 max-w-[640px] text-ink-2">
+          Keep what you watch and play in one place, rate it from 0 to 100, and keep a list of what
+          is next.
+        </p>
+        <p className="m-0 flex flex-wrap gap-2">
+          <LinkButton to="/login" variant="primary">
+            Sign in
+          </LinkButton>
+          <LinkButton to="/search">Search titles</LinkButton>
+        </p>
+
+        <dl className="stats">
+          {KINDS.map((kind) => (
+            <div key={kind.type}>
+              <dt>
+                <Link to="/search" search={{ type: kind.type }}>
+                  {kind.label}
+                </Link>
+              </dt>
+              <dd>{kind.count}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {samples && samples.length > 0 && (
+          <section className="mt-4">
+            <SectionHeading end={<Link to="/search">Search all</Link>}>Popular</SectionHeading>
+            <div className="wall dense clip mt-2">
+              {samples.map((item) => (
+                <PosterTile
+                  key={item.id}
+                  wikidataId={item.wikidataId}
+                  title={item.title}
+                  type={displayMediaType(item.mediaType, item.animationOrigin)}
+                  year={item.startYear}
+                  posterUrl={item.posterUrl}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="split">
+          <section className="mt-4">
+            <SectionHeading>Yours to keep</SectionHeading>
+            <p className="m-0 mt-2 text-ink-2">
+              Sign in with Bluesky and your catalog is saved to your own account, in the open{" "}
+              <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">
+                AT Protocol
+              </a>{" "}
+              format. Other apps can read it, and you can leave with it.
+            </p>
+          </section>
+          <section className="mt-4">
+            <SectionHeading>640k titles</SectionHeading>
+            <p className="m-0 mt-2 text-ink-2">
+              From{" "}
+              <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
+                Wikidata
+              </a>
+              , updated three times a day.
+            </p>
+          </section>
+          <section className="mt-4">
+            <SectionHeading>Free and open source</SectionHeading>
+            <p className="m-0 mt-2 text-ink-2">
+              No ad networks, no tracking. Tracking your titles stays free.
+            </p>
+          </section>
+        </div>
+      </div>
+    </PageScroll>
+  );
+}

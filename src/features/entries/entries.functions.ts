@@ -19,7 +19,8 @@ import {
   workFor,
 } from "~/features/entries/entries.data";
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
-import { STATUS_ORDER, TAG_ORDER } from "~/features/entries/entries.tracking";
+import { logNextEpisode, STATUS_ORDER, TAG_ORDER } from "~/features/entries/entries.tracking";
+import { seasonsOf } from "~/features/works/works.data";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
 
@@ -87,21 +88,23 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     status: entry.status,
     tags: entry.tags,
     rating: entry.rating,
-    episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
     replayCount: entry.replayCount,
+    createdAt: entry.createdAt,
+    completedAt: entry.completedAt,
     updatedAt: entry.updatedAt,
     workTitle: work.title as string | null,
     mediaType: mediaTypeOf(work.kind) as string | null,
     animationOrigin: work.isAnime ? "anime" : null,
     watchedEpisodes: entry.watchedEpisodes,
     episodeCount: work.episodeCount,
-    seasonCount: work.seasonCount,
     posterUrl: null as string | null,
     startYear: yearOf(work.releaseDate),
-    mediaUpdatedAt: work.updatedAt,
   }));
 });
+
+/** One row of a person's catalog: the entry, with what its title needs to be drawn. */
+export type CatalogEntry = Awaited<ReturnType<typeof getMyEntries>>[number];
 
 export const getMyTrackedIds = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
@@ -138,6 +141,42 @@ export const saveMyEntry = createServerFn({ method: "POST" })
       // The panel leaves this out when no episode is ticked: store that as "none watched".
       watchedEpisodes: parseWatchedEpisodes(data.watchedEpisodes) ?? {},
       episodeProgress: data.episodeProgress,
+    });
+    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
+    return { ok: true };
+  });
+
+/**
+ * Mark the next episode of a series in the catalog as watched on a day (the reader's today):
+ * the "Log next" button, which has the entry's row in front of it and not its whole log.
+ */
+export const logMyNextEpisode = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      wikidataId: z.string().check(z.regex(/^Q\d+$/)),
+      on: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { userId, did } = await requireAuth();
+    const db = getDb();
+    const [existing, work] = await Promise.all([
+      getEntry(db, userId, data.wikidataId),
+      workFor(db, data.wikidataId),
+    ]);
+    if (!existing || !work) throw new Error("That title is not in your catalog.");
+    const change = logNextEpisode(existing, await seasonsOf(work), data.on);
+    if (!change) return { ok: true };
+
+    const entry = await saveEntry(db, userId, {
+      wikidataId: existing.wikidataId,
+      tags: existing.tags,
+      rating: existing.rating,
+      isFavorite: existing.isFavorite,
+      replayCount: existing.replayCount,
+      watchedOn: existing.watchedOn,
+      episodeProgress: existing.episodeProgress,
+      ...change,
     });
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
     return { ok: true };

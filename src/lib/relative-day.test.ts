@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { relativeDay } from "./relative-day";
+import { howLong, relativeDay } from "./relative-day";
 
 describe("relativeDay", () => {
   const now = new Date("2026-12-14T12:00:00Z");
@@ -20,5 +20,17 @@ describe("relativeDay", () => {
 
   it("reads a date written as text", () => {
     expect(relativeDay("2026-12-01T12:00:00Z", now)).toBe("13 days ago");
+  });
+});
+
+describe("howLong", () => {
+  const now = new Date("2026-12-14T12:00:00Z");
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000);
+  it("says days, weeks, months, then years", () => {
+    expect(howLong(ago(0), now)).toBe("today");
+    expect(howLong(ago(1), now)).toBe("1 day");
+    expect(howLong(ago(20), now)).toBe("2 weeks");
+    expect(howLong(ago(430), now)).toBe("14 months");
+    expect(howLong(ago(1100), now)).toBe("3 years");
   });
 });

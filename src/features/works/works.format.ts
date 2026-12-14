@@ -1,4 +1,4 @@
-/** How a work is worded and colored. Pure, shared by the list and title pages. */
+/** How a work is worded. Pure, shared by the list and title pages. */
 
 const regionNames =
   typeof Intl !== "undefined" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
@@ -20,11 +20,3 @@ export function mediaTypeLabel(type: string): string {
 export function displayMediaType(mediaType: string, animationOrigin: string | null): string {
   return animationOrigin ?? mediaType;
 }
-
-/** Stamp (type badge) color token name per type of work. */
-export const STAMP_COLORS: Record<string, string> = {
-  movie: "var(--color-movie)",
-  tv_series: "var(--color-tv)",
-  anime: "var(--color-anime)",
-  game: "var(--color-game)",
-};

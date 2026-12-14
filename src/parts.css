@@ -237,22 +237,76 @@
     opacity: 1;
   }
 
+  /* A key of the keyboard, named in text. */
+  kbd {
+    display: inline-block;
+    min-width: 20px;
+    padding: 0 4px;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-1);
+  }
+
+  /* ─── Dialog: a panel over the page, for one thing to answer or read ─── */
+
+  .dialog-back {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+  }
+  .dialog {
+    width: 92vw;
+    max-width: 480px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 12px 16px 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-0);
+  }
+  .dialog.wide {
+    max-width: 720px;
+  }
+
   /* ─── Kind: the word beside a title, in the kind's color. Never a pill. ─── */
 
+  [data-kind="movie"] {
+    --kind: var(--color-movie);
+  }
+  [data-kind="tv"] {
+    --kind: var(--color-tv);
+  }
+  [data-kind="anime"] {
+    --kind: var(--color-anime);
+  }
+  [data-kind="game"] {
+    --kind: var(--color-game);
+  }
   .kind {
     font-weight: 700;
+    color: var(--kind);
   }
-  .kind[data-kind="movie"] {
-    color: var(--color-movie);
+  /* The name of a page: the title of a work, "Your catalog", a person. */
+  .page-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: var(--text-title--font-weight);
+    color: var(--color-ink);
   }
-  .kind[data-kind="tv"] {
-    color: var(--color-tv);
-  }
-  .kind[data-kind="anime"] {
-    color: var(--color-anime);
-  }
-  .kind[data-kind="game"] {
-    color: var(--color-game);
+  @media (min-width: 640px) {
+    .page-title {
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
+    }
   }
   /* The quiet line under a title: kind, year, length. */
   .meta {
@@ -320,12 +374,18 @@
 
   .wall {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    gap: 12px 8px;
+    grid-template-columns: repeat(auto-fill, minmax(var(--tile, 104px), 1fr));
+    gap: 10px 8px;
+  }
+  /* Smaller posters, where the wall shares the page with other things. */
+  .wall.dense {
+    --tile: 84px;
   }
   .tile {
     display: block;
     min-width: 0;
+    /* Room for the poster to rise when hovered, inside the tile's own box. */
+    padding-top: 2px;
     /* A long wall is only drawn where it is on screen. */
     content-visibility: auto;
     contain-intrinsic-size: auto 104px auto 200px;
@@ -348,13 +408,37 @@
     text-overflow: ellipsis;
   }
   .tk {
-    display: block;
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
     font-size: 12px;
     line-height: 15px;
     color: var(--color-ink-3);
     white-space: nowrap;
+  }
+  .tk > span {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .tk > b {
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A section's first rows only: two on a phone, one from 640 wide. The rest is on the section's own tab. */
+  .wall.clip {
+    grid-template-rows: auto auto;
+    grid-auto-rows: 0;
+    row-gap: 0;
+    overflow: hidden;
+  }
+  .wall.clip > .tile {
+    padding-bottom: 10px;
+  }
+  @media (min-width: 640px) {
+    .wall.clip {
+      grid-template-rows: auto;
+    }
   }
 
   /* ─── Tabs: one list seen several ways, the chosen one underlined ─── */
@@ -416,6 +500,254 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* ─── Row: a title as a line a thumb can hit, for a list on a phone ─── */
+
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .row {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    min-height: 72px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .row > a {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+  .row-poster {
+    flex: none;
+    align-self: center;
+    width: 40px;
+    aspect-ratio: 2 / 3;
+  }
+  /* The words of a row: its title, a quiet line, and a bar at the foot when it has one. */
+  .rb {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex: 1;
+    min-width: 0;
+  }
+  .rt1 {
+    font-size: 15px;
+    line-height: 19px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rm {
+    font-size: 13px;
+    line-height: 17px;
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rb > .pbar {
+    height: 8px;
+    margin-top: auto;
+  }
+  /* The row's action is as tall as the row. */
+  .row > .btn {
+    height: auto;
+    min-width: 92px;
+  }
+
+  /* ─── Small figures: counts by kind as bars, ratings as two lines, a short list with a number ─── */
+
+  .big {
+    margin: 0 0 8px;
+    font-size: var(--text-cell);
+    color: var(--color-ink-2);
+  }
+  .big > b {
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .kinds {
+    margin: 0;
+  }
+  .kinds > div {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+  }
+  .kinds dt {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--kind);
+  }
+  .kinds dd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .kinds dd > i {
+    display: block;
+    height: 10px;
+    min-width: 2px;
+    background: var(--kind);
+  }
+  .kinds dd > span {
+    font-size: 13px;
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  /* A person's figures, large, side by side. */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 12px 0 0;
+    border-top: 1px solid var(--color-line-strong);
+  }
+  .stats > div {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .stats dt {
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+  }
+  .stats dd {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 26px;
+    line-height: 30px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 640px) {
+    .stats {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .stats > div {
+      padding: 8px 12px;
+      border-left: 1px solid var(--color-line);
+    }
+    .stats > div:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+  .mini {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mini > li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-cell);
+  }
+  .mini > li > a {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mini .n {
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .gchart {
+    margin: 0;
+  }
+  .gchart > figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-ink-3);
+  }
+  .gchart > figcaption > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .gchart > figcaption i {
+    display: block;
+    width: 14px;
+    border-top: 2px solid var(--color-accent);
+  }
+  .gchart > figcaption .k2 {
+    border-top-color: var(--color-line-strong);
+  }
+  .gchart svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+    touch-action: none;
+  }
+  .gchart text {
+    font-size: 11px;
+    fill: var(--color-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .gchart path {
+    fill: none;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .gchart .axis {
+    stroke: var(--color-line);
+    stroke-width: 1;
+  }
+  .gchart .trend {
+    stroke: var(--color-accent);
+    stroke-width: 2;
+  }
+  .gchart .tdot {
+    fill: var(--color-accent);
+    stroke: var(--color-bg);
+    stroke-width: 1.5;
+  }
+  .gchart .exact {
+    stroke: var(--color-line-strong);
+    stroke-width: 1.25;
+  }
+  .gchart .hair {
+    stroke: var(--color-ink-3);
+    stroke-width: 1;
+  }
+  .gchart .hdot {
+    fill: var(--color-ink-2);
+    stroke: var(--color-bg);
+    stroke-width: 2;
+  }
+  .gchart > .tip {
+    display: block;
+    min-height: 17px;
+    margin-top: 2px;
+    font-size: var(--text-meta);
+    line-height: 17px;
+    color: var(--color-ink-2);
+  }
+  .gchart > .tip > b {
+    color: var(--color-ink);
+  }
+
   /* ─── Table: a header row on the raised gradient, numbers at the right in tabular figures ─── */
 
   .rt {
@@ -473,6 +805,12 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  /* The cell that holds a row's action, at the far end. */
+  .rt td.act {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
   }
   /* A bar and its count, in one cell. */
   .wbar {
@@ -610,6 +948,20 @@
     white-space: nowrap;
   }
 
+  /* A small heading on a rule, in the text's own face: a rail's sections, a dialog's groups. */
+  .sh {
+    margin: 16px 0 4px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--color-line-strong);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .sh:first-child {
+    margin-top: 0;
+  }
+
   /* ─── States ────────────────────────────────────────────────── */
 
   /* Hover is instant, and only where a pointer can hover. */
@@ -630,6 +982,7 @@
     }
     a.btn:hover,
     .brand:hover,
+    .row > a:hover,
     .tabbar > a:hover {
       text-decoration: none;
     }

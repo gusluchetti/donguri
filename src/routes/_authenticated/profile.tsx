@@ -1,27 +1,29 @@
-import { Gear, SignOut } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
-import { useCallback } from "react";
+import { useMemo } from "react";
+import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { logout } from "~/features/auth/auth.functions";
-import { StatusBadge } from "~/features/entries/components/StatusBadge";
-import { StatusIcon } from "~/features/entries/components/StatusIcon";
-import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
-import type { ProfileData } from "~/features/profile/profile.functions";
+import { EntryTitleCell, EntryWall, entryType } from "~/features/entries/components/EntryTitleCell";
+import { RatingChart } from "~/features/entries/components/RatingChart";
+import { watchlistOptions } from "~/features/entries/entries.queries";
+import { averageRating, doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
+import { STATUS_LABELS } from "~/features/entries/entries.tracking";
 import { profileDataOptions } from "~/features/profile/profile.queries";
-import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { StampBadge } from "~/features/works/components/StampBadge";
-import { displayMediaType, STAMP_COLORS } from "~/features/works/works.format";
+import { KindBars } from "~/features/works/components/KindWord";
+import { mediaTypeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
-import { SoundEngine } from "~/lib/sound";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   loader: async ({ context }) => {
-    await context.queryClient.prefetchQuery(profileDataOptions());
+    await Promise.all([
+      context.queryClient.prefetchQuery(profileDataOptions()),
+      context.queryClient.prefetchQuery(watchlistOptions()),
+    ]);
     return {};
   },
   staleTime: 5 * 60 * 1000,
@@ -30,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
       { title: pageTitle("Profile") },
       ...ogTags({
         title: pageTitle("Profile"),
-        description: "Your tracking stats and recent activity.",
+        description: "Your figures and what you logged last.",
         path: "/profile",
       }),
     ],
@@ -38,279 +40,146 @@ export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
 });
 
+/** How many of the best rated, and of the last logged, the page shows. */
+const BEST_SHOWN = 24;
+const RECENT_SHOWN = 10;
+
+const SIGNED_IN_WITH: Record<string, string> = {
+  atproto: "Bluesky",
+  google: "Google",
+  github: "GitHub",
+};
+
+async function signOut() {
+  await logout();
+  clear();
+  window.location.href = "/";
+}
+
 function ProfilePage() {
-  const { data } = useSuspenseQuery(profileDataOptions());
-  const { stats, recent, user, daysActive } = data;
-  const handleLogout = useCallback(async () => {
-    await logout();
-    clear();
-    window.location.href = "/";
-  }, []);
+  const { data: user } = useSuspenseQuery(profileDataOptions());
+  const { data: entries } = useSuspenseQuery(watchlistOptions());
+
+  const figures = useMemo(() => {
+    const done = entries.filter((entry) => entry.status === "done");
+    return {
+      done: done.length,
+      average: averageRating(entries),
+      thisYear: doneIn(entries, new Date().getUTCFullYear()).length,
+      kinds: kindCounts(entries),
+      ratings: ratingCounts(entries),
+      best: entries
+        .filter((entry) => entry.rating != null)
+        .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+        .slice(0, BEST_SHOWN),
+    };
+  }, [entries]);
+
+  const stats = [
+    [entries.length, "titles in the catalog"],
+    [figures.done, "done"],
+    [figures.average ?? "–", "average rating"],
+    [figures.thisYear, "done this year"],
+  ] as const;
 
   return (
     <PageScroll>
-      <div className="page py-6 sm:py-8 flex flex-col gap-6">
-        <ProfileHeader user={user} daysActive={daysActive} onLogout={handleLogout} />
-        {stats.totalEntries === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 gap-4">
-            <p className="font-serif text-[1.3rem] text-ink-2">your catalog is empty</p>
-            <LinkButton to="/search" variant="primary" onClick={() => SoundEngine.click()}>
-              Search titles
-            </LinkButton>
+      <div className="page railed">
+        <main>
+          <div className="ph">
+            <h1 className="page-title">{user.handle.replace(/\.bsky\.social$/, "")}</h1>
+            <span className="flex gap-1.5">
+              <LinkButton to="/settings" size="small">
+                Settings
+              </LinkButton>
+              <Button size="small" onClick={signOut}>
+                Sign out
+              </Button>
+            </span>
           </div>
-        ) : (
-          <>
-            <StatsGrid stats={stats} daysActive={daysActive} />
-            <TerritoryBar
-              doneTypeCounts={stats.doneTypeCounts}
-              typeCounts={stats.typeCounts}
-              statusCounts={stats.statusCounts}
-            />
-            <RecentTrail entries={recent} />
-          </>
+          <p className="meta m-0">
+            @{user.handle}
+            {user.since && ` · on donguri since ${user.since}`}
+            {SIGNED_IN_WITH[user.authMethod] &&
+              ` · signed in with ${SIGNED_IN_WITH[user.authMethod]}`}
+          </p>
+
+          <dl className="stats">
+            {stats.map(([value, label]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {entries.length === 0 ? (
+            <p className="m-0 mt-4">
+              Your catalog is empty. <Link to="/search">Search for a title</Link> to add it.
+            </p>
+          ) : (
+            <>
+              {figures.best.length > 0 && (
+                <section className="mt-4">
+                  <SectionHeading
+                    end={
+                      <Link to="/" search={{ status: "done" }}>
+                        All {figures.done}
+                      </Link>
+                    }
+                  >
+                    Highest ratings
+                  </SectionHeading>
+                  <EntryWall items={figures.best} className="wall dense clip mt-2" />
+                </section>
+              )}
+              <section className="mt-4">
+                <SectionHeading end={<Link to="/">Everything</Link>}>Recent log</SectionHeading>
+                <table className="rt tight">
+                  <thead>
+                    <tr>
+                      <th>When</th>
+                      <th>What</th>
+                      <th>Title</th>
+                      <th className="max-sm:hidden">Type</th>
+                      <th className="num">Yours</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entries.slice(0, RECENT_SHOWN).map((item) => (
+                      <tr key={item.id}>
+                        <td className="when">
+                          <RelativeDay date={item.updatedAt} />
+                        </td>
+                        <td>{STATUS_LABELS[item.status]}</td>
+                        <td>
+                          <EntryTitleCell item={item} />
+                        </td>
+                        <td className="max-sm:hidden">{mediaTypeLabel(entryType(item))}</td>
+                        <td className="num">
+                          <b className="text-ink">{item.rating}</b>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          )}
+        </main>
+        {entries.length > 0 && (
+          <aside className="rail">
+            <h2 className="sh">By kind</h2>
+            <KindBars counts={figures.kinds} />
+            {figures.best.length > 0 && (
+              <>
+                <h2 className="sh">Ratings</h2>
+                <RatingChart counts={figures.ratings} />
+              </>
+            )}
+          </aside>
         )}
       </div>
     </PageScroll>
-  );
-}
-
-function ProfileHeader({
-  user,
-  daysActive,
-  onLogout,
-}: {
-  user: ProfileData["user"];
-  daysActive: number;
-  onLogout: () => void;
-}) {
-  const authLabel =
-    user.authMethod === "atproto" ? "bsky" : user.authMethod === "google" ? "google" : "github";
-
-  const memberSince = user.createdAt ? new Date(user.createdAt).toISOString().slice(0, 7) : null;
-
-  const displayHandle = user.handle.replace(/\.bsky\.social$/, "");
-
-  return (
-    <div className="border border-line rounded bg-surface p-2 sm:p-3 flex flex-wrap items-center gap-4">
-      <Avatar handle={user.handle} avatarUrl={user.avatarUrl} authMethod={user.authMethod} />
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="font-serif text-[1.5rem] leading-tight truncate">{displayHandle}</span>
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className="inline-block text-[0.625rem] font-bold tracking-[0.12em] uppercase rounded-[1px] whitespace-nowrap"
-            style={{
-              color: "var(--color-ink-3)",
-              border: "1px solid var(--color-line)",
-              padding: "0px 4px",
-            }}
-          >
-            {authLabel}
-          </span>
-          {memberSince && (
-            <span className="text-[0.7rem] text-ink-3 tabular-nums">
-              since {memberSince} · {daysActive}d
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="ml-auto flex flex-col items-center gap-3 shrink-0">
-        <Link
-          to="/settings"
-          className="text-ink-3 hover:text-ink-2 no-underline"
-          onClick={() => SoundEngine.navForward()}
-        >
-          <Gear size={24} weight="bold" />
-        </Link>
-        <button
-          type="button"
-          onClick={onLogout}
-          className="dg-press bg-transparent border-none text-ink-3 hover:text-accent/80 p-0 flex items-center"
-        >
-          <SignOut size={24} weight="bold" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Avatar({
-  handle,
-  avatarUrl,
-  authMethod,
-}: {
-  handle: string;
-  avatarUrl: string | null;
-  authMethod: string;
-}) {
-  if (avatarUrl && authMethod !== "atproto") {
-    return (
-      <img src={avatarUrl} alt="" className="w-14 h-14 rounded-full shrink-0 border border-line" />
-    );
-  }
-
-  // Monogram circle for AT users or users without avatar
-  const letter = (handle[0] ?? "?").toUpperCase();
-  return (
-    <div
-      className="w-14 h-14 rounded-full shrink-0 flex items-center justify-center font-serif text-[1.3rem] font-semibold border border-line"
-      style={{
-        background: "var(--color-surface)",
-        color: "var(--color-accent)",
-      }}
-    >
-      {letter}
-    </div>
-  );
-}
-
-function StatsGrid({ stats, daysActive }: { stats: ProfileData["stats"]; daysActive: number }) {
-  const avgDisplay = stats.avgRating != null ? Math.round(stats.avgRating) : "\u2014";
-
-  const cells = [
-    { value: stats.totalEntries, label: "Tracked" },
-    { value: stats.statusCounts.done, label: "Done" },
-    { value: stats.favoritesCount, label: "Favorites" },
-    { value: avgDisplay, label: "Avg rating" },
-    { value: stats.totalReplays, label: "Repeats" },
-    { value: daysActive, label: "Days" },
-  ];
-
-  return (
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-      {cells.map((cell, _i) => (
-        <div key={cell.label} className="bg-surface border border-line rounded p-3 text-center">
-          <div className="text-[1.5rem] tabular-nums leading-tight">{cell.value}</div>
-          <div className="text-[0.625rem] uppercase tracking-wider text-ink-3 mt-0.5">
-            {cell.label}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-const TERRITORY_TYPES = ["movie", "tv_series", "anime", "game"] as const;
-
-function TerritoryBar({
-  doneTypeCounts,
-  typeCounts,
-  statusCounts,
-}: {
-  doneTypeCounts: Record<string, number>;
-  typeCounts: Record<string, number>;
-  statusCounts: Record<StatusValue, number>;
-}) {
-  const totalAll = TERRITORY_TYPES.reduce((sum, type) => sum + (typeCounts[type] ?? 0), 0);
-  if (totalAll === 0) return null;
-
-  return (
-    <div className="flex flex-col w-full">
-      <div className="flex rounded overflow-hidden h-5">
-        {TERRITORY_TYPES.map((type) => {
-          const count = typeCounts[type] ?? 0;
-          if (count === 0) return null;
-          const pct = (count / totalAll) * 100;
-          return (
-            <div
-              key={type}
-              className="relative flex items-center justify-center overflow-hidden"
-              style={{
-                width: `${pct}%`,
-                background: STAMP_COLORS[type],
-                minWidth: 24,
-              }}
-            >
-              <span className="text-xs font-bold text-bg tabular-nums">{count}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap gap-4 mt-2">
-        {TERRITORY_TYPES.map((type, i) => {
-          const done = doneTypeCounts[type] ?? 0;
-          const total = typeCounts[type] ?? 0;
-          return (
-            <div
-              key={type}
-              className="flex items-center gap-1.5"
-              style={{ opacity: total === 0 ? 0.3 : 1 }}
-            >
-              <StampBadge type={type} index={i} />
-              <span className="text-[0.7rem] text-ink-2 tabular-nums">
-                {done}/{total}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap gap-4">
-        {STATUS_ORDER.map((status) => {
-          const count = statusCounts[status] ?? 0;
-          return (
-            <div
-              key={status}
-              className="flex items-center gap-1.5"
-              style={{ opacity: count === 0 ? 0.3 : 1 }}
-            >
-              <StatusBadge status={status} compact />
-              <span className="text-[0.7rem] text-ink-2 tabular-nums">{count}</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
-  if (entries.length === 0) return null;
-
-  return (
-    <div>
-      <SectionHeading end={entries.length} className="mb-2">
-        Recent
-      </SectionHeading>
-      <div className="flex flex-col border border-line rounded bg-surface">
-        {entries.map((entry, i) => {
-          const type = displayMediaType(entry.mediaType ?? "movie", entry.animationOrigin);
-          const typeColor = STAMP_COLORS[type] ?? "var(--color-accent)";
-          return (
-            <Link
-              key={entry.workWikidataId}
-              to="/title/$wikidataId"
-              params={{ wikidataId: entry.workWikidataId }}
-              className="flex items-center gap-2 px-2 py-1.5 no-underline text-ink hover:bg-surface hover:translate-x-[3px] relative group"
-              style={
-                {
-                  "--line-color": typeColor,
-                } as React.CSSProperties
-              }
-              onClick={() => SoundEngine.navForward()}
-            >
-              <div className="absolute left-0 top-[15%] bottom-[15%] w-[2.5px] rounded-r-sm bg-transparent group-hover:bg-[var(--line-color)] group-hover:shadow-[0_0_8px_var(--line-color)]" />
-              <CoverThumb
-                mediaType={type}
-                title={entry.workTitle ?? ""}
-                year={entry.startYear}
-                size={32}
-                posterUrl={entry.posterUrl ?? undefined}
-              />
-              <span className="flex-1 min-w-0 text-[0.8rem] truncate">
-                {entry.workTitle ?? "Untitled"}
-              </span>
-              <div className="w-5 shrink-0">
-                <StampBadge type={type} index={i} />
-              </div>
-              <span className="text-[10px] text-ink-3 w-12 shrink-0 flex items-center justify-center">
-                <StatusIcon status={entry.status ?? "planned"} size={10} />
-              </span>
-              <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0 w-20 text-right">
-                <RelativeDay date={entry.updatedAt} />
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
   );
 }

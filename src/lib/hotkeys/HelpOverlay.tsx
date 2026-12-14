@@ -1,66 +1,35 @@
+import { Dialog } from "~/components/Dialog";
 import { SHORTCUT_SECTIONS, type ShortcutSection } from "./shortcuts";
-import { useHotkey } from "./use-hotkey";
 
 export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
-  useHotkey("Escape", onClose, { enabled: open });
-
   if (!open) return null;
-
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) onClose();
-  };
-
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Esc handled via useHotkey
-    <div
-      role="dialog"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={handleBackdropClick}
-    >
-      <div className="bg-surface border border-line rounded max-w-[720px] w-[92vw] max-h-[80vh] overflow-y-auto p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[0.9rem] font-semibold text-ink m-0">Keyboard shortcuts</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="dg-press text-ink-3 hover:text-ink-2 bg-transparent border-none text-lg p-2 -m-2"
-          >
-            &times;
-          </button>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-3">
-          {SHORTCUT_SECTIONS.map((section) => (
-            <ShortcutGroup key={section.title} section={section} />
-          ))}
-        </div>
+    <Dialog title="Keyboard shortcuts" onClose={onClose} wide>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4">
+        {SHORTCUT_SECTIONS.map((section) => (
+          <ShortcutGroup key={section.title} section={section} />
+        ))}
       </div>
-    </div>
+    </Dialog>
   );
 }
 
 function ShortcutGroup({ section }: { section: ShortcutSection }) {
   return (
     <div>
-      <h3 className="text-[0.625rem] text-ink-3 uppercase tracking-wider mb-1.5">
-        {section.title}
-      </h3>
-      <div className="space-y-0.5">
+      <h3 className="sh">{section.title}</h3>
+      <ul className="mini">
         {section.shortcuts.map((shortcut) => (
-          <div key={shortcut.description} className="flex items-center justify-between gap-2 py-px">
-            <span className="text-[0.75rem] text-ink-2 leading-tight">{shortcut.description}</span>
+          <li key={shortcut.description}>
+            <span className="text-ink-2">{shortcut.description}</span>
             <span className="flex items-center gap-0.5 shrink-0">
               {shortcut.keys.map((key) => (
-                <kbd
-                  key={key}
-                  className="text-[0.65rem] px-1 py-px bg-surface border border-line rounded text-ink min-w-[1.25rem] text-center inline-block leading-relaxed"
-                >
-                  {key}
-                </kbd>
+                <kbd key={key}>{key}</kbd>
               ))}
             </span>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { type Ref, useRef, useState } from "react";
 import { cn } from "~/lib/cn";
-import { SoundEngine } from "~/lib/sound";
+import { playSound } from "~/lib/sound";
 
 /** Three quarters of a circle, open at the bottom: the ring a rating fills. */
 const ARC = "M8.73 39.27A21.6 21.6 0 1 1 39.27 39.27";
@@ -29,14 +29,12 @@ function ratingAt(el: HTMLElement, e: { clientX: number; clientY: number }) {
 export function Knob({
   value,
   onChange,
-  disabled,
   label = "Your rating",
   className,
   ref,
 }: {
   value: number | null;
   onChange: (value: number | null) => void;
-  disabled?: boolean;
   label?: string;
   className?: string;
   ref?: Ref<HTMLDivElement>;
@@ -47,12 +45,12 @@ export function Knob({
   const set = (next: number) => {
     const rating = Math.max(0, Math.min(100, Math.round(next)));
     if (rating === value) return;
-    SoundEngine.knobTick();
+    playSound("tick", rating);
     onChange(rating);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (disabled || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const step = e.shiftKey ? 10 : 1;
     const now = value ?? 0;
     if (e.key === "ArrowUp" || e.key === "ArrowRight") set(now + step);
@@ -80,13 +78,11 @@ export function Knob({
       aria-valuemax={100}
       aria-valuenow={value ?? 0}
       aria-valuetext={value == null ? "Not rated" : undefined}
-      aria-disabled={disabled || undefined}
-      tabIndex={disabled ? undefined : 0}
+      tabIndex={0}
       className={cn("knob", value == null && "none", held && "held", className)}
       style={{ "--v": value ?? 0 } as React.CSSProperties}
       onKeyDown={onKeyDown}
       onPointerDown={(e) => {
-        if (disabled) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         set(ratingAt(e.currentTarget, e));
       }}

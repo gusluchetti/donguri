@@ -1,24 +1,5 @@
 /** What tracking a title involves: statuses and their wording, ratings, watched episodes. */
 
-/** Maps 0–100 rating to a color: dark red → amber → green. */
-export function ratingColor(value: number | null): string | undefined {
-  if (value == null || value === 0) return undefined;
-  const t = value / 100;
-  let h: number, s: number, l: number;
-  if (t <= 0.5) {
-    const p = t / 0.5;
-    h = 0 + p * 40;
-    s = 70 + p * 10;
-    l = 57 + p * 10;
-  } else {
-    const p = (t - 0.5) / 0.5;
-    h = 40 + p * 100;
-    s = 80 - p * 20;
-    l = 67 - p * 10;
-  }
-  return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
-}
-
 /** The order statuses are listed in: what is under way first. */
 export const STATUS_ORDER = ["started", "planned", "done", "archived"] as const;
 export type StatusValue = (typeof STATUS_ORDER)[number];
@@ -169,6 +150,50 @@ export function nextEpisode(
   // After the last episode of all, the next one is whatever was skipped on the way.
   const last = all.map(seen).lastIndexOf(true);
   return all[last + 1] ?? all.find((e) => !seen(e)) ?? null;
+}
+
+/** The furthest episode watched, in season order (specials last): where you are in a series. */
+export function lastEpisode(
+  watched: WatchedEpisodes | null | undefined,
+): { season: number; episode: number } | null {
+  const order = (n: number) => (n === 0 ? Number.POSITIVE_INFINITY : n);
+  let last: { season: number; episode: number } | null = null;
+  for (const [key, episodes] of Object.entries(watched ?? {})) {
+    const season = Number(key);
+    for (const episode of Object.keys(episodes).map(Number)) {
+      if (
+        !last ||
+        order(season) > order(last.season) ||
+        (season === last.season && episode > last.episode)
+      )
+        last = { season, episode };
+    }
+  }
+  return last;
+}
+
+/**
+ * What logging the next episode changes on an entry: the episode is marked in the run being
+ * watched, and the title is done once that was the last one. Null when nothing is left to watch.
+ */
+export function logNextEpisode(
+  entry: {
+    replayCount: number;
+    watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes | null;
+  },
+  seasons: readonly { seasonNumber: number; episodeCount: number | null }[],
+  date: string,
+): { status: "started" | "done"; watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes } | null {
+  const runs = [...normalizeRuns(entry.watchedEpisodes).runs];
+  while (runs.length <= entry.replayCount) runs.push({});
+  const next = nextEpisode(seasons, runs[entry.replayCount]);
+  if (!next) return null;
+  runs[entry.replayCount] = markEpisode(runs[entry.replayCount], next.season, next.episode, date);
+  const total = seasons.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
+  return {
+    status: countWatchedEpisodes(runs[entry.replayCount]) >= total ? "done" : "started",
+    watchedEpisodes: flattenForSave({ runs }),
+  };
 }
 
 /** Returns highest N where episodes 1..N are all watched for the given season. */

@@ -16,7 +16,6 @@ import {
 import { seasonEpisodesOptions } from "~/features/works/works.queries";
 import { cn } from "~/lib/cn";
 import { formatWrittenDate } from "~/lib/partial-date";
-import { SoundEngine } from "~/lib/sound";
 
 export type Season = {
   id: string;
@@ -59,7 +58,6 @@ function SeasonEpisodes({
     if (through) onChange(markThroughEpisode(watched, number, episode, date));
     else if (seen[String(episode)]) onChange(clearSeasonFrom(watched, number, episode, episode));
     else onChange(markEpisode(watched, number, episode, date));
-    if (through || !seen[String(episode)]) SoundEngine.stamp();
   };
 
   return (

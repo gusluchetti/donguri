@@ -11,6 +11,44 @@
     padding-inline: 16px;
   }
 
+  /* A page's head: its name, and what changes how the page is seen at the far end. */
+  .ph {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 12px;
+    padding-bottom: 4px;
+  }
+
+  /*
+   * A page with a rail of small figures. Under 1024 wide the rail is the page's last section;
+   * from there it is a column at the right, ruled off down the whole page.
+   */
+  .railed {
+    display: grid;
+    gap: 24px;
+    padding-block: 12px 24px;
+  }
+  .railed > * {
+    min-width: 0;
+  }
+  @media (min-width: 1024px) {
+    .railed {
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 0;
+      min-height: 100%;
+      padding-block: 0;
+    }
+    .railed > main {
+      padding: 16px 24px 24px 8px;
+    }
+    .rail {
+      padding: 16px 0 24px 16px;
+      border-left: 1px solid var(--color-line);
+    }
+  }
+
   /* The search field. In the top bar it starts where the page's main column does. */
   .q {
     display: flex;

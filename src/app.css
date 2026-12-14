@@ -35,52 +35,6 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
-
-  .dg-press {
-    cursor: pointer;
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    &:active:not(:disabled) {
-      transform: scale(0.97);
-      opacity: 0.8;
-    }
-  }
-}
-
-/* ─── Episode grid ─────────────────────────────────────────────── */
-
-/* ─── Ink grain effect on stamps ────────────────────────────────── */
-
-[data-stamp-idx] {
-  position: relative;
-}
-[data-stamp-idx]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
-  pointer-events: none;
-  border-radius: inherit;
-}
-
-/* ─── Separator ────────────────────────────────────────────────── */
-
-.dg-separator {
-  border: none;
-  border-top: 1px solid var(--color-line);
-  margin: 12px 0;
-}
-
-/* ─── Rating knob ──────────────────────────────────────────────── */
-
-/* Cursor highlight for keyboard navigation */
-.dg-cursor-active {
-  background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
-  outline: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
-  outline-offset: -1px;
 }
 
 .dg-ellipsis::after {
@@ -91,61 +45,6 @@
   to {
     transform: rotate(360deg);
   }
-}
-
-/* ─── Range slider ─────────────────────────────────────────────────────────── */
-
-.dg-range {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-line);
-  outline: none;
-  cursor: pointer;
-}
-.dg-range:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.dg-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  border: 2px solid var(--color-line-strong);
-  cursor: pointer;
-}
-.dg-range::-webkit-slider-thumb:hover {
-  box-shadow: 0 0 0 3px var(--color-focus);
-}
-.dg-range:disabled::-webkit-slider-thumb {
-  background: var(--color-ink-3);
-  cursor: not-allowed;
-}
-
-.dg-range::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-line);
-}
-.dg-range::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  border: 2px solid var(--color-line-strong);
-  cursor: pointer;
-}
-.dg-range::-moz-range-thumb:hover {
-  box-shadow: 0 0 0 3px var(--color-focus);
-}
-.dg-range:disabled::-moz-range-thumb {
-  background: var(--color-ink-3);
-  cursor: not-allowed;
 }
 
 /* ─── Custom scrollbar ─────────────────────────────────────────────────────── */
@@ -194,12 +93,4 @@
   .dg-poster-in {
     animation: none;
   }
-}
-
-.scrollbar-hide {
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
 }

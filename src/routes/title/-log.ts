@@ -11,7 +11,6 @@ import {
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import type { FullWork } from "~/features/works/works.functions";
-import { SoundEngine } from "~/lib/sound";
 import type { TrackingPanelProps } from "./-tracking";
 
 /**
@@ -64,7 +63,6 @@ export function useTitleLog(work: FullWork) {
   );
   const logNext = () => {
     if (!next) return;
-    SoundEngine.stamp();
     setWatched(markEpisode(watched, next.season, next.episode, todayISO()));
   };
 

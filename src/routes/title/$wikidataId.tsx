@@ -18,7 +18,6 @@ import { workOptions } from "~/features/works/works.queries";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
-import { SoundEngine } from "~/lib/sound";
 import { Seasons } from "./-episodes";
 import { useTitleLog } from "./-log";
 import { TrackingPanel } from "./-tracking";
@@ -94,7 +93,6 @@ export const Route = createFileRoute("/title/$wikidataId")({
 
 function useNavBack() {
   return useCallback(() => {
-    SoundEngine.navBack();
     window.history.back();
   }, []);
 }
@@ -346,9 +344,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
         </aside>
 
         <header className="title-head">
-          <h1 className="m-0 font-serif text-[24px] leading-[28px] font-medium sm:text-title">
-            {data.title}
-          </h1>
+          <h1 className="page-title">{data.title}</h1>
           {data.originalTitle && <p className="m-0 text-ink-2">{data.originalTitle}</p>}
           <p className="meta m-0 mt-0.5">
             <KindWord type={mediaDisplayType} />
@@ -369,13 +365,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
             <TrackingPanel {...log.panel} />
           ) : (
             <p className="m-0 py-2 border-y border-line-strong">
-              <LinkButton
-                to="/login"
-                variant="primary"
-                size="small"
-                onClick={() => SoundEngine.click()}
-                className="mr-2"
-              >
+              <LinkButton to="/login" variant="primary" size="small" className="mr-2">
                 Sign in
               </LinkButton>
               to track and rate this title.
