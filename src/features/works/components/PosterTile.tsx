@@ -3,7 +3,6 @@ import { memo } from "react";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { mediaTypeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
-import { SoundEngine } from "~/lib/sound";
 
 /**
  * A title as a poster: the poster, its name on one line, then its kind and year, with one
@@ -34,7 +33,6 @@ export const PosterTile = memo(function PosterTile({
       params={{ wikidataId }}
       preload="intent"
       className={cn("tile", seen && "seen")}
-      onClick={() => SoundEngine.navForward()}
     >
       <span className="tile-poster">
         <CoverThumb

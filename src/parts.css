@@ -237,11 +237,6 @@
     opacity: 1;
   }
 
-  /* A slider keeps the browser's own drawing, in the action color. */
-  .range {
-    height: 16px;
-    accent-color: var(--color-accent);
-  }
   /* A key of the keyboard, named in text. */
   kbd {
     display: inline-block;

@@ -6,7 +6,6 @@ import { SectionHeading } from "~/components/SectionHeading";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { displayMediaType } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
-import { SoundEngine } from "~/lib/sound";
 
 /** What the catalog holds, by kind. Round figures, updated by hand when they are far off. */
 const KINDS = [
@@ -28,12 +27,10 @@ export function Landing() {
           is next.
         </p>
         <p className="m-0 flex flex-wrap gap-2">
-          <LinkButton to="/login" variant="primary" onClick={() => SoundEngine.click()}>
+          <LinkButton to="/login" variant="primary">
             Sign in
           </LinkButton>
-          <LinkButton to="/search" onClick={() => SoundEngine.click()}>
-            Search titles
-          </LinkButton>
+          <LinkButton to="/search">Search titles</LinkButton>
         </p>
 
         <dl className="stats">

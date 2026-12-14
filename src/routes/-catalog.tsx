@@ -33,7 +33,6 @@ import { KindBars } from "~/features/works/components/KindWord";
 import { mediaTypeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
 import { howLong } from "~/lib/relative-day";
-import { SoundEngine } from "~/lib/sound";
 
 const route = getRouteApi("/");
 
@@ -95,7 +94,6 @@ export function Catalog({ entries }: { entries: CatalogEntry[] }) {
             options={VIEW_OPTIONS}
             value={view}
             onChange={(next) => {
-              SoundEngine.click();
               navigate({
                 search: (prev) => ({ ...prev, view: next === "table" ? next : undefined }),
                 replace: true,
@@ -108,7 +106,6 @@ export function Catalog({ entries }: { entries: CatalogEntry[] }) {
           tabs={tabs}
           value={status ?? "all"}
           onChange={(next) => {
-            SoundEngine.click();
             navigate({
               search: (prev) => ({ ...prev, status: next === "all" ? undefined : next }),
               replace: true,
@@ -185,7 +182,6 @@ function Going({ items }: { items: CatalogEntry[] }) {
           size="small"
           disabled={busy}
           onClick={() => {
-            SoundEngine.stamp();
             logNext.mutate({ wikidataId: item.workWikidataId });
           }}
         >
@@ -243,7 +239,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
       <ul className="rows sm:hidden">
         {rows.map(({ item, progress, button }) => (
           <li key={item.id} className="row">
-            <Link {...entryLink(item)} className="seen" onClick={() => SoundEngine.navForward()}>
+            <Link {...entryLink(item)} className="seen">
               <span className="row-poster">
                 <CoverThumb
                   title={entryTitle(item)}

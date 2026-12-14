@@ -8,7 +8,6 @@ import { STATUS_ORDER } from "~/features/entries/entries.tracking";
 import { InstallBanner } from "~/features/install/InstallOffer";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
-import { SoundEngine } from "~/lib/sound";
 import { Catalog } from "./-catalog";
 import { Landing } from "./-landing";
 
@@ -59,7 +58,7 @@ function EmptyCatalog() {
         <p className="m-0 mt-1 mb-3 text-ink-2">
           Search for something you have watched or played, or want to, and add it.
         </p>
-        <LinkButton to="/search" variant="primary" onClick={() => SoundEngine.click()}>
+        <LinkButton to="/search" variant="primary">
           Search titles
         </LinkButton>
         <InstallBanner className="mt-6" />
