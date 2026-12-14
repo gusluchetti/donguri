@@ -6,6 +6,8 @@
  * people's own repositories use; the pages still read it. Moving them to `kind` is its own
  * change.
  */
+
+import { genreRows } from "~/catalog/genres";
 import type { Work, WorkKind } from "~/db/schema";
 import { formatPartialDate, yearOf } from "~/lib/partial-date";
 import { countryName } from "./works.format";
@@ -29,6 +31,7 @@ export type WorkView = {
   episodeCount: number | null;
   sitelinksCount: number | null;
   countries: string[];
+  genres: { id: string; name: string }[];
   imdbId: string | null;
   tmdbId: string | null;
   malId: string | null;
@@ -80,6 +83,7 @@ export function toWorkView(
     episodeCount: work.episodeCount,
     sitelinksCount: work.sitelinks,
     countries: work.countries.map(countryName),
+    genres: genreRows(work.genres),
     imdbId: id("imdb"),
     tmdbId: tmdbTv ? `tv/${tmdbTv}` : tmdbMovie ? `movie/${tmdbMovie}` : null,
     malId: id("mal"),

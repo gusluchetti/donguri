@@ -250,12 +250,12 @@ function RootComponent() {
             <button type="button" className="linklike" onClick={() => setShowHelp(true)}>
               Shortcuts (?)
             </button>
-            <span>
+            <p className="m-0">
               Data from{" "}
               <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
                 Wikidata
               </a>
-            </span>
+            </p>
           </div>
         </footer>
         {auth && <BottomBar onFeedback={() => setShowFeedback(true)} />}
@@ -426,7 +426,7 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
 /** A phone's navigation: the same places as the top bar, under the thumb. */
 function BottomBar({ onFeedback }: { onFeedback: () => void }) {
   return (
-    <nav className="tabbar sm:hidden" aria-label="Main">
+    <nav className="tabbar sm:hidden" aria-label="Sections">
       <Link to="/" activeOptions={{ exact: true }} onClick={press("/")}>
         <Books size={22} />
         Catalog

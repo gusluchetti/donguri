@@ -16,6 +16,18 @@ export function mediaTypeLabel(type: string): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
+/** How long a title runs, as short as a column allows: "814 ep", "125 min". */
+export function lengthOf(item: {
+  mediaType: string | null;
+  episodeCount: number | null;
+  runtimeMinutes: number | null;
+}): string | null {
+  if (item.mediaType === "tv_series" && item.episodeCount && item.episodeCount > 1)
+    return `${item.episodeCount} ep`;
+  if (item.mediaType === "movie" && item.runtimeMinutes) return `${item.runtimeMinutes} min`;
+  return null;
+}
+
 /** Display type: animation origin when present, otherwise base type. Used for badges/colors/filters. */
 export function displayMediaType(mediaType: string, animationOrigin: string | null): string {
   return animationOrigin ?? mediaType;

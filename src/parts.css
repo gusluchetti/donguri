@@ -33,6 +33,14 @@
     color: var(--color-link);
     text-decoration: none;
   }
+  /*
+   * A link inside a sentence is underlined: among words, color alone does not mark it for a
+   * reader who cannot tell the two colors apart. Links that stand alone underline on hover.
+   */
+  p > a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
   /* A title already in the reader's catalog. */
   .seen,
   .linklike.seen {
@@ -362,6 +370,11 @@
     font-size: var(--text-meta);
     line-height: var(--text-meta--line-height);
     color: var(--color-ink-3);
+  }
+  /* A list of links, not a sentence; each is tall enough to hit. */
+  .src > a {
+    padding-block: 4px;
+    text-decoration: none;
   }
 
   .seg-small > [role="radio"] {
@@ -882,7 +895,10 @@
   }
   .knob .val {
     stroke: var(--g);
-    stroke-dasharray: calc(var(--v) * 1) 100;
+    transition: stroke-dasharray 120ms ease-out;
+  }
+  .knob.held .val {
+    transition: none;
   }
   .knob .face {
     position: absolute;

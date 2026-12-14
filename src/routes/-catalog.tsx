@@ -13,10 +13,8 @@ import {
   entryTitle,
   entryType,
 } from "~/features/entries/components/EntryTitleCell";
-import { RatingChart } from "~/features/entries/components/RatingChart";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { useLogNextEpisode } from "~/features/entries/entries.mutations";
-import { averageRating, doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
 import {
   countWatchedEpisodes,
   currentRunWatched,
@@ -29,10 +27,8 @@ import {
   TAG_LABELS,
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { KindBars } from "~/features/works/components/KindWord";
-import { mediaTypeLabel } from "~/features/works/works.format";
+import { lengthOf, mediaTypeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
-import { howLong } from "~/lib/relative-day";
 
 const route = getRouteApi("/");
 
@@ -46,7 +42,6 @@ const ON_ALL: readonly StatusValue[] = ["started", "planned", "done"];
 /** How much of a section "All" shows: the rest is one click away, on the section's tab. */
 const ROWS_ON_ALL = 10;
 const TILES_ON_ALL = 24;
-const WAITING_SHOWN = 4;
 
 /** Where you are in a series: the furthest episode watched, and how many of all. */
 function progressOf(item: CatalogEntry) {
@@ -84,39 +79,36 @@ export function Catalog({ entries }: { entries: CatalogEntry[] }) {
   const shown = status ? [status] : ON_ALL.filter((s) => byStatus[s].length > 0);
 
   return (
-    <div className="page railed">
-      <main>
-        <div className="ph">
-          <h1 className="page-title">Your catalog</h1>
-          <Choice
-            label="View"
-            size="small"
-            options={VIEW_OPTIONS}
-            value={view}
-            onChange={(next) => {
-              navigate({
-                search: (prev) => ({ ...prev, view: next === "table" ? next : undefined }),
-                replace: true,
-              });
-            }}
-          />
-        </div>
-        <Tabs
-          label="Status"
-          tabs={tabs}
-          value={status ?? "all"}
+    <div className="page py-4 sm:py-6">
+      <div className="ph">
+        <h1 className="page-title">Your catalog</h1>
+        <Choice
+          label="View"
+          size="small"
+          options={VIEW_OPTIONS}
+          value={view}
           onChange={(next) => {
             navigate({
-              search: (prev) => ({ ...prev, status: next === "all" ? undefined : next }),
+              search: (prev) => ({ ...prev, view: next === "table" ? next : undefined }),
               replace: true,
             });
           }}
         />
-        {shown.map((s) => (
-          <Section key={s} status={s} items={byStatus[s]} whole={!!status} view={view} />
-        ))}
-      </main>
-      <Rail entries={entries} waiting={byStatus.planned} />
+      </div>
+      <Tabs
+        label="Status"
+        tabs={tabs}
+        value={status ?? "all"}
+        onChange={(next) => {
+          navigate({
+            search: (prev) => ({ ...prev, status: next === "all" ? undefined : next }),
+            replace: true,
+          });
+        }}
+      />
+      {shown.map((s) => (
+        <Section key={s} status={s} items={byStatus[s]} whole={!!status} view={view} />
+      ))}
     </div>
   );
 }
@@ -198,11 +190,14 @@ function Going({ items }: { items: CatalogEntry[] }) {
           <tr>
             <th>Title</th>
             <th>Type</th>
+            <th className="max-lg:hidden">Genre</th>
             <th>Where you are</th>
             <th>Progress</th>
             <th>Last logged</th>
-            <th className="num">Yours</th>
-            <th />
+            <th className="num">Rating</th>
+            <th>
+              <span className="sr-only">Log</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -212,11 +207,16 @@ function Going({ items }: { items: CatalogEntry[] }) {
                 <EntryTitleCell item={item} />
               </td>
               <td>{mediaTypeLabel(entryType(item))}</td>
+              <td className="max-lg:hidden">{item.genres.join(", ")}</td>
               <td>{progress?.at ?? "–"}</td>
               <td className="wbar">
                 {progress ? (
                   <>
-                    <ProgressBar value={progress.watched} max={progress.total} />
+                    <ProgressBar
+                      label="Episodes watched"
+                      value={progress.watched}
+                      max={progress.total}
+                    />
                     <span className="tabular-nums">
                       {progress.watched} of {progress.total}
                     </span>
@@ -256,7 +256,13 @@ function Going({ items }: { items: CatalogEntry[] }) {
                   {progress && `${progress.watched} of ${progress.total} · `}
                   <RelativeDay date={item.updatedAt} />
                 </span>
-                {progress && <ProgressBar value={progress.watched} max={progress.total} />}
+                {progress && (
+                  <ProgressBar
+                    label="Episodes watched"
+                    value={progress.watched}
+                    max={progress.total}
+                  />
+                )}
               </span>
             </Link>
             {button}
@@ -267,7 +273,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
   );
 }
 
-/** Planned, done or archived titles as a table: what each is, when you last touched it, your rating. */
+/** Planned, done or archived titles as a table: what each is, when you last touched it, your rating. A narrow screen keeps the first columns. */
 function EntriesTable({ items }: { items: CatalogEntry[] }) {
   return (
     <table className="rt tight">
@@ -276,9 +282,12 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
           <th>Title</th>
           <th>Type</th>
           <th className="num">Year</th>
+          <th className="max-lg:hidden">Genre</th>
+          <th className="max-lg:hidden">Country</th>
+          <th className="num max-md:hidden">Length</th>
           <th className="max-sm:hidden">Marks</th>
           <th className="max-sm:hidden">Last logged</th>
-          <th className="num">Yours</th>
+          <th className="num">Rating</th>
         </tr>
       </thead>
       <tbody>
@@ -289,6 +298,9 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
             </td>
             <td>{mediaTypeLabel(entryType(item))}</td>
             <td className="num">{item.startYear}</td>
+            <td className="max-lg:hidden">{item.genres.join(", ")}</td>
+            <td className="max-lg:hidden">{item.country}</td>
+            <td className="num max-md:hidden">{lengthOf(item)}</td>
             <td className="max-sm:hidden">{marksOf(item)}</td>
             <td className="when max-sm:hidden">
               <RelativeDay date={item.updatedAt} />
@@ -300,64 +312,5 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
         ))}
       </tbody>
     </table>
-  );
-}
-
-/** Small figures beside the catalog: this year, your ratings, and what has waited the longest. */
-function Rail({ entries, waiting }: { entries: CatalogEntry[]; waiting: CatalogEntry[] }) {
-  const figures = useMemo(() => {
-    const thisYear = doneIn(entries, new Date().getUTCFullYear());
-    return {
-      done: thisYear.length,
-      average: averageRating(thisYear),
-      kinds: kindCounts(thisYear),
-      ratings: ratingCounts(entries),
-      rated: entries.some((entry) => entry.rating != null),
-    };
-  }, [entries]);
-  const longest = useMemo(
-    () =>
-      [...waiting]
-        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-        .slice(0, WAITING_SHOWN),
-    [waiting],
-  );
-
-  return (
-    <aside className="rail">
-      <h2 className="sh">This year</h2>
-      <p className="big">
-        <b>{figures.done}</b> {figures.done === 1 ? "title" : "titles"} done
-        {figures.average != null && (
-          <>
-            , average rating <b>{figures.average}</b>
-          </>
-        )}
-      </p>
-      {figures.done > 0 && <KindBars counts={figures.kinds} />}
-      {figures.rated && (
-        <>
-          <h2 className="sh">Your ratings</h2>
-          <RatingChart counts={figures.ratings} />
-        </>
-      )}
-      {longest.length > 0 && (
-        <>
-          <h2 className="sh">Planned the longest</h2>
-          <ul className="mini">
-            {longest.map((item) => (
-              <li key={item.id}>
-                <Link {...entryLink(item)} className="seen">
-                  {entryTitle(item)}
-                </Link>
-                <span className="n">
-                  <RelativeDay date={item.createdAt} words={howLong} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </aside>
   );
 }

@@ -32,7 +32,7 @@ function PreviewLog({ work }: { work: FullWork }) {
 }
 
 /**
- * The row picked in the search table, opened beside it: what the row already knows at once,
+ * The row picked in the search table, opened before it: what the row already knows at once,
  * then the title's log and facts when they arrive.
  */
 export function Preview({
@@ -61,7 +61,7 @@ export function Preview({
             title={item.title}
             mediaType={type}
             year={item.startYear}
-            size={104}
+            size={160}
             posterUrl={item.posterUrl ?? undefined}
           />
         </div>

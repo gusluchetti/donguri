@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { softened } from "../entries.stats";
 
 const W = 248;
 const H = 120;
@@ -15,46 +16,53 @@ function tenOf(rating: number) {
   return { from: index * 10, to: index === 9 ? 100 : index * 10 + 9 };
 }
 
+type Point = readonly [x: number, y: number];
+
+/**
+ * A smooth line through points that never swings past them: where the line turns it lies flat,
+ * and between two points it only rises or only falls (a monotone cubic).
+ */
+function curve(points: readonly Point[]): string {
+  const rise = (i: number) => (points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0]);
+  const lean = points.map((_, i) => {
+    if (i === 0) return rise(0);
+    if (i === points.length - 1) return rise(i - 1);
+    const before = rise(i - 1);
+    const after = rise(i);
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  });
+  return points
+    .map(([px, py], i) => {
+      if (i === 0) return `M${px.toFixed(1)} ${py.toFixed(1)}`;
+      const [bx, by] = points[i - 1];
+      const third = (px - bx) / 3;
+      return `C${(bx + third).toFixed(1)} ${(by + lean[i - 1] * third).toFixed(1)} ${(px - third).toFixed(1)} ${(py - lean[i] * third).toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)}`;
+    })
+    .join("");
+}
+
 /**
  * Your ratings as two lines on one axis: how many titles sit at each rating, and under it the
- * average per rating across each ten, a little rounded. The pointer, or the arrow keys, pick a
+ * average per rating across each ten. Both are drawn smooth: the counts softened a little first,
+ * the averages as a curve through each ten's own. The pointer, or the arrow keys, pick a
  * rating and its numbers are written under the chart.
  */
 export function RatingChart({ counts }: { counts: readonly number[] }) {
   const [at, setAt] = useState<number | null>(null);
-  const max = Math.max(1, ...counts);
+  const soft = softened(counts);
+  const max = Math.max(1, ...soft);
   const mostCommon = counts.indexOf(Math.max(...counts));
   const last = useRef(mostCommon);
   const y = (count: number) => BASE - (count / max) * (BASE - TOP);
   const meanOf = ({ from, to }: { from: number; to: number }) =>
     counts.slice(from, to + 1).reduce((a, b) => a + b, 0) / (to - from + 1);
 
-  const exact = counts
-    .map((count, rating) => `${rating ? "L" : "M"}${x(rating).toFixed(1)} ${y(count).toFixed(1)}`)
-    .join("");
+  const exact = curve(soft.map((count, rating) => [x(rating), y(count)]));
   const tens = Array.from({ length: 10 }, (_, index) => {
     const ten = tenOf(index * 10);
-    return [x((ten.from + ten.to) / 2), y(meanOf(ten))] as const;
+    return [x((ten.from + ten.to) / 2), y(meanOf(ten))] as const satisfies Point;
   });
-  // Rounded a little: each stretch bends toward its neighbors, and never dips under the axis.
-  const BEND = 0.1;
-  const trend = tens
-    .map((point, i) => {
-      if (i === 0) return `M${point[0].toFixed(1)} ${point[1].toFixed(1)}`;
-      const before = tens[i - 1];
-      const earlier = tens[i - 2] ?? before;
-      const after = tens[i + 1] ?? point;
-      const c1 = [
-        before[0] + (point[0] - earlier[0]) * BEND,
-        Math.min(BASE, before[1] + (point[1] - earlier[1]) * BEND),
-      ];
-      const c2 = [
-        point[0] - (after[0] - before[0]) * BEND,
-        Math.min(BASE, point[1] - (after[1] - before[1]) * BEND),
-      ];
-      return `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${point[0].toFixed(1)} ${point[1].toFixed(1)}`;
-    })
-    .join("");
+  const trend = curve(tens);
 
   const show = (rating: number) => {
     last.current = Math.max(0, Math.min(100, rating));
@@ -121,12 +129,7 @@ export function RatingChart({ counts }: { counts: readonly number[] }) {
           {at !== null && (
             <>
               <path className="hair" d={`M${x(at).toFixed(1)} ${TOP}V${BASE}`} />
-              <circle
-                className="hdot"
-                cx={x(at).toFixed(1)}
-                cy={y(counts[at]).toFixed(1)}
-                r="3.5"
-              />
+              <circle className="hdot" cx={x(at).toFixed(1)} cy={y(soft[at]).toFixed(1)} r="3.5" />
             </>
           )}
         </svg>

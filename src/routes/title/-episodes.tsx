@@ -194,7 +194,11 @@ export function Seasons({
                   <td className="num">{season.episodeCount ?? "–"}</td>
                   {onWatchedChange && (
                     <td className="wbar">
-                      <ProgressBar value={seenCount} max={count} />
+                      <ProgressBar
+                        label={`Episodes watched of ${name}`}
+                        value={seenCount}
+                        max={count}
+                      />
                       <span className="tabular-nums">{seenCount}</span>
                     </td>
                   )}

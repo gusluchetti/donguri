@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageRating, doneIn, kindCounts, ratingCounts } from "./entries.stats";
+import { averageRating, doneIn, kindCounts, ratingCounts, softened } from "./entries.stats";
 
 describe("kindCounts", () => {
   it("counts an animated series as anime, not TV", () => {
@@ -43,5 +43,21 @@ describe("doneIn", () => {
       { status: "done", completedAt: null },
     ];
     expect(doneIn(entries, 2026)).toEqual([entries[0]]);
+  });
+});
+
+describe("softened", () => {
+  it("spreads a lone count over its neighbors and keeps the total", () => {
+    expect(softened([0, 0, 4, 0, 0])).toEqual([0, 1, 2, 1, 0]);
+  });
+
+  it("keeps the total at the ends too", () => {
+    const counts = [4, 0, 0, 8];
+    expect(softened(counts)).toEqual([3, 1, 2, 6]);
+    expect(softened(counts).reduce((a, b) => a + b)).toBe(12);
+  });
+
+  it("leaves a flat run flat", () => {
+    expect(softened([3, 3, 3])).toEqual([3, 3, 3]);
   });
 });

@@ -98,7 +98,7 @@ export function Knob({
     >
       <svg viewBox="0 0 48 48" aria-hidden="true">
         <path className="trk" d={ARC} />
-        <path className="val" pathLength={100} d={ARC} />
+        <path className="val" pathLength={100} strokeDasharray={`${value ?? 0} 100`} d={ARC} />
       </svg>
       <i className="face" />
       <b className={cn("n", value === 100 && "w")}>{value ?? "–"}</b>

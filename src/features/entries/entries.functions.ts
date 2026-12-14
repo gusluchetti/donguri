@@ -4,6 +4,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
+import { genreRows } from "~/catalog/genres";
 import { getDb } from "~/db";
 import type { Entry, Work } from "~/db/schema";
 import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
@@ -21,6 +22,7 @@ import {
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
 import { logNextEpisode, STATUS_ORDER, TAG_ORDER } from "~/features/entries/entries.tracking";
 import { seasonsOf } from "~/features/works/works.data";
+import { countryName } from "~/features/works/works.format";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
 
@@ -79,6 +81,8 @@ export const getMyEntry = createServerFn({ method: "GET" })
     return entry ? toEntryView(entry, await workFor(db, data.wikidataId)) : null;
   });
 
+const GENRES_IN_A_ROW = 2;
+
 export const getMyEntries = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
   const rows = await listEntries(getDb(), userId);
@@ -98,6 +102,12 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     animationOrigin: work.isAnime ? "anime" : null,
     watchedEpisodes: entry.watchedEpisodes,
     episodeCount: work.episodeCount,
+    runtimeMinutes: work.runtimeMinutes,
+    /** The first two, by name: what a table's column has room for. */
+    genres: genreRows(work.genres)
+      .slice(0, GENRES_IN_A_ROW)
+      .map((genre) => genre.name),
+    country: work.countries[0] ? countryName(work.countries[0]) : null,
     posterUrl: null as string | null,
     startYear: yearOf(work.releaseDate),
   }));

@@ -25,6 +25,15 @@ export function ratingCounts(entries: readonly Rated[]): number[] {
   return counts;
 }
 
+/**
+ * Counts with their sharpest steps softened: each takes half of itself and a quarter of each
+ * neighbor. The total stays the same.
+ */
+export function softened(counts: readonly number[]): number[] {
+  const at = (index: number) => counts[Math.max(0, Math.min(counts.length - 1, index))];
+  return counts.map((count, index) => (at(index - 1) + 2 * count + at(index + 1)) / 4);
+}
+
 /** The mean of the ratings given, rounded, or null when nothing is rated. */
 export function averageRating(entries: readonly Rated[]): number | null {
   const rated = entries.flatMap((entry) => (entry.rating == null ? [] : [entry.rating]));
