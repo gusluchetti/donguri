@@ -454,6 +454,61 @@
     }
   }
 
+  /* ─── The first few titles for what is being typed, open under the search field ─── */
+
+  .sug {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    /* In a narrow window the field is short, and a title still needs its room. */
+    min-width: 380px;
+    z-index: 40;
+    padding: 4px 0;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-0);
+  }
+  .sug > p {
+    padding: 6px 8px;
+  }
+  .sug a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
+  }
+  .sug a.picked {
+    background: var(--color-raised-bottom);
+    box-shadow:
+      inset 0 1px 0 var(--color-line-strong),
+      inset 0 -1px 0 var(--color-line-strong);
+  }
+  .sug-poster {
+    flex: none;
+    width: 16px;
+    height: 24px;
+  }
+  .sug-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .sug-meta {
+    flex: none;
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+  }
+  .sug-all {
+    margin-top: 4px;
+    border-top: 1px solid var(--color-line);
+    min-height: 32px;
+  }
+
   /* ─── Tabs: one list seen several ways, the chosen one underlined ─── */
 
   .tabs {
