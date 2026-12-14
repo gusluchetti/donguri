@@ -113,6 +113,7 @@ export function CoverThumb({
   return (
     <div
       aria-hidden="true"
+      data-cover=""
       className={`relative overflow-hidden ${isLarge ? "w-full h-full" : "shrink-0"}`}
       style={{
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),

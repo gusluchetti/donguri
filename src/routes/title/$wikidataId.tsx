@@ -319,7 +319,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
       <div className="page title-page">
         <aside className="infobox">
           <b className="cap">{data.title}</b>
-          <div className="title-poster aspect-[2/3]">
+          <div className="title-poster aspect-[2/3]" data-title-poster={data.wikidataId}>
             <CoverThumb
               title={data.title}
               year={data.startYear}

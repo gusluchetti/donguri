@@ -6,6 +6,7 @@ import { ProgressBar } from "~/components/ProgressBar";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
+import { useDisplay } from "~/features/display/display.queries";
 import {
   EntryTitleCell,
   EntryWall,
@@ -63,7 +64,8 @@ function marksOf(item: CatalogEntry): string {
 
 /** Your catalog: what you have started, with its next step, then what is planned and done. */
 export function Catalog({ entries }: { entries: CatalogEntry[] }) {
-  const { status, view = "posters" } = route.useSearch();
+  const { status } = route.useSearch();
+  const [{ catalog: view }, setDisplay] = useDisplay();
   const navigate = route.useNavigate();
 
   const byStatus = useMemo(() => {
@@ -87,12 +89,7 @@ export function Catalog({ entries }: { entries: CatalogEntry[] }) {
           size="small"
           options={VIEW_OPTIONS}
           value={view}
-          onChange={(next) => {
-            navigate({
-              search: (prev) => ({ ...prev, view: next === "table" ? next : undefined }),
-              replace: true,
-            });
-          }}
+          onChange={(next) => setDisplay({ catalog: next })}
         />
       </div>
       <Tabs
@@ -144,7 +141,7 @@ function Section({
       <SectionHeading
         end={
           status !== "started" && (
-            <Link to="/" search={{ status, view: view === "table" ? view : undefined }}>
+            <Link to="/" search={{ status }}>
               All {items.length}
             </Link>
           )
