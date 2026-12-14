@@ -1,7 +1,7 @@
 import { mediaTypeLabel, STAMP_COLORS } from "~/features/works/works.format";
 
 export function StampBadge({ type, index = 0 }: { type: string; index?: number }) {
-  const color = STAMP_COLORS[type] ?? "var(--color-dg-text-tertiary)";
+  const color = STAMP_COLORS[type] ?? "var(--color-ink-3)";
   // Slight opacity variance per stamp for handmade feel
   const inkOpacity = 0.82 + (((index * 7) % 13) / 13) * 0.18;
   const innerBorderOpacity = 0.2 + (((index * 3) % 7) / 7) * 0.2;
@@ -10,13 +10,12 @@ export function StampBadge({ type, index = 0 }: { type: string; index?: number }
   return (
     <span
       data-stamp-idx={index}
-      className="inline-block font-mono text-[11px] font-bold tracking-[0.12em] uppercase leading-[1.4] rounded-[1px] whitespace-nowrap relative shrink-0 min-w-0 sm:min-w-[3rem] text-center w-fit"
+      className="inline-block text-[11px] font-bold tracking-[0.12em] uppercase leading-[1.4] rounded-[1px] whitespace-nowrap relative shrink-0 min-w-0 sm:min-w-[3rem] text-center w-fit"
       style={{
         color,
         opacity: inkOpacity,
         border: `1.5px solid ${color}`,
         padding: "1px 5px 0",
-        background: "var(--stamp-bg)",
       }}
     >
       <span

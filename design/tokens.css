@@ -1,0 +1,62 @@
+/* The design tokens as a Tailwind v4 theme. Written from design/tokens.json, which is the source: change that first, then this.
+   Colours become bg-*, text-*, border-*; the type styles become text-title, text-body and so on.
+   Spacing needs nothing here: space-1, 2, 3, 4, 6 and 8 are 4, 8, 12, 16, 24 and 32px, which are Tailwind's own 1, 2, 3, 4, 6 and 8. Use only those steps. */
+@theme {
+  --color-bg: #0f1216;
+  --color-surface: #181c21;
+  --color-raised-top: #262b32;
+  --color-raised-bottom: #1b1f25;
+  --color-line: #2e343b;
+  --color-line-strong: #747d88;
+  --color-ink: #e9ecef;
+  --color-ink-2: #c2c8d0;
+  --color-ink-3: #959da7;
+  --color-accent: #7aa5f8;
+  --color-accent-top: #8cb3fb;
+  --color-accent-bottom: #6a97ee;
+  --color-on-accent: #08132e;
+  --color-link: #8db4fb;
+  --color-link-seen: #c1a6e8;
+  --color-focus: #8db4fb;
+  --color-movie: #ff9933;
+  --color-tv: #6699ff;
+  --color-anime: #ff66cc;
+  --color-game: #66cc33;
+  --color-grade-low: #ff6666;
+  --color-grade-mid: #ffcc33;
+  --color-grade-high: #66cc66;
+
+  --radius-0: 0px;
+  --radius-1: 2px;
+  --radius-round: 50%;
+  --shadow-lip: inset 0 1px 0 rgba(255,255,255,0.04);
+
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-poster: "Big Shoulders Display", "Arial Narrow", sans-serif;
+
+  --text-title: 31px;
+  --text-title--line-height: 37px;
+  --text-title--font-weight: 500;
+  --text-heading: 18px;
+  --text-heading--line-height: 22px;
+  --text-heading--font-weight: 600;
+  --text-wordmark: 18px;
+  --text-wordmark--line-height: 22px;
+  --text-wordmark--font-weight: 600;
+  --text-body: 14px;
+  --text-body--line-height: 19px;
+  --text-body--font-weight: 400;
+  --text-control: 14px;
+  --text-control--line-height: 16px;
+  --text-control--font-weight: 600;
+  --text-cell: 13.5px;
+  --text-cell--line-height: 17px;
+  --text-cell--font-weight: 400;
+  --text-meta: 12.5px;
+  --text-meta--line-height: 16px;
+  --text-meta--font-weight: 400;
+  --text-th: 12px;
+  --text-th--line-height: 16px;
+  --text-th--font-weight: 600;
+}

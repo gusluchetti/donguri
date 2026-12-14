@@ -25,7 +25,7 @@ export function WorkCard({ item, index = 0 }: { item: WorkView; index?: number }
           />
         </div>
       </div>
-      <div className="mt-1.5 text-[0.7rem] font-medium text-dg-text truncate group-hover:text-dg-accent">
+      <div className="mt-1.5 text-[0.7rem] font-medium text-ink truncate group-hover:text-accent">
         {item.title ?? item.wikidataId}
       </div>
       <div className="mt-0.5 flex items-center gap-1">

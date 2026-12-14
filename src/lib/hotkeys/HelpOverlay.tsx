@@ -17,13 +17,13 @@ export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => v
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       onClick={handleBackdropClick}
     >
-      <div className="bg-dg-surface border border-dg-border rounded max-w-[720px] w-[92vw] max-h-[80vh] overflow-y-auto p-4 sm:p-5 font-body">
+      <div className="bg-surface border border-line rounded max-w-[720px] w-[92vw] max-h-[80vh] overflow-y-auto p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[0.9rem] font-semibold text-dg-text m-0">Keyboard shortcuts</h2>
+          <h2 className="text-[0.9rem] font-semibold text-ink m-0">Keyboard shortcuts</h2>
           <button
             type="button"
             onClick={onClose}
-            className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none text-lg p-2 -m-2"
+            className="dg-press text-ink-3 hover:text-ink-2 bg-transparent border-none text-lg p-2 -m-2"
           >
             &times;
           </button>
@@ -41,20 +41,18 @@ export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => v
 function ShortcutGroup({ section }: { section: ShortcutSection }) {
   return (
     <div>
-      <h3 className="text-[0.625rem] text-dg-text-tertiary uppercase tracking-wider mb-1.5">
+      <h3 className="text-[0.625rem] text-ink-3 uppercase tracking-wider mb-1.5">
         {section.title}
       </h3>
       <div className="space-y-0.5">
         {section.shortcuts.map((shortcut) => (
           <div key={shortcut.description} className="flex items-center justify-between gap-2 py-px">
-            <span className="text-[0.75rem] text-dg-text-secondary leading-tight">
-              {shortcut.description}
-            </span>
+            <span className="text-[0.75rem] text-ink-2 leading-tight">{shortcut.description}</span>
             <span className="flex items-center gap-0.5 shrink-0">
               {shortcut.keys.map((key) => (
                 <kbd
                   key={key}
-                  className="text-[0.65rem] px-1 py-px bg-dg-elevated border border-dg-border rounded text-dg-text min-w-[1.25rem] text-center inline-block leading-relaxed font-mono"
+                  className="text-[0.65rem] px-1 py-px bg-surface border border-line rounded text-ink min-w-[1.25rem] text-center inline-block leading-relaxed"
                 >
                   {key}
                 </kbd>

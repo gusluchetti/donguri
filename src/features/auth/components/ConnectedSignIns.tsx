@@ -92,18 +92,18 @@ export function ConnectedSignIns() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-dg-text-tertiary m-0">
+      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-ink-3 m-0">
         sign-ins
       </h2>
 
       {data.merge && (
-        <div className="border border-dg-accent/40 rounded p-3 flex flex-col gap-3 bg-dg-surface">
-          <p className="text-sm text-dg-text m-0">
+        <div className="border border-accent/40 rounded p-3 flex flex-col gap-3 bg-surface">
+          <p className="text-sm text-ink m-0">
             That {NAME[data.merge.provider]} sign-in
             {data.merge.handle ? ` (${data.merge.handle})` : ""} already has its own account, with{" "}
             {data.merge.entries} {data.merge.entries === 1 ? "title" : "titles"} in its catalog.
           </p>
-          <p className="text-[0.8rem] text-dg-text-secondary m-0">
+          <p className="text-[0.8rem] text-ink-2 m-0">
             Merging moves its catalog and sign-ins into this account and deletes the other one.
             Where both have the same title, the one edited last is kept. This cannot be undone.
           </p>
@@ -120,19 +120,16 @@ export function ConnectedSignIns() {
 
       <ul className="list-none m-0 p-0 flex flex-col gap-2">
         {data.signIns.map((s) => (
-          <li
-            key={s.id}
-            className="flex items-center gap-3 border border-dg-border-subtle rounded p-3"
-          >
-            <span className="text-dg-text-secondary shrink-0">{ICON[s.provider]}</span>
+          <li key={s.id} className="flex items-center gap-3 border border-line rounded p-3">
+            <span className="text-ink-2 shrink-0">{ICON[s.provider]}</span>
             <span className="flex flex-col min-w-0 flex-1">
-              <span className="text-sm text-dg-text truncate">
+              <span className="text-sm text-ink truncate">
                 {NAME[s.provider]}
                 {s.handle ? ` · ${s.handle}` : ""}
               </span>
-              <span className="text-[0.75rem] text-dg-text-tertiary">
+              <span className="text-[0.75rem] text-ink-3">
                 last used {day(s.lastLoginAt)}
-                {s.current && <span className="text-dg-accent"> · signed in with this</span>}
+                {s.current && <span className="text-accent"> · signed in with this</span>}
               </span>
             </span>
             {!s.current && (
@@ -166,12 +163,12 @@ export function ConnectedSignIns() {
         </div>
       )}
       {canConnect.includes("atproto") && (
-        <p className="text-[0.75rem] text-dg-text-tertiary m-0">
+        <p className="text-[0.75rem] text-ink-3 m-0">
           Once you sign in with Bluesky, your catalog is saved to your Bluesky account, where it is
           public.
         </p>
       )}
-      {error && <p className="text-dg-movie text-[0.8rem] m-0">{error}</p>}
+      {error && <p className="text-movie text-[0.8rem] m-0">{error}</p>}
     </section>
   );
 }

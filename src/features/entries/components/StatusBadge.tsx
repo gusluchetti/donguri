@@ -28,13 +28,12 @@ export function StatusBadge({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 font-mono font-bold tracking-[0.08em] uppercase rounded-[2px] whitespace-nowrap relative"
+      className="inline-flex items-center gap-1 font-bold tracking-[0.08em] uppercase rounded-[2px] whitespace-nowrap relative"
       style={{
         fontSize: compact ? "9px" : "0.6875rem",
         color,
         border: compact ? `1.5px solid ${color}` : `2px solid ${color}`,
         padding: compact ? "1px 6px 0" : "4px 12px 3px",
-        background: "var(--stamp-bg)",
         cursor: onClick ? "pointer" : "default",
       }}
     >

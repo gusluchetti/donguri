@@ -14,7 +14,7 @@ type FeedbackType = (typeof FEEDBACK_TYPES)[number];
 const MIN_TITLE = 3;
 const MIN_DESCRIPTION = 10;
 const FIELD_CLASS =
-  "w-full bg-dg-bg border border-dg-border rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-dg-text font-body placeholder:text-dg-text-tertiary focus:outline-none focus:border-dg-accent";
+  "w-full bg-bg border border-line rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent";
 
 export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   useHotkey("Escape", onClose);
@@ -61,13 +61,13 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       onClick={handleBackdropClick}
     >
-      <div className="bg-dg-surface border border-dg-border rounded max-w-[480px] w-[92vw] max-h-[80vh] overflow-y-auto p-4 sm:p-5 font-body">
+      <div className="bg-surface border border-line rounded max-w-[480px] w-[92vw] max-h-[80vh] overflow-y-auto p-4 sm:p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-[0.9rem] font-semibold text-dg-text m-0">Send feedback</h2>
+          <h2 className="text-[0.9rem] font-semibold text-ink m-0">Send feedback</h2>
           <button
             type="button"
             onClick={onClose}
-            className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none text-lg p-2 -m-2"
+            className="dg-press text-ink-3 hover:text-ink-2 bg-transparent border-none text-lg p-2 -m-2"
           >
             &times;
           </button>
@@ -75,10 +75,8 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
 
         {status === "success" ? (
           <div className="text-center py-6">
-            <p className="text-dg-accent text-[0.9rem] font-semibold">Sent. Thank you.</p>
-            <p className="text-dg-text-tertiary text-[0.75rem] mt-1">
-              A GitHub issue has been created.
-            </p>
+            <p className="text-accent text-[0.9rem] font-semibold">Sent. Thank you.</p>
+            <p className="text-ink-3 text-[0.75rem] mt-1">A GitHub issue has been created.</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -88,10 +86,10 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
                   key={t}
                   type="button"
                   onClick={() => setType(t)}
-                  className={`dg-press flex-1 text-[0.7rem] uppercase tracking-wider py-1.5 px-1 rounded-sm border font-body ${
+                  className={`dg-press flex-1 text-[0.7rem] uppercase tracking-wider py-1.5 px-1 rounded-sm border ${
                     type === t
-                      ? "bg-dg-accent-soft border-dg-accent text-dg-accent font-semibold"
-                      : "bg-transparent border-dg-border-subtle text-dg-text-tertiary hover:text-dg-text-secondary"
+                      ? "bg-surface border-accent text-accent font-semibold"
+                      : "bg-transparent border-line text-ink-3 hover:text-ink-2"
                   }`}
                 >
                   {TYPE_LABELS[t]}
@@ -110,7 +108,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
                 className={FIELD_CLASS}
               />
               {touched.title && titleError && (
-                <p className="text-dg-movie text-[0.75rem] mt-1">{titleError}</p>
+                <p className="text-movie text-[0.75rem] mt-1">{titleError}</p>
               )}
             </div>
 
@@ -125,11 +123,11 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
                 className={`${FIELD_CLASS} resize-y`}
               />
               {touched.description && descriptionError && (
-                <p className="text-dg-movie text-[0.75rem] mt-1">{descriptionError}</p>
+                <p className="text-movie text-[0.75rem] mt-1">{descriptionError}</p>
               )}
             </div>
 
-            {status === "error" && <p className="text-dg-movie text-[0.8rem]">{errorMsg}</p>}
+            {status === "error" && <p className="text-movie text-[0.8rem]">{errorMsg}</p>}
 
             <div className="flex justify-end gap-2 mt-1">
               <Button type="button" variant="ghost" size="compact" onClick={onClose}>

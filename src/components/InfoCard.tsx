@@ -25,10 +25,7 @@ export function InfoCard({
 }) {
   return (
     <div
-      className={cn(
-        "relative rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4",
-        className,
-      )}
+      className={cn("relative rounded border border-line bg-surface mb-6 sm:mb-8", className)}
       style={{ padding: "clamp(8px, 2%, 16px)", paddingBottom: "clamp(12px, 3%, 20px)" }}
     >
       {actions && <div className="absolute z-10 -top-px -right-px flex">{actions}</div>}
@@ -42,7 +39,7 @@ export function InfoCard({
         </div>
         <div className="min-w-0 flex-1 flex flex-col gap-1.5 sm:self-stretch">{children}</div>
         {aside && (
-          <div className="hidden lg:flex flex-col justify-center shrink-0 w-[30%] -mt-4 -mb-5 pt-11 pb-5 pl-4 border-l border-dg-border-subtle">
+          <div className="hidden lg:flex flex-col justify-center shrink-0 w-[30%] -mt-4 -mb-5 pt-11 pb-5 pl-4 border-l border-line">
             {aside}
           </div>
         )}

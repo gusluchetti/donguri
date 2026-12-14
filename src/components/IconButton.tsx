@@ -7,10 +7,8 @@ const iconButtonVariants = cva(
   {
     variants: {
       variant: {
-        surface:
-          "bg-dg-surface border-dg-border text-dg-text-tertiary hover:text-dg-accent hover:border-dg-accent",
-        ghost:
-          "bg-transparent border-dg-border text-dg-text-secondary hover:border-dg-border-strong",
+        surface: "bg-surface border-line text-ink-3 hover:text-accent hover:border-accent",
+        ghost: "bg-transparent border-line text-ink-2 hover:border-line-strong",
       },
       size: {
         default: "w-[42px] h-[42px]",

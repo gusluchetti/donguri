@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>donguri screens</title>
+<meta name="claude:search" content="Full-size screens for the donguri media tracker design: search, a title page, shelf, friends and a profile, each at desktop and phone width. Pick a page and a size; the screen shows at real pixel size or fitted to the window. A design review board, also called a screen gallery or mockup viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400..700&display=swap">
+<style>
+  /* A plain dark frame around the screens: one toolbar, then the screen at real size. */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: #07090b; color: #e9ecef; font: 400 14px/19px "Source Sans 3", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; color-scheme: dark; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid #8db4fb; outline-offset: 2px; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 8px 16px; background: #181c21; border-bottom: 1px solid #2e343b; }
+  .set { display: flex; }
+  .set button { height: 28px; padding: 0 12px; background: #1b1f25; border: 1px solid #747d88; margin-left: -1px; font-weight: 600; color: #c2c8d0; white-space: nowrap; }
+  .set button:first-child { margin-left: 0; border-radius: 2px 0 0 2px; }
+  .set button:last-child { border-radius: 0 2px 2px 0; }
+  .set button[aria-pressed="true"] { position: relative; background: #7aa5f8; border-color: #6a97ee; color: #08132e; }
+  .fit { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: #c2c8d0; }
+  .fit input { accent-color: #7aa5f8; margin: 0; }
+  .note { margin: 0; padding: 6px 16px; font-size: 12.5px; color: #959da7; }
+</style>
+<header class="tools">
+  <div class="set" id="size" role="group" aria-label="Set"></div>
+  <div class="set" id="page" role="group" aria-label="Page"></div>
+  <label class="fit"><input type="checkbox" id="fit"> Fit to window</label>
+</header>
+<p class="note">Sample content. The titles and their facts are real; shelves, grades, friends and notes are made up.</p>
+<style>
+  .stage { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
+  .wrap { overflow: hidden; border: 1px solid #2e343b; }
+  iframe { display: block; border: 0; transform-origin: 0 0; background: #0f1216; }
+</style>
+<main class="stage" id="stage"><div class="wrap" id="wrap"><iframe id="view" title="Screen"></iframe></div></main>
+<script>
+(function () {
+  var PAGES = {
+    Desktop: [['Search', 'desktop-search', 800], ['Search, posters', 'desktop-posters', 800], ['Title', 'desktop-title', 800], ['Shelf', 'desktop-shelf', 800], ['Friends', 'desktop-friends', 800], ['You', 'desktop-you', 800]],
+    Phone: [['Search, title, shelf', 'phone-a', 860], ['Posters, friends, you', 'phone-b', 860]],
+    Parts: [['States, motion and sound', 'parts-states', 940]]
+  };
+  var SIZES = Object.keys(PAGES), state = { size: 'Desktop', page: 0, fit: false };
+  var view = document.getElementById('view'), wrap = document.getElementById('wrap'), stage = document.getElementById('stage');
+  function buttons(id, labels, current, pick) {
+    var el = document.getElementById(id);
+    el.innerHTML = '';
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(i === current));
+      b.addEventListener('click', function () { pick(i); render(); });
+      el.appendChild(b);
+    });
+  }
+  function layout() {
+    var h = PAGES[state.size][state.page][2], k = state.fit ? Math.min(1, (stage.clientWidth - 34) / 1280) : 1;
+    view.style.width = '1280px'; view.style.height = h + 'px'; view.style.transform = 'scale(' + k + ')';
+    wrap.style.width = Math.round(1280 * k) + 2 + 'px'; wrap.style.height = Math.round(h * k) + 2 + 'px';
+  }
+  function render() {
+    buttons('size', SIZES, SIZES.indexOf(state.size), function (i) { state.size = SIZES[i]; state.page = 0; });
+    buttons('page', PAGES[state.size].map(function (p) { return p[0]; }), state.page, function (i) { state.page = i; });
+    var src = 's/' + PAGES[state.size][state.page][1] + '.html';
+    if (view.getAttribute('src') !== src) view.setAttribute('src', src);
+    layout();
+  }
+  document.getElementById('fit').addEventListener('change', function (e) { state.fit = e.target.checked; layout(); });
+  addEventListener('resize', layout);
+  render();
+})();
+</script>
+</body>
+</html>
