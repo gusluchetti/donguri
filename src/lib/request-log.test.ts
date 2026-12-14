@@ -35,18 +35,20 @@ describe("requestLine", () => {
 describe("logged", () => {
   it("prints one line carrying what the handler noted", async () => {
     const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-    const response = await logged(new Request("https://x.test/profile"), async () => {
+    const request = new Request("https://x.test/profile", {
+      headers: { "User-Agent": `Firefox/162.0 ${"x".repeat(300)}` },
+    });
+    const response = await logged(request, async () => {
       await Promise.resolve();
       note({ user: "01U" });
       return new Response("ok", { status: 201 });
     });
     expect(response.status).toBe(201);
     expect(out).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(out.mock.calls[0][0]))).toMatchObject({
-      path: "/profile",
-      status: 201,
-      user: "01U",
-    });
+    const line = JSON.parse(String(out.mock.calls[0][0]));
+    expect(line).toMatchObject({ path: "/profile", status: 201, user: "01U" });
+    expect(line.agent).toMatch(/^Firefox\/162\.0 x+$/);
+    expect(line.agent).toHaveLength(200);
     out.mockRestore();
   });
 
