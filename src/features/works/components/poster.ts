@@ -25,7 +25,18 @@ type GlyphSet = Record<string, Glyph>;
  * A glyph cut ready to place: its size, its points, and the text of its outline between one
  * point and the next. Placing a letter is then arithmetic on the points and nothing else.
  */
-type Cut = { w: number; h: number; xs: number[]; ys: number[]; between: string[] };
+type Cut = {
+  w: number;
+  h: number;
+  xs: number[];
+  ys: number[];
+  between: string[];
+  /**
+   * Where a smaller copy holds on, as a share of the height: a mark as tall as a letter stays
+   * on the baseline, any other stays where its ink is.
+   */
+  hold: number;
+};
 function cut([width, height, outline]: Glyph, k: number): Cut {
   const xs: number[] = [];
   const ys: number[] = [];
@@ -38,7 +49,10 @@ function cut([width, height, outline]: Glyph, k: number): Cut {
     last = point.index + point[0].length;
   }
   between.push(outline.slice(last));
-  return { w: Math.round(width * k), h: height, xs, ys, between };
+  const top = Math.min(...ys);
+  const foot = Math.max(...ys);
+  const hold = top < 0.3 * height && foot > 0.7 * height ? 1 : (top + foot) / 2 / height;
+  return { w: Math.round(width * k), h: height, xs, ys, between, hold };
 }
 /**
  * Big Shoulders Display Black. The face has one width; a narrow or a wide row sets in it
@@ -126,58 +140,60 @@ const SHAPE: Record<PosterKind, Shape> = {
 /** Every number a poster can be tuned by. A change here changes every poster. */
 export const POSTER = {
   /** Degrees of hue a genre may move the stamp color. Movie and anime stamps sit close. */
-  spread: 30,
+  spread: 49,
   /** The light from above: how strong the sheen at the top and the shade at the foot are. */
-  soft: 5,
+  soft: 1,
   /** Degrees a letter may lean. */
-  wobble: 2,
+  wobble: 0,
   /** Keep a title's punctuation: "Go, Dog. Go!" and not "GO DOG GO". */
   marks: true,
+  /** How big a punctuation mark is beside a letter, so a period does not push a tight row apart. */
+  markSize: 0.75,
   /** The space between letters and between rows, as a share of the sheet's width. */
-  gap: 0.03,
+  gap: 0.015,
   /** The space where the title has one, between two words that share a row, as a share. */
-  wordGap: 0.05,
+  wordGap: 0.045,
   /** Clear space kept around the title, as a share of the sheet. 0 runs it to the edges. */
-  margin: 0.03,
+  margin: 0.02,
   /** How far a row may run off the sides, and the title off the top and foot, as a share. */
-  bleedSide: 0.04,
-  bleedTall: 0.05,
+  bleedSide: 0.05,
+  bleedTall: 0.3,
   /** The most rows a title is broken into. */
-  rows: 6,
+  rows: 8,
   /**
    * How much a row that ends inside a word costs. At 1, as designed, a short title may split a
    * word to set bigger letters. Higher keeps words whole, and lets a row be as much shorter
    * than `rowShort` so that a long word shrinks to fit instead of running off the sides.
    */
-  wholeWords: 6.5,
+  wholeWords: 6,
   /** How short and how tall a row may be beside its neighbors, and how far it may stretch. */
-  rowShort: 0.45,
-  rowTall: 1.05,
-  stretch: 1.3,
+  rowShort: 0.4,
+  rowTall: 1.6,
+  stretch: 1.16,
   /** How big the marks of the screen inside the letters grow. 0 is no screen. */
-  lettersScreen: 0.8,
+  lettersScreen: 0.75,
   /** The kind picks the screen's shape. Off, every screen is dots. */
   shapes: true,
   /** The first genre sets how much the letters lean and how tight they sit. */
   temperament: true,
   /** Degrees of hue a series may tint its titles, so they read as a set. 0 is none. */
-  tint: 10,
+  tint: 25,
   /**
    * A soft wash of color across the ground from one corner, the same on every title of a
    * series: how much lighter than a ground it starts. 0 leaves the ground plain.
    */
-  wash: 0.14,
+  wash: 0.18,
   /**
    * The decade turns the screen: its marks grow from another side for each, an eighth of a turn
    * a decade from the 1950s and before to the 2020s. Off, or with no year, the title picks.
    */
   decadeTurns: true,
   /** The screen's coarseness. */
-  pitch: 0.95,
+  pitch: 0.85,
   /** How strong every color on the sheet is. 1 is the kind's own color; 0 is gray. */
-  vivid: 1,
+  vivid: 0.95,
   /** Pushes the letters lighter and the ground darker by this much lightness. */
-  contrast: 0,
+  contrast: -0.01,
 };
 const _rad = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -328,15 +344,50 @@ type Row = {
   w: number;
 };
 
+/**
+ * Put before a letter: it is set small, and raised to the top or lowered to the baseline. Two
+ * characters from the range kept for private use, which no title has a reason to hold.
+ */
+const RAISED = "\uE000";
+const LOWERED = "\uE001";
 const NOT_LETTERS = /[^A-Z0-9 ]/g;
 /** Everything the face is not cut for here: letters, digits and the common marks are. */
-const NOT_SET = /[^A-Z0-9 :'\-.!,&?()/+";#*]/g;
+const NOT_SET = /[^A-Z0-9 :'\-.!,&?()/+";#*\uE000\uE001]/g;
+/** Latin letters that do not come apart into a letter and an accent, and signs close to one the face has. */
+const FOLD: Record<string, string> = {
+  Ø: "O",
+  Ł: "L",
+  Æ: "AE",
+  Œ: "OE",
+  Đ: "D",
+  Ð: "D",
+  Þ: "TH",
+  Ə: "E",
+  "×": "X",
+  "[": "(",
+  "]": ")",
+  "{": "(",
+  "}": ")",
+  "~": "-",
+  "·": ".",
+};
+const FOLDED = /[ØŁÆŒĐÐÞƏ×[\]{}~·]/g;
+/** Ordinal signs, superscripts, subscripts and fractions: "1ª", "Alien³", "8½". */
+const SMALL = /[ªº¹²³⁰ⁱ⁴-⁹ⁿ₀-₉™¼½¾⅐-⅞]/g;
+const SMALL_SIZE = 0.5;
+const each = (letters: string, before: string) => letters.replace(/./g, `${before}$&`);
+/** A small sign as the letters it stands for, each marked to be set small: ½ is a raised 1, a slash and a lowered 2. */
+function small(sign: string): string {
+  const [over, under] = sign.normalize("NFKD").toUpperCase().split("⁄");
+  if (under !== undefined) return `${each(over, RAISED)}/${each(under, LOWERED)}`;
+  return each(over, sign >= "₀" && sign <= "₉" ? LOWERED : RAISED);
+}
 
 /**
  * The whole title at natural letter proportions, as one path. Tries 1 to 8 rows, breaks on
  * word boundaries where it can, gives each row the font width that fits, lets rows overflow
  * by a sliver and slide, then leans each letter. A punctuation mark is a letter of the word it
- * stands with. Empty when the title has no Latin letters or digits.
+ * stands with, and set smaller than one. Empty when the title has no Latin letters or digits.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one layout search, kept in step with the design reference
 export function fitTitle(title: string, pw: number, ph: number, wobble: number, tight = 1): string {
@@ -345,6 +396,8 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
   const words = plain
     .replace(/\p{M}/gu, "")
     .toUpperCase()
+    .replace(FOLDED, (sign) => FOLD[sign])
+    .replace(SMALL, (sign) => (POSTER.marks ? small(sign) : " "))
     .replace(/[‘’`´]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[‐‑‒–—]/g, "-")
@@ -352,17 +405,33 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
     .replace(POSTER.marks ? NOT_SET : NOT_LETTERS, " ")
     .split(/\s+/)
     .filter(Boolean);
-  const letters = words.join("");
+  // Each letter, how big it is beside a full one, and where a smaller one holds on.
+  const letters: string[] = [];
+  const size: number[] = [];
+  const hold: number[] = [];
+  const ends: number[] = [];
+  for (const word of words) {
+    let place = "";
+    for (const c of word) {
+      if (c === RAISED || c === LOWERED) {
+        place = c;
+        continue;
+      }
+      const mark = !((c >= "0" && c <= "9") || (c >= "A" && c <= "Z"));
+      letters.push(c);
+      size.push(place ? SMALL_SIZE : mark ? POSTER.markSize : 1);
+      hold.push(place ? (place === RAISED ? 0 : 1) : mark ? GLYPH_SETS[0][c].hold : 0.5);
+      place = "";
+    }
+    ends.push(letters.length);
+  }
   const L = letters.length;
+  if (!L) return "";
   // 1 where a word ends after that many letters.
   const wordEnd = new Uint8Array(L + 1);
   // How many words have ended by each letter: a row's spaces are one subtraction.
   const ended = new Uint16Array(L + 1);
-  let seen = 0;
-  for (const word of words) {
-    seen += word.length;
-    wordEnd[seen] = 1;
-  }
+  for (const end of ends) wordEnd[end] = 1;
   const titleHash = hash(title);
   const inset = pw * POSTER.margin;
   const W = pw - 2 * inset;
@@ -372,7 +441,7 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
   for (let j = 1; j <= L; j++) ended[j] = ended[j - 1] + wordEnd[j];
   const { bleedSide, bleedTall } = POSTER;
   const shortest = POSTER.rowShort / Math.max(1, POSTER.wholeWords);
-  const aspects = GLYPH_SETS.map((set) => [...letters].map((c) => set[c].w / set[c].h));
+  const aspects = GLYPH_SETS.map((set) => letters.map((c, m) => (set[c].w / set[c].h) * size[m]));
 
   const side = L + 1;
   const dp = new Float64Array(9 * side);
@@ -472,8 +541,8 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
     let x = inset - ((row.w - W) * ((titleHash >>> (rowNumber * 2 + 11)) % 3)) / 2;
     for (let m = row.from; m < row.to; m++) {
       const glyph = GLYPH_SETS[row.set][letters[m]];
-      const sx = (row.h / glyph.h) * row.stretch;
-      const sy = (row.h / glyph.h) * vy;
+      const sx = (row.h / glyph.h) * row.stretch * size[m];
+      const sy = (row.h / glyph.h) * vy * size[m];
       const letterHash = hash(`${title}~${m}`);
       const lean = ((wobble || 0) * (((letterHash % 13) - 6) / 6) * Math.PI) / 180;
       const cos = Math.cos(lean);
@@ -481,14 +550,14 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
       const cx = x + (glyph.w * sx) / 2;
       const cy =
         y +
-        (row.h * vy) / 2 +
+        row.h * vy * hold[m] +
         (wobble ? (row.h * 0.012 * wobble * (((letterHash >>> 5) % 5) - 2)) / 2 : 0);
       const halfW = glyph.w / 2;
-      const halfH = glyph.h / 2;
+      const held = glyph.h * hold[m];
       out += glyph.between[0];
       for (let p = 0; p < glyph.xs.length; p++) {
         const px = (glyph.xs[p] - halfW) * sx;
-        const py = (glyph.ys[p] - halfH) * sy;
+        const py = (glyph.ys[p] - held) * sy;
         out += `${tenth(cx + px * cos - py * sin)} ${tenth(cy + px * sin + py * cos)}${glyph.between[p + 1]}`;
       }
       out += " ";
