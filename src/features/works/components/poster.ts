@@ -7,9 +7,8 @@
  * - its first genre: how far the color moves from the kind's, and the letters' temperament;
  * - its second genre: the color of the screen. With none, the screen is the kind's own color;
  * - its decade: the side the screen grows from;
- * - its series: titles that start alike ("Star Wars: …", "Toy Story 2") share the one large
- *   mark behind the letters (its shape, its place and its color, on a film and a show alike)
- *   and a tint.
+ * - its series: titles that start alike ("Star Wars: …", "Toy Story 2") share a tint and the
+ *   wash across the ground (its color and its corner, on a film and a show alike).
  *
  * Everything is a pure function of the inputs; nothing is stored, and nothing is looked up.
  * A screen does not depend on the title, so each is worked out once and shared.
@@ -117,7 +116,6 @@ export const POSTER_GENRES = Object.keys(GENRE);
 /** The shape of the screen says the kind, as the color does. */
 export type PosterKind = "movie" | "tv" | "anime" | "game";
 type Shape = "dots" | "lines" | "slashes" | "squares";
-const MARK: Shape[] = ["dots", "lines", "slashes", "squares"];
 const SHAPE: Record<PosterKind, Shape> = {
   movie: "dots",
   tv: "lines",
@@ -165,10 +163,10 @@ export const POSTER = {
   /** Degrees of hue a series may tint its titles, so they read as a set. 0 is none. */
   tint: 10,
   /**
-   * One large mark behind the letters, the same on every title of a series: how much lighter
-   * than a ground it is. 0 leaves the ground plain.
+   * A soft wash of color across the ground from one corner, the same on every title of a
+   * series: how much lighter than a ground it starts. 0 leaves the ground plain.
    */
-  backdrop: 0.07,
+  wash: 0.14,
   /**
    * The decade turns the screen: its marks grow from another side for each, an eighth of a turn
    * a decade from the 1950s and before to the 2020s. Off, or with no year, the title picks.
@@ -305,24 +303,6 @@ export function growScreen(
     screens.set(key, screen);
   }
   return screen;
-}
-
-/**
- * One large mark behind the letters, as a CSS background: a disc, a band, a diagonal or a
- * block. A background and nothing else, so it adds no element to the page. Places are in percent of the sheet, which is 2 wide to 3 tall.
- */
-function backdropOf(shape: Shape, tone: string, x: number, y: number, big: number, lean: number) {
-  const half = Math.round(big / 3);
-  switch (shape) {
-    case "lines":
-      return `linear-gradient(180deg, transparent ${y - half}%, ${tone} ${y - half}% ${y + half}%, transparent ${y + half}%)`;
-    case "slashes":
-      return `linear-gradient(${lean}deg, transparent ${x - half}%, ${tone} ${x - half}% ${x + half}%, transparent ${x + half}%)`;
-    case "squares":
-      return `linear-gradient(${tone}, ${tone}) ${x}% ${y}% / ${big}% ${Math.round(big / 1.5)}% no-repeat`;
-    default:
-      return `radial-gradient(ellipse ${big}% ${Math.round(big / 1.5)}% at ${x}% ${y}%, ${tone} 99%, transparent)`;
-  }
 }
 
 /**
@@ -534,8 +514,8 @@ export type PosterSpec = {
   ink: string;
   /** The title's outlines; empty when it has no Latin letters or digits. */
   letters: string;
-  /** The large mark behind the letters, as a CSS background; empty when the ground is plain. */
-  backdrop: string;
+  /** The wash across the ground, as a CSS background; empty when the ground is plain. */
+  wash: string;
   /** The screen inside the letters, a name that every poster with the same screen shares, and its color. */
   screen: string;
   screenId: string;
@@ -574,27 +554,18 @@ export function posterSpec(
   const size = POSTER.lettersScreen;
   const temper = POSTER.temperament ? genre : [0, 0, 0, 0, 1, 1];
   const groundL = (dark ? 0.29 - POSTER.contrast : 0.81 + POSTER.contrast) + genre[2];
-  // Four bits of the series' hash each for where the mark sits and how big it is.
-  const place = (bits: number, from: number, to: number) =>
-    Math.round(from + (((look >>> bits) & 15) / 15) * (to - from));
   return {
     width,
     height,
     ground: ok(groundL, chroma * 0.42, hue),
-    backdrop: POSTER.backdrop
-      ? backdropOf(
-          MARK[(look >>> 19) & 3],
-          // Nothing of the kind or the genre in it: a film and a show of one series match.
-          ok(
-            dark ? 0.29 + POSTER.backdrop : 0.81 - POSTER.backdrop,
-            0.08 * POSTER.vivid,
-            look % 360,
-          ),
-          place(3, 15, 85),
-          place(7, 22, 78),
-          place(11, 55, 95),
-          110 + 20 * ((look >>> 15) & 3),
-        )
+    // Nothing of the kind or the genre in it: a film and a show of one series match. It fades
+    // to nothing, so the kind's own ground is what the far corner shows.
+    wash: POSTER.wash
+      ? `linear-gradient(${25 + 45 * ((look >>> 3) & 7)}deg, ${ok(
+          dark ? 0.29 + POSTER.wash : 0.81 - POSTER.wash,
+          0.12 * POSTER.vivid,
+          look % 360,
+        )}, transparent 85%)`
       : "",
     ink: ok((dark ? 0.73 + POSTER.contrast : 0.4 - POSTER.contrast) + genre[2], chroma * 0.66, hue),
     letters: fitTitle(work.title, width, height, POSTER.wobble * temper[4], temper[5]),
