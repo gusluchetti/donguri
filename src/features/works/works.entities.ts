@@ -1,9 +1,13 @@
 /** The named people, places, subjects and companies a work points at, for its page. */
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb } from "~/db";
 import { ENTITY_ROLES, entities, workEntities } from "~/db/schema";
 
-export type EntityRole = (typeof ENTITY_ROLES)[number];
+/** Cast and voice cast are stored to match titles by who is in them; the page lists neither. */
+export type EntityRole = Exclude<(typeof ENTITY_ROLES)[number], "cast" | "voice">;
+const LISTED_ROLES = ENTITY_ROLES.filter(
+  (role): role is EntityRole => role !== "cast" && role !== "voice",
+);
 export interface EntityGroup {
   role: EntityRole;
   items: { id: string; name: string }[];
@@ -19,9 +23,15 @@ export async function entitiesOf(workWikidataId: string): Promise<EntityGroup[]>
     })
     .from(workEntities)
     .innerJoin(entities, eq(entities.wikidataId, workEntities.entityWikidataId))
-    .where(and(eq(workEntities.workWikidataId, workWikidataId), isNotNull(entities.name)))
+    .where(
+      and(
+        eq(workEntities.workWikidataId, workWikidataId),
+        inArray(workEntities.role, LISTED_ROLES),
+        isNotNull(entities.name),
+      ),
+    )
     .orderBy(asc(workEntities.ordinal));
-  return ENTITY_ROLES.flatMap((role) => {
+  return LISTED_ROLES.flatMap((role) => {
     const items = rows
       .filter((row) => row.role === role)
       .map((row) => ({ id: row.id, name: row.name as string }));
