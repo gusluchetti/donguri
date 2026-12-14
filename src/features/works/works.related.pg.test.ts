@@ -14,7 +14,7 @@ import { applyRedirects, loadWorks, newTally, removeWorks } from "~/catalog/load
 import type { WikidataEntity } from "~/catalog/wikidata";
 import { getDb } from "~/db";
 import { collectionMembers, collections, workRelations, works } from "~/db/schema";
-import { getWorkWithIds } from "./works.data";
+import { getWorkWithIds, randomWorkId } from "./works.data";
 import { getCollection, relatedTo } from "./works.related";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
@@ -126,6 +126,22 @@ describe("related works", () => {
       "First: Second Act",
     ]);
     expect(titles((await related(DLC)).expansionOf)).toEqual(["First"]);
+  });
+
+  it("picks a title at random, and one that is in the catalog", async () => {
+    const picked = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const id = await randomWorkId();
+      if (!id) throw new Error("nothing picked from a catalog that has titles");
+      picked.add(id);
+    }
+    const found = await getDb()
+      .select({ id: works.wikidataId })
+      .from(works)
+      .where(inArray(works.wikidataId, [...picked]));
+    expect(found.length).toBe(picked.size);
+    // Six made-up titles at least: twelve picks do not all land on one.
+    expect(picked.size).toBeGreaterThan(1);
   });
 
   it("reads a sequel link from either end", async () => {

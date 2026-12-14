@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/Button";
 import { getRandomWorkId } from "~/features/works/works.functions";
@@ -164,11 +164,34 @@ export function SearchField({ className }: { className?: string }) {
 
 const onSearchPage = (pathname: string) => pathname === "/search";
 
-/** Opens a title picked at random. */
+/**
+ * What a button needs to open a title picked at random. The pick and that title's page are
+ * fetched when a pointer, a finger or the keyboard reaches the button, so the click itself has
+ * nothing to wait for; after a click the next pick is fetched, for someone who keeps going.
+ */
 export function useRandomTitle() {
-  const navigate = useNavigate();
-  return async () => {
-    const id = await getRandomWorkId();
-    if (id) navigate({ to: "/title/$wikidataId", params: { wikidataId: id } });
+  const router = useRouter();
+  const next = useRef<Promise<string | null> | null>(null);
+  const prepare = () => {
+    next.current ??= getRandomWorkId().then(
+      (id) => {
+        if (id) {
+          router
+            .preloadRoute({ to: "/title/$wikidataId", params: { wikidataId: id } })
+            .catch(() => {});
+        }
+        return id;
+      },
+      () => null,
+    );
+    return next.current;
   };
+  const open = async () => {
+    const id = await prepare();
+    next.current = null;
+    if (!id) return;
+    await router.navigate({ to: "/title/$wikidataId", params: { wikidataId: id } });
+    prepare();
+  };
+  return { onClick: open, onPointerEnter: prepare, onTouchStart: prepare, onFocus: prepare };
 }

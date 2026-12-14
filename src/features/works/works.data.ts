@@ -182,9 +182,18 @@ export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
   ];
 }
 
-/** A random work's QID. A full shuffle is fine for a button pressed now and then. */
+/**
+ * A random work's QID. Shuffling the whole catalog took half a second in production, so this
+ * shuffles a random thousandth of the table's pages: some 600 titles, in a millisecond. A table
+ * of a few pages is seldom sampled at all; then the whole of it is shuffled, which is as quick.
+ */
 export async function randomWorkId(): Promise<string | null> {
-  const [row] = await getDb()
+  const db = getDb();
+  const [sampled] = await db.execute<{ id: string }>(
+    sql`select ${works.wikidataId} as id from ${works} tablesample system (0.1) order by random() limit 1`,
+  );
+  if (sampled) return sampled.id;
+  const [row] = await db
     .select({ wikidataId: works.wikidataId })
     .from(works)
     .orderBy(sql`random()`)
