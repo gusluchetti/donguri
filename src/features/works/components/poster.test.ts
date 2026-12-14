@@ -89,6 +89,20 @@ describe("fitTitle", () => {
     }
   });
 
+  it("keeps words whole when asked to, at the cost of smaller letters", () => {
+    const designed = fitTitle("Hello, World!", 80, 120, 0);
+    const oneRow = fitTitle("Up", 80, 120, 0);
+    POSTER.wholeWords = 20;
+    try {
+      // The design splits both words to fill the sheet; whole words set it another way.
+      expect(fitTitle("Hello, World!", 80, 120, 0)).not.toBe(designed);
+      // A title that was never split is drawn as before.
+      expect(fitTitle("Up", 80, 120, 0)).toBe(oneRow);
+    } finally {
+      POSTER.wholeWords = 1;
+    }
+  });
+
   it("returns nothing for a title with no Latin letters or digits", () => {
     expect(fitTitle("千と千尋の神隠し", 80, 120, 6)).toBe("");
     expect(fitTitle("???", 80, 120, 6)).toBe("");
