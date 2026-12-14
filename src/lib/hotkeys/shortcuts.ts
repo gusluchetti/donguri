@@ -27,7 +27,6 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       { keys: ["g c"], description: "Go to your catalog" },
       { keys: ["g s"], description: "Go to search" },
       { keys: ["g p"], description: "Go to your profile" },
-      { keys: ["."], description: "Toggle theme" },
     ],
   },
   {
@@ -52,7 +51,7 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       { keys: ["f"], description: "Favorite" },
       { keys: ["s"], description: "Save" },
       { keys: ["D"], description: "Remove" },
-      { keys: ["p", "w", "o", "c", "d", "m"], description: "Set status" },
+      { keys: ["p", "w", "d", "a"], description: "Planned, started, done, archived" },
       { keys: ["= N"], description: "Set rating (0–100)" },
     ],
   },

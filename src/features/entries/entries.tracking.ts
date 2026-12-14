@@ -1,130 +1,50 @@
 /** What tracking a title involves: statuses and their wording, ratings, watched episodes. */
 
-/**
- * Maps 0–100 rating to a color: dark red → amber → green.
- * Lightness is offset by --rating-l-offset so dark/light themes
- * both get readable contrast without any JS theme awareness.
- */
-export function ratingColor(value: number | null): string | undefined {
-  if (value == null || value === 0) return undefined;
-  const t = value / 100;
-  let h: number, s: number, l: number;
-  if (t <= 0.5) {
-    const p = t / 0.5;
-    h = 0 + p * 40;
-    s = 70 + p * 10;
-    l = 45 + p * 10;
-  } else {
-    const p = (t - 0.5) / 0.5;
-    h = 40 + p * 100;
-    s = 80 - p * 20;
-    l = 55 - p * 10;
-  }
-  return `hsl(${Math.round(h)}, ${Math.round(s)}%, calc(${Math.round(l)}% + var(--rating-l-offset, 0%)))`;
-}
-
-export const STATUS_ORDER = [
-  "in_progress",
-  "planned",
-  "completed",
-  "mastered",
-  "on_hold",
-  "dropped",
-] as const;
+/** The order statuses are listed in: what is under way first. */
+export const STATUS_ORDER = ["started", "planned", "done", "archived"] as const;
 export type StatusValue = (typeof STATUS_ORDER)[number];
 
-export const STATUS_LABELS_GENERIC: Record<StatusValue, string> = {
-  in_progress: "In Progress",
+/** One word per status, the same for every kind of media. */
+export const STATUS_LABELS: Record<StatusValue, string> = {
+  started: "Started",
   planned: "Planned",
-  on_hold: "Paused",
-  completed: "Completed",
-  dropped: "Dropped",
-  mastered: "Mastered",
+  done: "Done",
+  archived: "Archived",
 };
 
-// Legacy status normalization (for PDS sync of old records)
-const _LEGACY_STATUS_MAP: Record<string, StatusValue> = {
-  watching: "in_progress",
-  plan_to_watch: "planned",
-  paused: "on_hold",
+export const TAG_ORDER = ["finished", "mastered"] as const;
+export type TagValue = (typeof TAG_ORDER)[number];
+
+export const TAG_LABELS: Record<TagValue, string> = {
+  finished: "Finished",
+  mastered: "100%",
 };
 
-// Per-type label map: null = status hidden for that type
-// Behavior is driven by base mediaType (movie/tv_series/game), not animationOrigin.
-type MediaTypeKey = "movie" | "tv_series" | "game";
+/** The tags a title of this kind can be given once it is done. Today only games have any. */
+export function availableTags(mediaType?: string | null): TagValue[] {
+  return mediaType === "game" ? [...TAG_ORDER] : [];
+}
 
-const STATUS_LABELS_BY_TYPE: Record<StatusValue, Partial<Record<MediaTypeKey, string | null>>> = {
-  planned: {
-    movie: "Plan to Watch",
-    tv_series: "Plan to Watch",
-    game: "Plan to Play",
-  },
-  in_progress: { movie: null, tv_series: "Watching", game: "Playing" },
-  on_hold: { movie: null, tv_series: "Paused", game: "Paused" },
-  completed: { movie: "Watched", tv_series: "Completed", game: "Completed" },
-  dropped: { movie: "Dropped", tv_series: "Dropped", game: "Dropped" },
-  mastered: { movie: null, tv_series: null, game: "100%" },
-};
-
-/** Type-specific label or generic fallback. Returns null if hidden for that type. */
-export function statusLabel(status: StatusValue, mediaType?: string): string | null {
-  if (mediaType && mediaType in (STATUS_LABELS_BY_TYPE[status] ?? {})) {
-    return STATUS_LABELS_BY_TYPE[status][mediaType as MediaTypeKey] ?? null;
+/**
+ * Turn a tag on or off. Doing all of a game includes reaching its ending, so 100% brings
+ * Finished with it and taking Finished away takes 100% too.
+ */
+export function toggleTag(tags: readonly TagValue[], tag: TagValue): TagValue[] {
+  const on = new Set(tags);
+  if (on.has(tag)) {
+    on.delete(tag);
+    if (tag === "finished") on.delete("mastered");
+  } else {
+    on.add(tag);
+    if (tag === "mastered") on.add("finished");
   }
-  return STATUS_LABELS_GENERIC[status];
+  return TAG_ORDER.filter((t) => on.has(t));
 }
 
-/** Filters STATUS_ORDER to visible statuses for the given type of work. */
-export function availableStatuses(mediaType?: string): StatusValue[] {
-  if (!mediaType) return [...STATUS_ORDER];
-  return STATUS_ORDER.filter((s) => statusLabel(s, mediaType) !== null);
+/** "Done 3 times", for a title gone through more than once. */
+export function replayCountLabel(count: number): string | null {
+  return count > 0 ? `Done ${count + 1} times` : null;
 }
-
-/** "Watched x3" / "Replayed x2" / "Rewatched x2" */
-export function replayCountLabel(count: number, mediaType?: string): string | null {
-  if (count <= 0) return null;
-  const verb = mediaType === "game" ? "Replayed" : mediaType === "movie" ? "Watched" : "Rewatched";
-  return `${verb} x${count + 1}`;
-}
-
-export const STATUS_ICONS: Record<StatusValue, string> = {
-  planned: "\u25C7", // ◇
-  in_progress: "\u25B8", // ▸
-  on_hold: "\u2016", // ‖
-  completed: "\u25A0", // ■
-  mastered: "\u2726", // ✦
-  dropped: "\u2715", // ✕
-};
-
-/** Text color per status (homepage section headers) */
-export const STATUS_ACCENT: Record<StatusValue, string> = {
-  planned: "text-dg-charted",
-  in_progress: "text-dg-enroute",
-  on_hold: "text-dg-paused",
-  completed: "text-dg-stamped",
-  mastered: "text-dg-sealed",
-  dropped: "text-dg-dropped",
-};
-
-/** Border + bg + text per status (detail page buttons) */
-export const STATUS_BUTTON_COLORS: Record<StatusValue, string> = {
-  planned: "border-dg-charted text-dg-charted bg-dg-charted/10",
-  in_progress: "border-dg-enroute text-dg-enroute bg-dg-enroute/10",
-  on_hold: "border-dg-paused text-dg-paused bg-dg-paused/10",
-  completed: "border-dg-stamped text-dg-stamped bg-dg-stamped/10",
-  mastered: "border-dg-sealed text-dg-sealed bg-dg-sealed/10",
-  dropped: "border-dg-dropped text-dg-dropped bg-dg-dropped/10",
-};
-
-/** Subtle tinted border for inactive status buttons */
-export const STATUS_BUTTON_INACTIVE: Record<StatusValue, string> = {
-  planned: "border-dg-charted/25 hover:border-dg-charted/40",
-  in_progress: "border-dg-enroute/25 hover:border-dg-enroute/40",
-  on_hold: "border-dg-paused/25 hover:border-dg-paused/40",
-  completed: "border-dg-stamped/25 hover:border-dg-stamped/40",
-  mastered: "border-dg-sealed/25 hover:border-dg-sealed/40",
-  dropped: "border-dg-dropped/25 hover:border-dg-dropped/40",
-};
 
 export type WatchedEpisodes = Record<string, Record<string, string>>;
 export type RunWatchedEpisodes = { runs: WatchedEpisodes[] };
@@ -181,6 +101,17 @@ export function countSeasonWatched(
 }
 
 /** Mark episodes 1..ep as watched for a given season. Preserves existing dates. */
+/** One episode marked watched on a date; the others are left as they are. */
+export function markEpisode(
+  watched: WatchedEpisodes | null | undefined,
+  season: number,
+  ep: number,
+  date: string,
+): WatchedEpisodes {
+  const key = String(season);
+  return { ...watched, [key]: { ...watched?.[key], [String(ep)]: date } };
+}
+
 export function markThroughEpisode(
   watched: WatchedEpisodes | null | undefined,
   season: number,
@@ -195,6 +126,74 @@ export function markThroughEpisode(
     if (!result[key][epKey]) result[key][epKey] = date;
   }
   return result;
+}
+
+/**
+ * The episode to watch next: the one after the furthest watched, in season order. Null when
+ * every listed episode is watched. Specials (season 0) come after the numbered seasons.
+ */
+export function nextEpisode(
+  seasons: readonly { seasonNumber: number; episodeCount: number | null }[],
+  watched: WatchedEpisodes | null | undefined,
+): { season: number; episode: number } | null {
+  const order = (n: number) => (n === 0 ? Number.POSITIVE_INFINITY : n);
+  const all = [...seasons]
+    .sort((a, b) => order(a.seasonNumber) - order(b.seasonNumber))
+    .flatMap((s) =>
+      Array.from({ length: s.episodeCount ?? 0 }, (_, i) => ({
+        season: s.seasonNumber,
+        episode: i + 1,
+      })),
+    );
+  const seen = (e: { season: number; episode: number }) =>
+    !!watched?.[String(e.season)]?.[String(e.episode)];
+  // After the last episode of all, the next one is whatever was skipped on the way.
+  const last = all.map(seen).lastIndexOf(true);
+  return all[last + 1] ?? all.find((e) => !seen(e)) ?? null;
+}
+
+/** The furthest episode watched, in season order (specials last): where you are in a series. */
+export function lastEpisode(
+  watched: WatchedEpisodes | null | undefined,
+): { season: number; episode: number } | null {
+  const order = (n: number) => (n === 0 ? Number.POSITIVE_INFINITY : n);
+  let last: { season: number; episode: number } | null = null;
+  for (const [key, episodes] of Object.entries(watched ?? {})) {
+    const season = Number(key);
+    for (const episode of Object.keys(episodes).map(Number)) {
+      if (
+        !last ||
+        order(season) > order(last.season) ||
+        (season === last.season && episode > last.episode)
+      )
+        last = { season, episode };
+    }
+  }
+  return last;
+}
+
+/**
+ * What logging the next episode changes on an entry: the episode is marked in the run being
+ * watched, and the title is done once that was the last one. Null when nothing is left to watch.
+ */
+export function logNextEpisode(
+  entry: {
+    replayCount: number;
+    watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes | null;
+  },
+  seasons: readonly { seasonNumber: number; episodeCount: number | null }[],
+  date: string,
+): { status: "started" | "done"; watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes } | null {
+  const runs = [...normalizeRuns(entry.watchedEpisodes).runs];
+  while (runs.length <= entry.replayCount) runs.push({});
+  const next = nextEpisode(seasons, runs[entry.replayCount]);
+  if (!next) return null;
+  runs[entry.replayCount] = markEpisode(runs[entry.replayCount], next.season, next.episode, date);
+  const total = seasons.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
+  return {
+    status: countWatchedEpisodes(runs[entry.replayCount]) >= total ? "done" : "started",
+    watchedEpisodes: flattenForSave({ runs }),
+  };
 }
 
 /** Returns highest N where episodes 1..N are all watched for the given season. */

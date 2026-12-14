@@ -1,39 +1,34 @@
-import { cva, type VariantProps } from "class-variance-authority";
 import { forwardRef } from "react";
 import { cn } from "~/lib/cn";
 
-export const buttonVariants = cva(
-  "dg-press inline-flex items-center justify-center gap-2 font-body rounded-sm border text-[0.85rem]",
-  {
-    variants: {
-      variant: {
-        primary: "bg-dg-accent text-white border-transparent hover:brightness-110",
-        secondary:
-          "bg-dg-surface border-dg-border text-dg-text-secondary hover:border-dg-border-strong hover:text-dg-text",
-        ghost:
-          "bg-transparent border-dg-border text-dg-text-secondary hover:border-dg-border-strong hover:text-dg-text-secondary",
-        danger:
-          "bg-transparent border-dg-border-subtle text-dg-text-tertiary hover:text-dg-anime hover:border-dg-anime/40",
-        accent: "bg-transparent border-dg-accent/30 text-dg-accent hover:border-dg-accent/60",
-      },
-      size: {
-        default: "px-4 py-2",
-        compact: "px-3 py-1 text-[0.75rem]",
-      },
-    },
-    defaultVariants: { variant: "primary", size: "default" },
-  },
-);
+/** How a button looks. `primary` is for the page's main action, and there is one per page. */
+export type ButtonLook = {
+  variant?: "primary";
+  size?: "small";
+  /** One icon and no words: the button is square. Give it a `title`. */
+  icon?: boolean;
+};
 
-export type ButtonProps = React.ComponentProps<"button"> & VariantProps<typeof buttonVariants>;
+/** The button part's classes (src/parts.css), for anything pressable: a button or a link. */
+export function buttonClass({ variant, size, icon }: ButtonLook, className?: string) {
+  return cn(
+    "btn",
+    variant === "primary" && "btn-primary",
+    size === "small" && "btn-small",
+    icon && "btn-icon",
+    className,
+  );
+}
+
+export type ButtonProps = React.ComponentProps<"button"> & ButtonLook;
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => (
+  ({ className, variant, size, icon, ...props }, ref) => (
     <button
       ref={ref}
       type="button"
       {...props}
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={buttonClass({ variant, size, icon }, className)}
     />
   ),
 );

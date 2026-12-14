@@ -1,25 +1,36 @@
-import { ClockCounterClockwise, Gear, SignOut } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
-import { useCallback, useEffect, useState } from "react";
+import { useMemo } from "react";
+import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
-import { SectionHeader } from "~/components/SectionHeader";
+import { PageScroll } from "~/components/PageScroll";
+import { RelativeDay } from "~/components/RelativeDay";
+import { SectionHeading } from "~/components/SectionHeading";
 import { logout } from "~/features/auth/auth.functions";
-import { StatusBadge } from "~/features/entries/components/StatusBadge";
-import { StatusIcon } from "~/features/entries/components/StatusIcon";
-import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
-import type { ProfileData } from "~/features/profile/profile.functions";
+import {
+  EntryTitleCell,
+  EntryWall,
+  entryLink,
+  entryTitle,
+  entryType,
+} from "~/features/entries/components/EntryTitleCell";
+import { RatingChart } from "~/features/entries/components/RatingChart";
+import { watchlistOptions } from "~/features/entries/entries.queries";
+import { averageRating, doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
+import { STATUS_LABELS } from "~/features/entries/entries.tracking";
 import { profileDataOptions } from "~/features/profile/profile.queries";
-import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { StampBadge } from "~/features/works/components/StampBadge";
-import { displayMediaType, STAMP_COLORS } from "~/features/works/works.format";
+import { KindBars } from "~/features/works/components/KindWord";
+import { mediaTypeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
-import { SoundEngine } from "~/lib/sound";
+import { howLong } from "~/lib/relative-day";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   loader: async ({ context }) => {
-    await context.queryClient.prefetchQuery(profileDataOptions());
+    await Promise.all([
+      context.queryClient.prefetchQuery(profileDataOptions()),
+      context.queryClient.prefetchQuery(watchlistOptions()),
+    ]);
     return {};
   },
   staleTime: 5 * 60 * 1000,
@@ -28,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
       { title: pageTitle("Profile") },
       ...ogTags({
         title: pageTitle("Profile"),
-        description: "Your tracking stats and recent activity.",
+        description: "Your figures and what you logged last.",
         path: "/profile",
       }),
     ],
@@ -36,365 +47,168 @@ export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
 });
 
-function ProfilePage() {
-  const { data } = useSuspenseQuery(profileDataOptions());
-  const { stats, recent, user, daysActive } = data;
-  const handleLogout = useCallback(async () => {
-    await logout();
-    clear();
-    window.location.href = "/";
-  }, []);
+/** How many of the best rated, and of the last logged, the page shows. */
+const BEST_SHOWN = 24;
+const WAITING_SHOWN = 4;
+const RECENT_SHOWN = 10;
 
-  return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body">
-      <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4 flex flex-col gap-g3">
-        <ProfileHeader user={user} daysActive={daysActive} onLogout={handleLogout} />
-        {stats.totalEntries === 0 ? (
-          <div className="flex flex-col items-center justify-center py-g8 gap-g2">
-            <p className="font-display text-[1.3rem] text-dg-text-secondary">
-              your catalog is empty
-            </p>
-            <LinkButton to="/search" variant="accent" onClick={() => SoundEngine.click()}>
-              search titles
-            </LinkButton>
-          </div>
-        ) : (
-          <>
-            <StatsGrid stats={stats} daysActive={daysActive} />
-            <TerritoryBar
-              completedTypeCounts={stats.completedTypeCounts}
-              typeCounts={stats.typeCounts}
-              statusCounts={stats.statusCounts}
-              statusByType={stats.statusByType}
-            />
-            <RecentTrail entries={recent} />
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ProfileHeader({
-  user,
-  daysActive,
-  onLogout,
-}: {
-  user: ProfileData["user"];
-  daysActive: number;
-  onLogout: () => void;
-}) {
-  const authLabel =
-    user.authMethod === "atproto" ? "bsky" : user.authMethod === "google" ? "google" : "github";
-
-  const memberSince = user.createdAt ? new Date(user.createdAt).toISOString().slice(0, 7) : null;
-
-  const displayHandle = user.handle.replace(/\.bsky\.social$/, "");
-
-  return (
-    <div className="border border-dg-border-subtle rounded bg-dg-surface p-2 sm:p-3 flex flex-wrap items-center gap-g2">
-      <Avatar handle={user.handle} avatarUrl={user.avatarUrl} authMethod={user.authMethod} />
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="font-display text-[1.5rem] leading-tight truncate">{displayHandle}</span>
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className="inline-block font-mono text-[0.625rem] font-bold tracking-[0.12em] uppercase rounded-[1px] whitespace-nowrap"
-            style={{
-              color: "var(--color-dg-text-tertiary)",
-              border: "1px solid var(--color-dg-border)",
-              padding: "0px 4px",
-              background: "var(--stamp-bg)",
-            }}
-          >
-            {authLabel}
-          </span>
-          {memberSince && (
-            <span className="font-mono text-[0.7rem] text-dg-text-tertiary tabular-nums">
-              since {memberSince} · {daysActive}d
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="ml-auto flex flex-col items-center gap-3 shrink-0">
-        <Link
-          to="/settings"
-          className="text-dg-text-tertiary hover:text-dg-text-secondary no-underline"
-          onClick={() => SoundEngine.navForward()}
-        >
-          <Gear size={24} weight="bold" />
-        </Link>
-        <button
-          type="button"
-          onClick={onLogout}
-          className="dg-press bg-transparent border-none text-dg-text-tertiary hover:text-dg-accent/80 p-0 flex items-center"
-        >
-          <SignOut size={24} weight="bold" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Avatar({
-  handle,
-  avatarUrl,
-  authMethod,
-}: {
-  handle: string;
-  avatarUrl: string | null;
-  authMethod: string;
-}) {
-  if (avatarUrl && authMethod !== "atproto") {
-    return (
-      <img
-        src={avatarUrl}
-        alt=""
-        className="w-14 h-14 rounded-full shrink-0 border border-dg-border"
-      />
-    );
-  }
-
-  // Monogram circle for AT users or users without avatar
-  const letter = (handle[0] ?? "?").toUpperCase();
-  return (
-    <div
-      className="w-14 h-14 rounded-full shrink-0 flex items-center justify-center font-display text-[1.3rem] font-semibold border border-dg-border"
-      style={{
-        background:
-          "linear-gradient(135deg, var(--color-dg-accent-soft), var(--color-dg-elevated))",
-        color: "var(--color-dg-accent)",
-      }}
-    >
-      {letter}
-    </div>
-  );
-}
-
-function StatsGrid({ stats, daysActive }: { stats: ProfileData["stats"]; daysActive: number }) {
-  const finished = stats.statusCounts.completed + stats.statusCounts.mastered;
-  const avgDisplay = stats.avgRating != null ? Math.round(stats.avgRating) : "\u2014";
-
-  const cells = [
-    { value: stats.totalEntries, label: "Tracked" },
-    { value: finished, label: "Completed" },
-    { value: stats.favoritesCount, label: "Favorites" },
-    { value: avgDisplay, label: "Avg rating" },
-    { value: stats.totalReplays, label: "Replayed" },
-    { value: daysActive, label: "Days" },
-  ];
-
-  return (
-    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-      {cells.map((cell, _i) => (
-        <div
-          key={cell.label}
-          className="bg-dg-surface border border-dg-border-subtle rounded p-3 text-center"
-        >
-          <div className="font-mono text-[1.5rem] tabular-nums leading-tight">{cell.value}</div>
-          <div className="font-mono text-[0.625rem] uppercase tracking-wider text-dg-text-tertiary mt-0.5">
-            {cell.label}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-const TERRITORY_TYPES = ["movie", "tv_series", "anime", "game"] as const;
-
-const STATUS_BAR_COLORS: Record<StatusValue, string> = {
-  planned: "var(--color-dg-charted)",
-  in_progress: "var(--color-dg-enroute)",
-  on_hold: "var(--color-dg-paused)",
-  completed: "var(--color-dg-stamped)",
-  mastered: "var(--color-dg-sealed)",
-  dropped: "var(--color-dg-dropped)",
+const SIGNED_IN_WITH: Record<string, string> = {
+  atproto: "Bluesky",
+  google: "Google",
+  github: "GitHub",
 };
 
-function TerritoryBar({
-  completedTypeCounts,
-  typeCounts,
-  statusCounts,
-  statusByType,
-}: {
-  completedTypeCounts: Record<string, number>;
-  typeCounts: Record<string, number>;
-  statusCounts: Record<StatusValue, number>;
-  statusByType: Record<string, Record<string, number>>;
-}) {
-  const totalAll = TERRITORY_TYPES.reduce((sum, type) => sum + (typeCounts[type] ?? 0), 0);
-  if (totalAll === 0) return null;
+async function signOut() {
+  await logout();
+  clear();
+  window.location.href = "/";
+}
+
+function ProfilePage() {
+  const { data: user } = useSuspenseQuery(profileDataOptions());
+  const { data: entries } = useSuspenseQuery(watchlistOptions());
+
+  const figures = useMemo(() => {
+    const done = entries.filter((entry) => entry.status === "done");
+    return {
+      done: done.length,
+      average: averageRating(entries),
+      thisYear: doneIn(entries, new Date().getUTCFullYear()).length,
+      kinds: kindCounts(entries),
+      ratings: ratingCounts(entries),
+      best: entries
+        .filter((entry) => entry.rating != null)
+        .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+        .slice(0, BEST_SHOWN),
+      waiting: entries
+        .filter((entry) => entry.status === "planned")
+        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+        .slice(0, WAITING_SHOWN),
+    };
+  }, [entries]);
+
+  const stats = [
+    [entries.length, "titles in the catalog"],
+    [figures.done, "done"],
+    [figures.average ?? "–", "average rating"],
+    [figures.thisYear, "done this year"],
+  ] as const;
 
   return (
-    <div className="flex flex-col w-full">
-      <div className="flex rounded-t overflow-hidden h-5">
-        {TERRITORY_TYPES.map((type) => {
-          const count = typeCounts[type] ?? 0;
-          if (count === 0) return null;
-          const pct = (count / totalAll) * 100;
-          return (
-            <div
-              key={type}
-              className="relative flex items-center justify-center overflow-hidden"
-              style={{
-                width: `${pct}%`,
-                background: STAMP_COLORS[type],
-                minWidth: 24,
-              }}
-            >
-              <span
-                className="font-mono text-xs font-bold text-white tabular-nums"
-                style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
-              >
-                {count}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex rounded-b overflow-hidden h-3.5">
-        {TERRITORY_TYPES.map((type) =>
-          STATUS_ORDER.map((status) => {
-            const count = statusByType[type]?.[status] ?? 0;
-            if (count === 0) return null;
-            const pct = (count / totalAll) * 100;
-            return (
-              <div
-                key={`${type}-${status}`}
-                className="relative flex items-center justify-center overflow-hidden"
-                style={{
-                  width: `${pct}%`,
-                  background: STATUS_BAR_COLORS[status],
-                  minWidth: 24,
-                }}
-              >
-                <span
-                  className="font-mono text-xs font-bold text-white tabular-nums"
-                  style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
-                >
-                  {count}
-                </span>
+    <PageScroll>
+      <div className="page railed">
+        <div>
+          <div className="ph">
+            <h1 className="page-title">{user.handle.replace(/\.bsky\.social$/, "")}</h1>
+            <span className="flex gap-1.5">
+              <LinkButton to="/settings" size="small">
+                Settings
+              </LinkButton>
+              <Button size="small" onClick={signOut}>
+                Sign out
+              </Button>
+            </span>
+          </div>
+          <p className="meta m-0">
+            @{user.handle}
+            {user.since && ` · on donguri since ${user.since}`}
+            {SIGNED_IN_WITH[user.authMethod] &&
+              ` · signed in with ${SIGNED_IN_WITH[user.authMethod]}`}
+          </p>
+
+          <dl className="stats">
+            {stats.map(([value, label]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
               </div>
-            );
-          }),
+            ))}
+          </dl>
+
+          {entries.length === 0 ? (
+            <p className="m-0 mt-4">
+              Your catalog is empty. <Link to="/search">Search for a title</Link> to add it.
+            </p>
+          ) : (
+            <>
+              {figures.best.length > 0 && (
+                <section className="mt-4">
+                  <SectionHeading
+                    end={
+                      <Link to="/" search={{ status: "done" }}>
+                        All {figures.done}
+                      </Link>
+                    }
+                  >
+                    Highest ratings
+                  </SectionHeading>
+                  <EntryWall items={figures.best} className="wall dense clip mt-2" />
+                </section>
+              )}
+              <section className="mt-4">
+                <SectionHeading end={<Link to="/">Everything</Link>}>Recent log</SectionHeading>
+                <table className="rt tight">
+                  <thead>
+                    <tr>
+                      <th>When</th>
+                      <th>What</th>
+                      <th>Title</th>
+                      <th className="max-sm:hidden">Type</th>
+                      <th className="num">Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entries.slice(0, RECENT_SHOWN).map((item) => (
+                      <tr key={item.id}>
+                        <td className="when">
+                          <RelativeDay date={item.updatedAt} />
+                        </td>
+                        <td>{STATUS_LABELS[item.status]}</td>
+                        <td>
+                          <EntryTitleCell item={item} />
+                        </td>
+                        <td className="max-sm:hidden">{mediaTypeLabel(entryType(item))}</td>
+                        <td className="num">
+                          <b className="text-ink">{item.rating}</b>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          )}
+        </div>
+        {entries.length > 0 && (
+          <aside className="rail">
+            <h2 className="sh">By kind</h2>
+            <KindBars counts={figures.kinds} />
+            {figures.best.length > 0 && (
+              <>
+                <h2 className="sh">Ratings</h2>
+                <RatingChart counts={figures.ratings} />
+              </>
+            )}
+            {figures.waiting.length > 0 && (
+              <>
+                <h2 className="sh">Planned the longest</h2>
+                <ul className="mini">
+                  {figures.waiting.map((item) => (
+                    <li key={item.id}>
+                      <Link {...entryLink(item)} className="seen">
+                        {entryTitle(item)}
+                      </Link>
+                      <span className="n">
+                        <RelativeDay date={item.createdAt} words={howLong} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </aside>
         )}
       </div>
-      <div className="flex flex-wrap gap-g2 mt-g1">
-        {TERRITORY_TYPES.map((type, i) => {
-          const completed = completedTypeCounts[type] ?? 0;
-          const total = typeCounts[type] ?? 0;
-          return (
-            <div
-              key={type}
-              className="flex items-center gap-1.5"
-              style={{ opacity: total === 0 ? 0.3 : 1 }}
-            >
-              <StampBadge type={type} index={i} />
-              <span className="font-mono text-[0.7rem] text-dg-text-secondary tabular-nums">
-                {completed}/{total}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap gap-g2">
-        {STATUS_ORDER.map((status) => {
-          const count = statusCounts[status] ?? 0;
-          return (
-            <div
-              key={status}
-              className="flex items-center gap-1.5"
-              style={{ opacity: count === 0 ? 0.3 : 1 }}
-            >
-              <StatusBadge status={status} compact />
-              <span className="font-mono text-[0.7rem] text-dg-text-secondary tabular-nums">
-                {count}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function computeRelative(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks}w ago`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo ago`;
-  const years = Math.floor(days / 365);
-  return `${years}y ago`;
-}
-
-function RelativeTime({ dateStr }: { dateStr: string | null }) {
-  const [text, setText] = useState("");
-  useEffect(() => {
-    setText(dateStr ? computeRelative(dateStr) : "");
-  }, [dateStr]);
-  return <>{text}</>;
-}
-
-function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
-  if (entries.length === 0) return null;
-
-  return (
-    <div>
-      <SectionHeader
-        label="recent"
-        color="var(--color-dg-accent)"
-        count={entries.length}
-        icon={<ClockCounterClockwise size={12} weight="bold" />}
-      />
-      <div className="flex flex-col border border-dg-border-subtle rounded bg-dg-surface">
-        {entries.map((entry, i) => {
-          const type = displayMediaType(entry.mediaType ?? "movie", entry.animationOrigin);
-          const typeColor = STAMP_COLORS[type] ?? "var(--color-dg-accent)";
-          return (
-            <Link
-              key={entry.workWikidataId}
-              to="/title/$wikidataId"
-              params={{ wikidataId: entry.workWikidataId }}
-              className="flex items-center gap-g1 px-2 py-1.5 no-underline text-dg-text hover:bg-dg-row-hover hover:translate-x-[3px] relative group"
-              style={
-                {
-                  "--line-color": typeColor,
-                } as React.CSSProperties
-              }
-              onClick={() => SoundEngine.navForward()}
-            >
-              <div className="absolute left-0 top-[15%] bottom-[15%] w-[2.5px] rounded-r-sm bg-transparent group-hover:bg-[var(--line-color)] group-hover:shadow-[0_0_8px_var(--line-color)]" />
-              <CoverThumb
-                mediaType={type}
-                title={entry.workTitle ?? ""}
-                year={entry.startYear}
-                size={32}
-                posterUrl={entry.posterUrl ?? undefined}
-              />
-              <span className="flex-1 min-w-0 text-[0.8rem] truncate">
-                {entry.workTitle ?? "Untitled"}
-              </span>
-              <div className="w-5 shrink-0">
-                <StampBadge type={type} index={i} />
-              </div>
-              <span className="text-[10px] text-dg-text-tertiary w-12 shrink-0 flex items-center justify-center">
-                <StatusIcon status={entry.status ?? "planned"} size={10} />
-              </span>
-              <span className="text-[0.65rem] text-dg-text-tertiary tabular-nums font-mono shrink-0 w-14 text-right">
-                <RelativeTime dateStr={entry.updatedAt} />
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </div>
+    </PageScroll>
   );
 }

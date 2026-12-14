@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
-import { genreRows } from "~/catalog/genres";
 import { type TagKind, tagRows } from "~/catalog/tags";
 import { platformRows } from "~/db/platform-data";
 import {
@@ -42,7 +41,6 @@ export function resolvePoster<T extends { posterUrl: string | null }>(
 
 /** What getWork returns (written out to break circular inference). */
 type WorkDetail = WorkView & {
-  genres: { id: string; name: string }[];
   tags: { id: string; name: string; kind: TagKind }[];
   entities: EntityGroup[];
   /** The opening of the English Wikipedia article, and the article it is from. */
@@ -81,6 +79,9 @@ const GetWorkInput = z.object({
  * Browse mode: keyset pagination, best known first.
  * Search mode: one capped page from the two-step search in works.search.ts.
  */
+/** A title with everything its page shows: its facts, seasons and related titles. */
+export type FullWork = NonNullable<Awaited<ReturnType<typeof getWork>>>;
+
 export const listWorks = createServerFn({ method: "GET" })
   .validator(ListWorksInput)
   .handler(async ({ data }) => {
@@ -104,7 +105,8 @@ export const getRandomWorkId = createServerFn({ method: "GET" }).handler(() => r
  */
 export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(async () => {
   const page = await listWorkRows({}, { limit: 100 });
-  const samples: WorkView[] = page.items.map((work) => toWorkView(work)).filter((m) => m.posterUrl);
+  // Every title has a poster now (drawn where there is no picture), so any of them can be shown.
+  const samples: WorkView[] = page.items.map((work) => toWorkView(work));
 
   // Seeded PRNG (mulberry32)
   let t = (Math.floor(Date.now() / 1_800_000) | 0) + 0x6d_2b_79_f5;
@@ -130,7 +132,6 @@ export const getWork = createServerFn({ method: "GET" })
     if (!found) return null;
     return {
       ...toWorkView(found.work, found.externalIds),
-      genres: genreRows(found.work.genres),
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),
       summary: await summaryOf(found.work.wikidataId),

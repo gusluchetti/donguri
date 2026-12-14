@@ -1,12 +1,12 @@
+import sansLatin from "@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url";
+import serifLatin from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
 import {
-  Bookmark,
+  Books,
   ChatTeardropDots,
   MagnifyingGlass,
-  Moon,
   SpeakerHigh,
   SpeakerNone,
-  Sun,
-  UserCircle,
+  User,
 } from "@phosphor-icons/react";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -16,33 +16,34 @@ import {
   Link,
   Outlet,
   Scripts,
+  useCanGoBack,
   useNavigate,
+  useRouterState,
 } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { PageScroll } from "~/components/PageScroll";
 import type { SessionData } from "~/features/auth/auth.functions";
 import "../app.css";
-import { AcornIcon } from "~/components/AcornIcon";
-import { BackgroundLayers } from "~/components/BackgroundLayers";
-import { Button } from "~/components/Button";
-import { IconButton } from "~/components/IconButton";
+import { AcornMark } from "~/components/AcornMark";
+import { Button, buttonClass } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
-import { logout } from "~/features/auth/auth.functions";
-import { authOptions, themeOptions } from "~/features/auth/auth.queries";
+import { authOptions } from "~/features/auth/auth.queries";
+import { displayOptions } from "~/features/display/display.queries";
 import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { InstallDialog } from "~/features/install/InstallOffer";
+import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
+import { cn } from "~/lib/cn";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
+import { cameFromPath } from "~/lib/page-change";
 import { checkCatalogFreshness } from "~/lib/query";
+import { topIfHere } from "~/lib/scroll";
 import { countSwitchTap, switchSite } from "~/lib/site-switch";
-import { SoundEngine } from "~/lib/sound";
-import { ThemeProvider, useTheme } from "~/lib/theme";
-
-// Sets data-theme before first paint. Also syncs the cookie for SSR on next visit.
-const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem('dg-theme-pref')||'system';var t=p==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):p;document.documentElement.setAttribute('data-theme',t);document.cookie='dg-theme='+t+';path=/;max-age=34560000;samesite=lax'}catch(e){document.documentElement.setAttribute('data-theme','dark')}})()`;
+import { listenForSounds, setSound, soundIsOn } from "~/lib/sound";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -67,114 +68,76 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       }),
     ],
     links: [
+      // The two typefaces every page opens with, fetched before first paint so text does not
+      // show in a stand-in face first. Other scripts load when a page needs them (fonts.css).
+      { rel: "preload", as: "font", type: "font/woff2", href: sansLatin, crossOrigin: "anonymous" },
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href: serifLatin,
+        crossOrigin: "anonymous",
+      },
       // The development site wears a filled tile, so its tabs are told from the live site's.
       { rel: "icon", href: import.meta.env.DEV ? "/favicon-dev.ico" : "/favicon.ico" },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "apple-touch-icon", href: "/icon-180.png" },
-      // Splash screens — light + dark per device
+      // Splash screens, one per device
       // iPhone X/XS/11 Pro: 1125×2436
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1125-2436.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1125-2436.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPhone 12/13/14/15: 1170×2532
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1170-2532.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1170-2532.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPhone 14/15 Plus: 1284×2778
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1284-2778.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1284-2778.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPhone 14/15 Pro: 1179×2556
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1179-2556.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1179-2556.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPhone 14/15 Pro Max: 1290×2796
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1290-2796.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1290-2796.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPad mini/Air: 1536×2048
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1536-2048.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1536-2048.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)",
+          "(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)",
       },
       // iPad Pro 11": 1668×2388
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1668-2388.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1668-2388.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)",
+          "(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)",
       },
       // iPad Pro 12.9": 2048×2732
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-2048-2732.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-2048-2732.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)",
+          "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)",
       },
       { rel: "preconnect", href: "https://image.tmdb.org", crossOrigin: "anonymous" },
       { rel: "preconnect", href: "https://s4.anilist.co", crossOrigin: "anonymous" },
@@ -182,11 +145,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
   }),
   beforeLoad: async ({ context }) => {
-    const [auth, theme] = await Promise.all([
+    // The display choices ride along, so the page is drawn the chosen way from the first byte.
+    const [auth] = await Promise.all([
       context.queryClient.ensureQueryData(authOptions()),
-      context.queryClient.ensureQueryData(themeOptions()),
+      context.queryClient.ensureQueryData(displayOptions()),
     ]);
-    return { auth: auth as SessionData | null, theme };
+    return { auth: auth as SessionData | null };
   },
   loader: async ({ context }) => {
     let trackedIds: Record<string, string | null> = {};
@@ -210,18 +174,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFound,
 });
 
-function RootDocument({ children, theme }: { children: ReactNode; theme: string }) {
+function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
+    <html lang="en">
       <head>
-        {/* The browser bar takes the page's own background (--color-dg-bg) in the theme shown. */}
-        <meta name="theme-color" content={theme === "light" ? "#ece8de" : "#060e13"} />
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script for theme init before paint */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* The browser bar takes the page's own background: the bg token (design-tokens.test.ts). */}
+        <meta name="theme-color" content="#0f1216" />
         <HeadContent />
       </head>
-      <body className="font-body bg-dg-bg m-0 p-0">
-        <BackgroundLayers />
+      <body className="bg-bg m-0 p-0">
         {children}
         <Scripts />
       </body>
@@ -230,14 +191,7 @@ function RootDocument({ children, theme }: { children: ReactNode; theme: string 
 }
 
 function RootComponent() {
-  const { auth, theme, queryClient } = Route.useRouteContext();
-
-  const handleLogout = useCallback(async () => {
-    await logout();
-    queryClient.clear();
-    clear();
-    window.location.href = "/";
-  }, [queryClient]);
+  const { auth, queryClient } = Route.useRouteContext();
 
   // Register service worker for PWA support + enable CSS :active on iOS Safari
   useEffect(() => {
@@ -261,20 +215,8 @@ function RootComponent() {
     return () => window.removeEventListener("vite:preloadError", reload);
   }, []);
 
-  // Warm up audio engine on first user gesture (pre-renders all sound buffers)
-  useEffect(() => {
-    const warmup = () => {
-      SoundEngine.init();
-      document.removeEventListener("pointerdown", warmup, true);
-      document.removeEventListener("keydown", warmup, true);
-    };
-    document.addEventListener("pointerdown", warmup, { capture: true });
-    document.addEventListener("keydown", warmup, { capture: true });
-    return () => {
-      document.removeEventListener("pointerdown", warmup, true);
-      document.removeEventListener("keydown", warmup, true);
-    };
-  }, []);
+  // Buttons, choices and main actions sound by what part they are: see lib/sound.ts.
+  useEffect(listenForSounds, []);
 
   // Global error handler: stale deploys + expired AT Protocol sessions
   useEffect(() => {
@@ -301,135 +243,32 @@ function RootComponent() {
   const [showFeedback, setShowFeedback] = useState(false);
 
   return (
-    <RootDocument theme={theme}>
-      <ThemeProvider initialTheme={theme} queryClient={queryClient}>
-        <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
-        <div
-          className="h-dvh overflow-hidden flex flex-col relative z-[2]"
-          style={{ paddingTop: "env(safe-area-inset-top)" }}
-        >
-          <nav
-            className={`font-body shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
-            style={{
-              background: "var(--nav-bg)",
-              backdropFilter: "blur(16px) saturate(1.3)",
-              WebkitBackdropFilter: "blur(16px) saturate(1.3)",
-              borderBottom: "1px solid var(--color-dg-border-subtle)",
-            }}
-          >
-            <div className="max-w-[1100px] mx-auto px-g2 sm:px-g3 flex items-center justify-between h-12">
-              <div className="flex items-center gap-1 sm:gap-g1">
-                <Link
-                  to="/"
-                  className="flex items-center no-underline cursor-pointer text-dg-accent"
-                  onClick={() => {
-                    SoundEngine.click();
-                    countSwitchTap();
-                  }}
-                >
-                  <AcornIcon size={24} />
-                </Link>
-                {import.meta.env.DEV && (
-                  <button
-                    type="button"
-                    onClick={switchSite}
-                    title="Go to the live site"
-                    className="dg-press text-[0.65rem] font-bold font-mono text-dg-movie tracking-wider bg-dg-movie/10 border border-dg-movie/30 rounded-sm px-1.5 py-0.5"
-                  >
-                    DEV
-                  </button>
-                )}
+    <RootDocument>
+      <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
+      <div
+        className="h-dvh overflow-hidden flex flex-col relative z-[2]"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
+        <TopBar onFeedback={() => setShowFeedback(true)} />
+        <Outlet />
+        <footer className="max-sm:hidden shrink-0 border-t border-line">
+          <div className="page h-8 flex items-center justify-between text-meta text-ink-3">
+            <button type="button" className="linklike" onClick={() => setShowHelp(true)}>
+              Shortcuts (?)
+            </button>
+            <p className="m-0">
+              Data from{" "}
+              <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
+                Wikidata
+              </a>
+            </p>
+          </div>
+        </footer>
+        {auth && <BottomBar onFeedback={() => setShowFeedback(true)} />}
+      </div>
 
-                <div className="hidden sm:flex items-center gap-1">
-                  {auth && (
-                    <NavButton to="/" exact>
-                      catalog
-                    </NavButton>
-                  )}
-                  <NavButton to="/search" exact={false}>
-                    search
-                  </NavButton>
-                  {auth && (
-                    <NavButton to="/profile" exact>
-                      profile
-                    </NavButton>
-                  )}
-                  {auth && (
-                    <button
-                      type="button"
-                      onClick={() => setShowFeedback(true)}
-                      className="dg-press no-underline font-body text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border bg-transparent border-transparent text-dg-text-secondary"
-                    >
-                      feedback
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1">
-                {auth ? (
-                  <>
-                    <Link
-                      to="/profile"
-                      className="text-xs text-dg-accent mr-2 no-underline hover:text-dg-accent"
-                      onClick={() => SoundEngine.click()}
-                    >
-                      {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
-                    </Link>
-                    <div className="mx-1 w-px h-4 bg-dg-border" />
-                    <Button variant="ghost" size="compact" onClick={handleLogout}>
-                      sign out
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <SoundToggle />
-                    <ThemeToggle />
-                    <LinkButton
-                      to="/login"
-                      variant="accent"
-                      size="compact"
-                      className="hidden! sm:inline-flex!"
-                      onClick={() => SoundEngine.click()}
-                    >
-                      sign in
-                    </LinkButton>
-                  </>
-                )}
-              </div>
-            </div>
-          </nav>
-          <Outlet />
-          <footer className="hidden sm:block border-t border-dg-border-subtle px-g3 py-g1 font-body shrink-0">
-            <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-dg-text-tertiary">
-              <span className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowHelp(true)}
-                  className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none font-body p-0 text-[0.7rem]"
-                >
-                  shortcuts (?)
-                </button>
-              </span>
-              <span>
-                data from{" "}
-                <a
-                  href="https://www.wikidata.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
-                >
-                  Wikidata
-                </a>
-              </span>
-            </div>
-          </footer>
-          <BottomNav onFeedback={() => setShowFeedback(true)} />
-        </div>
-
-        {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
-        {auth && <InstallDialog />}
-      </ThemeProvider>
+      {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
+      {auth && <InstallDialog />}
     </RootDocument>
   );
 }
@@ -442,10 +281,8 @@ function GlobalShortcuts({
   setShowHelp: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   const navigate = useNavigate();
-  const { toggleTheme } = useTheme();
 
   useHotkey("?", () => setShowHelp((v) => !v));
-  useHotkey(".", toggleTheme);
 
   useHotkeySequence(["G", "C"], () => navigate({ to: "/" }));
   useHotkeySequence(["G", "S"], () => navigate({ to: "/search" }));
@@ -465,27 +302,20 @@ function RootError({ error, reset }: ErrorComponentProps) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Something went wrong · donguri</title>
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script for theme init before paint */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
-      <body className="bg-dg-bg m-0 p-0">
-        <div className="min-h-dvh flex items-center justify-center font-body text-dg-text">
-          <div className="text-center px-4 py-16">
-            <p className="font-display text-[2rem] font-normal text-dg-anime mb-2">error</p>
-            <p className="text-[0.9rem] text-dg-text-secondary mb-6">Something went wrong.</p>
-            <div className="flex items-center justify-center gap-3">
-              <Button variant="accent" onClick={reset}>
-                Try again
-              </Button>
-              <a
-                href="/"
-                className="dg-press inline-flex items-center justify-center font-body text-[0.85rem] text-dg-text-secondary no-underline py-2 px-4 border border-dg-border-subtle rounded-sm"
-              >
-                Go home
-              </a>
-            </div>
-          </div>
+      <body className="bg-bg m-0 p-0">
+        <div className="page py-6 text-ink">
+          <h1 className="page-title">Something went wrong</h1>
+          <p className="m-0 mt-1 mb-3 text-ink-2">The page could not be shown.</p>
+          <p className="m-0 flex gap-2">
+            <Button variant="primary" onClick={reset}>
+              Try again
+            </Button>
+            <a href="/" className={buttonClass({})}>
+              Go home
+            </a>
+          </p>
         </div>
         <Scripts />
       </body>
@@ -495,126 +325,141 @@ function RootError({ error, reset }: ErrorComponentProps) {
 
 function NotFound() {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body flex items-center justify-center">
-      <div className="text-center px-4 py-16">
-        <p className="font-display text-[2rem] font-normal text-dg-accent mb-2">404</p>
-        <p className="text-[0.9rem] text-dg-text-secondary mb-6">Page not found.</p>
-        <LinkButton to="/" variant="accent">
+    <PageScroll>
+      <div className="page py-4 sm:py-6">
+        <h1 className="page-title">Page not found</h1>
+        <p className="m-0 mt-1 mb-3 text-ink-2">There is nothing at this address.</p>
+        <LinkButton to="/" variant="primary">
           Go home
         </LinkButton>
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
-function NavButton({
-  to,
-  exact,
-  children,
-}: {
-  to: string;
-  exact: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      to={to}
-      activeOptions={{ exact }}
-      className="dg-press no-underline font-body text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border relative"
-      activeProps={{
-        className: "bg-dg-accent-soft border-dg-accent text-dg-accent font-semibold",
-      }}
-      inactiveProps={{
-        className: "bg-transparent border-transparent text-dg-text-secondary",
-      }}
-      onClick={() => SoundEngine.click()}
-    >
-      {children}
-    </Link>
-  );
-}
+/** The pages the bars lead to. Any other page, reached from inside the app, offers "back". */
+const TAB_PATHS = ["/", "/search", "/profile"];
 
-function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme();
+const press = (path?: string) => () => {
+  if (path) topIfHere(path);
+};
 
-  return (
-    <IconButton
-      size="nav"
-      variant="ghost"
-      onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-      title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-    >
-      {theme === "dark" ? <Sun size={13} weight="bold" /> : <Moon size={13} weight="bold" />}
-    </IconButton>
-  );
-}
-
-function BottomNav({ onFeedback }: { onFeedback: () => void }) {
+/**
+ * The bar across the top: the name, then where you can go, then you. A page that is not one of
+ * those places has a link back to the page it was opened from, which returns to where that
+ * page was left. Under 640 wide the places are in the bottom bar instead, and the link back
+ * stands in for the name.
+ */
+function TopBar({ onFeedback }: { onFeedback: () => void }) {
   const { auth } = Route.useRouteContext();
-  const base =
-    "flex-1 flex flex-col items-center justify-center gap-0.5 no-underline py-2 active:scale-95 active:opacity-80";
-  const active = { className: `${base} text-dg-accent` };
-  const inactive = { className: `${base} text-dg-text-tertiary` };
-
-  if (!auth) return null;
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const offersBack = useCanGoBack() && !TAB_PATHS.includes(pathname);
+  const from = useRouterState({ select: (state) => cameFromPath(state.location) });
+  const backTo = from === "/search" ? "Search" : from === "/" && auth ? "Catalog" : "Back";
+  const randomTitle = useRandomTitle();
+  // Signed out there is no bottom bar, so the places stay up here at every width.
+  const place = auth ? "max-sm:hidden" : undefined;
 
   return (
-    <nav
-      className="sm:hidden shrink-0 border-t border-dg-border-subtle font-body z-30"
-      style={{
-        background: "var(--nav-bg)",
-        backdropFilter: "blur(16px) saturate(1.3)",
-        WebkitBackdropFilter: "blur(16px) saturate(1.3)",
-        paddingBottom: "env(safe-area-inset-bottom)",
-      }}
-    >
-      <div className="flex items-stretch h-14">
-        <Link
-          to="/"
-          activeOptions={{ exact: true }}
-          activeProps={active}
-          inactiveProps={inactive}
-          onClick={() => SoundEngine.click()}
-        >
-          <Bookmark size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">catalog</span>
-        </Link>
+    <header className="bar">
+      <div className="page h-full flex items-stretch gap-4 sm:gap-6">
+        <div className="bar-start">
+          <Link
+            to="/"
+            className={cn("brand", offersBack && "max-sm:hidden")}
+            onClick={() => {
+              countSwitchTap();
+              press("/")();
+            }}
+          >
+            <AcornMark />
+            <span className="wm">donguri</span>
+          </Link>
+          {offersBack && (
+            <button
+              type="button"
+              className="linklike text-cell whitespace-nowrap"
+              onClick={() => {
+                window.history.back();
+              }}
+            >
+              ‹ {backTo}
+            </button>
+          )}
+        </div>
+        {import.meta.env.DEV && (
+          <Button
+            size="small"
+            className="self-center"
+            onClick={switchSite}
+            title="Go to the live site"
+          >
+            Dev
+          </Button>
+        )}
 
-        <Link
-          to="/search"
-          activeOptions={{ exact: false }}
-          activeProps={active}
-          inactiveProps={inactive}
-          onClick={() => SoundEngine.click()}
-        >
-          <MagnifyingGlass size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">search</span>
-        </Link>
-
-        <Link
-          to="/profile"
-          activeOptions={{ exact: true }}
-          activeProps={active}
-          inactiveProps={inactive}
-          onClick={() => SoundEngine.click()}
-        >
-          <UserCircle size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">profile</span>
-        </Link>
-
-        <button
-          type="button"
-          className={`${base} bg-transparent border-0 font-body text-dg-text-tertiary`}
-          onClick={() => {
-            SoundEngine.click();
-            onFeedback();
-          }}
-        >
-          <ChatTeardropDots size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">feedback</span>
+        <SearchField className="max-sm:hidden" />
+        <button type="button" className="linklike text-cell max-lg:hidden" onClick={randomTitle}>
+          Shuffle
         </button>
+
+        <nav className="nav ml-auto" aria-label="Main">
+          {auth && (
+            <Link to="/" activeOptions={{ exact: true }} className={place} onClick={press("/")}>
+              Catalog
+            </Link>
+          )}
+          <Link to="/search" className={place} onClick={press()}>
+            Search
+          </Link>
+          {auth ? (
+            <>
+              <button type="button" className={cn("linklike", place)} onClick={onFeedback}>
+                Feedback
+              </button>
+              <Link to="/profile" onClick={press("/profile")}>
+                {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
+              </Link>
+            </>
+          ) : (
+            <span className="flex items-center gap-2">
+              <SoundToggle />
+              <LinkButton to="/login" size="small" onClick={press()}>
+                Sign in
+              </LinkButton>
+            </span>
+          )}
+        </nav>
       </div>
+    </header>
+  );
+}
+
+/** A phone's navigation: the same places as the top bar, under the thumb. */
+function BottomBar({ onFeedback }: { onFeedback: () => void }) {
+  return (
+    <nav className="tabbar sm:hidden" aria-label="Sections">
+      <Link to="/" activeOptions={{ exact: true }} onClick={press("/")}>
+        <Books size={22} />
+        Catalog
+      </Link>
+      <Link to="/search" onClick={press()}>
+        <MagnifyingGlass size={22} />
+        Search
+      </Link>
+      <Link to="/profile" onClick={press("/profile")}>
+        <User size={22} />
+        Profile
+      </Link>
+      <button
+        type="button"
+        onClick={() => {
+          onFeedback();
+        }}
+      >
+        <ChatTeardropDots size={22} />
+        Feedback
+      </button>
     </nav>
   );
 }
@@ -623,23 +468,20 @@ function SoundToggle() {
   const [on, setOn] = useState(true);
 
   useEffect(() => {
-    setOn(SoundEngine.isEnabled());
+    setOn(soundIsOn());
   }, []);
 
   return (
-    <IconButton
-      size="nav"
-      variant="ghost"
+    <Button
+      icon
+      size="small"
       onClick={() => {
-        const next = SoundEngine.toggle();
-        setOn(next);
-        if (next) SoundEngine.toggleOn();
+        setSound(!on);
+        setOn(!on);
       }}
-      style={{ color: on ? "var(--color-dg-text-secondary)" : "var(--color-dg-text-tertiary)" }}
-      aria-label={on ? "Mute sounds" : "Unmute sounds"}
-      title={on ? "Mute sounds" : "Unmute sounds"}
+      title={on ? "Turn sound off" : "Turn sound on"}
     >
-      {on ? <SpeakerHigh size={13} weight="bold" /> : <SpeakerNone size={13} weight="bold" />}
-    </IconButton>
+      {on ? <SpeakerHigh size={14} /> : <SpeakerNone size={14} />}
+    </Button>
   );
 }

@@ -83,7 +83,7 @@ beforeAll(async () => {
     })
   ).userId;
   await db.insert(entries).values([
-    { userId, wikidataId: MERGED, status: "completed", rating: 90 },
+    { userId, wikidataId: MERGED, status: "done", rating: 90 },
     { userId, wikidataId: DELETED, status: "planned" },
   ]);
 });

@@ -1,6 +1,7 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { AcornIcon } from "~/components/AcornIcon";
+import { LinkButton } from "~/components/LinkButton";
+import { PageScroll } from "~/components/PageScroll";
 
 /**
  * Shared error display for all OAuth callback routes.
@@ -8,37 +9,19 @@ import { AcornIcon } from "~/components/AcornIcon";
  */
 export function AuthCallbackError({ error }: ErrorComponentProps) {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body flex items-center justify-center">
-      <div className="w-full max-w-[400px] mx-auto px-g3 py-12 sm:py-16">
-        <div className="flex flex-col items-center mb-8">
-          <Link to="/" className="flex flex-col items-center gap-2 no-underline">
-            <span className="text-dg-accent">
-              <AcornIcon size={36} />
-            </span>
-            <span className="font-display text-[1.5rem] text-dg-text">donguri</span>
-          </Link>
-        </div>
-
-        <div className="border border-dg-movie/30 rounded p-5 bg-dg-surface">
-          <p className="text-dg-movie text-[0.8rem] uppercase tracking-wider mb-3">
-            Sign-in failed
-          </p>
-          <p className="text-dg-text-secondary text-[0.85rem] leading-relaxed mb-4">
-            {error instanceof Error ? error.message : String(error)}
-          </p>
-          <div className="flex items-center gap-4">
-            <Link to="/login" className="text-[0.85rem] text-dg-accent no-underline">
-              Try again
-            </Link>
-            <Link
-              to="/"
-              className="text-[0.85rem] text-dg-text-tertiary no-underline hover:text-dg-text-secondary"
-            >
-              Back to home
-            </Link>
-          </div>
-        </div>
+    <PageScroll>
+      <div className="page py-4 sm:py-6">
+        <h1 className="page-title">Sign-in failed</h1>
+        <p className="m-0 mt-1 mb-3 text-ink-2">
+          {error instanceof Error ? error.message : String(error)}
+        </p>
+        <p className="m-0 flex items-center gap-4">
+          <LinkButton to="/login" variant="primary">
+            Try again
+          </LinkButton>
+          <Link to="/">Back to home</Link>
+        </p>
       </div>
-    </div>
+    </PageScroll>
   );
 }

@@ -7,6 +7,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import { collectionMembers, collections, type Work, workRelations, works } from "~/db/schema";
+import { around } from "~/features/works/works.format";
 import { yearOf } from "~/lib/partial-date";
 
 /** A work as a row in a list of related titles. */
@@ -17,6 +18,8 @@ export interface RelatedWork {
   subkind: string | null;
   isAnime: boolean;
   year: number | null;
+  /** The first two genres as stored, with a space between: what the poster reads. */
+  genre: string | null;
   /** Position in the collection being listed, where Wikidata gives one. */
   ordinal: number | null;
   /**
@@ -48,7 +51,7 @@ export interface Related {
   spinOffs: RelatedWork[];
 }
 
-/** Members shown on a title page; the collection's own page lists them all. */
+/** Members sent to a title page, the current work among them; the collection's own page lists them all. */
 export const STRIP_SIZE = 24;
 const PAGE_SIZE = 500;
 const MAX_COLLECTIONS = 3;
@@ -64,6 +67,7 @@ const workColumns = {
   isAnime: works.isAnime,
   isAdult: works.isAdult,
   releaseDate: works.releaseDate,
+  genres: works.genres,
 };
 type WorkColumns = {
   wikidataId: string;
@@ -73,6 +77,7 @@ type WorkColumns = {
   isAnime: boolean;
   isAdult: boolean;
   releaseDate: string | null;
+  genres: string[];
 };
 
 const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork => ({
@@ -82,6 +87,7 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   subkind: row.subkind,
   isAnime: row.isAnime,
   year: yearOf(row.releaseDate),
+  genre: row.genres.slice(0, 2).join(" ") || null,
   ordinal,
   hidden: row.isAdult,
 });
@@ -143,20 +149,17 @@ async function collectionsOf(work: Work): Promise<RelatedCollection[]> {
     const ids = new Set(all.map((member) => member.wikidataId));
     if (shown.some((earlier) => [...ids].every((id) => earlier.has(id)))) continue;
     shown.push(ids);
-    out.push({ ...collection, total: visible.length, members: around(all, work.wikidataId) });
+    out.push({
+      ...collection,
+      total: visible.length,
+      members: around(
+        all,
+        all.findIndex((member) => member.wikidataId === work.wikidataId),
+        STRIP_SIZE,
+      ),
+    });
   }
   return out;
-}
-
-/** At most STRIP_SIZE members, keeping the current work in view. */
-function around(all: RelatedWork[], wikidataId: string): RelatedWork[] {
-  if (all.length <= STRIP_SIZE) return all;
-  const at = Math.max(
-    0,
-    all.findIndex((member) => member.wikidataId === wikidataId),
-  );
-  const start = Math.min(Math.max(0, at - Math.floor(STRIP_SIZE / 2)), all.length - STRIP_SIZE);
-  return all.slice(start, start + STRIP_SIZE);
 }
 
 export async function relatedTo(work: Work): Promise<Related> {

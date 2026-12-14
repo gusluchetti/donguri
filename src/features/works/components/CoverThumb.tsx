@@ -1,45 +1,78 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { type PosterSpec, posterSpec } from "./poster";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type PosterKind, type PosterSpec, posterSpec } from "./poster";
+import { type NativeText, nativeLetters } from "./poster-native";
 
 /** Image URLs already loaded in this session: a cover that mounts again shows at once. */
 const loadedUrls = new Set<string>();
 
-type Theme = "dark" | "light";
+// False on the server and while hydrating, so both render the same markup; the poster needs
+// the page's colors and is drawn in the next render.
+const subscribeNothing = () => () => {};
+const inBrowser = () => true;
+const onServer = () => false;
 
-// The theme as the page shows it, read from <html data-theme>. Null on the server and while
-// hydrating, so both render the same markup; the poster is drawn in the next render.
-function subscribeTheme(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-  return () => observer.disconnect();
-}
-const pageTheme = (): Theme =>
-  document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-const noTheme = () => null;
-
-/** The CSS variable holding a kind's stamp color; every poster color starts from it. */
-function stampVariable(mediaType: string | undefined): string {
+/** A media type as pages name it, as one of the four kinds a poster knows. */
+function kindOf(mediaType: string | undefined): PosterKind {
   const kind = mediaType === "tv_series" ? "tv" : mediaType;
-  return `--color-dg-${kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie"}`;
+  return kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie";
+}
+
+/**
+ * Screens do not depend on the title, so a page of posters has only a few. Each is put in the
+ * page once, in a sheet that takes no room, and every poster with that screen points at it.
+ */
+let shared: SVGSVGElement | null = null;
+function share(id: string, outline: string) {
+  if (document.getElementById(id)) return;
+  if (!shared?.isConnected) {
+    shared = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    shared.setAttribute("width", "0");
+    shared.setAttribute("height", "0");
+    shared.setAttribute("aria-hidden", "true");
+    shared.style.position = "absolute";
+    document.body.append(shared);
+  }
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.id = id;
+  path.setAttribute("d", outline);
+  shared.append(path);
 }
 
 // Posters are pure functions of their inputs, so each is worked out once. A long scroll
 // through the catalog would grow this without end; past the cap it starts over.
-const specs = new Map<string, PosterSpec | null>();
+type Drawn = PosterSpec & { native: NativeText[] };
+const specs = new Map<string, Drawn | null>();
 const MAX_SPECS = 2000;
+/** For the poster bench (routes/dev/posters.tsx): draw every poster afresh. */
+export const forgetPosters = () => {
+  specs.clear();
+  shared?.replaceChildren();
+};
 
 function specFor(
   title: string,
   year: number | null | undefined,
-  variable: string,
-  theme: Theme,
+  genre: string | null | undefined,
+  kind: PosterKind,
   width: number,
-): PosterSpec | null {
-  const key = `${theme}|${variable}|${width}|${year ?? ""}|${title}`;
+): Drawn | null {
+  const key = `${kind}|${width}|${year ?? ""}|${genre ?? ""}|${title}`;
   let spec = specs.get(key);
   if (spec === undefined) {
-    const stamp = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
-    spec = /^#[0-9a-f]{6}$/i.test(stamp) ? posterSpec({ title, year }, theme, stamp, width) : null;
+    // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
+    const stamp = getComputedStyle(document.documentElement)
+      .getPropertyValue(`--color-${kind}`)
+      .trim()
+      .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+    const drawn = /^#[0-9a-f]{6}$/i.test(stamp)
+      ? posterSpec({ title, year, genre, kind }, "dark", stamp, width)
+      : null;
+    if (drawn?.screen) share(drawn.screenId, drawn.screen);
+    // A title with no Latin letters is set in its own script.
+    spec = drawn && {
+      ...drawn,
+      native: drawn.letters ? [] : nativeLetters(title, drawn.width, drawn.height),
+    };
     if (specs.size >= MAX_SPECS) specs.clear();
     specs.set(key, spec);
   }
@@ -50,6 +83,8 @@ type CoverThumbProps = {
   title: string;
   mediaType?: string;
   year?: number | null;
+  /** The title's first genre as stored, or its first two with a space between (`genrePair`). */
+  genre?: string | null;
   /** Up to 60: a fixed thumbnail for list rows. Above: fills its container. */
   size?: number;
   posterUrl?: string;
@@ -64,18 +99,21 @@ export function CoverThumb({
   title,
   mediaType,
   year,
+  genre,
   size = 36,
   posterUrl,
   loading = "lazy",
 }: CoverThumbProps) {
   const isLarge = size > 60;
-  const theme = useSyncExternalStore(subscribeTheme, pageTheme, noTheme);
+  const canDraw = useSyncExternalStore(subscribeNothing, inBrowser, onServer);
   // A cover that came from the server starts as a flat color; its poster fades in over it.
   // A cover created in the browser has its poster from the start and needs no fade.
-  const fadeIn = useRef(theme === null).current;
-  const variable = stampVariable(mediaType);
+  const fadeIn = useRef(!canDraw).current;
+  const kind = kindOf(mediaType);
   // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
-  const spec = theme ? specFor(title, year, variable, theme, isLarge ? 80 : size) : null;
+  const spec = canDraw ? specFor(title, year, genre, kind, isLarge ? 80 : size) : null;
+  // One poster's letters clip its own ink: the clip needs a name no other poster has.
+  const clip = `poster-${useId().replace(/\W/g, "")}`;
 
   const alreadyCached = posterUrl ? loadedUrls.has(posterUrl) : false;
   const [loaded, setLoaded] = useState(alreadyCached || loading === "eager");
@@ -102,24 +140,55 @@ export function CoverThumb({
   return (
     <div
       aria-hidden="true"
-      className={`relative overflow-hidden rounded-[3px] ${isLarge ? "w-full h-full" : "shrink-0"}`}
+      data-cover=""
+      className={`relative overflow-hidden ${isLarge ? "w-full h-full" : "shrink-0"}`}
       style={{
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
         // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
-        background: spec?.ground ?? `color-mix(in oklch, var(${variable}) 35%, var(--color-dg-bg))`,
+        background:
+          spec?.ground ?? `color-mix(in oklch, var(--color-${kind}) 35%, var(--color-bg))`,
         transition: fadeIn ? "background-color 220ms ease-out" : undefined,
       }}
     >
       {spec && (
-        <div className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}>
+        <div
+          className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}
+          style={{ background: spec.wash || undefined }}
+        >
           <svg
             className="absolute inset-0 block w-full h-full"
             viewBox={`0 0 ${spec.width} ${spec.height}`}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <path d={spec.letters} fill={spec.ink} />
-            <path d={spec.dots} fill={spec.dotsFill} style={{ mixBlendMode: spec.dotsBlend }} />
+            <clipPath id={clip} className="font-sans font-black">
+              {spec.letters ? (
+                <path d={spec.letters} />
+              ) : (
+                spec.native.map((part) => (
+                  <text
+                    key={part.transform}
+                    fontSize={part.size.toFixed(1)}
+                    transform={part.transform}
+                    {...(part.centered
+                      ? { textAnchor: "middle", dominantBaseline: "central" }
+                      : {
+                          x: part.x?.toFixed(1),
+                          y: 0,
+                          textLength: part.textLength?.toFixed(1),
+                          lengthAdjust: "spacingAndGlyphs",
+                          rotate: part.rotate,
+                        })}
+                  >
+                    {part.text}
+                  </text>
+                ))
+              )}
+            </clipPath>
+            <g clipPath={`url(#${clip})`}>
+              <rect width={spec.width} height={spec.height} fill={spec.ink} />
+              {spec.screen && <use href={`#${spec.screenId}`} fill={spec.screenFill} />}
+            </g>
           </svg>
           <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
         </div>

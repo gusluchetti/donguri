@@ -1,0 +1,1129 @@
+/*
+ * The shared parts, as designed in design/reference/parts.css: each part and its hover, pressed,
+ * focus and disabled states, written once on the tokens. A page uses a part through its React
+ * component in src/components; change how a part looks here and every page follows.
+ *
+ * In the components layer, so a utility class on one element can still adjust it.
+ */
+/* The knob's rating, as a number CSS can animate: the ring sweeps when a key or a click makes it jump. */
+@property --v {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@layer components {
+  /* A control is 30px tall beside a pointer and 40px under a thumb. */
+  :root {
+    --control-h: 40px;
+    --control-h-small: 32px;
+    --control-text: 16px;
+  }
+  @media (min-width: 640px) {
+    :root {
+      --control-h: 30px;
+      --control-h-small: 24px;
+      --control-text: var(--text-control);
+    }
+  }
+
+  /* ─── Link ──────────────────────────────────────────────────── */
+
+  a {
+    color: var(--color-link);
+    text-decoration: none;
+  }
+  /*
+   * A link inside a sentence is underlined: among words, color alone does not mark it for a
+   * reader who cannot tell the two colors apart. Links that stand alone underline on hover.
+   */
+  p > a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  /* A title already in the reader's catalog. */
+  .seen,
+  .linklike.seen {
+    color: var(--color-link-seen);
+  }
+
+  /* A button that reads as a link: an action in a run of links. */
+  .linklike {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--color-link);
+    cursor: pointer;
+  }
+
+  /* ─── The bar across the top, and the phone's bar across the bottom ─── */
+
+  .bar {
+    flex: none;
+    height: 48px;
+    background: linear-gradient(to bottom, var(--color-raised-bottom), var(--color-bg));
+    border-bottom: 1px solid var(--color-line);
+  }
+  @media (min-width: 640px) {
+    .bar {
+      height: 44px;
+    }
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-ink);
+  }
+  .wm {
+    font-family: var(--font-serif);
+    font-size: var(--text-wordmark);
+    line-height: var(--text-wordmark--line-height);
+    font-weight: var(--text-wordmark--font-weight);
+    letter-spacing: -0.01em;
+  }
+  .nav {
+    display: flex;
+    gap: 24px;
+    font-size: var(--text-body);
+  }
+  .nav > a,
+  .nav > .linklike {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .nav > [aria-current] {
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+
+  .tabbar {
+    flex: none;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    height: calc(58px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-raised-bottom));
+    border-top: 1px solid var(--color-line-strong);
+    box-shadow: var(--shadow-lip);
+  }
+  .tabbar > * {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    padding: 0;
+    font-size: var(--text-th);
+    line-height: 15px;
+    font-weight: 600;
+    color: var(--color-ink-2);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .tabbar > [aria-current] {
+    color: var(--color-ink);
+    box-shadow: inset 0 2px 0 var(--color-accent);
+  }
+  .tabbar > :active {
+    background: var(--color-raised-bottom);
+  }
+
+  /* ─── Button ────────────────────────────────────────────────── */
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: var(--control-h);
+    padding: 0 12px;
+    font-size: var(--text-control);
+    line-height: var(--text-control--line-height);
+    font-weight: var(--text-control--font-weight);
+    white-space: nowrap;
+    color: var(--color-ink);
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-raised-bottom));
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-1);
+    box-shadow: var(--shadow-lip);
+    cursor: pointer;
+  }
+  .btn:active {
+    background: var(--color-raised-bottom);
+    transform: translateY(1px);
+  }
+  /* The page's main action, and a toggle that is on. */
+  .btn-primary,
+  .btn[aria-pressed="true"] {
+    background: linear-gradient(to bottom, var(--color-accent-top), var(--color-accent-bottom));
+    border-color: var(--color-accent-bottom);
+    color: var(--color-on-accent);
+  }
+  .btn-primary:active,
+  .btn[aria-pressed="true"]:active {
+    background: var(--color-accent-bottom);
+  }
+  .btn-small {
+    height: var(--control-h-small);
+    padding: 0 8px;
+    font-size: var(--text-meta);
+  }
+  /* A button that holds one icon and no words. */
+  .btn-icon {
+    width: var(--control-h);
+    padding: 0;
+    flex: none;
+  }
+  .btn-icon.btn-small {
+    width: var(--control-h-small);
+  }
+
+  /* ─── Choice: one of a few, side by side ────────────────────── */
+
+  .seg {
+    display: flex;
+  }
+  .seg > button {
+    flex: 1;
+    height: var(--control-h);
+    padding: 0 8px;
+    font-size: var(--text-control);
+    font-weight: var(--text-control--font-weight);
+    white-space: nowrap;
+    color: var(--color-ink-2);
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-raised-bottom));
+    border: 1px solid var(--color-line-strong);
+    margin-left: -1px;
+    box-shadow: var(--shadow-lip);
+    cursor: pointer;
+  }
+  .seg > button:first-child {
+    margin-left: 0;
+    border-radius: var(--radius-1) 0 0 var(--radius-1);
+  }
+  .seg > button:last-child {
+    border-radius: 0 var(--radius-1) var(--radius-1) 0;
+  }
+  .seg > button[aria-checked="true"] {
+    position: relative;
+    color: var(--color-on-accent);
+    background: linear-gradient(to bottom, var(--color-accent-top), var(--color-accent-bottom));
+    border-color: var(--color-accent-bottom);
+  }
+  .seg > button:active {
+    background: var(--color-raised-bottom);
+  }
+  .seg > button[aria-checked="true"]:active {
+    background: var(--color-accent-bottom);
+  }
+
+  /* ─── Field ─────────────────────────────────────────────────── */
+
+  .field {
+    height: var(--control-h);
+    padding: 0 8px;
+    min-width: 0;
+    /* 16px under a thumb: a phone zooms the page for anything smaller. */
+    font-size: var(--control-text);
+    font-weight: 400;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-1);
+  }
+  textarea.field {
+    height: auto;
+    padding: 8px;
+    line-height: var(--text-body--line-height);
+  }
+  .field::placeholder {
+    color: var(--color-ink-3);
+    opacity: 1;
+  }
+
+  /* A key of the keyboard, named in text. */
+  kbd {
+    display: inline-block;
+    min-width: 20px;
+    padding: 0 4px;
+    font-family: inherit;
+    font-size: var(--text-th);
+    line-height: 18px;
+    text-align: center;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-1);
+  }
+
+  /* ─── Dialog: a panel over the page, for one thing to answer or read ─── */
+
+  .dialog-back {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+  }
+  .dialog {
+    width: 92vw;
+    max-width: 480px;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 12px 16px 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-0);
+  }
+  .dialog.wide {
+    max-width: 720px;
+  }
+
+  /* ─── Kind: the word beside a title, in the kind's color. Never a pill. ─── */
+
+  [data-kind="movie"] {
+    --kind: var(--color-movie);
+  }
+  [data-kind="tv"] {
+    --kind: var(--color-tv);
+  }
+  [data-kind="anime"] {
+    --kind: var(--color-anime);
+  }
+  [data-kind="game"] {
+    --kind: var(--color-game);
+  }
+  .kind {
+    font-weight: 700;
+    color: var(--kind);
+  }
+  /* The name of a page: the title of a work, "Your catalog", a person. */
+  .page-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: var(--text-title--font-weight);
+    color: var(--color-ink);
+  }
+  @media (min-width: 640px) {
+    .page-title {
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
+    }
+  }
+  /* The quiet line under a title: kind, year, length. */
+  .meta {
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-3);
+  }
+
+  /* ─── Infobox: the facts about one title, poster on top ─── */
+
+  .infobox {
+    padding: 8px;
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-surface) 96px);
+    border: 1px solid var(--color-line);
+  }
+  .cap {
+    display: block;
+    padding: 0 0 8px;
+    text-align: center;
+    font-family: var(--font-serif);
+    font-size: calc(var(--text-body) + 1px);
+    font-weight: 600;
+  }
+  .facts {
+    margin: 0;
+  }
+  .facts > div {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 8px;
+    padding: 4px 2px;
+    border-top: 1px solid var(--color-line);
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
+  }
+  .facts dt {
+    color: var(--color-ink-3);
+  }
+  .facts dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Where the facts come from: the Wikidata id, then the title on other sites. */
+  .src {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    align-items: baseline;
+    margin: 8px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-line);
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-3);
+  }
+  /* A list of links, not a sentence; each is tall enough to hit. */
+  .src > a {
+    padding-block: 4px;
+    text-decoration: none;
+  }
+
+  .seg-small > [role="radio"] {
+    height: var(--control-h-small);
+    padding: 0 12px;
+    font-size: var(--text-cell);
+  }
+
+  /* ─── Poster tile: a poster with one line of title and one of facts under it ─── */
+
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--tile, 104px), 1fr));
+    gap: 10px 8px;
+  }
+  /* Smaller posters, where the wall shares the page with other things. */
+  .wall.dense {
+    --tile: 84px;
+  }
+  .tile {
+    display: block;
+    min-width: 0;
+    /* Room for the poster to rise when hovered, inside the tile's own box. */
+    padding-top: 2px;
+    /* A long wall is only drawn where it is on screen. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 104px auto 200px;
+  }
+  .tile-poster {
+    display: block;
+    aspect-ratio: 2 / 3;
+    transition:
+      transform 80ms ease-out,
+      box-shadow 80ms ease-out;
+  }
+  /* The picked tile holds the lift a hovered one has. */
+  .tile.picked > .tile-poster {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 0 var(--color-line-strong);
+  }
+  .tt {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tk {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: var(--text-th);
+    line-height: 15px;
+    color: var(--color-ink-3);
+    white-space: nowrap;
+  }
+  .tk > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tk > b {
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A section's first rows only: two on a phone, one from 640 wide. The rest is on the section's own tab. */
+  .wall.clip {
+    grid-template-rows: auto auto;
+    grid-auto-rows: 0;
+    row-gap: 0;
+    overflow: hidden;
+  }
+  .wall.clip > .tile {
+    padding-bottom: 10px;
+  }
+  @media (min-width: 640px) {
+    .wall.clip {
+      grid-template-rows: auto;
+    }
+  }
+
+  /* ─── Two words that trade one place: the one that is on fades in as the other leaves ─── */
+
+  .swap {
+    display: inline-grid;
+    justify-items: end;
+  }
+  .swap > * {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+  .swap > [data-on="true"] {
+    opacity: 1;
+    transition: opacity 200ms ease-in 120ms;
+  }
+
+  /* ─── The first few titles for what is being typed, open under the search field ─── */
+
+  .sug {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    /* In a narrow window the field is short, and a title still needs its room. */
+    min-width: 380px;
+    z-index: 40;
+    padding: 4px 0;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-0);
+  }
+  .sug > p {
+    padding: 6px 8px;
+  }
+  .sug a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
+  }
+  .sug a.picked {
+    background: var(--color-raised-bottom);
+    box-shadow:
+      inset 0 1px 0 var(--color-line-strong),
+      inset 0 -1px 0 var(--color-line-strong);
+  }
+  .sug-poster {
+    flex: none;
+    width: 16px;
+    height: 24px;
+  }
+  .sug-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .sug-meta {
+    flex: none;
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+  }
+  .sug-all {
+    margin-top: 4px;
+    border-top: 1px solid var(--color-line);
+    min-height: 32px;
+  }
+
+  /* ─── Tabs: one list seen several ways, the chosen one underlined ─── */
+
+  .tabs {
+    display: flex;
+    gap: 16px;
+    border-bottom: 1px solid var(--color-line);
+    /* On a narrow phone the row slides sideways instead of cutting its last tab off. */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs > [role="tab"] {
+    height: var(--control-h);
+    padding: 0;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    color: var(--color-link);
+    cursor: pointer;
+  }
+  .tabs > [aria-selected="true"] {
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+  .tabs .n {
+    font-weight: 400;
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+  }
+
+  /* ─── Progress: a bar, and the line of words over it ─── */
+
+  .pbar {
+    display: block;
+    height: 8px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+  }
+  .pbar > i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(to bottom, var(--color-accent-top), var(--color-accent-bottom));
+  }
+  .plabel {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0 8px;
+    margin: 0;
+  }
+  .plabel > b {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .plabel > span {
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ─── Row: a title as a line a thumb can hit, for a list on a phone ─── */
+
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .row {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    min-height: 72px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .row > a {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+  .row-poster {
+    flex: none;
+    align-self: center;
+    width: 40px;
+    aspect-ratio: 2 / 3;
+  }
+  /* The words of a row: its title, a quiet line, and a bar at the foot when it has one. */
+  .rb {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex: 1;
+    min-width: 0;
+  }
+  .rt1 {
+    font-size: calc(var(--text-body) + 1px);
+    line-height: var(--text-body--line-height);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rm {
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rb > .pbar {
+    height: 8px;
+    margin-top: auto;
+  }
+  /* The row's action is as tall as the row. */
+  .row > .btn {
+    height: auto;
+    min-width: 92px;
+  }
+
+  /* ─── Small figures: counts by kind as bars, ratings as two lines, a short list with a number ─── */
+
+  .big {
+    margin: 0 0 8px;
+    font-size: var(--text-cell);
+    color: var(--color-ink-2);
+  }
+  .big > b {
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .kinds {
+    margin: 0;
+  }
+  .kinds > div {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+  }
+  .kinds dt {
+    font-size: var(--text-cell);
+    font-weight: 700;
+    color: var(--kind);
+  }
+  .kinds dd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+  }
+  .kinds dd > i {
+    display: block;
+    height: 10px;
+    min-width: 2px;
+    background: var(--kind);
+  }
+  .kinds dd > span {
+    font-size: var(--text-meta);
+    color: var(--color-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  /* A person's figures, large, side by side. */
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 12px 0 0;
+    border-top: 1px solid var(--color-line-strong);
+  }
+  .stats > div {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .stats dt {
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+  }
+  .stats dd {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 26px;
+    line-height: 30px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 640px) {
+    .stats {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .stats > div {
+      padding: 8px 12px;
+      border-left: 1px solid var(--color-line);
+    }
+    .stats > div:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+  .mini {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mini > li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-cell);
+  }
+  .mini > li > a {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mini .n {
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .gchart {
+    margin: 0;
+  }
+  .gchart > figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-bottom: 4px;
+    font-size: var(--text-th);
+    line-height: var(--text-th--line-height);
+    color: var(--color-ink-3);
+  }
+  .gchart > figcaption > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .gchart > figcaption i {
+    display: block;
+    width: 14px;
+    border-top: 2px solid var(--color-accent);
+  }
+  .gchart > figcaption .k2 {
+    border-top-color: var(--color-line-strong);
+  }
+  .gchart svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+    touch-action: none;
+  }
+  .gchart text {
+    font-size: 11px;
+    fill: var(--color-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .gchart path {
+    fill: none;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .gchart .axis {
+    stroke: var(--color-line);
+    stroke-width: 1;
+  }
+  .gchart .trend {
+    stroke: var(--color-accent);
+    stroke-width: 2;
+  }
+  .gchart .tdot {
+    fill: var(--color-accent);
+    stroke: var(--color-bg);
+    stroke-width: 1.5;
+  }
+  .gchart .exact {
+    stroke: var(--color-line-strong);
+    stroke-width: 1.25;
+  }
+  .gchart .hair {
+    stroke: var(--color-ink-3);
+    stroke-width: 1;
+  }
+  .gchart .hdot {
+    fill: var(--color-ink-2);
+    stroke: var(--color-bg);
+    stroke-width: 2;
+  }
+  .gchart > .tip {
+    display: block;
+    min-height: 17px;
+    margin-top: 2px;
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-2);
+  }
+  .gchart > .tip > b {
+    color: var(--color-ink);
+  }
+
+  /* ─── Table: a header row on the raised gradient, numbers at the right in tabular figures ─── */
+
+  .rt {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
+  }
+  .rt th,
+  .hits-head {
+    padding: 5px 8px;
+    text-align: left;
+    font-size: var(--text-th);
+    line-height: var(--text-th--line-height);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--color-ink-2);
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-raised-bottom));
+    border-bottom: 1px solid var(--color-line-strong);
+    box-shadow: var(--shadow-lip);
+  }
+  .rt td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--color-line);
+    color: var(--color-ink-2);
+    vertical-align: middle;
+  }
+  .rt.tight td {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  .rt .num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .rt td.when {
+    color: var(--color-ink-3);
+    white-space: nowrap;
+  }
+  /* The row that is this page's own title, or the one opened. */
+  .rt tr.picked td {
+    background: var(--color-surface);
+    box-shadow:
+      inset 0 1px 0 var(--color-line-strong),
+      inset 0 -1px 0 var(--color-line-strong);
+  }
+  /* What an opened row holds, under it. */
+  .rt td.open {
+    padding: 8px;
+    background: var(--color-surface);
+  }
+  /* A title in a cell: a small poster, then its name. */
+  .tc {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* The cell that holds a row's action, at the far end. */
+  .rt td.act {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+  }
+  /* A bar and its count, in one cell. */
+  .wbar {
+    white-space: nowrap;
+  }
+  .wbar > .pbar {
+    display: inline-block;
+    width: 72px;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  /* ─── Episodes: a button each, pressed when watched ─── */
+
+  .ep-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--control-h-small) + 8px), 1fr));
+    gap: 4px;
+  }
+  .ep-grid > .btn {
+    height: calc(var(--control-h-small) + 4px);
+    padding: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * ─── The rating knob: the one round thing ───
+   * A coin: its ring fills to the rating, its face takes the rating's color and carries the
+   * number. The color slides from grade-low at 0 through grade-mid at 50 to grade-high at 100.
+   */
+
+  .knob {
+    --s: 56px;
+    --g: color-mix(
+      in oklch,
+      color-mix(
+        in oklch,
+        var(--color-grade-low),
+        var(--color-grade-mid) calc(clamp(0, var(--v) * 2, 100) * 1%)
+      ),
+      var(--color-grade-high) calc(clamp(0, var(--v) * 2 - 100, 100) * 1%)
+    );
+    position: relative;
+    width: var(--s);
+    height: var(--s);
+    flex: none;
+    border-radius: var(--radius-round);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: --v 120ms ease-out;
+  }
+  .knob.held {
+    cursor: grabbing;
+    transition: none;
+  }
+  .knob > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+  }
+  .knob .trk {
+    stroke: var(--color-line);
+  }
+  .knob .val {
+    stroke: var(--g);
+    transition: stroke-dasharray 120ms ease-out;
+  }
+  .knob.held .val {
+    transition: none;
+  }
+  .knob .face {
+    position: absolute;
+    inset: 15%;
+    border-radius: var(--radius-round);
+    background: linear-gradient(to bottom, color-mix(in oklch, var(--g), white 26%), var(--g) 62%);
+  }
+  .knob .n {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: calc(var(--s) * 0.3);
+    line-height: 1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-bg);
+  }
+  .knob .n.w {
+    font-size: calc(var(--s) * 0.26);
+  }
+  .knob:active .face {
+    background: var(--g);
+  }
+  .knob.none .val {
+    display: none;
+  }
+  .knob.none .face {
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-raised-bottom));
+    border: 1px solid var(--color-line-strong);
+    box-shadow: var(--shadow-lip);
+  }
+  .knob.none .n {
+    color: var(--color-ink-3);
+  }
+  .knob[aria-disabled="true"] {
+    --g: var(--color-line-strong);
+    cursor: default;
+  }
+
+  /* ─── Section heading: a serif heading on a rule, its link at the far end ─── */
+
+  .mh {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--color-line-strong);
+  }
+  .mh > h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-heading);
+    line-height: var(--text-heading--line-height);
+    font-weight: var(--text-heading--font-weight);
+    color: var(--color-ink);
+  }
+  .mh > :not(h2) {
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-3);
+    white-space: nowrap;
+  }
+
+  /* A small heading on a rule, in the text's own face: a rail's sections, a dialog's groups. */
+  .sh {
+    margin: 16px 0 4px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--color-line-strong);
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .sh:first-child {
+    margin-top: 0;
+  }
+
+  /* ─── States ────────────────────────────────────────────────── */
+
+  /* Hover is instant, and only where a pointer can hover. */
+  @media (hover: hover) {
+    .tile:hover > .tile-poster {
+      transform: translateY(-2px);
+      box-shadow: 0 2px 0 var(--color-line-strong);
+    }
+    .rt tbody tr:hover > td:not(.open) {
+      background: var(--color-surface);
+    }
+    .knob:not([aria-disabled]):hover .face {
+      filter: brightness(1.1);
+    }
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    a.btn:hover,
+    .brand:hover,
+    .row > a:hover,
+    .tabbar > a:hover {
+      text-decoration: none;
+    }
+    .linklike:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .btn:hover,
+    .seg > button:hover {
+      filter: brightness(1.14);
+    }
+    .field:hover {
+      border-color: var(--color-ink-2);
+    }
+  }
+
+  /* Disabled is flat: a gradient means it can be pressed. */
+  .btn:disabled,
+  .seg > button:disabled {
+    background: var(--color-surface);
+    border-color: var(--color-line);
+    color: var(--color-ink-3);
+    box-shadow: none;
+    filter: none;
+    transform: none;
+    cursor: default;
+  }
+  .seg > button[aria-checked="true"]:disabled {
+    border-color: var(--color-line-strong);
+    color: var(--color-ink-2);
+  }
+  .field:disabled {
+    background: var(--color-bg);
+    border-color: var(--color-line);
+    color: var(--color-ink-3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

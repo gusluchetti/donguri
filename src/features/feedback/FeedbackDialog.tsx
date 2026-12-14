@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button } from "~/components/Button";
-import { useHotkey } from "~/lib/hotkeys/use-hotkey";
+import { Choice } from "~/components/Choice";
+import { Dialog } from "~/components/Dialog";
+import { Field, TextArea } from "~/components/Field";
 import { FEEDBACK_TYPES, submitFeedback } from "./feedback.functions";
 
 const TYPE_LABELS: Record<(typeof FEEDBACK_TYPES)[number], string> = {
@@ -13,13 +15,8 @@ type FeedbackType = (typeof FEEDBACK_TYPES)[number];
 
 const MIN_TITLE = 3;
 const MIN_DESCRIPTION = 10;
-const FIELD_CLASS =
-  "w-full bg-dg-bg border border-dg-border rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-dg-text font-body placeholder:text-dg-text-tertiary focus:outline-none focus:border-dg-accent";
-
 export function FeedbackDialog({ onClose }: { onClose: () => void }) {
-  useHotkey("Escape", onClose);
-
-  const [type, setType] = useState<FeedbackType>("enhancement");
+  const [type, setType] = useState<FeedbackType>("bug");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [touched, setTouched] = useState({ title: false, description: false });
@@ -50,98 +47,66 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) onClose();
-  };
-
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Esc handled via useHotkey
-    <div
-      role="dialog"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={handleBackdropClick}
-    >
-      <div className="bg-dg-surface border border-dg-border rounded max-w-[480px] w-[92vw] max-h-[80vh] overflow-y-auto p-4 sm:p-5 font-body">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-[0.9rem] font-semibold text-dg-text m-0">Send feedback</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none text-lg p-2 -m-2"
-          >
-            &times;
-          </button>
-        </div>
+    <Dialog title="Send feedback" onClose={onClose}>
+      {status === "success" ? (
+        <p className="m-0 py-4">
+          <b>Sent. Thank you.</b> A GitHub issue has been created.
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <Choice
+            label="Kind of feedback"
+            options={FEEDBACK_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+            value={type}
+            onChange={setType}
+          />
 
-        {status === "success" ? (
-          <div className="text-center py-6">
-            <p className="text-dg-accent text-[0.9rem] font-semibold">Sent. Thank you.</p>
-            <p className="text-dg-text-tertiary text-[0.75rem] mt-1">
-              A GitHub issue has been created.
-            </p>
+          <div>
+            <Field
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => setTouched((t) => ({ ...t, title: true }))}
+              placeholder="Short summary"
+              aria-label="Short summary"
+              maxLength={200}
+              className="w-full"
+            />
+            {touched.title && titleError && <p className="meta m-0 mt-1">{titleError}</p>}
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            <div className="flex gap-1">
-              {FEEDBACK_TYPES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setType(t)}
-                  className={`dg-press flex-1 text-[0.7rem] uppercase tracking-wider py-1.5 px-1 rounded-sm border font-body ${
-                    type === t
-                      ? "bg-dg-accent-soft border-dg-accent text-dg-accent font-semibold"
-                      : "bg-transparent border-dg-border-subtle text-dg-text-tertiary hover:text-dg-text-secondary"
-                  }`}
-                >
-                  {TYPE_LABELS[t]}
-                </button>
-              ))}
-            </div>
 
-            <div>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onBlur={() => setTouched((t) => ({ ...t, title: true }))}
-                placeholder="Short summary"
-                maxLength={200}
-                className={FIELD_CLASS}
-              />
-              {touched.title && titleError && (
-                <p className="text-dg-movie text-[0.75rem] mt-1">{titleError}</p>
-              )}
-            </div>
+          <div>
+            <TextArea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              onBlur={() => setTouched((t) => ({ ...t, description: true }))}
+              placeholder="What happened? What did you expect?"
+              aria-label="What happened? What did you expect?"
+              rows={4}
+              maxLength={5000}
+              className="w-full"
+            />
+            {touched.description && descriptionError && (
+              <p className="meta m-0 mt-1">{descriptionError}</p>
+            )}
+          </div>
 
-            <div>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                onBlur={() => setTouched((t) => ({ ...t, description: true }))}
-                placeholder="What happened? What did you expect?"
-                rows={4}
-                maxLength={5000}
-                className={`${FIELD_CLASS} resize-y`}
-              />
-              {touched.description && descriptionError && (
-                <p className="text-dg-movie text-[0.75rem] mt-1">{descriptionError}</p>
-              )}
-            </div>
+          {status === "error" && (
+            <p role="alert" className="m-0 font-semibold">
+              {errorMsg}
+            </p>
+          )}
 
-            {status === "error" && <p className="text-dg-movie text-[0.8rem]">{errorMsg}</p>}
-
-            <div className="flex justify-end gap-2 mt-1">
-              <Button type="button" variant="ghost" size="compact" onClick={onClose}>
-                cancel
-              </Button>
-              <Button type="submit" variant="accent" size="compact" disabled={!canSubmit}>
-                {sending ? <span className="dg-ellipsis">Sending</span> : "submit"}
-              </Button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" size="small" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="small" disabled={!canSubmit}>
+              {sending ? <span className="dg-ellipsis">Sending</span> : "Send"}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Dialog>
   );
 }

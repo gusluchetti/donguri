@@ -1,5 +1,5 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { AcornIcon } from "~/components/AcornIcon";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { PageScroll } from "~/components/PageScroll";
 import { SignInSection } from "~/features/auth/components/SignInSection";
 import { ogTags, pageTitle } from "~/lib/og";
 
@@ -23,34 +23,13 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body grid place-items-center">
-      <div className="w-full max-w-[400px] px-g3 py-6 sm:py-16">
-        <div className="flex flex-col items-center mb-5 sm:mb-8">
-          <Link to="/" className="flex flex-col items-center gap-2 no-underline">
-            <span className="text-dg-accent leading-[0]">
-              <AcornIcon size={28} />
-            </span>
-            <span className="font-display text-[1.3rem] sm:text-[1.5rem] text-dg-text">
-              donguri
-            </span>
-          </Link>
-        </div>
-
-        <SignInSection />
-
-        <p className="text-[0.75rem] text-dg-text-tertiary mt-3 leading-relaxed px-1">
-          With Google or GitHub, your catalog is private and kept on donguri only.
-        </p>
-
-        <div className="text-center mt-4 sm:mt-6">
-          <Link
-            to="/"
-            className="text-[0.8rem] text-dg-text-tertiary no-underline hover:text-dg-text-secondary"
-          >
-            ← Back to home
-          </Link>
+    <PageScroll>
+      <div className="page py-4 sm:py-6">
+        <div className="max-w-[420px]">
+          <h1 className="page-title">Sign in</h1>
+          <SignInSection />
         </div>
       </div>
-    </div>
+    </PageScroll>
   );
 }

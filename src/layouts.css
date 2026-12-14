@@ -1,0 +1,482 @@
+/*
+ * How pages are laid out, as designed in design/reference/desktop.css and phone.css. The parts a
+ * page is made of are in parts.css; this file only places them.
+ */
+@layer components {
+  /* Every page, the top bar and the footer share one width, so their edges line up. */
+  .page {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  /* A page's head: its name, and what changes how the page is seen at the far end. */
+  .ph {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 12px;
+    padding-bottom: 4px;
+  }
+
+  /*
+   * A page with a rail of small figures. Under 1024 wide the rail is the page's last section;
+   * from there it is a column at the right, ruled off down the whole page.
+   */
+  .railed {
+    display: grid;
+    gap: 24px;
+    padding-block: 12px 24px;
+  }
+  .railed > * {
+    min-width: 0;
+  }
+  @media (min-width: 1024px) {
+    .railed {
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 0;
+      min-height: 100%;
+      padding-block: 0;
+    }
+    .railed > :first-child {
+      padding: 16px 24px 24px 8px;
+    }
+    .rail {
+      padding: 16px 0 24px 16px;
+      border-left: 1px solid var(--color-line);
+    }
+  }
+
+  /* The search field. In the top bar it starts where the page's main column does. */
+  .q {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 494px;
+    min-width: 0;
+  }
+  .q > .field {
+    flex: 1;
+    min-width: 0;
+  }
+  @media (max-width: 639.98px) {
+    .q > .btn {
+      display: none;
+    }
+  }
+  /* The name, and beside it the link back when a page has one. */
+  .bar-start {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  @media (min-width: 1024px) {
+    .bar-start {
+      width: 224px;
+    }
+  }
+
+  /*
+   * The page change: the page fades across quickly while the picked poster goes to its place
+   * on the new page, and comes back to its place in the list on the way back
+   * (lib/page-change.ts names it and times its trip by how far it goes). The bars stand still.
+   */
+  :root {
+    --page-fade: 90ms;
+    --poster-travel: 120ms;
+  }
+  main {
+    view-transition-name: page;
+  }
+  ::view-transition-old(root) {
+    display: none;
+  }
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--page-fade);
+    animation-timing-function: ease-out;
+  }
+  /* Eased at both ends, so the trip is seen. */
+  ::view-transition-group(poster),
+  ::view-transition-old(poster),
+  ::view-transition-new(poster) {
+    animation-duration: var(--poster-travel);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /*
+   * Search results. Under 640 wide a result is a row for a thumb: the poster, the title over
+   * one line of facts, yours at the end. From 640 the same row is a line of a table, under a
+   * header with the same columns. The title's link covers the whole row.
+   */
+  .hits-head,
+  .hit {
+    --cols: 16px minmax(0, 1fr) 64px 84px 72px 88px;
+  }
+  /* The table gains its genre column when it has the room, whatever sits beside it. */
+  .hits {
+    container-type: inline-size;
+  }
+  .c-genre {
+    display: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @container (min-width: 700px) {
+    .hits-head,
+    .hit {
+      --cols: 16px minmax(0, 1fr) 64px 84px minmax(0, 168px) 72px 88px;
+    }
+    .c-genre {
+      display: block;
+    }
+  }
+  .hits-head {
+    display: grid;
+    grid-template-columns: var(--cols);
+    column-gap: 8px;
+  }
+  .hit {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "poster title yours"
+      "poster meta yours";
+    align-content: center;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    height: 72px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .hit-poster {
+    grid-area: poster;
+    width: 40px;
+    height: 60px;
+  }
+  .hit-title {
+    grid-area: title;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    align-self: end;
+    font-size: calc(var(--text-body) + 1px);
+    line-height: var(--text-body--line-height);
+    font-weight: 600;
+  }
+  .hit-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .hit-meta {
+    grid-area: meta;
+    align-self: start;
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hit-yours {
+    grid-area: yours;
+    position: relative;
+    z-index: 1;
+    font-size: var(--text-meta);
+    color: var(--color-ink-2);
+  }
+  /* The row the keyboard is on. */
+  .hit.picked {
+    background: var(--color-surface);
+    box-shadow:
+      inset 0 1px 0 var(--color-line-strong),
+      inset 0 -1px 0 var(--color-line-strong);
+  }
+  @media (min-width: 640px) {
+    .hit {
+      grid-template-columns: var(--cols);
+      grid-template-areas: none;
+      column-gap: 8px;
+      height: 32px;
+      padding: 0 8px;
+      font-size: var(--text-cell);
+      color: var(--color-ink-2);
+      white-space: nowrap;
+    }
+    .hit > * {
+      grid-area: auto;
+    }
+    .hit-poster {
+      width: 16px;
+      height: 24px;
+    }
+    .hit-title {
+      display: block;
+      align-self: center;
+      font-size: inherit;
+      line-height: var(--text-cell--line-height);
+      font-weight: 400;
+      text-overflow: ellipsis;
+    }
+    .hit .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .hits-head > .num {
+      text-align: right;
+    }
+  }
+  /* From 1024 wide the picked row opens before the table, and only the title's words are the link. */
+  .preview {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .with-preview .hit-title {
+      justify-self: start;
+      max-width: 100%;
+    }
+    .with-preview .hit-title::after {
+      content: none;
+    }
+    .with-preview .hit.previewed {
+      background: var(--color-surface);
+      box-shadow:
+        inset 0 1px 0 var(--color-line-strong),
+        inset 0 -1px 0 var(--color-line-strong);
+    }
+    .preview {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: none;
+      width: clamp(340px, 34%, 420px);
+      margin-right: 24px;
+      padding: 12px 16px 16px 0;
+      border-right: 1px solid var(--color-line);
+      overflow-y: auto;
+    }
+    .pv {
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .preview h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 24px;
+      line-height: 28px;
+      font-weight: 600;
+    }
+  }
+  @media (hover: hover) {
+    .hit:hover {
+      background: var(--color-surface);
+    }
+  }
+
+  /*
+   * A title. Under 720 wide the infobox unpacks: its poster sits beside the title, and its
+   * facts follow the opening under "About", before the log. From 720 it is one box in a rail
+   * beside the article.
+   */
+  .title-page {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-areas:
+      "poster head"
+      "lead lead"
+      "about about"
+      "body body";
+    column-gap: 16px;
+    padding-block: 16px;
+  }
+  .title-page > .infobox {
+    display: contents;
+  }
+  .title-page > .infobox > .cap {
+    display: none;
+  }
+  .title-poster {
+    grid-area: poster;
+  }
+  .title-about {
+    grid-area: about;
+    margin-top: 16px;
+  }
+  .title-head {
+    grid-area: head;
+  }
+  .title-lead {
+    grid-area: lead;
+    margin: 12px 0 0;
+    max-width: 75ch;
+    color: var(--color-ink-2);
+  }
+  .title-body {
+    grid-area: body;
+    margin-top: 16px;
+  }
+
+  /*
+   * The log: status, what is watched so far, the rating and the page's main action. Narrow, the
+   * status runs the full width and the knob is as large as its place allows, beside the
+   * progress and the action; the date and the marks keep to the far edge, level with the dial
+   * when nothing else is beside it. Where the space it is in is 700 wide or more, it is one band.
+   */
+  .log {
+    container-type: inline-size;
+  }
+  .logband {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "status status"
+      "rating detail"
+      "rating action";
+    gap: 12px 16px;
+  }
+  .log-status {
+    grid-area: status;
+  }
+  .log-detail {
+    grid-area: detail;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  @container (max-width: 699.98px) {
+    .log-detail > div {
+      justify-content: flex-end;
+    }
+    /* 88px: the dial beside it. */
+    .logband:not(:has(.log-action)) .log-detail {
+      justify-content: center;
+      min-height: 88px;
+    }
+  }
+  .log-rating {
+    grid-area: rating;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-2);
+  }
+  .log-rating > .knob {
+    --s: 88px;
+  }
+  .log-action {
+    grid-area: action;
+    align-self: end;
+    height: 44px;
+    font-size: 16px;
+  }
+  /* Under the log: sections side by side where there is room for two columns of tables. */
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
+  .split > :empty {
+    display: none;
+  }
+  /* Under the band: the smaller marks on the left, saving and removing on the right. */
+  .logfoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  @container (min-width: 700px) {
+    .logband {
+      grid-template-columns: 300px minmax(0, 1fr) auto auto;
+      grid-template-rows: auto;
+      grid-template-areas: "status detail rating action";
+      align-items: center;
+      gap: 16px;
+      padding-block: 8px;
+      border-block: 1px solid var(--color-line-strong);
+    }
+    .log-rating {
+      flex-direction: row;
+      gap: 8px;
+      font-size: inherit;
+      line-height: inherit;
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--color-ink);
+    }
+    .log-rating > .knob {
+      --s: 56px;
+    }
+    .log-action {
+      align-self: center;
+      height: var(--control-h);
+      font-size: var(--text-control);
+    }
+  }
+  @media (min-width: 720px) {
+    .title-page {
+      grid-template-columns: 240px minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        "info head"
+        "info lead"
+        "info body";
+      column-gap: 0;
+    }
+    .title-page > .infobox {
+      display: block;
+      grid-area: info;
+      align-self: start;
+      margin-right: 16px;
+    }
+    .title-page > .infobox > .cap {
+      display: block;
+    }
+    .title-about {
+      margin-top: 8px;
+    }
+    .title-about > .mh {
+      display: none;
+    }
+    /* One rule down the rail's edge: the three cells touch, and space between them is padding. */
+    .title-head,
+    .title-lead,
+    .title-body {
+      margin-top: 0;
+      padding-left: 24px;
+      border-left: 1px solid var(--color-line);
+    }
+    .title-lead {
+      max-width: calc(75ch + 24px);
+      padding-top: 8px;
+    }
+    .title-body {
+      padding-top: 16px;
+    }
+  }
+}

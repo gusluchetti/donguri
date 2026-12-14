@@ -1,15 +1,15 @@
-import { ArrowLeft, Monitor, Moon, SpeakerHigh, SpeakerNone, Sun } from "@phosphor-icons/react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/Button";
-import { NavToggle } from "~/components/NavToggle";
+import { Choice } from "~/components/Choice";
+import { PageScroll } from "~/components/PageScroll";
+import { SectionHeading } from "~/components/SectionHeading";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
 import { countSwitchTap } from "~/lib/site-switch";
-import { SoundEngine } from "~/lib/sound";
-import { type ThemePreference, useTheme } from "~/lib/theme";
+import { setSound, soundIsOn } from "~/lib/sound";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: pageTitle("Settings") }] }),
@@ -18,90 +18,46 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function SettingsPage() {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body">
-      <div className="max-w-[600px] mx-auto px-g3 py-g3 sm:py-g4 flex flex-col gap-g3 sm:gap-g4">
-        <div className="flex items-center gap-g2">
-          <Link
-            to="/profile"
-            className="text-dg-text-secondary hover:text-dg-text no-underline"
-            onClick={() => SoundEngine.navBack()}
-          >
-            <ArrowLeft size={20} weight="bold" />
-          </Link>
-          {/* Five quick taps: the hidden switch to the other site (see site-switch.ts). */}
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents: a hidden shortcut, not a control */}
-          <h1
-            className="font-display text-[1.6rem] font-normal m-0"
-            onClick={() => countSwitchTap()}
-          >
-            settings
-          </h1>
+    <PageScroll>
+      <div className="page py-4 sm:py-6">
+        {/* Five quick taps: the hidden switch to the other site (see site-switch.ts). */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: a hidden shortcut, not a control */}
+        <h1 className="page-title" onClick={() => countSwitchTap()}>
+          Settings
+        </h1>
+        <div className="split">
+          <SoundSection />
+          <ConnectedSignIns />
+          <AppSection />
         </div>
-
-        <SoundSection />
-        <ThemeSection />
-        <ConnectedSignIns />
-        <AppSection />
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
+const ON_OFF = [
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+] as const;
+
 function SoundSection() {
   const [on, setOn] = useState(true);
-  const [vol, setVol] = useState(1);
-
-  useEffect(() => {
-    setOn(SoundEngine.isEnabled());
-    setVol(SoundEngine.getVolume());
-  }, []);
+  useEffect(() => setOn(soundIsOn()), []);
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-dg-text-tertiary m-0">
-        sound
-      </h2>
-      <button
-        type="button"
-        onClick={() => {
-          const next = SoundEngine.toggle();
-          setOn(next);
-          if (next) SoundEngine.toggleOn();
+    <section className="mt-4">
+      <SectionHeading>Sound</SectionHeading>
+      <Choice
+        label="Sound"
+        options={ON_OFF}
+        value={on ? "on" : "off"}
+        onChange={(next) => {
+          setSound(next === "on");
+          setOn(next === "on");
         }}
-        className="dg-press flex items-center gap-3 bg-transparent border border-dg-border-subtle rounded p-3 hover:border-dg-border-strong w-full text-left"
-      >
-        {on ? (
-          <SpeakerHigh size={20} weight="bold" className="text-dg-accent shrink-0" />
-        ) : (
-          <SpeakerNone size={20} weight="bold" className="text-dg-text-tertiary shrink-0" />
-        )}
-        <span className="text-sm text-dg-text">{on ? "Sound on" : "Sound off"}</span>
-      </button>
-      <div className="flex items-center gap-3 px-1">
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={vol}
-          disabled={!on}
-          className="dg-range flex-1"
-          onChange={(e) => {
-            const v = Number.parseFloat(e.target.value);
-            setVol(v);
-            SoundEngine.setVolume(v);
-          }}
-          onMouseUp={() => {
-            if (on) SoundEngine.click();
-          }}
-          onTouchEnd={() => {
-            if (on) SoundEngine.click();
-          }}
-        />
-        <span className="text-[0.7rem] text-dg-text-tertiary tabular-nums font-mono w-8 text-right">
-          {Math.round(vol * 100)}
-        </span>
-      </div>
+        className="mt-3 max-w-[320px]"
+      />
+      <p className="meta m-0 mt-2">Short, quiet sounds on buttons, choices and the rating knob.</p>
     </section>
   );
 }
@@ -149,27 +105,21 @@ function AppSection() {
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-dg-text-tertiary m-0">
-        app
-      </h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={check} disabled={state === "checking"}>
-          {state === "checking" ? "checking" : "check for update"}
+    <section className="mt-4">
+      <SectionHeading>App</SectionHeading>
+      <div className="flex flex-wrap items-center gap-2 mt-3">
+        <Button onClick={check} disabled={state === "checking"}>
+          {state === "checking" ? (
+            <span className="dg-ellipsis">Checking</span>
+          ) : (
+            "Check for update"
+          )}
         </Button>
-        {state === "current" && (
-          <Button variant="secondary" onClick={reloadApp}>
-            reload anyway
-          </Button>
-        )}
+        {state === "current" && <Button onClick={reloadApp}>Reload anyway</Button>}
       </div>
-      {state === "current" && (
-        <p className="text-[0.75rem] text-dg-text-tertiary m-0">This is the latest version.</p>
-      )}
+      {state === "current" && <p className="meta m-0 mt-2">This is the latest version.</p>}
       {state === "failed" && (
-        <p className="text-[0.75rem] text-dg-text-tertiary m-0">
-          Could not check. Try again when you are online.
-        </p>
+        <p className="meta m-0 mt-2">Could not check. Try again when you are online.</p>
       )}
     </section>
   );
@@ -179,39 +129,11 @@ function AppSection() {
 function InstallEntry() {
   if (useInstallOffer() === "hidden") return null;
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-dg-text-tertiary m-0">
-        app
-      </h2>
-      <Button variant="secondary" onClick={showInstall} className="self-start">
-        add to home screen
+    <section className="mt-4">
+      <SectionHeading>App</SectionHeading>
+      <Button onClick={showInstall} className="mt-3">
+        Add to home screen
       </Button>
-    </section>
-  );
-}
-
-const THEME_OPTIONS: { value: ThemePreference; label: string; icon: React.ReactNode }[] = [
-  { value: "system", label: "System", icon: <Monitor size={14} weight="bold" /> },
-  { value: "dark", label: "Dark", icon: <Moon size={14} weight="bold" /> },
-  { value: "light", label: "Light", icon: <Sun size={14} weight="bold" /> },
-];
-
-function ThemeSection() {
-  const { preference, setThemePreference } = useTheme();
-
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-dg-text-tertiary m-0">
-        theme
-      </h2>
-      <NavToggle
-        options={THEME_OPTIONS}
-        value={preference}
-        onChange={(v) => {
-          setThemePreference(v);
-          SoundEngine.click();
-        }}
-      />
     </section>
   );
 }

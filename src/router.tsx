@@ -1,7 +1,9 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { DefaultPendingComponent } from "~/components/DefaultPendingComponent";
+import { setUpPageChange } from "~/lib/page-change";
 import { createQueryClient } from "~/lib/query";
+import { PAGE_SCROLL_SELECTOR, scrollKey } from "~/lib/scroll";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -9,7 +11,10 @@ export function getRouter() {
 
   const router = createTanStackRouter({
     routeTree,
+    // Pages scroll inside their own box, not the window: see lib/scroll.ts.
     scrollRestoration: true,
+    getScrollRestorationKey: scrollKey,
+    scrollToTopSelectors: [PAGE_SCROLL_SELECTOR],
     defaultPreload: "intent",
     // Loaders only make sure TanStack Query holds the data, so freshness is decided there,
     // per kind of data (see the `staleTime` on each query), not by the router.
@@ -25,6 +30,7 @@ export function getRouter() {
 
   // Provides the query client to the tree and carries server-fetched query data to the browser.
   setupRouterSsrQueryIntegration({ router, queryClient });
+  if (typeof document !== "undefined") setUpPageChange(router);
 
   return router;
 }
@@ -32,12 +38,5 @@ export function getRouter() {
 declare module "@tanstack/react-router" {
   interface Register {
     router: ReturnType<typeof getRouter>;
-  }
-}
-
-declare module "@tanstack/history" {
-  interface HistoryState {
-    /** Set by links that lead from one title to the next, so that title offers "back". */
-    back?: boolean;
   }
 }

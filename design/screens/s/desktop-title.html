@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A title: the log as one band, seasons and franchise as tables side by side, the infobox on the left</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400..700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400..900&display=swap">
+<style>
+:root { --bg: #0f1216; --surface: #181c21; --raised-top: #262b32; --raised-bottom: #1b1f25; --line: #2e343b; --line-strong: #747d88; --ink: #e9ecef; --ink-2: #c2c8d0; --ink-3: #959da7; --accent: #7aa5f8; --accent-top: #8cb3fb; --accent-bottom: #6a97ee; --on-accent: #08132e; --link: #8db4fb; --link-seen: #c1a6e8; --focus: #8db4fb; --movie: #ff9933; --tv: #6699ff; --anime: #ff66cc; --game: #66cc33; --grade-low: #ff6666; --grade-mid: #ffcc33; --grade-high: #66cc66; --lip: inset 0 1px 0 rgba(255,255,255,0.04); --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px; --radius-0: 0px; --radius-1: 2px; --radius-round: 50%; --font-serif: "Source Serif 4", Georgia, serif; --font-sans: "Source Sans 3", "Segoe UI", sans-serif; --font-poster: "Big Shoulders Display", "Arial Narrow", sans-serif; }
+html { background: var(--bg); }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+#root { background: var(--bg); }
+body { color-scheme: dark; color: var(--ink); font: 400 14px/19px var(--font-sans, "Source Sans 3", "Segoe UI", sans-serif); -webkit-font-smoothing: antialiased; font-synthesis: none; }
+button, input, select { font: inherit; color: inherit; margin: 0; }
+button { cursor: pointer; }
+ul, dl, dd, h1, h2, p, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
+a.seen, .seen > span, .seen .tt, .seen .rt1, span.seen { color: var(--link-seen); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+h1, h2, .wm, .cap { font-family: var(--font-serif, "Source Serif 4", Georgia, serif); }
+h1 { font-size: 31px; line-height: 37px; font-weight: 500; letter-spacing: -.005em; }
+h2 { font-size: 18px; line-height: 22px; font-weight: 600; }
+.poster { position: relative; display: block; overflow: hidden; aspect-ratio: 2 / 3; flex: none; border-radius: var(--radius-0); }
+.poster svg { display: block; width: 100%; height: 100%; }
+.poster i { position: absolute; inset: 0; }
+.k-movie { color: var(--movie); } .k-tv { color: var(--tv); } .k-anime { color: var(--anime); } .k-game { color: var(--game); }
+.b-movie { background: var(--movie); } .b-tv { background: var(--tv); } .b-anime { background: var(--anime); } .b-game { background: var(--game); }
+.kind { font-weight: 700; }
+.meta { font-size: 12.5px; line-height: 17px; color: var(--ink-3); }
+.n { color: var(--ink-3); }
+
+/* a gradient only ever means "raised" */
+.bar { display: flex; align-items: stretch; background: linear-gradient(var(--raised-bottom), var(--bg)); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink); }
+.brand:hover { text-decoration: none; }
+.acorn { display: block; width: 22px; height: 22px; flex: none; }
+.wm { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.field, .q input { height: 30px; padding: 0 var(--space-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-1); min-width: 0; }
+.q input::placeholder, .field::placeholder { color: var(--ink-3); opacity: 1; }
+.btn { height: 30px; padding: 0 var(--space-3); font-size: 14px; line-height: 16px; font-weight: 600; white-space: nowrap; background: linear-gradient(var(--raised-top), var(--raised-bottom)); border: 1px solid var(--line-strong); border-radius: var(--radius-1); box-shadow: var(--lip); }
+.btn:active { background: var(--raised-bottom); transform: translateY(1px); }
+.btn.primary { background: linear-gradient(var(--accent-top), var(--accent-bottom)); border-color: var(--accent-bottom); color: var(--on-accent); box-shadow: var(--lip); }
+.btn.primary:active { background: var(--accent-bottom); }
+.btn.small { height: 24px; padding: 0 var(--space-2); font-size: 12.5px; }
+.seg { display: flex; }
+.seg button { flex: 1; height: 30px; padding: 0 var(--space-2); font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--ink-2); background: linear-gradient(var(--raised-top), var(--raised-bottom)); border: 1px solid var(--line-strong); margin-left: -1px; box-shadow: var(--lip); }
+.seg button:first-child { margin-left: 0; border-radius: var(--radius-1) 0 0 var(--radius-1); }
+.seg button:last-child { border-radius: 0 var(--radius-1) var(--radius-1) 0; }
+.seg button[aria-checked="true"] { position: relative; color: var(--on-accent); background: linear-gradient(var(--accent-top), var(--accent-bottom)); border-color: var(--accent-bottom); }
+.tabs { display: flex; gap: var(--space-4); border-bottom: 1px solid var(--line); }
+.tabs button { height: 30px; padding: 0; white-space: nowrap; background: none; border: 0; color: var(--link); }
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.tabs .n { font-weight: 400; font-size: 12.5px; }
+
+.rt { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 17px; }
+.rt th { padding: 5px var(--space-2); text-align: left; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; color: var(--ink-2); background: linear-gradient(var(--raised-top), var(--raised-bottom)); border-bottom: 1px solid var(--line-strong); box-shadow: var(--lip); }
+.rt td { padding: 4px var(--space-2); border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: middle; }
+.rt.tight td { padding-top: 3px; padding-bottom: 3px; }
+.rt .num { text-align: right; white-space: nowrap; }
+.rt td.grade { color: var(--ink); font-weight: 700; }
+.rt td.when { color: var(--ink-3); white-space: nowrap; }
+.rt td.act { text-align: right; padding-top: 2px; padding-bottom: 2px; }
+.rt tr.picked td { background: var(--surface); box-shadow: inset 0 1px 0 var(--line-strong), inset 0 -1px 0 var(--line-strong); }
+.tc { display: flex; align-items: center; gap: var(--space-2); }
+.tc .poster { width: 16px; }
+.wbar { white-space: nowrap; }
+.wbar .pbar { display: inline-block; width: 72px; vertical-align: middle; margin-right: var(--space-2); }
+
+.pbar { display: block; height: 8px; background: var(--surface); border: 1px solid var(--line-strong); }
+.pbar i { display: block; height: 100%; background: linear-gradient(var(--accent-top), var(--accent-bottom)); }
+.plabel { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.plabel b { font-weight: 600; white-space: nowrap; }
+.plabel span { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+.glabel { font-weight: 600; white-space: nowrap; }
+/* the grade knob: the one round thing. A coin: its ring fills to the grade, its face takes the grade's colour and carries the number.
+   The colour slides from grade-low at 0 through grade-mid at 50 to grade-high at 100. */
+@property --v { syntax: "<number>"; inherits: true; initial-value: 0; }
+.knob { --s: 56px; --g: color-mix(in oklch, color-mix(in oklch, var(--grade-low), var(--grade-mid) calc(clamp(0, var(--v) * 2, 100) * 1%)), var(--grade-high) calc(clamp(0, var(--v) * 2 - 100, 100) * 1%));
+  position: relative; width: var(--s); height: var(--s); flex: none; border-radius: var(--radius-round); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: --v 120ms ease-out; }
+.knob.held { cursor: grabbing; transition: none; }
+.knob svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.knob .trk { stroke: var(--line); }
+.knob .val { stroke: var(--g); stroke-dasharray: calc(var(--v) * 1) 100; }
+.knob .face { position: absolute; inset: 15%; border-radius: var(--radius-round); background: linear-gradient(color-mix(in oklch, var(--g), white 26%), var(--g) 62%); }
+.knob .n { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--s) * .3); line-height: 1; font-weight: 700; color: var(--bg); }
+.knob .n.w { font-size: calc(var(--s) * .26); }
+.knob:active .face { background: var(--g); }
+.knob.none .val { display: none; }
+.knob.none .face { background: linear-gradient(var(--raised-top), var(--raised-bottom)); border: 1px solid var(--line-strong); box-shadow: var(--lip); }
+.knob.none .n { color: var(--ink-3); }
+.knob[aria-disabled="true"] { --g: var(--line-strong); }
+.knob:not([tabindex]) { cursor: default; }
+.facts div { display: grid; grid-template-columns: 76px 1fr; gap: var(--space-2); padding: 4px 2px; border-top: 1px solid var(--line); font-size: 13px; line-height: 17px; }
+dt { color: var(--ink-3); }
+.mh { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 3px; border-bottom: 1px solid var(--line-strong); }
+.all { font-size: 13px; }
+.src { display: flex; gap: var(--space-3); font-size: 12.5px; line-height: 16px; color: var(--ink-3); }
+.qid { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
+.infobox { padding: var(--space-2); background: linear-gradient(var(--raised-top), var(--surface) 96px); border: 1px solid var(--line); }
+.cap { display: block; padding: 0 0 var(--space-2); text-align: center; font-size: 15px; font-weight: 600; }
+
+/* posters as the list */
+.wall { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+.tile { display: block; min-width: 0; }
+.tile:hover { text-decoration: none; }
+.tile .poster { width: 100%; }
+.tt { display: block; margin-top: 4px; font-size: 13px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk { display: flex; justify-content: space-between; gap: 4px; font-size: 12px; line-height: 15px; color: var(--ink-3); white-space: nowrap; overflow: hidden; }
+.tk b { color: var(--ink); }
+
+/* small figures */
+.gchart { position: relative; margin: 0; }
+.gchart figcaption { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin: 0 0 var(--space-1); font-size: 12px; line-height: 16px; color: var(--ink-3); text-align: left; }
+.gchart figcaption span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.gchart figcaption i { display: block; width: 14px; height: 0; border-top: 2px solid var(--accent); }
+.gchart figcaption .k2 { border-top-color: var(--line-strong); }
+.gchart svg { display: block; max-width: 100%; height: auto; overflow: visible; touch-action: none; }
+.gchart text { font-size: 11px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.gchart path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.gchart .axis { stroke: var(--line); stroke-width: 1; }
+.gchart .trend { stroke: var(--accent); stroke-width: 2; }
+.gchart .tdot { fill: var(--accent); stroke: var(--bg); stroke-width: 1.5; }
+.gchart .exact { stroke: var(--line-strong); stroke-width: 1.25; }
+.gchart .hair { stroke: var(--ink-3); stroke-width: 1; }
+.gchart .hdot { fill: var(--ink-2); stroke: var(--bg); stroke-width: 2; }
+.gchart .tip { display: block; margin-top: 2px; min-height: 17px; font-size: 12.5px; line-height: 17px; color: var(--ink-2); }
+.gchart .tip[hidden] { display: block; visibility: hidden; }
+.gchart .tip b { color: var(--ink); }
+.kinds div { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: var(--space-2); padding: 3px 0; }
+.kinds dt { font-weight: 700; font-size: 13px; }
+.kinds dd { display: flex; align-items: center; gap: var(--space-2); }
+.kinds dd i { display: block; height: 10px; min-width: 2px; }
+.kinds dd span { font-size: 13px; color: var(--ink-2); }
+.mini li { display: flex; justify-content: space-between; gap: var(--space-2); padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.mini li a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini .n { white-space: nowrap; font-size: 12.5px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); }
+.stats div { padding: var(--space-2) var(--space-3); border-left: 1px solid var(--line); }
+.stats div:first-child { border-left: 0; padding-left: 0; }
+.stats b { display: block; font: 500 26px/30px var(--font-serif, "Source Serif 4", Georgia, serif); }
+.stats span { font-size: 12.5px; color: var(--ink-3); }
+
+/* states. Hover is instant and only where a pointer can hover; a press sinks; a poster is the only thing that moves, and by 2px */
+@media (hover: hover) {
+  .btn:hover, .seg button:hover { filter: brightness(1.14); }
+  .knob:hover .face { filter: brightness(1.1); }
+  .field:hover, .q input:hover { border-color: var(--ink-2); }
+  .tabs button:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .rt tbody tr:hover td { background: var(--surface); }
+  .tile:hover .poster { transform: translateY(-2px); box-shadow: 0 2px 0 var(--line-strong); }
+  .tile:hover .tt { text-decoration: underline; text-underline-offset: 2px; }
+}
+.tile .poster { transition: transform 80ms ease-out, box-shadow 80ms ease-out; }
+.seg button:active { background: var(--raised-bottom); }
+.seg button[aria-checked="true"]:active { background: var(--accent-bottom); }
+.btn:disabled, .seg button:disabled { background: var(--surface); border-color: var(--line); color: var(--ink-3); box-shadow: none; filter: none; transform: none; cursor: default; }
+.seg button[aria-checked="true"]:disabled { border-color: var(--line-strong); color: var(--ink-2); }
+.field:disabled, .q input:disabled { background: var(--bg); border-color: var(--line); color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* desktop: spend the width. Bar across the top, then two or three columns that each carry real information. */
+.desk { width: 1280px; height: 800px; overflow: hidden; display: flex; flex-direction: column; }
+/* the bar lines up with the page under it: the name fills the left column, the search field starts where the main column's content does */
+.bar { height: 44px; padding: 0 var(--space-4); gap: var(--space-6); flex: none; }
+.brand { width: 224px; }
+.q { display: flex; align-items: center; gap: 6px; flex: 1; }
+.q input { width: 420px; }
+.rand { margin-left: var(--space-2); font-size: 13px; }
+.nav { display: flex; gap: var(--space-6); font-size: 14px; }
+.nav a { display: flex; align-items: center; }
+.nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+.cols { flex: 1; min-height: 0; display: grid; }
+.c3 { grid-template-columns: 240px minmax(0, 1fr) 280px; }
+.c2l { grid-template-columns: 240px minmax(0, 1fr); }
+.c2r { grid-template-columns: minmax(0, 1fr) 280px; }
+main { min-width: 0; padding: var(--space-4) var(--space-6) 0; overflow: hidden; }
+.rail { padding: var(--space-4) var(--space-4) 0; overflow: hidden; }
+.rail.left { border-right: 1px solid var(--line); }
+.rail.right { border-left: 1px solid var(--line); }
+.rail h2 { font: 600 13px/18px var(--font-sans, "Source Sans 3", sans-serif); color: var(--ink); margin: var(--space-4) 0 var(--space-1); padding-bottom: 3px; border-bottom: 1px solid var(--line-strong); }
+.rail h2:first-child { margin-top: 0; }
+.checks li, .links li { display: flex; justify-content: space-between; align-items: center; padding: 2px 0; font-size: 13.5px; }
+.checks label { display: inline-flex; align-items: center; gap: 6px; }
+.checks input { accent-color: var(--accent); margin: 0; }
+.checks .n { font-size: 12.5px; }
+.range { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
+.range .field { width: 72px; height: 26px; }
+.tools { display: flex; align-items: center; gap: var(--space-4); padding-bottom: var(--space-2); }
+.count { font-size: 13.5px; color: var(--ink-2); }
+.count b { color: var(--ink); }
+.sort { margin-left: auto; font-size: 13px; color: var(--ink-3); }
+.sort select { height: 26px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-1); color: var(--ink); }
+.tools .seg button, .ph .seg button { height: 26px; font-size: 13px; padding: 0 var(--space-3); }
+.ph { display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--space-1); }
+.ph h1, .who h1, .hgroup h1 { font-size: 28px; line-height: 34px; }
+main > .tabs { margin-bottom: var(--space-2); }
+.gap { margin-top: var(--space-4); }
+.wall { margin-top: var(--space-2); }
+
+/* search: the row you pick opens beside the table */
+.preview .pv { display: grid; grid-template-columns: 104px 1fr; gap: var(--space-3); align-items: start; }
+.preview h2 { font: 600 20px/24px var(--font-serif, "Source Serif 4", Georgia, serif); border: 0; margin: 0; padding: 0; }
+.preview .desc { margin-top: var(--space-1); font-size: 13.5px; }
+.preview .seg { margin-top: var(--space-3); }
+.preview .seg button { font-size: 13px; padding: 0 4px; }
+.preview .plabel { margin-top: var(--space-3); }
+.preview .pbar { margin-top: var(--space-1); }
+.preview .actions { display: flex; gap: 6px; margin-top: var(--space-3); }
+.preview .facts { margin-top: var(--space-4); }
+
+/* title: the log is one band across the page, then two columns of tables */
+.hgroup .meta { margin-top: 2px; }
+.hgroup .desc { margin-top: var(--space-1); }
+.logband { display: grid; grid-template-columns: 300px minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--space-4); margin-top: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+.logband .pbar { margin-top: 3px; }
+.lg { display: flex; align-items: center; gap: var(--space-2); }
+.split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.2fr) minmax(0, .8fr); gap: var(--space-6); margin-top: var(--space-4); }
+.split .mh { margin-bottom: 0; }
+.notes li { padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.notes .num { display: inline-block; min-width: 52px; color: var(--ink-3); font-size: 12.5px; }
+.infobox .poster { width: 100%; }
+.infobox .facts { margin-top: var(--space-2); }
+.infobox .src { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--line); }
+
+/* shelf, friends, you */
+.big { font-size: 13.5px; color: var(--ink-2); margin-bottom: var(--space-2); }
+.big b { color: var(--ink); }
+.add { display: flex; gap: 6px; margin-top: var(--space-2); }
+.add .field { flex: 1; }
+.who .meta { margin-top: 2px; }
+.stats { margin-top: var(--space-3); }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+var PAGE = "title";
+var ACORN = "<svg class=\"acorn\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><defs><linearGradient id=\"ACORNID\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" style=\"stop-color:var(--accent-top)\"/><stop offset=\"1\" style=\"stop-color:var(--accent-bottom)\"/></linearGradient></defs><path transform=\"rotate(14 16 8)\" d=\"M14.300 1.500h3.400V8h-3.400z\" fill=\"currentColor\"/><path d=\"M3.500 17.500c0-5.500 5.500-10 12.500-10s12.500 4.500 12.500 10V19h-25z\" fill=\"currentColor\"/><path d=\"M6.500 21h19v1c0 4.500-3.500 7.500-8 8.500l-1.500 1.200-1.500-1.200c-4.500-1-8-4-8-8.500z\" fill=\"url(#ACORNID)\"/></svg>", acornCount = 0;
+function acorn() { return ACORN.replace(/ACORNID/g, "acorn-" + acornCount++); }
+var DonguriPoster=(()=>{var q=Object.defineProperty;var Q2=Object.getOwnPropertyDescriptor;var L2=Object.getOwnPropertyNames;var t2=Object.prototype.hasOwnProperty;var n2=(n,t)=>{for(var M in t)q(n,M,{get:t[M],enumerable:!0})},e2=(n,t,M,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let e of L2(t))!t2.call(n,e)&&e!==M&&q(n,e,{get:()=>t[e],enumerable:!(s=Q2(t,e))||s.enumerable});return n};var M2=n=>e2(q({},"__esModule",{value:!0}),n);var h2={};n2(h2,{GENRE:()=>z,addFace:()=>r2,fitTitle:()=>X,growDots:()=>K,growSquares:()=>V,hash:()=>v,label:()=>c2,oklch:()=>J,posterSpec:()=>l2});var k={n:{A:[530,688,"M0 688 L137 0 L393 0 L530 688 L337 688 L323 587 L201 587 L188 688 Z M222 435 L303 435 L282 281 Q281 272 280 257 Q278 242 276 224 Q274 205 272 186 Q269 168 267 153 L258 153 Q256 172 254 196 Q251 219 248 242 Q246 264 243 281 Z"],B:[448,688,"M0 688 L0 0 L257 0 Q311 0 352 19 Q392 38 414 74 Q437 111 437 166 Q437 209 424 240 Q411 272 388 294 Q366 315 337 329 L337 333 Q368 344 393 362 Q418 380 433 411 Q448 442 448 491 Q448 551 422 596 Q396 640 350 664 Q304 688 245 688 Z M179 528 L227 528 Q244 528 255 512 Q266 496 266 464 Q266 449 261 436 Q256 424 247 417 Q238 410 227 410 L179 410 Z M179 268 L221 268 Q233 268 242 260 Q251 253 256 239 Q260 225 260 204 Q260 182 249 166 Q238 151 221 151 L179 151 Z"],C:[458,713,"M242 713 Q157 713 104 675 Q50 637 25 558 Q0 479 0 356 Q0 173 62 86 Q124 0 246 0 Q315 0 362 28 Q409 57 434 122 Q458 187 458 296 L282 296 Q282 251 280 220 Q277 189 267 174 Q257 158 236 158 Q214 158 203 172 Q192 186 189 214 Q186 242 186 285 L186 429 Q186 473 190 501 Q193 529 204 542 Q215 556 237 556 Q258 556 268 541 Q279 526 282 496 Q286 466 286 422 L458 422 Q458 527 434 591 Q409 655 361 684 Q313 713 242 713 Z"],D:[439,688,"M0 688 L0 0 L226 0 Q310 0 356 36 Q402 73 420 148 Q439 223 439 341 Q439 458 420 535 Q400 612 353 650 Q306 688 222 688 Z M183 530 L211 530 Q226 530 235 524 Q244 517 248 502 Q251 488 252 466 Q253 443 253 412 L253 291 Q253 259 252 234 Q251 210 248 193 Q244 176 235 167 Q226 158 211 158 L183 158 Z"],E:[400,688,"M0 688 L0 0 L395 0 L395 158 L183 158 L183 260 L359 260 L359 418 L183 418 L183 530 L400 530 L400 688 Z"],F:[357,688,"M0 688 L0 0 L357 0 L357 158 L183 158 L183 289 L321 289 L321 449 L183 449 L183 688 Z"],G:[478,712,"M226 712 Q119 712 60 624 Q0 537 0 356 Q0 233 28 154 Q57 76 112 38 Q168 0 250 0 Q307 0 350 16 Q392 32 420 64 Q449 97 464 146 Q478 195 478 261 L302 261 Q302 240 300 222 Q299 203 293 188 Q287 174 276 166 Q265 157 245 157 Q225 157 213 165 Q201 173 195 188 Q189 204 188 228 Q186 252 186 284 L186 428 Q186 472 190 500 Q194 528 207 542 Q220 555 247 555 Q271 555 284 542 Q296 528 301 506 Q306 485 306 461 L306 456 L239 456 L239 316 L478 316 L478 700 L384 700 L374 636 Q362 657 343 674 Q324 691 296 702 Q267 712 226 712 Z"],H:[433,688,"M0 688 L0 0 L183 0 L183 261 L250 261 L250 0 L433 0 L433 688 L250 688 L250 418 L183 418 L183 688 Z"],I:[183,688,"M0 688 L0 0 L183 0 L183 688 Z"],J:[419,700,"M203 700 Q144 700 98 680 Q52 661 26 616 Q0 572 0 498 L0 446 L177 446 L177 488 Q177 513 182 528 Q187 543 206 543 Q226 543 231 528 Q236 513 236 488 L236 0 L419 0 L419 497 Q419 571 390 616 Q361 661 312 680 Q263 700 203 700 Z"],K:[475,688,"M0 688 L0 0 L183 0 L183 277 L281 0 L470 0 L349 303 L475 688 L275 688 L225 469 L183 524 L183 688 Z"],L:[382,688,"M0 688 L0 0 L183 0 L183 530 L382 530 L382 688 Z"],M:[625,688,"M0 688 L0 0 L252 0 L289 243 Q292 263 296 292 Q300 321 304 350 Q309 380 312 403 L322 403 Q325 384 329 356 Q333 328 337 298 Q341 269 344 244 L379 0 L625 0 L625 688 L452 688 L452 490 Q452 436 454 391 Q456 346 458 314 Q460 281 460 267 L451 267 Q449 279 446 296 Q443 312 440 327 Q438 342 436 352 L382 688 L243 688 L189 352 Q188 342 185 327 Q182 312 180 296 Q177 279 175 267 L166 267 Q168 292 170 330 Q171 367 172 409 Q173 451 173 490 L173 688 Z"],N:[438,688,"M0 688 L0 0 L176 0 L237 207 Q240 218 244 229 Q247 240 250 252 Q254 265 257 279 L262 279 Q262 261 262 243 Q262 225 262 207 L262 0 L438 0 L438 688 L261 688 L201 480 Q195 460 190 439 Q185 418 180 398 L175 398 Q175 418 175 439 Q175 460 175 480 L175 688 Z"],O:[494,712,"M247 712 Q163 712 108 676 Q54 640 27 562 Q0 483 0 356 Q0 229 27 150 Q54 72 108 36 Q163 0 247 0 Q331 0 386 36 Q441 72 468 150 Q494 229 494 356 Q494 483 468 562 Q441 640 386 676 Q331 712 247 712 Z M247 555 Q268 555 280 546 Q292 537 298 520 Q304 504 306 480 Q308 457 308 428 L308 284 Q308 255 306 232 Q304 209 298 192 Q292 175 280 166 Q268 157 247 157 Q226 157 214 166 Q202 175 196 192 Q190 209 188 232 Q186 255 186 284 L186 428 Q186 457 188 480 Q190 504 196 520 Q202 537 214 546 Q226 555 247 555 Z"],P:[440,688,"M0 688 L0 0 L261 0 Q326 0 366 28 Q405 57 422 109 Q440 161 440 231 Q440 303 421 358 Q402 412 362 443 Q322 474 258 474 L183 474 L183 688 Z M183 325 L220 325 Q242 325 249 300 Q256 274 256 237 Q256 212 254 192 Q251 173 243 162 Q235 151 220 151 L183 151 Z"],Q:[501,831,"M319 831 L251 712 Q250 712 249 712 Q248 712 247 712 Q163 712 108 676 Q54 640 27 562 Q0 483 0 356 Q0 229 27 150 Q54 72 108 36 Q163 0 247 0 Q331 0 386 36 Q441 72 468 150 Q494 229 494 356 Q494 473 472 548 Q449 623 403 663 L501 831 Z M247 555 Q268 555 280 546 Q292 537 298 520 Q304 504 306 480 Q308 457 308 428 L308 284 Q308 255 306 232 Q304 209 298 192 Q292 175 280 166 Q268 157 247 157 Q226 157 214 166 Q202 175 196 192 Q190 209 188 232 Q186 255 186 284 L186 428 Q186 457 188 480 Q190 504 196 520 Q202 537 214 546 Q226 555 247 555 Z"],R:[467,688,"M0 688 L0 0 L249 0 Q326 0 369 28 Q412 56 430 104 Q447 152 447 211 Q447 265 436 312 Q425 360 391 395 L467 688 L278 688 L231 457 L183 457 L183 688 Z M183 312 L225 312 Q249 312 256 286 Q264 261 264 229 Q264 207 260 190 Q257 172 249 161 Q241 150 225 150 L183 150 Z"],S:[429,713,"M217 713 Q172 713 133 704 Q94 695 64 672 Q34 648 17 606 Q0 564 0 497 Q0 495 0 488 Q0 480 1 476 L175 476 Q175 481 175 486 Q175 492 175 497 Q175 523 180 536 Q185 549 193 554 Q201 558 211 558 Q218 558 223 556 Q228 554 232 550 Q236 546 238 540 Q241 534 242 526 Q243 518 243 509 Q243 490 233 477 Q223 464 206 454 Q190 444 169 434 Q148 425 126 414 Q103 403 82 388 Q61 372 44 349 Q28 326 18 294 Q8 262 8 218 Q8 158 25 116 Q42 75 72 50 Q102 24 140 12 Q177 0 218 0 Q259 0 295 10 Q331 20 358 42 Q385 64 400 101 Q416 138 416 192 L416 221 L244 221 L244 209 Q244 192 242 180 Q241 169 236 163 Q231 157 219 157 Q209 157 203 162 Q197 167 195 176 Q193 184 193 196 Q193 217 203 232 Q213 247 230 258 Q247 268 268 278 Q289 287 311 298 Q333 309 354 324 Q375 339 392 361 Q409 383 419 414 Q429 445 429 488 Q429 563 404 613 Q378 663 331 688 Q284 713 217 713 Z"],T:[445,688,"M132 688 L132 158 L0 158 L0 0 L445 0 L445 158 L315 158 L315 688 Z"],U:[433,700,"M217 700 Q150 700 101 678 Q52 655 26 602 Q0 549 0 458 L0 0 L183 0 L183 468 Q183 503 188 524 Q193 544 215 544 Q238 544 244 524 Q250 503 250 468 L250 0 L433 0 L433 458 Q433 549 407 602 Q381 655 333 678 Q285 700 217 700 Z"],V:[490,688,"M117 688 L0 0 L193 0 L232 351 Q234 369 236 394 Q238 419 240 444 Q242 468 243 487 L252 487 Q254 468 256 444 Q257 419 259 394 Q261 369 263 351 L302 0 L490 0 L373 688 Z"],W:[725,688,"M107 688 L0 0 L188 0 L209 314 Q210 322 211 340 Q212 359 214 381 Q215 403 216 422 L225 422 Q226 408 228 392 Q229 376 230 360 Q232 345 233 332 Q234 320 234 314 L271 0 L470 0 L499 314 Q500 324 502 343 Q503 362 504 384 Q506 405 507 422 L516 422 Q516 410 517 394 Q518 379 518 364 Q519 349 520 336 Q521 323 522 314 L551 0 L725 0 L618 688 L412 688 L376 374 Q375 360 374 340 Q372 321 370 301 Q369 281 368 266 L359 266 Q358 283 356 304 Q354 326 352 345 Q350 364 349 374 L313 688 Z"],X:[516,688,"M0 688 L137 325 L16 0 L210 0 L261 183 L265 183 L316 0 L501 0 L381 325 L516 688 L321 688 L256 467 L252 467 L186 688 Z"],Y:[506,688,"M163 688 L163 426 L0 0 L189 0 L253 230 L259 230 L328 0 L506 0 L346 426 L346 688 Z"],Z:[445,688,"M0 688 L0 617 L206 158 L16 158 L16 0 L440 0 L440 71 L234 530 L445 530 L445 688 Z"],"0":[390,712,"M193 712 Q130 712 92 688 Q54 664 34 618 Q14 572 7 506 Q0 440 0 356 Q0 272 8 206 Q15 140 36 94 Q57 48 96 24 Q135 0 198 0 Q261 0 299 24 Q337 48 356 94 Q376 140 383 206 Q390 272 390 356 Q390 440 382 506 Q375 572 354 618 Q333 664 294 688 Q256 712 193 712 Z M195 579 Q209 579 216 568 Q223 556 226 526 Q228 496 228 442 L228 269 Q228 214 226 185 Q223 156 216 144 Q209 133 195 133 Q182 133 174 144 Q167 156 164 185 Q162 214 162 269 L162 442 Q162 496 164 526 Q167 556 174 568 Q182 579 195 579 Z"],"1":[345,689,"M0 689 L0 555 L91 555 L91 223 L0 223 L0 108 Q31 105 66 89 Q102 73 136 49 Q171 25 196 0 L254 0 L254 555 L345 555 L345 689 Z"],"2":[380,700,"M0 700 L0 652 Q0 609 10 572 Q21 536 38 504 Q56 471 78 442 Q99 413 120 386 Q148 351 168 322 Q189 292 201 262 Q213 231 213 194 Q213 176 211 162 Q209 149 204 141 Q198 133 185 133 Q174 133 168 141 Q161 149 158 166 Q155 183 155 211 L155 255 L4 255 Q3 247 2 235 Q2 223 2 215 Q2 149 24 101 Q45 53 88 26 Q131 0 197 0 Q238 0 270 12 Q303 24 326 48 Q350 72 362 108 Q375 143 375 189 Q375 234 367 270 Q359 307 344 338 Q329 370 306 401 Q283 432 253 467 Q238 483 225 499 Q212 515 201 531 Q190 547 181 564 L380 564 L380 700 Z"],"3":[398,712,"M192 712 Q125 712 82 688 Q40 663 20 618 Q0 574 0 515 L0 495 L159 495 L159 511 Q159 540 166 559 Q173 578 195 578 Q218 578 225 557 Q232 536 232 490 Q232 466 228 450 Q225 434 216 426 Q208 417 193 417 L146 417 L146 288 L188 288 Q202 288 208 278 Q215 269 217 250 Q219 230 219 199 Q219 178 218 164 Q216 149 210 141 Q205 133 193 133 Q181 133 175 140 Q169 148 167 161 Q165 174 165 191 L165 203 L14 203 L14 185 Q14 131 36 89 Q57 47 99 24 Q141 0 204 0 Q264 0 304 24 Q345 47 365 88 Q385 129 385 184 Q385 228 374 258 Q362 289 346 308 Q330 327 314 337 L314 343 Q350 361 374 399 Q398 437 398 502 Q398 563 376 610 Q355 658 310 685 Q264 712 192 712 Z"],"4":[415,700,"M204 700 L204 563 L0 563 L0 427 Q22 379 40 314 Q59 248 73 168 Q87 89 93 0 L260 0 Q256 33 246 77 Q235 121 220 170 Q205 220 188 268 Q170 316 152 358 Q133 400 115 429 L204 429 L204 369 Q213 349 226 316 Q239 284 253 244 Q267 204 280 162 Q292 121 299 85 L366 85 L366 429 L415 429 L415 563 L366 563 L366 700 Z"],"5":[394,700,"M201 700 Q137 700 92 676 Q47 652 24 602 Q0 552 0 474 L159 474 Q159 499 162 520 Q164 541 172 554 Q180 567 196 567 Q212 567 220 552 Q227 538 230 514 Q232 490 232 460 Q232 430 230 407 Q228 384 221 370 Q214 357 198 357 Q186 357 178 366 Q171 374 168 386 Q164 397 162 406 L24 385 L43 0 L360 0 L360 136 L175 136 L168 257 Q177 250 188 244 Q200 237 214 233 Q228 229 245 229 Q295 229 328 252 Q361 276 378 328 Q394 379 394 463 Q394 535 370 588 Q347 642 304 671 Q261 700 201 700 Z"],"6":[394,712,"M199 712 Q149 712 112 696 Q74 679 50 640 Q25 601 12 536 Q0 470 0 373 Q0 265 13 193 Q26 121 52 78 Q77 36 114 18 Q152 0 202 0 Q256 0 296 22 Q335 45 356 96 Q378 147 378 232 L230 232 Q230 194 227 172 Q224 151 216 142 Q209 133 197 133 Q182 133 174 148 Q166 164 164 202 Q161 241 161 311 Q169 296 183 285 Q197 274 216 268 Q234 261 253 261 Q297 261 328 282 Q360 304 377 350 Q394 395 394 467 Q394 557 370 611 Q346 665 302 688 Q259 712 199 712 Z M199 579 Q215 579 224 570 Q232 560 235 538 Q238 517 238 480 Q238 448 235 428 Q232 409 224 400 Q216 391 200 391 Q184 391 176 400 Q167 409 164 428 Q161 447 161 478 Q161 516 164 538 Q166 560 174 570 Q183 579 199 579 Z"],"7":[386,688,"M60 688 Q60 607 72 532 Q83 456 104 386 Q125 316 152 254 Q180 191 211 136 L0 136 L0 0 L386 0 L386 91 Q361 138 337 188 Q313 237 292 290 Q272 342 257 397 Q242 452 234 510 Q225 568 225 629 L225 688 Z"],"8":[400,712,"M200 712 Q138 712 93 690 Q48 668 24 623 Q0 578 0 510 Q0 448 23 408 Q46 368 80 351 Q43 324 25 284 Q7 243 7 200 Q7 131 32 86 Q57 42 101 21 Q145 0 200 0 Q256 0 300 21 Q343 42 368 86 Q393 131 393 200 Q393 243 376 284 Q358 324 320 351 Q354 368 377 408 Q400 448 400 510 Q400 578 376 623 Q352 668 307 690 Q262 712 200 712 Z M200 581 Q225 581 230 558 Q235 534 235 494 Q235 453 230 432 Q225 410 200 410 Q175 410 170 432 Q165 453 165 494 Q165 534 170 558 Q175 581 200 581 Z M200 289 Q223 289 228 270 Q233 250 233 210 Q233 169 228 150 Q223 131 200 131 Q177 131 172 150 Q167 169 167 210 Q167 250 172 270 Q177 289 200 289 Z"],"9":[394,712,"M192 712 Q139 712 99 690 Q59 667 38 616 Q16 565 16 480 L164 480 Q164 517 168 539 Q171 561 178 570 Q185 579 197 579 Q213 579 220 564 Q228 548 230 510 Q233 471 233 401 Q226 415 212 426 Q197 438 178 444 Q160 451 141 451 Q98 451 66 430 Q34 408 17 362 Q0 316 0 245 Q0 154 24 100 Q48 47 92 24 Q136 0 195 0 Q245 0 282 16 Q320 33 344 72 Q369 111 382 176 Q394 241 394 339 Q394 447 381 519 Q368 591 342 634 Q317 676 280 694 Q242 712 192 712 Z M194 321 Q211 321 219 312 Q227 303 230 284 Q233 265 233 234 Q233 196 230 174 Q228 152 220 142 Q212 133 195 133 Q179 133 170 142 Q162 152 159 174 Q156 195 156 232 Q156 264 159 284 Q162 303 170 312 Q178 321 194 321 Z"]},m1:{A:[638,688,"M0 688 L191 0 L447 0 L638 688 L426 688 L405 589 L227 589 L206 688 Z M259 436 L373 436 L346 303 Q344 292 341 276 Q338 260 334 242 Q331 223 327 205 Q323 186 321 171 L312 171 Q309 190 305 213 Q300 237 296 260 Q291 283 286 303 Z"],B:[550,688,"M0 688 L0 0 L352 0 Q405 0 447 20 Q489 40 513 78 Q537 115 537 167 Q537 214 523 245 Q508 277 484 297 Q460 317 430 329 L430 333 Q463 343 490 361 Q517 380 534 413 Q550 446 550 498 Q550 555 524 598 Q497 641 452 664 Q406 688 349 688 Z M199 528 L304 528 Q324 528 336 512 Q348 496 348 464 Q348 449 343 436 Q337 424 327 417 Q317 410 304 410 L199 410 Z M199 268 L293 268 Q307 268 317 260 Q327 253 332 239 Q338 225 338 204 Q338 182 325 166 Q312 151 293 151 L199 151 Z"],C:[567,713,"M296 713 Q196 713 131 674 Q65 635 32 555 Q0 476 0 356 Q0 176 76 88 Q151 0 299 0 Q382 0 442 31 Q502 62 535 127 Q567 193 567 296 L374 296 Q374 253 366 223 Q358 193 341 177 Q323 161 293 161 Q259 161 240 178 Q220 195 213 227 Q205 259 205 303 L205 410 Q205 455 213 487 Q221 519 240 535 Q260 552 292 552 Q324 552 343 537 Q362 522 371 492 Q380 463 380 422 L567 422 Q567 521 536 586 Q504 650 444 681 Q384 713 296 713 Z"],D:[543,688,"M0 688 L0 0 L260 0 Q360 0 422 37 Q484 73 514 149 Q543 224 543 342 Q543 459 513 536 Q483 613 421 650 Q358 688 258 688 Z M201 527 L250 527 Q275 527 293 519 Q310 510 320 494 Q330 477 334 452 Q338 427 338 394 L338 302 Q338 268 334 242 Q330 216 320 198 Q310 180 293 171 Q275 161 250 161 L201 161 Z"],E:[496,688,"M0 688 L0 0 L490 0 L490 161 L201 161 L201 260 L445 260 L445 418 L201 418 L201 527 L496 527 L496 688 Z"],F:[451,688,"M0 688 L0 0 L451 0 L451 161 L201 161 L201 286 L410 286 L410 445 L201 445 L201 688 Z"],G:[595,712,"M281 712 Q144 712 72 623 Q0 535 0 356 Q0 235 36 157 Q72 78 141 39 Q210 0 309 0 Q373 0 426 16 Q478 32 516 65 Q554 97 575 146 Q595 195 595 261 L402 261 Q402 240 397 221 Q391 203 379 189 Q368 176 351 168 Q334 161 311 161 Q282 161 261 170 Q241 179 228 197 Q216 215 210 242 Q205 268 205 303 L205 409 Q205 456 215 487 Q226 519 249 535 Q273 551 312 551 Q341 551 362 539 Q382 527 393 506 Q405 485 405 461 L405 456 L295 456 L295 316 L595 316 L595 700 L492 700 L476 634 Q455 657 427 675 Q400 692 364 702 Q328 712 281 712 Z"],H:[552,688,"M0 688 L0 0 L201 0 L201 256 L351 256 L351 0 L552 0 L552 688 L351 688 L351 422 L201 422 L201 688 Z"],I:[201,688,"M0 688 L0 0 L201 0 L201 688 Z"],J:[491,700,"M242 700 Q169 700 114 677 Q60 655 30 605 Q0 555 0 475 L0 443 L191 443 L191 469 Q191 505 202 522 Q214 539 240 539 Q267 539 278 522 Q290 505 290 469 L290 0 L491 0 L491 474 Q491 555 459 605 Q428 655 372 677 Q316 700 242 700 Z"],K:[603,688,"M0 688 L0 0 L201 0 L201 285 L369 0 L598 0 L417 294 L603 688 L374 688 L279 451 L201 533 L201 688 Z"],L:[473,688,"M0 688 L0 0 L201 0 L201 521 L473 521 L473 688 Z"],M:[719,688,"M0 688 L0 0 L279 0 L328 243 Q331 259 337 289 Q343 318 349 350 Q355 382 360 409 L369 409 Q373 388 379 359 Q385 330 391 299 Q396 269 401 243 L449 0 L719 0 L719 688 L528 688 L528 466 Q528 419 530 375 Q531 331 532 296 Q533 261 533 242 L525 242 Q522 258 518 279 Q514 301 510 321 Q506 342 502 356 L431 688 L280 688 L209 356 Q206 342 201 321 Q197 301 193 279 Q189 258 186 242 L178 242 Q179 267 181 305 Q182 343 183 385 Q183 427 183 466 L183 688 Z"],N:[555,688,"M0 688 L0 0 L182 0 L315 226 Q321 236 330 251 Q339 266 348 282 Q357 298 363 311 L368 310 Q367 287 367 265 Q367 242 367 226 L367 0 L555 0 L555 688 L373 688 L228 448 Q216 428 208 409 Q200 391 192 373 L187 374 Q187 393 187 413 Q187 433 187 448 L187 688 Z"],O:[612,712,"M306 712 Q206 712 138 674 Q70 636 35 557 Q0 478 0 356 Q0 233 35 155 Q70 76 138 38 Q206 0 306 0 Q406 0 474 38 Q542 76 577 155 Q612 233 612 356 Q612 478 577 557 Q542 636 474 674 Q406 712 306 712 Z M306 551 Q334 551 353 541 Q373 531 384 512 Q396 494 402 467 Q407 441 407 409 L407 303 Q407 271 402 245 Q396 219 384 200 Q373 181 353 171 Q334 161 306 161 Q278 161 258 171 Q239 181 227 200 Q216 219 210 245 Q205 271 205 303 L205 409 Q205 441 210 467 Q216 494 227 512 Q239 531 258 541 Q278 551 306 551 Z"],P:[528,688,"M0 688 L0 0 L330 0 Q395 0 439 29 Q483 58 506 110 Q528 162 528 231 Q528 303 505 357 Q481 410 437 440 Q392 470 328 470 L201 470 L201 688 Z M201 316 L273 316 Q301 316 313 294 Q325 272 325 236 Q325 211 320 193 Q315 176 304 166 Q292 157 273 157 L201 157 Z"],Q:[612,831,"M389 831 L303 710 Q300 711 297 711 Q294 711 291 711 Q197 711 132 672 Q67 634 34 555 Q0 476 0 356 Q0 233 35 155 Q70 76 138 38 Q206 0 306 0 Q406 0 474 38 Q542 76 577 155 Q612 233 612 356 Q612 473 579 550 Q547 627 484 667 L609 831 Z M306 551 Q334 551 353 541 Q373 531 384 512 Q396 494 402 467 Q407 441 407 409 L407 303 Q407 271 402 245 Q396 219 384 200 Q373 181 353 171 Q334 161 306 161 Q278 161 258 171 Q239 181 227 200 Q216 219 210 245 Q205 271 205 303 L205 409 Q205 441 210 467 Q216 494 227 512 Q239 531 258 541 Q278 551 306 551 Z"],R:[569,688,"M0 688 L0 0 L335 0 Q412 0 459 29 Q506 59 528 108 Q549 157 549 215 Q549 275 529 324 Q508 374 465 407 L569 688 L352 688 L278 457 L201 457 L201 688 Z M201 308 L297 308 Q321 308 334 285 Q346 262 346 229 Q346 207 341 191 Q335 174 324 164 Q313 153 297 153 L201 153 Z"],S:[530,713,"M275 713 Q218 713 168 703 Q119 693 81 669 Q43 644 22 601 Q0 557 0 489 Q0 487 0 481 Q0 476 1 472 L192 472 Q191 476 191 481 Q191 485 191 489 Q191 517 200 532 Q210 546 226 551 Q242 556 263 556 Q272 556 281 555 Q290 554 298 550 Q306 547 312 541 Q319 536 322 528 Q325 519 325 509 Q325 490 312 477 Q299 465 276 456 Q254 447 226 439 Q198 431 167 420 Q137 410 109 395 Q81 380 58 356 Q36 333 23 299 Q9 266 9 219 Q9 159 30 117 Q51 75 87 50 Q124 24 170 12 Q216 0 266 0 Q317 0 362 11 Q407 22 441 46 Q475 70 495 109 Q514 147 515 201 L515 222 L326 222 L326 214 Q326 197 321 183 Q316 169 304 162 Q292 154 271 154 Q251 154 238 159 Q225 165 220 174 Q214 184 214 196 Q214 216 227 229 Q240 243 263 252 Q286 261 314 270 Q342 278 372 288 Q402 298 430 312 Q458 327 481 349 Q504 371 517 403 Q530 435 530 480 Q530 560 498 612 Q466 663 409 688 Q352 713 275 713 Z"],T:[553,688,"M177 688 L177 167 L0 167 L0 0 L553 0 L553 167 L378 167 L378 688 Z"],U:[552,700,"M277 700 Q190 700 128 673 Q66 646 33 587 Q0 529 0 436 L0 0 L201 0 L201 440 Q201 484 218 512 Q235 540 275 540 Q316 540 334 512 Q351 484 351 440 L351 0 L552 0 L552 436 Q552 529 520 587 Q487 646 425 673 Q364 700 277 700 Z"],V:[610,688,"M177 688 L0 0 L213 0 L279 335 Q282 351 286 376 Q291 401 296 427 Q301 453 304 474 L313 474 Q317 454 321 429 Q326 403 330 378 Q335 352 338 335 L404 0 L610 0 L433 688 Z"],W:[851,688,"M133 688 L0 0 L208 0 L247 305 Q249 313 251 330 Q253 348 255 368 Q258 389 260 407 L267 407 Q268 395 270 381 Q272 367 274 352 Q276 338 278 325 Q279 312 280 305 L328 0 L536 0 L581 305 Q582 315 585 333 Q587 351 590 371 Q593 391 595 407 L601 407 Q602 396 604 382 Q606 368 607 354 Q608 340 610 327 Q611 314 613 305 L655 0 L851 0 L718 688 L494 688 L443 370 Q442 357 439 338 Q436 320 434 301 Q431 281 429 267 L422 267 Q421 282 418 302 Q415 321 412 340 Q409 358 407 370 L356 688 Z"],X:[638,688,"M0 688 L189 325 L20 0 L248 0 L324 180 L328 180 L405 0 L619 0 L451 325 L638 688 L409 688 L314 470 L310 470 L215 688 Z"],Y:[628,688,"M215 688 L215 424 L0 0 L220 0 L316 230 L321 230 L420 0 L628 0 L416 424 L416 688 Z"],Z:[550,688,"M0 688 L0 617 L260 161 L20 161 L20 0 L544 0 L544 71 L284 527 L550 527 L550 688 Z"],"0":[482,712,"M240 712 Q167 712 120 687 Q73 663 47 616 Q21 570 10 504 Q0 438 0 356 Q0 274 11 208 Q21 142 48 96 Q75 49 122 25 Q170 0 243 0 Q317 0 364 25 Q410 49 436 96 Q462 142 472 208 Q482 274 482 356 Q482 438 472 504 Q461 570 435 616 Q408 663 361 687 Q314 712 240 712 Z M241 578 Q265 578 279 563 Q293 549 298 515 Q304 481 304 424 L304 287 Q304 229 298 196 Q293 163 279 148 Q265 134 241 134 Q218 134 204 148 Q190 163 184 196 Q179 229 179 287 L179 424 Q179 481 184 515 Q190 549 204 563 Q218 578 241 578 Z"],"1":[427,689,"M0 689 L0 546 L125 546 L125 223 L0 223 L0 108 Q39 105 83 89 Q127 73 169 49 Q211 25 243 0 L305 0 L305 546 L427 546 L427 689 Z"],"2":[470,700,"M0 700 L0 652 Q0 609 14 572 Q28 536 52 503 Q75 470 104 440 Q133 410 163 382 Q196 350 224 322 Q251 295 268 266 Q285 238 285 203 Q285 185 279 170 Q274 155 262 146 Q251 137 229 137 Q209 137 195 147 Q181 157 174 176 Q167 195 167 222 L167 255 L4 255 Q3 248 2 239 Q2 230 2 224 Q2 155 29 105 Q55 55 109 28 Q163 0 244 0 Q295 0 335 13 Q375 26 404 52 Q433 78 448 114 Q464 151 464 198 Q464 243 451 280 Q439 316 416 348 Q394 380 363 410 Q332 441 294 474 Q274 490 261 504 Q247 517 237 528 Q228 538 223 548 L470 548 L470 700 Z"],"3":[486,712,"M240 712 Q157 712 104 686 Q51 661 25 616 Q0 571 0 515 L0 494 L167 494 L167 511 Q167 539 183 558 Q199 577 235 577 Q275 577 289 553 Q304 530 304 487 Q304 462 298 446 Q291 431 280 422 Q268 414 250 414 L191 414 L191 288 L240 288 Q257 288 268 279 Q278 270 284 253 Q290 235 290 207 Q290 186 284 170 Q279 154 266 144 Q254 135 234 135 Q216 135 203 143 Q190 152 183 166 Q176 180 176 197 L176 208 L18 208 L18 186 Q18 133 44 91 Q71 49 122 24 Q173 0 248 0 Q320 0 369 24 Q419 49 444 91 Q469 132 469 185 Q469 225 457 255 Q445 286 426 307 Q407 327 385 338 L385 343 Q431 361 458 402 Q486 443 486 507 Q485 565 458 612 Q432 658 378 685 Q325 712 240 712 Z"],"4":[513,700,"M266 700 L266 561 L0 561 L0 419 Q27 371 54 305 Q80 240 103 162 Q126 84 140 0 L321 0 Q317 33 303 76 Q289 119 268 167 Q247 216 223 263 Q198 309 174 351 Q149 392 125 421 L266 421 L266 322 Q277 303 291 273 Q305 244 320 209 Q335 175 347 140 Q360 105 366 76 L441 76 L441 421 L513 421 L513 561 L441 561 L441 700 Z"],"5":[485,700,"M250 700 Q169 700 113 673 Q57 647 29 596 Q0 544 0 470 L167 470 Q167 496 174 517 Q181 539 197 552 Q212 565 237 565 Q262 565 277 551 Q292 537 299 513 Q306 490 306 460 Q306 430 300 407 Q293 384 278 370 Q263 357 239 357 Q217 357 204 366 Q191 375 185 387 Q178 398 174 406 L27 385 L51 0 L443 0 L443 152 L191 152 L183 265 Q188 261 202 253 Q217 244 240 237 Q263 229 293 229 Q354 229 397 255 Q440 280 462 332 Q485 384 485 463 Q485 532 456 585 Q428 639 375 670 Q323 700 250 700 Z"],"6":[487,712,"M246 712 Q184 712 138 694 Q92 675 61 635 Q31 595 15 530 Q0 465 0 373 Q0 269 16 197 Q31 126 62 82 Q93 39 139 19 Q186 0 247 0 Q315 0 365 24 Q415 49 442 100 Q470 151 470 232 L308 232 Q308 196 301 175 Q294 153 280 144 Q266 134 246 134 Q219 134 205 151 Q190 167 185 206 Q180 245 180 312 Q194 295 214 284 Q233 273 255 267 Q277 261 297 261 Q352 261 395 284 Q438 306 463 353 Q487 399 487 469 Q487 553 457 607 Q427 661 374 686 Q320 712 246 712 Z M246 578 Q269 578 284 568 Q299 558 306 536 Q313 515 313 480 Q313 448 306 428 Q299 407 285 397 Q270 386 247 386 Q224 386 209 396 Q194 407 187 427 Q180 447 180 478 Q180 513 186 535 Q193 557 208 568 Q223 578 246 578 Z"],"7":[478,688,"M85 688 Q85 612 99 539 Q112 467 137 399 Q162 331 196 270 Q229 208 267 153 L0 153 L0 0 L478 0 L478 91 Q447 138 417 188 Q387 237 362 290 Q336 342 317 397 Q298 452 288 510 Q277 568 277 629 L277 688 Z"],"8":[488,712,"M243 712 Q168 712 114 690 Q59 667 29 622 Q0 577 0 510 Q0 448 26 411 Q53 373 94 351 Q51 318 33 281 Q16 244 16 201 Q16 134 46 89 Q75 44 127 22 Q179 0 243 0 Q308 0 359 22 Q411 44 441 89 Q472 134 472 201 Q472 245 454 282 Q437 319 393 351 Q435 373 461 411 Q488 448 488 510 Q488 577 458 622 Q428 667 373 690 Q318 712 243 712 Z M243 579 Q276 579 291 557 Q307 534 307 494 Q307 453 290 432 Q274 411 243 411 Q212 411 197 432 Q181 453 181 494 Q181 534 196 557 Q211 579 243 579 Z M243 288 Q273 288 289 269 Q305 250 305 210 Q305 169 290 151 Q275 133 243 133 Q212 133 197 151 Q182 169 182 210 Q182 250 198 269 Q213 288 243 288 Z"],"9":[487,712,"M239 712 Q173 712 123 688 Q72 663 44 612 Q16 561 16 480 L179 480 Q179 515 186 537 Q193 559 207 568 Q221 578 241 578 Q268 578 283 561 Q297 544 302 505 Q307 467 307 400 Q294 416 274 427 Q254 439 232 445 Q210 451 190 451 Q135 451 92 428 Q49 406 24 359 Q0 312 0 243 Q0 158 30 105 Q59 51 114 26 Q168 0 241 0 Q303 0 349 18 Q395 37 426 77 Q456 117 472 182 Q487 246 487 339 Q487 443 471 515 Q456 586 425 630 Q394 673 347 693 Q301 712 239 712 Z M239 326 Q264 326 278 316 Q293 306 300 286 Q307 265 307 234 Q307 199 300 177 Q293 155 279 145 Q265 134 240 134 Q217 134 202 144 Q188 155 181 176 Q174 198 174 232 Q174 264 180 285 Q187 305 202 316 Q216 326 239 326 Z"]},m2:{A:[759,688,"M0 688 L251 0 L508 0 L759 688 L525 688 L496 591 L255 591 L226 688 Z M301 437 L451 437 L418 327 Q414 315 409 298 Q404 281 399 262 Q394 243 389 224 Q384 206 380 192 L372 192 Q368 210 362 233 Q355 256 348 280 Q341 305 334 327 Z"],B:[664,688,"M0 688 L0 0 L458 0 Q510 0 553 22 Q596 43 622 81 Q648 119 648 169 Q648 219 632 251 Q616 283 590 302 Q564 320 533 329 L533 333 Q569 341 598 360 Q628 380 646 415 Q664 450 664 505 Q664 560 637 601 Q610 642 565 665 Q520 688 464 688 Z M221 528 L389 528 Q412 528 426 512 Q440 496 440 464 Q440 449 434 436 Q427 424 416 417 Q404 410 389 410 L221 410 Z M221 268 L373 268 Q389 268 400 260 Q411 253 418 239 Q424 225 424 204 Q424 182 409 166 Q394 151 373 151 L221 151 Z"],C:[688,712,"M357 712 Q240 712 160 672 Q81 632 40 552 Q0 473 0 356 Q0 180 90 90 Q181 0 357 0 Q457 0 532 34 Q606 67 647 133 Q688 199 688 295 L477 295 Q477 255 463 226 Q449 197 422 181 Q396 165 356 165 Q309 165 280 185 Q252 205 239 241 Q226 277 226 324 L226 388 Q226 435 240 471 Q253 507 281 527 Q309 547 354 547 Q398 547 426 532 Q455 517 470 488 Q484 460 484 421 L688 421 Q688 515 649 580 Q610 645 536 678 Q462 712 357 712 Z"],D:[659,688,"M0 688 L0 0 L298 0 Q416 0 496 37 Q576 74 618 150 Q659 226 659 344 Q659 461 618 538 Q576 614 496 651 Q416 688 298 688 Z M221 523 L294 523 Q330 523 356 513 Q383 503 400 484 Q417 465 425 437 Q433 409 433 374 L433 314 Q433 279 425 251 Q417 223 400 204 Q383 185 356 175 Q330 165 294 165 L221 165 Z"],E:[602,688,"M0 688 L0 0 L595 0 L595 165 L221 165 L221 260 L541 260 L541 418 L221 418 L221 523 L602 523 L602 688 Z"],F:[556,688,"M0 688 L0 0 L556 0 L556 165 L221 165 L221 283 L509 283 L509 441 L221 441 L221 688 Z"],G:[725,712,"M343 712 Q171 712 86 622 Q0 532 0 356 Q0 238 44 159 Q88 80 172 40 Q256 0 375 0 Q447 0 510 16 Q574 33 622 66 Q671 98 698 147 Q725 196 725 261 L514 261 Q514 239 504 221 Q493 203 475 190 Q457 178 434 172 Q410 165 384 165 Q345 165 315 176 Q285 186 266 207 Q246 228 236 257 Q226 286 226 324 L226 388 Q226 438 244 474 Q261 509 296 528 Q332 547 384 547 Q419 547 448 536 Q478 526 496 506 Q514 486 514 460 L514 456 L358 456 L358 316 L725 316 L725 700 L611 700 L589 632 Q558 658 521 676 Q484 694 440 703 Q396 712 343 712 Z"],H:[685,688,"M0 688 L0 0 L221 0 L221 251 L464 251 L464 0 L685 0 L685 688 L464 688 L464 427 L221 427 L221 688 Z"],I:[221,688,"M0 688 L0 0 L221 0 L221 688 Z"],J:[570,700,"M285 700 Q196 700 132 674 Q68 648 34 592 Q0 537 0 449 L0 440 L207 440 L207 448 Q207 496 225 516 Q243 535 278 535 Q313 535 331 516 Q349 496 349 448 L349 0 L570 0 L570 449 Q570 537 536 592 Q502 648 438 674 Q374 700 285 700 Z"],K:[745,688,"M0 688 L0 0 L221 0 L221 294 L466 0 L740 0 L493 283 L745 688 L484 688 L338 431 L221 544 L221 688 Z"],L:[574,688,"M0 688 L0 0 L221 0 L221 512 L574 512 L574 688 Z"],M:[824,688,"M0 688 L0 0 L308 0 L371 242 Q375 255 382 285 Q390 315 398 350 Q407 385 414 415 L422 415 Q427 393 434 362 Q442 332 450 300 Q458 268 464 242 L527 0 L824 0 L824 688 L613 688 L613 440 Q613 400 614 358 Q614 315 614 277 Q615 239 615 214 L607 214 Q604 234 598 261 Q593 288 587 314 Q581 341 575 361 L486 688 L321 688 L231 361 Q226 341 220 314 Q213 288 208 261 Q203 234 199 215 L191 215 Q192 240 193 278 Q194 316 194 358 Q195 400 195 440 L195 688 Z"],N:[685,688,"M0 688 L0 0 L188 0 L402 247 Q411 257 426 276 Q441 295 456 314 Q472 334 480 346 L485 344 Q484 316 484 288 Q484 261 484 247 L484 0 L685 0 L685 688 L498 688 L257 413 Q240 393 228 376 Q216 360 205 345 L200 347 Q201 366 201 385 Q201 404 201 413 L201 688 Z"],O:[743,712,"M371 712 Q254 712 171 672 Q88 632 44 552 Q0 473 0 356 Q0 238 44 159 Q88 80 171 40 Q254 0 371 0 Q489 0 572 40 Q655 80 699 159 Q743 238 743 356 Q743 473 699 552 Q655 632 572 672 Q489 712 371 712 Z M371 547 Q407 547 434 536 Q462 524 480 503 Q499 482 508 452 Q517 423 517 388 L517 324 Q517 289 508 260 Q499 230 480 209 Q462 188 434 176 Q407 165 371 165 Q335 165 308 176 Q280 188 262 209 Q244 230 235 260 Q226 289 226 324 L226 388 Q226 423 235 452 Q244 482 262 503 Q280 524 308 536 Q335 547 371 547 Z"],P:[626,688,"M0 688 L0 0 L406 0 Q471 0 520 30 Q570 59 598 111 Q626 163 626 232 Q626 303 598 356 Q569 408 520 437 Q470 466 406 466 L221 466 L221 688 Z M221 305 L332 305 Q367 305 384 287 Q402 269 402 234 Q402 210 394 194 Q387 179 372 171 Q356 163 332 163 L221 163 Z"],Q:[743,831,"M467 831 L360 708 Q356 709 350 710 Q345 710 340 710 Q234 710 158 668 Q82 627 41 548 Q0 468 0 356 Q0 238 44 159 Q88 80 171 40 Q254 0 371 0 Q489 0 572 40 Q655 80 699 159 Q743 238 743 356 Q743 473 699 552 Q655 631 573 672 L730 831 Z M371 547 Q407 547 434 536 Q462 524 480 503 Q499 482 508 452 Q517 423 517 388 L517 324 Q517 289 508 260 Q499 230 480 209 Q462 188 434 176 Q407 165 371 165 Q335 165 308 176 Q280 188 262 209 Q244 230 235 260 Q226 289 226 324 L226 388 Q226 423 235 452 Q244 482 262 503 Q280 524 308 536 Q335 547 371 547 Z"],R:[683,688,"M0 688 L0 0 L431 0 Q508 0 560 31 Q611 62 637 112 Q663 162 663 220 Q663 286 632 338 Q601 389 548 420 L683 688 L435 688 L330 457 L221 457 L221 688 Z M221 304 L376 304 Q402 304 420 284 Q438 263 438 229 Q438 208 430 192 Q422 176 408 166 Q394 157 376 157 L221 157 Z"],S:[643,712,"M340 712 Q269 712 208 702 Q146 691 100 666 Q53 640 26 594 Q0 549 0 480 Q0 478 0 474 Q0 471 1 467 L210 467 Q209 471 209 474 Q209 478 209 481 Q209 511 223 527 Q237 543 262 548 Q288 554 320 554 Q332 554 346 554 Q359 553 372 550 Q384 548 394 543 Q405 538 411 530 Q417 521 417 508 Q417 489 400 478 Q383 467 354 459 Q325 451 289 444 Q253 437 214 428 Q175 418 139 403 Q103 388 74 364 Q45 341 28 306 Q11 270 11 220 Q11 160 36 118 Q61 76 104 50 Q148 24 204 12 Q259 0 320 0 Q382 0 436 12 Q491 25 533 51 Q575 77 599 117 Q623 157 624 212 L624 224 L417 224 L417 220 Q417 202 408 186 Q399 170 380 160 Q360 150 328 150 Q298 150 278 156 Q257 162 247 172 Q237 183 237 195 Q237 214 254 226 Q271 238 300 246 Q329 254 365 261 Q401 268 440 276 Q479 285 515 299 Q551 313 580 336 Q609 358 626 391 Q643 424 643 472 Q643 557 604 610 Q564 663 496 688 Q427 712 340 712 Z"],T:[672,688,"M226 688 L226 176 L0 176 L0 0 L672 0 L672 176 L447 176 L447 688 Z"],U:[685,700,"M343 700 Q235 700 158 668 Q82 635 41 570 Q0 506 0 411 L0 0 L221 0 L221 408 Q221 463 251 499 Q281 535 342 535 Q403 535 434 499 Q464 463 464 408 L464 0 L685 0 L685 411 Q685 506 644 570 Q604 635 528 668 Q451 700 343 700 Z"],V:[743,688,"M244 688 L0 0 L236 0 L331 318 Q335 331 342 356 Q349 381 358 409 Q366 437 372 460 L380 460 Q386 439 394 412 Q402 385 410 360 Q417 334 421 318 L517 0 L743 0 L500 688 Z"],W:[990,688,"M161 688 L0 0 L230 0 L290 294 Q292 302 295 318 Q298 335 302 354 Q306 374 309 390 L313 390 Q315 381 318 368 Q320 356 322 343 Q325 330 328 317 Q330 304 332 294 L391 0 L609 0 L672 294 Q674 304 678 321 Q681 338 685 356 Q689 375 692 390 L696 390 Q698 380 700 368 Q703 355 705 342 Q707 329 710 316 Q712 304 714 294 L770 0 L990 0 L829 688 L586 688 L518 366 Q516 353 512 336 Q508 318 504 300 Q500 282 497 269 L493 269 Q490 281 486 298 Q483 316 479 334 Q475 351 472 366 L404 688 Z"],X:[774,688,"M0 688 L246 324 L24 0 L291 0 L395 176 L399 176 L504 0 L751 0 L528 325 L774 688 L506 688 L379 474 L375 474 L248 688 Z"],Y:[763,688,"M273 688 L273 421 L0 0 L254 0 L386 229 L390 229 L522 0 L763 0 L494 421 L494 688 Z"],Z:[667,688,"M0 688 L0 617 L319 165 L24 165 L24 0 L659 0 L659 71 L340 523 L667 523 L667 688 Z"],"0":[585,712,"M293 712 Q208 712 151 686 Q94 661 61 614 Q28 567 14 502 Q0 436 0 356 Q0 276 14 210 Q28 145 61 98 Q94 51 151 26 Q208 0 293 0 Q379 0 436 26 Q492 51 524 98 Q557 145 571 210 Q585 276 585 356 Q585 436 571 502 Q557 567 524 614 Q492 661 436 686 Q379 712 293 712 Z M293 577 Q328 577 349 559 Q370 541 379 503 Q388 465 388 405 L388 306 Q388 245 379 208 Q370 170 349 152 Q328 135 293 135 Q258 135 237 152 Q216 170 206 208 Q197 245 197 306 L197 405 Q197 465 206 503 Q216 541 237 559 Q258 577 293 577 Z"],"1":[519,689,"M0 689 L0 535 L163 535 L163 224 L0 224 L0 108 Q47 105 100 89 Q154 73 205 49 Q256 25 295 0 L362 0 L362 535 L519 535 L519 689 Z"],"2":[570,700,"M0 700 L0 652 Q0 610 18 572 Q36 535 66 502 Q97 468 134 438 Q171 407 210 378 Q250 348 285 323 Q320 298 342 272 Q364 246 364 214 Q364 195 355 178 Q346 162 328 152 Q309 141 278 141 Q247 141 226 153 Q204 165 192 186 Q181 208 181 235 L181 255 L3 255 Q2 249 2 244 Q2 238 2 233 Q2 162 34 110 Q67 58 132 29 Q198 0 297 0 Q358 0 407 14 Q456 29 490 56 Q525 84 544 122 Q562 160 562 207 Q562 253 545 290 Q528 327 497 359 Q466 391 426 421 Q386 451 339 482 Q315 498 300 508 Q285 519 278 524 Q271 529 269 531 L570 531 L570 700 Z"],"3":[583,712,"M293 712 Q193 712 128 685 Q63 658 32 613 Q0 568 0 514 L0 493 L176 493 L176 512 Q176 538 202 556 Q227 575 280 575 Q338 575 361 549 Q384 523 384 483 Q384 458 374 442 Q365 427 350 419 Q334 411 314 411 L241 411 L241 288 L298 288 Q318 288 334 280 Q349 272 358 256 Q368 240 368 216 Q368 195 358 177 Q348 159 328 148 Q309 137 280 137 Q255 137 234 146 Q213 156 201 171 Q189 186 189 203 L189 213 L22 213 L22 188 Q22 136 54 94 Q86 51 148 26 Q209 0 297 0 Q382 0 442 26 Q501 51 532 94 Q563 136 563 187 Q563 221 550 252 Q538 283 516 306 Q493 328 463 339 L463 343 Q520 361 552 406 Q583 450 583 513 Q581 568 550 613 Q518 658 455 685 Q392 712 293 712 Z"],"4":[621,700,"M335 700 L335 559 L0 559 L0 410 Q33 362 68 296 Q104 231 137 154 Q170 78 192 0 L388 0 Q384 33 366 75 Q348 117 321 164 Q294 211 262 256 Q230 302 198 342 Q166 383 137 412 L335 412 L335 269 Q348 251 364 225 Q379 199 395 170 Q411 142 423 114 Q435 87 440 66 L525 66 L525 412 L621 412 L621 559 L525 559 L525 700 Z"],"5":[586,700,"M304 700 Q204 700 136 670 Q69 641 34 588 Q0 536 0 466 L176 466 Q176 492 188 514 Q200 536 224 549 Q248 562 283 562 Q318 562 342 548 Q365 535 377 512 Q389 489 389 460 Q389 430 377 407 Q365 384 342 370 Q318 357 284 357 Q251 357 232 367 Q213 377 204 388 Q194 400 188 407 L30 385 L59 0 L535 0 L535 170 L208 170 L200 274 Q200 274 218 263 Q235 252 268 240 Q301 229 347 229 Q420 229 474 257 Q527 285 556 338 Q586 390 586 463 Q586 528 552 582 Q517 636 454 668 Q391 700 304 700 Z"],"6":[590,712,"M298 712 Q223 712 167 692 Q111 671 74 630 Q37 588 18 524 Q0 460 0 373 Q0 273 18 202 Q37 131 74 86 Q111 42 167 21 Q223 0 298 0 Q380 0 442 26 Q503 53 538 104 Q573 156 573 232 L395 232 Q395 199 384 178 Q372 156 351 146 Q330 135 301 135 Q261 135 239 153 Q217 171 209 210 Q201 250 201 313 Q222 294 248 283 Q273 272 299 266 Q325 261 346 261 Q414 261 470 285 Q525 309 558 356 Q590 403 590 472 Q590 549 554 602 Q518 656 452 684 Q387 712 298 712 Z M298 577 Q330 577 352 566 Q374 555 386 534 Q397 512 397 481 Q397 449 386 427 Q374 405 352 393 Q331 381 299 381 Q268 381 246 392 Q224 404 212 426 Q201 447 201 479 Q201 510 212 532 Q223 554 245 566 Q267 577 298 577 Z"],"7":[580,688,"M113 688 Q113 617 129 548 Q145 479 174 414 Q204 348 244 288 Q283 227 330 172 L0 172 L0 0 L580 0 L580 91 Q542 138 506 188 Q470 237 439 290 Q408 342 384 397 Q361 452 348 510 Q335 568 335 629 L335 688 Z"],"8":[585,712,"M291 712 Q202 712 136 689 Q71 666 36 621 Q0 576 0 511 Q0 449 30 414 Q60 379 109 351 Q59 311 42 278 Q25 246 25 203 Q25 137 60 92 Q96 47 156 24 Q217 0 291 0 Q365 0 426 24 Q487 47 523 92 Q559 137 559 203 Q559 248 542 280 Q524 313 475 351 Q525 379 555 414 Q585 449 585 511 Q585 576 548 621 Q512 666 446 689 Q380 712 291 712 Z M291 577 Q332 577 359 556 Q386 535 386 495 Q386 454 358 434 Q329 413 291 413 Q254 413 226 434 Q199 454 199 495 Q199 535 225 556 Q251 577 291 577 Z M291 286 Q329 286 358 268 Q386 251 386 211 Q386 170 359 152 Q332 135 291 135 Q251 135 225 152 Q199 170 199 211 Q199 251 226 268 Q254 286 291 286 Z"],"9":[590,712,"M292 712 Q211 712 149 686 Q87 659 52 608 Q17 556 17 480 L195 480 Q195 512 206 534 Q218 556 240 566 Q261 577 289 577 Q330 577 352 558 Q373 540 381 501 Q389 462 389 399 Q369 417 343 428 Q317 440 292 446 Q266 451 244 451 Q176 451 120 427 Q65 403 32 356 Q0 308 0 240 Q0 163 36 110 Q72 56 138 28 Q203 0 292 0 Q367 0 423 20 Q479 41 516 82 Q553 124 572 188 Q590 252 590 339 Q590 439 572 510 Q553 581 516 626 Q479 670 423 691 Q367 712 292 712 Z M290 331 Q322 331 344 320 Q366 309 378 288 Q389 266 389 235 Q389 203 378 181 Q366 159 344 147 Q323 135 291 135 Q260 135 238 146 Q216 158 204 180 Q193 201 193 233 Q193 264 204 286 Q215 308 237 320 Q259 331 290 331 Z"]},w:{A:[938,688,"M0 688 L333 0 L605 0 L938 688 L673 688 L632 597 L295 597 L255 688 Z M370 426 L557 426 L509 310 Q506 302 501 288 Q496 275 490 258 Q484 241 478 224 Q473 207 468 193 L461 193 Q455 210 447 232 Q439 254 432 275 Q424 296 418 310 Z"],B:[815,688,"M0 688 L0 0 L594 0 Q651 0 697 22 Q744 43 772 81 Q799 119 799 169 Q799 219 782 251 Q765 283 737 302 Q708 320 674 329 L674 333 Q713 341 745 360 Q777 380 796 415 Q815 450 815 505 Q815 560 786 601 Q758 642 709 665 Q660 688 600 688 Z M247 528 L501 528 Q528 528 545 512 Q562 496 562 464 Q562 449 554 436 Q547 424 533 417 Q519 410 501 410 L247 410 Z M247 268 L485 268 Q504 268 518 260 Q531 253 538 239 Q546 225 546 204 Q546 182 528 166 Q510 151 485 151 L247 151 Z"],C:[849,712,"M442 712 Q293 712 195 672 Q97 631 48 552 Q0 473 0 356 Q0 185 113 92 Q226 0 444 0 Q564 0 655 38 Q746 75 798 142 Q849 208 849 295 L609 295 Q609 259 588 231 Q567 203 529 187 Q491 171 440 171 Q376 171 334 194 Q293 217 274 256 Q254 295 254 343 L254 368 Q254 414 274 454 Q293 493 333 517 Q373 541 435 541 Q492 541 532 526 Q573 511 594 484 Q616 457 616 421 L849 421 Q849 505 800 571 Q752 637 661 674 Q570 712 442 712 Z"],D:[814,688,"M0 688 L0 0 L400 0 Q528 0 621 40 Q714 80 764 157 Q814 234 814 344 Q814 454 764 531 Q714 608 621 648 Q528 688 400 688 Z M247 517 L385 517 Q426 517 458 505 Q490 493 513 472 Q536 450 548 420 Q560 391 560 355 L560 331 Q560 295 548 266 Q536 237 513 216 Q490 194 458 182 Q426 171 385 171 L247 171 Z"],E:[743,688,"M0 688 L0 0 L735 0 L735 171 L248 171 L248 260 L668 260 L668 422 L248 422 L248 517 L743 517 L743 688 Z"],F:[696,688,"M0 688 L0 0 L696 0 L696 171 L247 171 L247 287 L640 287 L640 458 L247 458 L247 688 Z"],G:[899,712,"M419 712 Q210 712 105 624 Q0 536 0 356 Q0 238 56 159 Q111 80 216 40 Q321 0 469 0 Q557 0 634 16 Q712 33 772 66 Q831 98 864 147 Q898 196 898 261 L658 261 Q658 240 644 223 Q630 206 605 194 Q580 183 548 177 Q516 171 480 171 Q423 171 380 182 Q338 194 310 216 Q281 239 267 271 Q253 303 253 344 L253 368 Q253 427 276 466 Q300 504 347 522 Q394 541 465 541 Q516 541 560 532 Q604 523 630 504 Q657 486 657 460 L657 456 L448 456 L448 316 L899 316 L899 700 L759 700 L737 624 Q697 653 649 673 Q601 693 544 702 Q487 712 419 712 Z"],H:[861,688,"M0 688 L0 0 L247 0 L247 244 L614 244 L614 0 L861 0 L861 688 L614 688 L614 433 L247 433 L247 688 Z"],I:[247,688,"M0 688 L0 0 L247 0 L247 688 Z"],J:[677,700,"M336 700 Q228 700 153 673 Q78 646 39 588 Q0 529 0 437 L0 421 L233 421 L233 440 Q233 488 257 508 Q281 529 327 529 Q380 529 404 504 Q429 480 429 422 L429 0 L677 0 L677 415 Q677 515 636 578 Q595 641 519 670 Q443 700 336 700 Z"],K:[894,688,"M0 688 L0 0 L247 0 L247 304 L580 0 L886 0 L582 281 L894 688 L593 688 L400 429 L247 553 L247 688 Z"],L:[693,688,"M0 688 L0 0 L247 0 L247 499 L693 499 L693 688 Z"],M:[1030,688,"M0 688 L0 0 L388 0 L473 252 Q481 273 489 300 Q497 328 504 356 Q512 383 517 403 L524 403 Q529 384 536 358 Q544 332 552 304 Q561 275 569 252 L654 0 L1030 0 L1030 688 L783 688 L783 388 Q783 363 784 333 Q784 303 785 274 Q786 245 786 224 L778 224 Q771 247 762 278 Q752 308 742 338 Q733 367 725 388 L617 688 L398 688 L290 388 Q279 356 268 324 Q258 293 250 266 Q242 240 237 224 L229 224 Q230 240 230 266 Q231 293 232 324 Q232 356 232 388 L232 688 Z"],N:[859,688,"M0 688 L0 0 L215 0 L555 287 Q561 292 572 302 Q583 312 595 323 Q607 334 617 343 L627 343 Q627 329 627 306 Q627 282 627 260 L627 0 L859 0 L859 688 L646 688 L323 417 Q302 400 278 379 Q255 358 241 345 L232 345 Q232 359 232 384 Q232 410 232 436 L232 688 Z"],O:[918,712,"M459 712 Q318 712 215 669 Q112 626 56 546 Q0 467 0 356 Q0 245 56 165 Q112 85 215 42 Q318 0 459 0 Q601 0 704 42 Q806 85 862 165 Q918 245 918 356 Q918 467 862 546 Q806 626 704 669 Q601 712 459 712 Z M459 541 Q506 541 544 528 Q582 516 609 492 Q636 469 650 437 Q664 405 664 367 L664 343 Q664 305 650 274 Q636 242 609 219 Q582 196 544 184 Q506 171 459 171 Q412 171 374 184 Q336 196 309 219 Q282 242 268 274 Q254 305 254 343 L254 367 Q254 405 268 437 Q282 469 309 492 Q336 516 374 528 Q412 541 459 541 Z"],P:[783,688,"M0 688 L0 0 L553 0 Q621 0 673 30 Q725 61 754 116 Q783 170 783 241 Q783 314 754 369 Q724 424 672 454 Q620 484 553 484 L247 484 L247 688 Z M247 313 L484 313 Q522 313 541 295 Q559 277 559 242 Q559 218 550 202 Q542 187 525 179 Q509 171 484 171 L247 171 Z"],Q:[918,831,"M571 831 L443 711 Q442 711 440 711 Q437 711 432 711 Q305 711 208 668 Q110 626 55 546 Q0 467 0 356 Q0 245 56 165 Q112 85 215 42 Q318 0 459 0 Q601 0 704 42 Q806 85 862 165 Q918 245 918 356 Q918 469 860 550 Q802 630 697 672 L888 831 Z M459 541 Q506 541 544 528 Q582 516 609 492 Q636 469 650 437 Q664 405 664 367 L664 343 Q664 305 650 274 Q636 242 609 219 Q582 196 544 184 Q506 171 459 171 Q412 171 374 184 Q336 196 309 219 Q282 242 268 274 Q254 305 254 343 L254 367 Q254 405 268 437 Q282 469 309 492 Q336 516 374 528 Q412 541 459 541 Z"],R:[844,688,"M0 688 L0 0 L596 0 Q673 0 724 32 Q776 64 802 116 Q828 168 828 228 Q828 297 798 350 Q767 404 708 436 L844 688 L565 688 L461 473 L247 473 L247 688 Z M247 302 L509 302 Q537 302 556 284 Q575 267 575 236 Q575 215 566 200 Q557 186 542 178 Q528 171 509 171 L247 171 Z"],S:[803,712,"M425 712 Q336 712 259 702 Q182 691 124 666 Q66 640 33 594 Q0 549 0 480 Q0 478 0 474 Q0 471 1 467 L242 467 Q241 471 241 474 Q241 478 241 481 Q241 511 261 527 Q281 543 317 548 Q353 554 400 554 Q419 554 440 554 Q460 553 480 550 Q499 548 514 543 Q530 538 540 530 Q549 521 549 508 Q549 490 526 480 Q504 470 466 464 Q427 459 380 454 Q332 449 281 441 Q230 433 182 418 Q135 404 96 379 Q58 354 36 315 Q13 276 13 220 Q13 160 44 118 Q76 76 130 50 Q184 24 254 12 Q324 0 400 0 Q478 0 546 12 Q615 23 668 48 Q720 73 750 114 Q780 154 780 212 L780 224 L541 224 L541 220 Q541 200 528 184 Q515 169 486 160 Q457 150 410 150 Q362 150 330 156 Q298 162 282 172 Q267 183 267 195 Q267 213 290 223 Q312 233 350 238 Q389 244 436 249 Q484 254 535 262 Q586 269 634 282 Q681 296 720 320 Q758 344 780 381 Q803 418 803 472 Q803 557 754 610 Q704 663 618 688 Q533 712 425 712 Z"],T:[831,688,"M292 688 L292 189 L0 189 L0 0 L831 0 L831 189 L539 189 L539 688 Z"],U:[841,700,"M420 700 Q278 700 185 660 Q92 621 46 544 Q0 468 0 357 L0 0 L247 0 L247 346 Q247 432 292 480 Q338 528 420 528 Q503 528 548 480 Q594 432 594 346 L594 0 L841 0 L841 357 Q841 468 795 544 Q749 621 656 660 Q562 700 420 700 Z"],V:[922,688,"M335 688 L0 0 L274 0 L400 289 Q407 304 418 332 Q429 361 441 392 Q453 424 462 450 L469 450 Q477 427 488 397 Q499 367 510 338 Q522 309 531 289 L659 0 L922 0 L587 688 Z"],W:[1220,688,"M202 688 L0 0 L252 0 L334 305 Q341 329 346 352 Q351 375 355 394 Q359 412 361 423 L368 423 Q370 412 373 397 Q376 382 379 366 Q382 350 386 334 Q390 318 393 305 L471 0 L772 0 L849 305 Q854 323 858 344 Q863 366 867 387 Q871 408 874 423 L881 423 Q883 411 886 396 Q890 381 894 365 Q897 349 901 334 Q905 318 908 305 L991 0 L1220 0 L1018 688 L734 688 L635 301 Q631 284 626 267 Q622 250 619 236 Q616 222 614 214 L607 214 Q604 226 600 242 Q596 258 592 274 Q589 289 586 301 L486 688 Z"],X:[955,688,"M0 688 L328 333 L30 0 L349 0 L484 163 L492 163 L636 0 L928 0 L628 323 L955 688 L637 688 L473 494 L464 494 L294 688 Z"],Y:[932,688,"M343 688 L343 417 L0 0 L289 0 L468 232 L475 232 L654 0 L932 0 L590 417 L590 688 Z"],Z:[822,688,"M0 688 L0 617 L399 171 L30 171 L30 0 L812 0 L812 71 L412 517 L822 517 L822 688 Z"],"0":[729,712,"M365 712 Q260 712 190 686 Q119 659 78 611 Q36 563 18 498 Q0 433 0 356 Q0 279 18 214 Q36 149 77 101 Q118 53 188 26 Q259 0 364 0 Q469 0 540 26 Q610 53 652 101 Q693 149 711 214 Q729 279 729 356 Q729 433 711 498 Q693 563 652 611 Q611 659 540 686 Q470 712 365 712 Z M365 571 Q416 571 445 550 Q474 529 486 486 Q498 443 498 378 L498 331 Q498 266 486 224 Q474 181 445 160 Q416 140 365 140 Q315 140 286 160 Q256 181 244 224 Q231 266 231 331 L231 378 Q231 443 244 486 Q256 529 286 550 Q315 571 365 571 Z"],"1":[641,689,"M0 689 L0 521 L218 521 L218 224 L0 224 L0 108 Q59 105 126 89 Q193 73 257 49 Q321 25 370 0 L442 0 L442 521 L641 521 L641 689 Z"],"2":[712,700,"M0 700 L0 651 Q0 602 26 562 Q51 522 93 488 Q135 455 184 425 Q233 395 281 365 Q329 335 372 311 Q414 287 440 264 Q467 240 467 214 Q467 194 455 178 Q443 162 417 153 Q391 144 347 144 Q308 144 280 156 Q253 168 238 188 Q224 209 224 235 L224 255 L3 255 Q2 249 2 244 Q2 238 2 233 Q2 162 43 110 Q84 58 166 29 Q248 0 371 0 Q448 0 509 13 Q570 26 614 52 Q657 78 680 117 Q703 156 703 207 Q703 255 676 295 Q649 335 605 368 Q561 402 510 430 Q459 457 410 480 Q396 486 379 494 Q362 502 346 510 Q330 517 319 523 L712 523 L712 700 Z"],"3":[729,712,"M366 712 Q241 712 160 684 Q78 657 39 611 Q0 565 0 510 L0 489 L218 489 L218 508 Q218 536 250 554 Q283 571 350 571 Q429 571 462 547 Q494 523 494 483 Q494 460 481 445 Q468 430 447 422 Q426 415 401 415 L301 415 L301 284 L381 284 Q406 284 427 276 Q448 269 461 254 Q474 239 474 216 Q474 195 460 178 Q447 160 420 150 Q392 139 350 139 Q319 139 294 148 Q268 157 253 172 Q238 186 238 203 L238 217 L28 217 L28 188 Q28 136 68 94 Q108 51 184 26 Q261 0 371 0 Q480 0 554 24 Q628 49 666 91 Q704 133 704 187 Q704 224 688 254 Q672 285 644 306 Q616 328 579 339 L579 343 Q650 357 690 402 Q729 446 729 513 Q729 568 690 613 Q651 658 570 685 Q490 712 366 712 Z"],"4":[773,700,"M421 700 L421 563 L0 563 L0 402 Q41 355 86 290 Q131 226 172 151 Q212 76 240 0 L480 0 Q475 32 454 74 Q432 116 400 162 Q368 209 330 254 Q293 300 255 340 Q217 379 183 408 L421 408 L421 270 Q437 252 456 226 Q475 200 493 171 Q511 142 526 114 Q540 87 548 66 L647 66 L647 408 L773 408 L773 563 L647 563 L647 700 Z"],"5":[732,700,"M380 700 Q255 700 170 670 Q86 641 43 588 Q0 536 0 466 L218 466 Q220 496 237 517 Q254 538 284 548 Q315 559 357 559 Q401 559 432 548 Q464 536 481 514 Q498 491 498 458 Q498 425 481 402 Q464 380 432 368 Q401 357 357 357 Q327 357 302 362 Q277 368 259 379 Q241 390 230 407 L37 385 L73 0 L668 0 L668 173 L245 173 L234 275 Q250 265 280 254 Q309 244 348 236 Q388 229 433 229 Q525 229 592 256 Q659 283 696 335 Q732 387 732 463 Q732 531 689 584 Q646 638 567 669 Q488 700 380 700 Z"],"6":[738,712,"M373 712 Q281 712 212 692 Q142 671 95 630 Q48 588 24 524 Q0 460 0 373 Q0 273 24 202 Q48 131 95 86 Q142 42 212 21 Q281 0 373 0 Q475 0 552 26 Q629 53 672 104 Q716 156 716 232 L498 232 Q498 201 482 180 Q467 160 440 150 Q412 140 376 140 Q319 140 288 160 Q258 179 246 217 Q235 255 235 313 Q264 293 298 282 Q333 270 368 266 Q404 261 433 261 Q518 261 587 285 Q656 309 697 356 Q738 403 738 472 Q738 549 693 602 Q648 656 566 684 Q484 712 373 712 Z M371 571 Q413 571 444 560 Q474 550 490 530 Q507 509 507 479 Q507 448 490 428 Q474 408 444 398 Q413 387 371 387 Q330 387 300 398 Q269 408 252 428 Q236 448 236 479 Q236 509 252 530 Q269 550 300 560 Q330 571 371 571 Z"],"7":[725,688,"M155 688 Q155 617 176 548 Q196 480 232 416 Q269 351 319 291 Q369 231 427 176 L0 176 L0 0 L725 0 L725 95 Q678 142 633 192 Q588 241 549 292 Q510 344 481 398 Q452 453 436 510 Q419 568 419 629 L419 688 Z"],"8":[752,712,"M376 712 Q262 712 178 689 Q93 666 46 621 Q0 576 0 511 Q0 449 38 412 Q76 375 137 351 Q74 315 53 280 Q32 246 32 203 Q32 137 78 92 Q124 47 202 24 Q281 0 376 0 Q472 0 550 24 Q628 47 674 92 Q720 137 720 203 Q720 246 699 280 Q678 315 615 351 Q677 375 714 412 Q752 449 752 511 Q752 576 706 621 Q659 666 575 689 Q491 712 376 712 Z M376 571 Q446 571 482 551 Q517 531 517 494 Q517 457 482 437 Q446 417 376 417 Q306 417 271 437 Q236 457 236 494 Q236 531 271 551 Q306 571 376 571 Z M376 282 Q446 282 482 263 Q517 244 517 211 Q517 178 482 159 Q446 140 376 140 Q306 140 271 159 Q236 178 236 211 Q236 244 271 263 Q306 282 376 282 Z"],"9":[738,712,"M365 712 Q264 712 186 686 Q109 659 66 608 Q22 556 22 480 L240 480 Q240 511 256 532 Q271 552 298 562 Q326 572 362 572 Q419 572 450 552 Q480 533 492 494 Q503 456 503 399 Q475 419 440 430 Q405 442 370 446 Q335 451 305 451 Q220 451 151 427 Q82 403 41 356 Q0 308 0 240 Q0 163 45 110 Q90 56 172 28 Q254 0 365 0 Q457 0 526 20 Q596 41 643 82 Q690 124 714 188 Q738 252 738 339 Q738 439 714 510 Q690 581 643 626 Q596 670 526 691 Q457 712 365 712 Z M367 325 Q409 325 439 314 Q469 304 486 284 Q502 263 502 233 Q502 202 486 182 Q469 162 439 152 Q409 141 367 141 Q326 141 295 152 Q264 162 248 182 Q231 202 231 233 Q231 263 248 284 Q264 304 294 314 Q325 325 367 325 Z"]}};var U=[k.n,k.m1,k.m2,k.w],Y={archivo:U};function r2(n,t){let M=s=>{let e={};for(let i of Object.keys(t.m2)){let Z=t.m2[i],b=0;e[i]=[Math.round(Z[0]*s),Z[1],Z[2].replace(/-?\d+/g,m=>b++%2===0?String(Math.round(Number(m)*s)):m)]}return e};Y[n]=[t.n??M(.72),t.m1??M(.86),t.m2,t.w??M(1.2)]}var z={comedy:[.8,1.15,.02,95],family:[.5,1.1,.03,135],sandbox:[.3,1,.01,150],adventure:[.6,1.1,0,70],western:[-.4,.85,-.01,55],drama:[-.3,.8,-.01,255],romance:[-.7,1.05,.02,5],fantasy:[-1,1,-.01,305],"sci-fi":[1,.95,-.02,215],thriller:[-.8,.7,-.04,25]},s2=12,j=60,Z2=10,a2=6;function v(n){let t=2166136261;for(let M=0;M<n.length;M++)t^=n.charCodeAt(M),t=Math.imul(t,16777619);return t>>>0}function J(n){let[t,M,s]=[1,3,5].map(c=>{let u=Number.parseInt(n.slice(c,c+2),16)/255;return u<=.04045?u/12.92:((u+.055)/1.055)**2.4}),e=Math.cbrt(.4122214708*t+.5363325363*M+.0514459929*s),i=Math.cbrt(.2119034982*t+.6806995451*M+.1073969566*s),Z=Math.cbrt(.0883024619*t+.2817188376*M+.6299787005*s),b=.2104542553*e+.793617785*i-.0040720468*Z,m=1.9779984951*e-2.428592205*i+.4505937099*Z,a=.0259040371*e+.7827717662*i-.808675766*Z;return[b,Math.sqrt(m*m+a*a),(Math.atan2(a,m)*180/Math.PI+360)%360]}function K(n,t,M,s){let e=(s>>>17)%8*Math.PI/4+.5,i=Math.cos(e),Z=Math.sin(e),b=Math.min(0,n*i)+Math.min(0,t*Z),m=Math.max(0,n*i)+Math.max(0,t*Z),a=.06*((s>>>20)%3-1),c="",u=0;for(let l=-M;l<=t+M;l+=M/2,u++)for(let o=u%2*M/2-M;o<=n+M;o+=M){let r=(o*i+l*Z-b)/(m-b)+a,h=+(.58*M*Math.min(1,Math.max(0,(r-.04)/.84))**1.25).toFixed(2);h<.28||(c+=`M${(o-h).toFixed(1)} ${l.toFixed(1)}a${h} ${h} 0 1 0 ${2*h} 0a${h} ${h} 0 1 0 ${-2*h} 0`)}return c}function V(n,t,M,s){let e=(s>>>17)%8*Math.PI/4+.5,i=Math.cos(e),Z=Math.sin(e),b=Math.min(0,n*i)+Math.min(0,t*Z),m=Math.max(0,n*i)+Math.max(0,t*Z),a=M*.8,c="";for(let u=0;u<=t+a;u+=a)for(let l=0;l<=n+a;l+=a){let o=(l*i+u*Z-b)/(m-b),r=+(.5*a*Math.min(1,Math.max(0,(o-.04)/.8))**1.1).toFixed(2);r<.3||(c+=`M${(l-r).toFixed(1)} ${(u-r).toFixed(1)}h${2*r}v${2*r}h${-2*r}z`)}return c}function X(n,t,M,s,e="archivo"){let i=Y[e]??U,Z=n.normalize("NFD");if(!/[A-Za-z0-9]/.test(Z))return"";let b=Z.replace(/\p{M}/gu,"").toUpperCase().replace(/[^A-Z0-9 ]/g," ").split(/\s+/).filter(Boolean),m=b.join(""),a=m.length,c=new Set,u=0;for(let L of b)u+=L.length,c.add(u);let l=v(n),o=t,r=M,h=Math.max(1,t*.035),D=i.map(L=>[...m].map(x=>L[x][0]/L[x][1])),g=null;for(let L=1;L<=Math.min(8,a);L++){let x=[[0]],G=[[0]];for(let Q=1;Q<=a;Q++)x[0][Q]=1e9;for(let Q=1;Q<=L;Q++){x[Q]=[],G[Q]=[];for(let f=0;f<=a;f++){x[Q][f]=1e9;for(let A=0;A<f;A++){let w=x[Q-1][A]+(f-A-a/L)**2+(f<a&&!c.has(f)?2.5:0);w<x[Q][f]&&(x[Q][f]=w,G[Q][f]=A)}}}let y=[a];for(let Q=L,f=a;Q>0;Q--)f=G[Q][f],y.unshift(f);let S=0;for(let Q=1;Q<y.length-1;Q++)c.has(y[Q])||S++;let P=(1.02*r-h*(L-1))/L,R=[],$=h*(L-1);for(let Q=0;Q<L;Q++){let f=h*(y[Q+1]-y[Q]-1),A=3,w=0;for(let I=0;I<4;I++){let T=0;for(let O=y[Q];O<y[Q+1];O++)T+=D[I][O];if(P*T+f>=1.01*o||I===3){A=I,w=T;break}}let H=P*Math.min(1.35,Math.max(.75,(1.03*o-f)/(P*w)));R.push({from:y[Q],to:y[Q+1],set:A,aspect:w,gaps:f,h:H,stretch:1,w:0}),$+=H}let B=0;for(let Q of R)B=Math.max(B,Q.h*Q.aspect+Q.gaps);let C=$<1.01*r?Math.min(1.01*r/$,Math.max(1,1.06*o/B)):$>1.05*r?1.05*r/$:1,N=.02*L+.5*S/L,W=$*C<r?Math.min(1.15,r/($*C)):1;$=h*(L-1);for(let Q of R){Q.h*=C,$+=Q.h;let f=Q.h*Q.aspect+Q.gaps;Q.stretch=f<1.01*o?Math.min(1.22,(1.01*o-Q.gaps)/(Q.h*Q.aspect)):1,Q.w=Q.h*Q.aspect*Q.stretch+Q.gaps,N+=(2*Math.max(0,Q.w/o-1.05)+6*(Q.stretch-1)+(Q.w<o-.5?30:0)+(Q.h<.1*r?2:0))/L}N+=3*(W-1)+4*Math.max(0,1-$*W/r),(!g||N<g.cost)&&(g={cost:N,rows:R,vy:W})}if(!g)return"";let{rows:_,vy:p}=g,d=h*(_.length-1);for(let L of _)d+=L.h*p;let F=d<r?(r-d)/2:-(d-r)*((l>>>9)%3)/2,E="";return _.forEach((L,x)=>{let G=-(L.w-o)*((l>>>x*2+11)%3)/2;for(let y=L.from;y<L.to;y++){let S=i[L.set][m[y]],P=L.h/S[1]*L.stretch,R=L.h/S[1]*p,$=v(`${n}~${y}`),B=(s||0)*(($%13-6)/6)*Math.PI/180,C=Math.cos(B),N=Math.sin(B),W=G+S[0]*P/2,Q=F+L.h*p/2+(s?L.h*.012*s*(($>>>5)%5-2)/2:0),f=S[0]/2,A=S[1]/2,w=0,H=0;E+=`${S[2].replace(/-?\d+/g,I=>{if(w++%2===0)return H=(Number(I)-f)*P,"";let T=(Number(I)-A)*R;return`${(W+H*C-T*N).toFixed(1)} ${(Q+H*N+T*C).toFixed(1)}`}).replace(/([MLQC]) /g,"$1").replace(/ {2,}/g," ")} `,G+=S[0]*P+h}F+=L.h*p+h}),E}function c2(n,t,M,s="archivo"){let e=Y[s]??U,i=n.normalize("NFD").replace(/\p{M}/gu,"").toUpperCase().replace(/[^A-Z0-9 ]/g," ").split(/\s+/).filter(Boolean);if(!i.length)return{d:"",w:0,h:0};let Z=1.2,b=.07,m=.32,a=null;for(let h=2;h>=0;h--){let D=g=>{let _=0;for(let p of g)_+=p===" "?m:e[h][p][0]/e[h][p][1]+b;return _-b};for(let g=1;g<=Math.min(4,i.length);g++){let _=i.join(" ").length/g,p=[],d="";for(let L of i)d&&p.length<g-1&&d.length+1+L.length>_*1.15?(p.push(d),d=L):d=d?`${d} ${L}`:L;p.push(d);let F=Math.max(...p.map(D)),E=Math.min(t/F,M/(p.length*Z-(Z-1)));(!a||E>a.cap*1.18)&&(a={cap:E,lines:p,set:h})}}if(!a)return{d:"",w:0,h:0};let{cap:c,lines:u,set:l}=a,o="",r=0;return u.forEach((h,D)=>{let g=0,_=D*c*Z;for(let p of h){if(p===" "){g+=c*m;continue}let d=e[l][p],F=c/d[1],E=0;o+=`${d[2].replace(/-?\d+/g,L=>E++%2===0?(g+Number(L)*F).toFixed(1):(_+Number(L)*F).toFixed(1))} `,g+=d[0]*F+c*b}r=Math.max(r,g-c*b)}),{d:o,w:r,h:u.length*c*Z-c*(Z-1)}}function l2(n,t,M,s,e={}){let i=Math.round(s*1.5),Z=v(n.title),b=J(M),m=n.genre&&z[n.genre]||[0,1,0,b[2]],a=n.year?Math.min(1,Math.max(0,((e.now??2026)-n.year)/50)):0,c=Math.round(b[2]+m[0]*s2+Z%7-3),u=Math.max(b[1],.11)*m[1]*(1-.5*a*j/100),l=t==="dark",o=(L,x,G)=>`oklch(${L.toFixed(3)} ${x.toFixed(3)} ${G})`,r=(s>60?Math.max(5.5,.069*s):3.6)*(1+.7*a*j/100)*1.5*(e.pitchScale??1),h=e.aged&&n.year?Math.min(1,Math.max(0,(1962-n.year)/35)):0,D=(l?.29:.81)+m[2],g=u*.42,_=o(D,g,c);if(h>0){let L=.62*h,x=c*Math.PI/180,G=(l?.045:.06)*Math.cos(88*Math.PI/180),y=(l?.045:.06)*Math.sin(88*Math.PI/180),S=g*Math.cos(x)*(1-L)+G*L,P=g*Math.sin(x)*(1-L)+y*L;_=o(D+(l?.015:.03)*h,Math.sqrt(S*S+P*P),Math.round((Math.atan2(P,S)*180/Math.PI+360)%360))}let p=o((l?.73:.4)+m[2],u*.66,c),d=o(l?.5:.74,.1,m[3]),F=_;e.neutral&&(_=o(l?.21:.9,.012,c),F=_,p=o(l?.78:.38,u*.95,c),d=l?o(.4,.1,m[3]):o(.8,.09,m[3])),e.drift&&(F=o(D-(l?.03:.05),g*1.25,(c+32)%360));let E=e.drift?22:Z2;return{width:s,height:i,pitch:r,ground:_,ground2:F,ink:p,letters:X(n.title,s,i,e.wobble??a2,e.face),lettersDots:o(l?.52:.6,Math.max(u*.9,.12),(c+35)%360),groundDots:o(l?.36:.84,.09,m[3]),dots:e.square?V(s,i,r,Z):K(s,i,r,Z),dotsFill:d,dotsBlend:l?"screen":"multiply",gradient:`linear-gradient(180deg, rgba(255,255,255,${(E*.007).toFixed(3)}) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,${(E*.01).toFixed(3)}) 100%)`}}return M2(h2);})();
+
+DonguriPoster.addFace("big-shoulders", {"m2":{"A":[197,344,"M0 344 L48 0 L149 0 L197 344 L131 344 L123 272 L74 272 L66 344 Z M80 215 L117 215 L110 139 L104 57 L92 57 L87 139 Z"],"B":[172,344,"M0 344 L0 0 L80 0 Q128 0 150 19 Q172 39 172 84 Q172 90 172 95 Q172 101 172 107 Q170 130 161 144 Q152 158 133 164 L133 175 Q153 181 162 195 Q171 209 172 233 Q172 241 172 247 Q172 253 172 260 Q170 305 149 324 Q128 344 80 344 Z M64 287 L80 287 Q93 287 100 280 Q108 273 108 259 Q108 253 108 248 Q108 242 108 236 Q108 215 101 206 Q94 197 80 197 L64 197 Z M64 141 L80 141 Q93 141 100 131 Q108 122 108 105 Q108 99 108 93 Q108 86 108 80 Q108 69 100 63 Q93 57 80 57 L64 57 Z"],"C":[183,344,"M91 348 Q43 348 22 328 Q2 308 1 262 Q0 244 0 221 Q0 197 0 172 Q0 147 0 123 Q0 100 1 81 Q1 42 23 19 Q44 -4 91 -4 Q138 -4 159 16 Q180 35 181 82 Q181 89 181 97 Q181 105 181 114 Q181 122 180 129 L116 129 Q116 121 116 110 Q117 99 117 88 Q117 78 116 70 Q116 59 110 54 Q103 48 91 48 Q79 48 72 54 Q66 59 65 70 Q64 92 64 118 Q64 145 64 172 Q64 199 64 225 Q64 252 65 274 Q66 284 72 290 Q79 296 91 296 Q104 296 111 290 Q118 284 118 274 Q118 266 118 255 Q118 244 118 234 Q118 223 118 215 L183 215 Q183 225 183 238 Q183 252 183 262 Q181 308 160 328 Q139 348 91 348 Z"],"D":[181,344,"M0 344 L0 0 L87 0 Q136 0 157 21 Q179 41 180 88 Q180 118 181 145 Q181 172 181 199 Q180 226 180 255 Q179 303 157 323 Q136 344 87 344 Z M64 287 L87 287 Q101 287 108 281 Q115 275 115 263 Q116 240 116 217 Q117 195 117 172 Q117 149 116 126 Q116 103 115 80 Q115 69 108 63 Q101 57 87 57 L64 57 Z"],"E":[149,344,"M0 344 L0 0 L149 0 L149 57 L64 57 L64 141 L144 141 L144 197 L64 197 L64 287 L149 287 L149 344 Z"],"F":[149,344,"M0 344 L0 0 L149 0 L149 57 L64 57 L64 141 L144 141 L144 197 L64 197 L64 344 Z"],"G":[184,344,"M92 348 Q60 348 40 340 Q20 331 11 312 Q2 293 1 262 Q1 244 0 221 Q0 198 0 173 Q0 149 0 126 Q1 103 1 86 Q3 53 12 33 Q21 13 41 5 Q60 -4 92 -4 Q137 -4 158 16 Q179 35 181 82 Q182 92 182 105 Q182 119 181 129 L117 129 Q118 117 118 99 Q118 81 117 70 Q116 59 110 54 Q103 48 92 48 Q80 48 73 54 Q66 59 66 70 Q64 92 64 118 Q63 144 63 172 Q63 199 64 225 Q64 251 66 274 Q66 284 73 290 Q80 296 92 296 Q104 296 112 290 Q119 284 120 274 Q120 269 121 261 Q121 253 121 245 Q120 237 120 232 L96 232 L96 176 L183 176 Q184 195 184 219 Q183 242 182 262 Q180 308 159 328 Q138 348 92 348 Z"],"H":[174,344,"M0 344 L0 0 L64 0 L64 141 L110 141 L110 0 L174 0 L174 344 L110 344 L110 197 L64 197 L64 344 Z"],"I":[64,344,"M0 344 L0 0 L64 0 L64 344 Z"],"J":[174,344,"M86 348 Q54 348 36 340 Q17 331 9 312 Q1 293 0 262 Q0 252 0 238 Q0 225 0 215 L61 215 Q61 223 61 234 Q60 244 61 255 Q61 266 61 274 Q61 284 67 290 Q73 296 86 296 Q98 296 104 290 Q109 284 109 274 L109 0 L174 0 L174 262 Q174 308 154 328 Q135 348 86 348 Z"],"K":[193,344,"M0 344 L0 0 L69 0 L68 83 L56 160 L68 160 L89 83 L120 0 L190 0 L133 141 L193 344 L127 344 L90 213 L66 265 L66 344 Z"],"L":[149,344,"M0 344 L0 0 L64 0 L64 287 L149 287 L149 344 Z"],"M":[286,344,"M0 344 L0 0 L104 0 L132 130 L138 287 L149 287 L154 130 L183 0 L286 0 L286 344 L221 344 L221 238 L234 57 L222 57 L204 243 L178 344 L108 344 L82 243 L64 57 L52 57 L64 238 L64 344 Z"],"N":[199,344,"M0 344 L0 0 L93 0 L119 110 L143 287 L154 287 L142 147 L137 0 L199 0 L199 344 L101 344 L75 231 L58 56 L46 56 L57 212 L62 344 Z"],"O":[184,344,"M92 348 Q44 348 23 328 Q2 308 1 262 Q0 241 0 218 Q0 195 0 172 Q0 148 0 126 Q0 103 1 82 Q2 35 23 16 Q44 -4 92 -4 Q139 -4 160 16 Q180 35 182 82 Q183 103 183 126 Q184 149 184 172 Q184 195 183 218 Q183 241 182 262 Q180 308 160 328 Q139 348 92 348 Z M92 296 Q104 296 111 290 Q117 284 117 274 Q118 252 119 226 Q119 200 119 172 Q119 144 119 118 Q118 92 117 70 Q117 59 111 54 Q104 48 92 48 Q79 48 73 54 Q66 59 65 70 Q64 92 64 118 Q63 144 63 172 Q63 200 64 226 Q64 252 65 274 Q66 284 73 290 Q79 296 92 296 Z"],"P":[176,344,"M0 344 L0 0 L83 0 Q131 0 153 19 Q174 39 175 84 Q176 102 176 117 Q176 133 175 151 Q174 196 153 215 Q131 235 83 235 L64 235 L64 344 Z M64 178 L83 178 Q97 178 103 172 Q110 166 111 154 Q112 144 112 131 Q112 117 112 104 Q112 91 111 80 Q110 69 103 63 Q97 57 83 57 L64 57 Z"],"Q":[184,344,"M177 397 Q140 400 119 389 Q99 377 91 348 Q44 348 23 328 Q2 308 1 262 Q0 241 0 218 Q0 195 0 172 Q0 148 0 126 Q0 103 1 82 Q2 35 23 16 Q44 -4 92 -4 Q139 -4 160 16 Q180 35 182 82 Q183 103 183 126 Q184 149 184 172 Q184 195 183 218 Q183 241 182 262 Q181 289 174 307 Q166 325 151 335 Q154 342 160 344 Q167 347 177 346 Z M92 296 Q104 296 111 290 Q117 284 117 274 Q118 252 119 226 Q119 200 119 172 Q119 144 119 118 Q118 92 117 70 Q117 59 111 54 Q104 48 92 48 Q79 48 73 54 Q66 59 65 70 Q64 92 64 118 Q63 144 63 172 Q63 200 64 226 Q64 252 65 274 Q66 284 73 290 Q79 296 92 296 Z"],"R":[180,344,"M0 344 L0 0 L83 0 Q131 0 153 19 Q174 39 175 84 Q176 96 176 105 Q176 114 176 123 Q176 132 175 144 Q175 172 166 190 Q158 208 140 217 L180 344 L112 344 L79 228 L64 228 L64 344 Z M64 171 L83 171 Q97 171 103 165 Q110 159 111 147 Q112 137 112 125 Q112 114 112 102 Q112 91 111 80 Q110 69 103 63 Q97 57 83 57 L64 57 Z"],"S":[182,344,"M91 348 Q44 348 24 328 Q4 308 2 262 Q2 255 2 247 Q2 238 2 230 Q3 222 4 215 L64 215 Q63 231 63 246 Q63 261 64 274 Q65 284 72 290 Q78 296 91 296 Q104 296 110 290 Q116 284 117 274 Q118 267 118 259 Q119 252 118 245 Q118 238 117 230 Q116 221 112 214 Q107 207 97 204 L61 195 Q39 189 26 179 Q13 168 7 152 Q1 135 0 114 Q0 104 0 97 Q0 90 0 82 Q2 51 11 32 Q20 13 39 4 Q59 -4 91 -4 Q137 -4 158 16 Q178 35 180 82 Q181 91 180 104 Q180 118 180 129 L118 129 Q118 114 118 99 Q119 84 118 70 Q118 59 111 54 Q103 48 91 48 Q78 48 72 54 Q66 59 65 70 Q63 81 63 92 Q63 103 65 114 Q66 123 71 130 Q76 137 87 139 L117 147 Q141 152 155 164 Q169 175 175 192 Q181 208 182 230 Q182 235 182 241 Q182 246 182 252 Q182 257 182 262 Q180 308 159 328 Q139 348 91 348 Z"],"T":[175,344,"M55 344 L55 57 L0 57 L0 0 L175 0 L175 57 L120 57 L120 344 Z"],"U":[183,344,"M92 348 Q43 348 22 328 Q2 308 1 262 Q0 197 0 131 Q0 65 1 0 L65 0 Q64 43 64 90 Q64 137 65 184 Q65 231 65 274 Q65 284 72 290 Q79 296 92 296 Q104 296 111 290 Q117 284 117 274 Q118 231 118 184 Q118 137 118 90 Q118 43 117 0 L182 0 Q183 65 183 131 Q183 197 182 262 Q181 308 160 328 Q140 348 92 348 Z"],"V":[204,344,"M50 344 L0 0 L67 0 L92 172 L96 287 L108 287 L112 172 L137 0 L204 0 L154 344 Z"],"W":[329,344,"M33 344 L0 0 L65 0 L76 157 L83 287 L94 287 L93 157 L123 2 L206 2 L236 157 L235 287 L247 287 L253 157 L264 0 L329 0 L297 344 L191 344 L175 248 L170 57 L159 57 L154 248 L138 344 Z"],"X":[193,344,"M0 344 L54 165 L1 0 L64 0 L87 80 L92 139 L101 139 L107 80 L128 0 L191 0 L141 167 L193 344 L129 344 L107 259 L101 196 L92 196 L87 259 L63 344 Z"],"Y":[194,344,"M64 344 L64 262 L64 262 L0 0 L66 0 L84 83 L91 184 L103 184 L109 83 L128 0 L194 0 L129 262 L129 262 L129 344 Z"],"Z":[165,344,"M0 344 L0 290 L96 57 L5 57 L5 0 L165 0 L165 55 L64 287 L158 287 L158 344 Z"],"0":[184,344,"M92 348 Q49 348 25 326 Q2 303 1 262 Q0 233 0 202 Q0 172 0 141 Q0 111 1 82 Q2 40 25 18 Q49 -4 92 -4 Q134 -4 157 18 Q181 40 182 82 Q183 104 183 126 Q184 149 184 172 Q184 195 183 218 Q183 240 182 262 Q181 303 157 326 Q134 348 92 348 Z M92 296 Q116 296 117 274 Q119 241 120 206 Q120 172 120 137 Q119 103 117 70 Q117 48 92 48 Q66 48 65 70 Q65 94 64 120 Q64 146 64 172 Q64 198 64 223 Q65 249 65 274 Q66 296 92 296 Z"],"1":[88,344,"M23 344 L23 57 L1 57 L0 34 L37 0 L88 0 L88 344 Z"],"2":[181,344,"M1 344 Q1 334 0 326 Q0 319 0 312 Q0 306 0 300 Q0 294 0 287 Q0 281 0 273 Q1 251 8 233 Q15 214 29 199 Q43 184 65 172 L94 156 Q108 149 112 137 Q116 125 116 117 Q117 105 117 93 Q117 81 116 70 Q115 59 109 54 Q102 48 89 48 Q78 48 71 54 Q65 59 65 70 Q64 84 64 99 Q64 114 65 129 L1 129 Q1 121 1 113 Q0 104 0 96 Q0 88 0 82 Q2 35 23 16 Q44 -4 89 -4 Q122 -4 141 4 Q161 13 170 32 Q179 51 181 82 Q181 86 181 90 Q181 94 181 98 Q181 103 181 107 Q181 112 181 117 Q180 138 173 155 Q166 173 153 186 Q139 200 120 211 L86 230 Q78 234 73 242 Q69 250 67 259 Q65 267 65 273 L65 287 L175 287 L175 344 Z"],"3":[187,344,"M95 348 Q46 348 24 328 Q2 308 0 262 Q0 255 0 250 Q0 246 0 241 Q0 237 0 230 L65 230 L65 270 Q65 283 72 289 Q80 296 93 296 Q107 296 114 289 Q121 283 122 270 Q122 261 122 248 Q122 235 122 227 Q121 214 115 204 Q110 195 91 196 L49 196 L48 142 L109 57 L6 57 L6 0 L183 0 L182 55 L118 140 Q152 144 168 164 Q184 185 186 227 Q186 231 186 235 Q187 240 187 244 Q187 248 186 253 Q186 257 186 262 Q184 308 163 328 Q142 348 95 348 Z"],"4":[203,344,"M105 344 L105 258 L0 258 L0 204 L82 0 L166 0 L166 201 L203 201 L203 258 L166 258 L166 344 Z M61 201 L105 201 L114 122 L121 57 L109 57 L89 122 Z"],"5":[187,344,"M95 348 Q46 348 24 328 Q2 308 0 262 Q0 252 0 245 Q0 238 1 230 L65 230 Q64 236 64 243 Q64 251 64 259 Q64 266 65 270 Q66 283 73 289 Q80 296 93 296 Q107 296 114 289 Q121 283 121 270 Q123 251 123 233 Q124 214 122 198 Q121 187 114 182 Q108 176 96 176 Q87 176 80 179 Q74 181 70 186 Q67 191 66 198 L5 198 L5 0 L180 0 L180 57 L70 57 L70 148 L79 148 Q85 138 97 130 Q110 123 127 123 Q155 123 170 143 Q184 163 186 197 Q187 208 187 220 Q187 231 187 242 Q187 253 186 262 Q183 293 174 312 Q164 331 145 340 Q126 348 95 348 Z"],"6":[183,344,"M91 348 Q43 348 22 328 Q1 308 0 262 Q0 232 0 203 Q0 175 0 150 Q0 125 0 107 Q0 89 0 82 Q2 38 26 17 Q49 -4 90 -4 Q133 -4 156 18 Q179 39 181 82 Q181 85 181 89 Q181 93 180 97 Q180 101 180 105 L116 105 Q117 100 117 95 Q117 91 117 85 Q117 79 116 70 Q116 60 110 54 Q104 48 91 48 Q79 48 72 54 Q65 59 65 70 Q64 86 64 107 Q64 128 64 152 L75 152 Q80 141 93 134 Q105 127 122 127 Q157 127 169 144 Q182 161 183 201 Q183 213 183 223 Q183 234 183 244 Q183 253 182 262 Q180 308 159 328 Q138 348 91 348 Z M91 296 Q104 296 111 290 Q118 284 118 274 Q118 264 118 254 Q118 244 118 235 Q118 226 118 218 Q118 210 118 203 Q118 192 111 186 Q104 181 92 181 Q79 181 71 186 Q64 192 64 202 Q64 219 64 237 Q64 255 65 274 Q65 284 72 290 Q79 296 91 296 Z"],"7":[187,344,"M25 344 L123 57 L0 57 L0 0 L187 0 L187 58 L92 344 Z"],"8":[183,344,"M91 348 Q45 348 23 328 Q2 308 0 262 Q0 257 0 252 Q0 247 0 243 Q1 238 1 233 Q3 209 12 196 Q21 182 39 174 L39 165 Q27 160 18 150 Q9 140 5 124 Q4 119 3 111 Q3 103 2 95 Q2 87 2 82 Q4 36 25 16 Q46 -4 91 -4 Q137 -4 158 16 Q178 36 180 82 Q181 87 180 95 Q180 103 179 111 Q178 119 177 124 Q174 140 165 150 Q156 160 144 165 L144 175 Q160 182 169 196 Q179 210 182 233 Q183 240 183 247 Q183 254 182 262 Q181 308 159 328 Q138 348 91 348 Z M91 296 Q105 296 111 289 Q118 283 118 270 Q118 263 118 256 Q118 248 118 241 Q118 233 118 226 Q118 214 111 207 Q105 201 91 201 Q78 201 71 207 Q65 214 65 226 Q65 237 65 248 Q65 260 65 270 Q65 283 71 289 Q78 296 91 296 Z M91 139 Q105 139 111 133 Q118 126 118 114 Q118 104 118 94 Q118 83 118 74 Q118 61 111 55 Q105 48 91 48 Q78 48 71 55 Q65 61 65 74 Q65 78 65 84 Q65 89 65 94 Q65 99 65 104 Q65 109 65 114 Q65 126 71 133 Q78 139 91 139 Z"],"9":[183,344,"M95 348 Q48 348 27 328 Q6 308 6 262 Q6 259 6 255 Q6 251 7 247 Q7 243 7 239 L71 239 Q71 247 71 255 Q70 263 71 274 Q72 284 76 290 Q81 296 94 296 Q106 296 112 290 Q117 285 118 274 Q118 259 119 238 Q120 217 120 192 L111 192 Q106 202 95 210 Q84 217 67 217 Q50 217 35 209 Q19 201 10 184 Q0 167 0 139 Q0 131 0 124 Q0 118 0 111 Q0 104 0 97 Q0 90 0 82 Q2 36 23 16 Q45 -4 92 -4 Q140 -4 161 16 Q181 36 182 82 Q183 117 183 147 Q183 176 183 204 Q183 233 182 262 Q181 308 160 328 Q140 348 95 348 Z M93 163 Q106 163 112 158 Q119 154 120 144 Q120 126 119 108 Q118 89 118 70 Q118 59 111 54 Q104 48 92 48 Q79 48 72 54 Q65 59 65 70 Q65 80 65 88 Q65 96 65 105 Q64 113 64 122 Q64 131 64 141 Q65 152 73 158 Q81 163 93 163 Z"]}});
+// The donguri poster as decided so far: today's poster crossed with "Window". One halftone field,
+// coloured two ways: over the ground it runs one way, inside the letters it runs the other.
+// Genre colours and aged paper are on. Titles with no Latin letters are set in their own script and its own direction.
+var Poster = (function () {
+  var P = window.DonguriPoster, uid = 0;
+  var NATIVE = '"Noto Sans JP", "Noto Sans KR", "Noto Sans Arabic", "Noto Sans Hebrew", "Hiragino Sans", "Yu Gothic", "Malgun Gothic", "Source Sans 3", sans-serif';
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function hasLatin(t) { return /[A-Za-z0-9]/.test(t.normalize('NFD')); }
+  function isHanKana(t) { return /[\u3040-\u30ff\u3400-\u9fff]/.test(t); }
+  function isHangul(t) { return /[\uac00-\ud7af]/.test(t); }
+  function isRTL(t) { return /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(t); }
+  // n items split into k groups as evenly as possible, larger groups first
+  function split(n, k) { var out = [], left = n; for (var i = 0; i < k; i++) { var m = Math.ceil(left / (k - i)); out.push(m); left -= m; } return out; }
+  function glyph(ch, size, cx, cy, turn, sx, sy) {
+    return '<text font-size="' + size.toFixed(1) + '" text-anchor="middle" dominant-baseline="central" transform="translate(' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ') rotate(' + turn + ') scale(' + sx.toFixed(3) + ' ' + sy.toFixed(3) + ')">' + esc(ch) + '</text>';
+  }
+
+  // Hangul: written in rows, left to right. Characters on a grid, row heights in proportion to their size.
+  function grid(title, W, H) {
+    var chars = Array.from(title.replace(/\s+/g, '')), best = null, out = '';
+    for (var r = 1; r <= Math.min(chars.length, 8); r++) {
+      var rows = split(chars.length, r), sum = 0;
+      rows.forEach(function (n) { sum += W / n; });
+      var cost = Math.abs(Math.log(H / sum / 1.1));
+      if (!best || cost < best.cost) best = { rows: rows, sy: H / sum, cost: cost };
+    }
+    var y = 0, k = 0;
+    best.rows.forEach(function (n) {
+      var size = W / n, rh = size * best.sy;
+      for (var i = 0; i < n; i++, k++) out += glyph(chars[k], size * 1.07, (i + 0.5) * size, y + rh / 2, (P.hash(title + '~' + k) % 13) - 6, 1, best.sy);
+      y += rh;
+    });
+    return out;
+  }
+
+  // Kana and han: set the traditional way, in columns read top to bottom, the first column on the right.
+  function columns(title, W, H) {
+    var chars = Array.from(title.replace(/\s+/g, '')), best = null, out = '';
+    for (var c = 1; c <= Math.min(chars.length, 6); c++) {
+      var cols = split(chars.length, c), sum = 0;
+      cols.forEach(function (n) { sum += H / n; });
+      var cost = Math.abs(Math.log(W / sum / 0.95));
+      if (!best || cost < best.cost) best = { cols: cols, sx: W / sum, cost: cost };
+    }
+    var x = W, k = 0;
+    best.cols.forEach(function (n) {
+      var size = H / n, cw = size * best.sx;
+      // the long-vowel mark and dashes lie along the column
+      for (var i = 0; i < n; i++, k++) out += glyph(chars[k], size * 1.07, x - cw / 2, (i + 0.5) * size, ((P.hash(title + '~' + k) % 13) - 6) + (/[ー〜～—―]/.test(chars[k]) ? 90 : 0), best.sx, 1);
+      x -= cw;
+    });
+    return out;
+  }
+
+  // Scripts written in words: rows stretched to the edges. Left-to-right scripts (Cyrillic, Greek) go upper case and may break inside a
+  // word, as the Latin layout does. Right-to-left scripts (Arabic, Hebrew) keep their case and their words whole, because Arabic letters join;
+  // the browser orders each row right to left, and the row leans as one piece instead of letter by letter.
+  function rows(title, W, H, rtl) {
+    var words = (rtl ? title : title.toUpperCase()).split(/\s+/).filter(Boolean), text = words.join(' '), letters = words.join(''), best = null, out = '';
+    function consider(lines, penalty) {
+      var rh = H / lines.length, cost = penalty;
+      lines.forEach(function (l) { cost += Math.abs(Math.log(W / (l.length * 0.62 * rh * 1.36))) / lines.length; });
+      if (!best || cost < best.cost) best = { lines: lines, cost: cost };
+    }
+    for (var r = 1; r <= 6; r++) {
+      if (r <= words.length) {
+        var lines = [], cur = '';
+        words.forEach(function (w) {
+          if (cur && lines.length < r - 1 && cur.length + 1 + w.length > (text.length / r) * 1.15) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+        });
+        lines.push(cur);
+        consider(lines, 0);
+      }
+      if (!rtl && r <= letters.length) {
+        var at = 0;
+        consider(split(letters.length, r).map(function (n) { at += n; return letters.slice(at - n, at); }), 0.2);
+      }
+    }
+    var rowH = H / best.lines.length;
+    best.lines.forEach(function (l, i) {
+      // a row whose letters would be squeezed past 60% is set smaller, stretched tall by at most 1.7, and centred in what is left
+      var size = Math.min(rowH * 1.36, W * 1.03 / (l.length * 0.62 * 0.6)), tall = Math.min(1.7, rowH * 1.36 / size), slack = (rowH * 1.36 - size * tall) * 0.36;
+      var lean = rtl ? '' : ' rotate="' + Array.from(l).map(function (c, j) { return (P.hash(title + '~' + i + '~' + j) % 9) - 4; }).join(' ') + '"';
+      var turn = rtl ? ' rotate(' + ((P.hash(title + '~' + i) % 5) - 2) + ' ' + (W / 2) + ' ' + (-rowH * 0.4 / tall).toFixed(1) + ')' : '';
+      out += '<text transform="translate(0 ' + ((i + 1) * rowH - rowH * 0.05 - slack).toFixed(1) + ') scale(1 ' + tall.toFixed(3) + ')' + turn + '" x="' + (-0.015 * W).toFixed(1) + '" y="0" font-size="' + size.toFixed(1) + '" textLength="' + (W * 1.03).toFixed(1) + '" lengthAdjust="spacingAndGlyphs"' + lean + '>' + esc(l) + '</text>';
+    });
+    return out;
+  }
+
+  // work: {t, y, g}; kindHex: the title's kind colour.
+  function draw(work, kindHex, w) {
+    var s = P.posterSpec({ title: work.t, year: work.y, genre: work.g }, 'dark', kindHex, w, { aged: true, face: 'big-shoulders' });
+    var id = 'poster-clip-' + uid++, W = s.width, H = s.height, h = P.hash(work.t);
+    // clipPath takes shapes and text but no groups, so the font is set on the clipPath itself.
+    var letters = hasLatin(work.t) ? '<path d="' + s.letters + '"/>' : isHanKana(work.t) ? columns(work.t, W, H) : isHangul(work.t) ? grid(work.t, W, H) : rows(work.t, W, H, isRTL(work.t));
+    return '<span class="poster" style="background:' + s.ground + '" aria-hidden="true"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      '<path d="' + P.growDots(W, H, s.pitch, h ^ (1 << 19)) + '" fill="' + s.groundDots + '" style="mix-blend-mode:screen"/>' +
+      '<clipPath id="' + id + '" style="font-family:' + NATIVE.replace(/"/g, '&quot;') + ';font-weight:900">' + letters + '</clipPath><g clip-path="url(#' + id + ')"><rect width="' + W + '" height="' + H + '" fill="' + s.ink + '"/><path d="' + s.dots + '" fill="' + s.lettersDots + '"/></g>' +
+      '</svg><i style="background:' + s.gradient + '"></i></span>';
+  }
+  return { draw: draw };
+})();
+
+// Sample content and the parts every page is built from. Titles and their facts are real; shelves, grades, friends and notes are invented.
+var KIND = { movie: 'Movie', tv: 'TV', anime: 'Anime', game: 'Game' };
+function T(t, k, y, o) { o = o || {}; o.t = t; o.k = k; o.y = y; return o; }
+var TITLES = [
+  T('The Simpsons', 'tv', 1989, { ye: '1989–', len: '814 ep', g: 'comedy', c: 'USA', fr: 3, seen: 87, st: 'Watching', prog: [254, 814, 'S12 E6'], last: '2 days ago' }),
+  T('Spirited Away', 'anime', 2001, { len: '125 min', g: 'fantasy', c: 'Japan', fr: 4, seen: 96, st: 'Finished' }),
+  T('Minecraft', 'game', 2011, { len: '', g: 'sandbox', c: 'Sweden', fr: 5, seen: 90, st: 'Playing', last: 'yesterday' }),
+  T('Game of Thrones', 'tv', 2011, { ye: '2011–2019', len: '73 ep', g: 'fantasy', c: 'USA', fr: 2, seen: 71, st: 'Finished' }),
+  T('Fullmetal Alchemist: Brotherhood', 'anime', 2009, { ye: '2009–2010', len: '64 ep', g: 'adventure', c: 'Japan', fr: 3, seen: 98, st: 'Finished' }),
+  T('Jaws', 'movie', 1975, { len: '124 min', g: 'thriller', c: 'USA', fr: 2, seen: 84, st: 'Finished' }),
+  T('Twin Peaks', 'tv', 1990, { ye: '1990–1991', len: '30 ep', g: 'drama', c: 'USA', fr: 2, st: 'Watching', prog: [12, 30, 'S2 E4'], last: 'last week' }),
+  T('The Legend of Zelda: Breath of the Wild', 'game', 2017, { len: '', g: 'adventure', c: 'Japan', fr: 5, seen: 95, st: 'Finished' }),
+  T('Madagascar', 'movie', 2005, { len: '86 min', g: 'family', c: 'USA', fr: 1 }),
+  T('Titanic', 'movie', 1997, { len: '194 min', g: 'romance', c: 'USA', fr: 2 }),
+  T('Cowboy Bebop', 'anime', 1998, { ye: '1998–1999', len: '26 ep', g: 'sci-fi', c: 'Japan', fr: 4, st: 'Planned' }),
+  T('Hollow Knight', 'game', 2017, { len: '', g: 'adventure', c: 'Australia', fr: 4, st: 'Planned' }),
+  T('Forrest Gump', 'movie', 1994, { len: '142 min', g: 'drama', c: 'USA', fr: 1 }),
+  T('Akira', 'anime', 1988, { len: '124 min', g: 'sci-fi', c: 'Japan', fr: 3, seen: 91, st: 'Finished' }),
+  T('Seven Samurai', 'movie', 1954, { len: '207 min', g: 'drama', c: 'Japan', fr: 1, seen: 93, st: 'Finished' }),
+  T('SpongeBob SquarePants', 'tv', 1999, { ye: '1999–', len: '330 ep', g: 'comedy', c: 'USA', fr: 1 }),
+  T('The Fox and the Hound', 'movie', 1981, { len: '83 min', g: 'family', c: 'USA', fr: 0 }),
+  T('Tetris', 'game', 1984, { len: '', c: 'Soviet Union', fr: 2, seen: 88, st: 'Finished' })
+];
+var MORE = [T('Alien', 'movie', 1979, { g: 'sci-fi', seen: 92 }), T('Blade Runner', 'movie', 1982, { g: 'sci-fi', seen: 89 }), T('Toy Story', 'movie', 1995, { g: 'family', seen: 85 }),
+  T('The Godfather', 'movie', 1972, { g: 'drama', seen: 94 }), T('Casablanca', 'movie', 1942, { g: 'romance', seen: 86 }), T('Princess Mononoke', 'anime', 1997, { g: 'fantasy', seen: 93 }),
+  T('Portal', 'game', 2007, { seen: 91 }), T('Chrono Trigger', 'game', 1995, { g: 'adventure', seen: 97 }), T('The Wire', 'tv', 2002, { g: 'drama', seen: 95 }), T('Psycho', 'movie', 1960, { g: 'thriller', seen: 88 })];
+var SHELF_DONE = TITLES.filter(function (x) { return x.st === 'Finished'; }).concat(MORE);
+var FRANCHISE = [T('The Simpsons', 'tv', 1989, { g: 'comedy', seen: 87 }), T('The Simpsons: Bart vs. the Space Mutants', 'game', 1991), T('The Simpsons: Bart vs. the World', 'game', 1991),
+  T('Bart Simpson’s Escape from Camp Deadly', 'game', 1991), T('Krusty’s Fun House', 'game', 1992)];
+var FACTS = [['Creator', 'Matt Groening'], ['Music', 'Alf Clausen'], ['Developer', 'James L. Brooks, Sam Simon'], ['Studio', 'Gracie Films, 20th Television'], ['Network', 'Fox Broadcasting Company'], ['Country', 'United States'], ['Language', 'English']];
+var SEASONS = [[1, 13, 13, 84, '1989–1990'], [2, 22, 22, 88, '1990–1991'], [3, 24, 24, 93, '1991–1992'], [4, 22, 22, 96, '1992–1993'], [5, 22, 22, 95, '1993–1994'], [6, 25, 25, 94, '1994–1995'],
+  [7, 25, 25, 93, '1995–1996'], [8, 25, 25, 92, '1996–1997'], [9, 25, 25, 84, '1997–1998'], [10, 23, 23, 78, '1998–1999'], [11, 22, 22, 72, '1999–2000'], [12, 21, 6, '', '2000–2001'], [13, 22, 0, '', '2001–2002'], [14, 22, 0, '', '2002–2003'], [15, 22, 0, '', '2003–2004'], [16, 21, 0, '', '2004–2005']];
+var FRIENDS = [['ana', 412], ['kenji', 1290], ['rafa', 87], ['lu', 233], ['bea', 640]];
+var FEED = [['12 min ago', 'kenji', 'finished', 4, 97], ['1 h ago', 'ana', 'graded', 1, 90], ['3 h ago', 'lu', 'started', 6, ''], ['5 h ago', 'bea', 'finished', 13, 88], ['yesterday', 'rafa', 'planned', 10, ''],
+  ['yesterday', 'kenji', 'graded', 7, 99], ['yesterday', 'ana', 'dropped', 3, 40], ['2 days ago', 'bea', 'finished', 5, 79], ['2 days ago', 'lu', 'graded', 2, 85], ['3 days ago', 'kenji', 'started', 0, ''],
+  ['3 days ago', 'ana', 'finished', 14, 95], ['4 days ago', 'rafa', 'graded', 9, 62], ['5 days ago', 'bea', 'planned', 11, ''], ['last week', 'lu', 'finished', 17, 80]];
+// How many titles got each grade, 0 to 100: per-ten totals spread over their grades, with a pull toward fives and tens.
+var GRADES = (function () {
+  var tens = [0, 1, 1, 3, 6, 11, 22, 48, 71, 51], out = [];
+  tens.forEach(function (total, b) {
+    var from = b * 10, to = b === 9 ? 100 : from + 9, w = [], sum = 0, left = total;
+    for (var g = from; g <= to; g++) { var x = 1 + (g % 5 === 0 ? 1.4 : 0) + (DonguriPoster.hash('g' + g) % 7) / 5; w.push(x); sum += x; }
+    var part = w.map(function (x) { return Math.floor(total * x / sum); });
+    part.forEach(function (n) { left -= n; });
+    w.map(function (x, i) { return [total * x / sum - part[i], i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (r) { part[r[1]]++; });
+    out = out.concat(part);
+  });
+  return out;
+})();
+
+var UI = (function () {
+  var cs = getComputedStyle(document.body);
+  function tok(n) { return cs.getPropertyValue('--' + n).trim(); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function poster(w, work) { return Poster.draw(work, tok(work.k), w); }
+  function link(w) { return '<a href="#" class="' + (w.seen ? 'seen' : '') + '">' + esc(w.t) + '</a>'; }
+  function kind(w) { return '<span class="kind k-' + w.k + '">' + KIND[w.k] + '</span>'; }
+  function titleCell(w) { return '<a href="#" class="tc' + (w.seen ? ' seen' : '') + '">' + poster(20, w) + '<span>' + esc(w.t) + '</span></a>'; }
+  function bar(pct) { return '<span class="pbar" role="progressbar" aria-valuenow="' + Math.round(pct) + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct.toFixed(1) + '%"></i></span>'; }
+  function seg(items, on, label) { return '<div class="seg" role="radiogroup" aria-label="' + label + '">' + items.map(function (s) { return '<button role="radio" aria-checked="' + (s === on) + '">' + s + '</button>'; }).join('') + '</div>'; }
+  function tabs(items, on) { return '<div class="tabs" role="tablist">' + items.map(function (t) { return '<button role="tab" aria-selected="' + (t[0] === on) + '">' + t[0] + (t[1] != null ? ' <span class="n">' + t[1] + '</span>' : '') + '</button>'; }).join('') + '</div>'; }
+  // cols: [heading, class, cell(row, index)]
+  function table(cols, rows, cls, picked) {
+    return '<table class="rt ' + (cls || '') + '"><thead><tr>' + cols.map(function (c) { return '<th class="' + c[1] + '">' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (r, i) { return '<tr' + (i === picked ? ' class="picked"' : '') + '>' + cols.map(function (c) { return '<td class="' + c[1] + '">' + c[2](r, i) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  function wall(list, w, cols) {
+    return '<div class="wall" style="--cols:' + cols + '">' + list.map(function (x) {
+      return '<a href="#" class="tile' + (x.seen ? ' seen' : '') + '">' + poster(w, x) + '<span class="tt">' + esc(x.t) + '</span><span class="tk"><span>' + (cols >= 9 ? x.y : KIND[x.k] + ' · ' + x.y) + '</span>' + (x.seen ? '<b class="num">' + x.seen + '</b>' : '') + '</span></a>';
+    }).join('') + '</div>';
+  }
+  function facts(n) { return '<dl class="facts">' + FACTS.slice(0, n || 5).map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl>'; }
+  // The grade control: a coin you turn. Its ring fills to the grade; its face takes the grade's colour and carries the number. knob(null) is a title not graded yet.
+  var KNOB_ARC = 'M8.73 39.27A21.6 21.6 0 1 1 39.27 39.27';
+  function knob(v, off) {
+    var none = v == null;
+    return '<div class="knob' + (none ? ' none' : '') + '" role="slider" aria-label="Your grade" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + (none ? 0 : v) + '"' + (none ? ' aria-valuetext="Not graded"' : '') + (off ? ' aria-disabled="true"' : ' tabindex="0"') + ' style="--v:' + (none ? 0 : v) + '">' +
+      '<svg viewBox="0 0 48 48" aria-hidden="true"><path class="trk" d="' + KNOB_ARC + '"/><path class="val" pathLength="100" d="' + KNOB_ARC + '"/></svg><i class="face"></i><b class="n num' + (v === 100 ? ' w' : '') + '">' + (none ? '–' : v) + '</b></div>';
+  }
+  // Sounds are made here, not played from files: four short, quiet ones. One switch turns them all off and is remembered.
+  var sound = (function () {
+    var ctx, last = 0;
+    function on() { try { return localStorage.getItem('donguri-sound') !== 'off'; } catch (e) { return true; } }
+    function set(v) { try { localStorage.setItem('donguri-sound', v ? 'on' : 'off'); } catch (e) {} }
+    function note(from, to, ms, vol, wait) {
+      var t = ctx.currentTime + (wait || 0), end = t + ms / 1000, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = from < 300 ? 'sine' : 'triangle'; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, end);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, end);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(end + 0.01);
+    }
+    var KINDS = {
+      press: function () { note(190, 110, 45, 0.16); },
+      choose: function () { note(540, 500, 32, 0.09); },
+      tick: function (v) { var ten = v % 10 === 0; note(620 + 7 * v, 560 + 7 * v, ten ? 26 : 14, ten ? 0.08 : 0.045); },
+      done: function () { note(660, 660, 70, 0.1); note(990, 990, 110, 0.1, 0.07); }
+    };
+    function play(kind, v) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !on()) return;
+      ctx = ctx || new AC();
+      if (ctx.state === 'suspended') ctx.resume();
+      if (kind === 'tick') { if (ctx.currentTime - last < 0.016) return; last = ctx.currentTime; }
+      KINDS[kind](v);
+    }
+    return { play: play, on: on, set: set };
+  })();
+  // Grades as two lines on one axis: the average per grade across each ten, strong and lightly rounded, over the count at each exact grade.
+  function gradeChart(W, H) {
+    var padL = 4, padR = 4, top = 6, base = H - 16, max = Math.max.apply(null, GRADES);
+    function x(g) { return padL + g / 100 * (W - padL - padR); }
+    function y(n) { return base - n / max * (base - top); }
+    var exact = GRADES.map(function (n, g) { return (g ? 'L' : 'M') + x(g).toFixed(1) + ' ' + y(n).toFixed(1); }).join('');
+    var tens = [], trend = '';
+    for (var b = 0; b < 10; b++) { var to = b === 9 ? 100 : b * 10 + 9, sum = 0; for (var g = b * 10; g <= to; g++) sum += GRADES[g]; tens.push([(b * 10 + to) / 2, sum / (to - b * 10 + 1)]); }
+    var P = tens.map(function (t) { return [x(t[0]), y(t[1])]; });
+    // rounded a little: each stretch bends toward its neighbours by 0.6 of a full curve, and never dips under the axis
+    P.forEach(function (p, i) {
+      if (!i) { trend = 'M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1); return; }
+      var a = P[i - 1], a0 = P[i - 2] || a, b1 = P[i + 1] || p, k = 0.6 / 6;
+      trend += 'C' + (a[0] + (p[0] - a0[0]) * k).toFixed(1) + ' ' + Math.min(base, a[1] + (p[1] - a0[1]) * k).toFixed(1) + ' ' + (p[0] - (b1[0] - a[0]) * k).toFixed(1) + ' ' + Math.min(base, p[1] - (b1[1] - a[1]) * k).toFixed(1) + ' ' + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+    });
+    var ticks = [0, 20, 40, 60, 80, 100].map(function (g) { return '<text x="' + x(g).toFixed(1) + '" y="' + (H - 3) + '" text-anchor="' + (g === 0 ? 'start' : g === 100 ? 'end' : 'middle') + '">' + g + '</text>'; }).join('');
+    return '<figure class="gchart" tabindex="0" role="img" aria-label="Your grades from 0 to 100. Most titles sit between 70 and 95; the most common grade is ' + GRADES.indexOf(max) + '." data-w="' + W + '" data-h="' + H + '">' +
+      '<figcaption><span><i class="k1"></i>Average across each ten</span><span><i class="k2"></i>Titles at each grade</span></figcaption>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><path class="axis" d="M' + padL + ' ' + (base + 0.5) + 'H' + (W - padR) + '"/>' + ticks +
+      '<path class="exact" d="' + exact + '"/><path class="trend" d="' + trend + '"/>' + tens.map(function (t) { return '<circle class="tdot" cx="' + x(t[0]).toFixed(1) + '" cy="' + y(t[1]).toFixed(1) + '" r="2.5"/>'; }).join('') +
+      '<path class="hair" d="M0 ' + top + 'V' + base + '" style="display:none"/><circle class="hdot" r="3.5" style="display:none"/></svg><output class="tip" hidden></output></figure>';
+  }
+  // Crosshair and readout for every grade chart on the page: the pointer picks a grade, never a line. Arrow keys do the same.
+  function wire() {
+    // every knob turns: drag around it, arrow keys (Shift for tens), or type a number
+    Array.prototype.forEach.call(document.querySelectorAll('.knob[tabindex]'), function (el) {
+      var n = el.querySelector('.n'), typed = '', typedAt = 0;
+      function now() { return el.classList.contains('none') ? -1 : +el.getAttribute('aria-valuenow'); }
+      function set(v) {
+        v = Math.max(0, Math.min(100, Math.round(v)));
+        if (v === now()) return;
+        el.classList.remove('none'); el.removeAttribute('aria-valuetext'); el.style.setProperty('--v', v); el.setAttribute('aria-valuenow', v);
+        n.textContent = v; n.classList.toggle('w', v === 100); sound.play('tick', v);
+      }
+      // where the pointer sits around the centre, as a grade; the open quarter at the bottom snaps to the nearer end
+      function at(e) {
+        var r = el.getBoundingClientRect(), a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI, t = ((a - 135) % 360 + 360) % 360;
+        return t <= 270 ? t / 2.7 : t < 315 ? 100 : 0;
+      }
+      el.addEventListener('pointerdown', function (e) { el.setPointerCapture(e.pointerId); set(at(e)); });
+      el.addEventListener('pointermove', function (e) { if (!el.hasPointerCapture(e.pointerId)) return; el.classList.add('held'); var v = at(e); if (now() < 0 || Math.abs(v - now()) < 55) set(v); });
+      ['pointerup', 'pointercancel'].forEach(function (ev) { el.addEventListener(ev, function () { el.classList.remove('held'); }); });
+      el.addEventListener('keydown', function (e) {
+        var k = e.key, step = e.shiftKey ? 10 : 1, v = Math.max(0, now());
+        if (k === 'ArrowUp' || k === 'ArrowRight') set(v + step);
+        else if (k === 'ArrowDown' || k === 'ArrowLeft') set(v - step);
+        else if (k === 'PageUp') set(v + 10);
+        else if (k === 'PageDown') set(v - 10);
+        else if (k === 'Home') set(0);
+        else if (k === 'End') set(100);
+        else if (/^\d$/.test(k)) { var t = Date.now(); typed = (t - typedAt < 900 ? typed : '') + k; typedAt = t; set(+typed.slice(-3)); }
+        else return;
+        e.preventDefault();
+      });
+    });
+    document.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest('.btn:not(.primary), .seg button');
+      if (b && !b.disabled) sound.play(b.classList.contains('btn') ? 'press' : 'choose');
+    });
+    document.addEventListener('click', function (e) { var b = e.target.closest('.btn.primary'); if (b && !b.disabled) sound.play('done'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.gchart'), function (fig) {
+      var W = +fig.dataset.w, H = +fig.dataset.h, svg = fig.querySelector('svg'), hair = fig.querySelector('.hair'), dot = fig.querySelector('.hdot'), tip = fig.querySelector('.tip'), at = 87;
+      var max = Math.max.apply(null, GRADES), base = H - 16;
+      function show(g) {
+        at = Math.max(0, Math.min(100, g));
+        var px = 4 + at / 100 * (W - 8), py = base - GRADES[at] / max * (base - 6), b = Math.min(9, Math.floor(at / 10)), to = b === 9 ? 100 : b * 10 + 9, sum = 0;
+        for (var i = b * 10; i <= to; i++) sum += GRADES[i];
+        hair.style.display = dot.style.display = ''; hair.setAttribute('transform', 'translate(' + px.toFixed(1) + ' 0)'); dot.setAttribute('cx', px.toFixed(1)); dot.setAttribute('cy', py.toFixed(1));
+        tip.hidden = false; tip.textContent = '';
+        var strong = document.createElement('b'); strong.textContent = GRADES[at] + (GRADES[at] === 1 ? ' title' : ' titles');
+        tip.appendChild(strong); tip.appendChild(document.createTextNode(' graded ' + at + ' · ' + (sum / (to - b * 10 + 1)).toFixed(1) + ' a grade from ' + b * 10 + ' to ' + to));
+      }
+      function hide() { hair.style.display = dot.style.display = 'none'; tip.hidden = true; }
+      svg.addEventListener('pointermove', function (e) { var r = svg.getBoundingClientRect(); show(Math.round(((e.clientX - r.left) / r.width * W - 4) / (W - 8) * 100)); });
+      svg.addEventListener('pointerleave', hide);
+      fig.addEventListener('focus', function () { show(at); });
+      fig.addEventListener('blur', hide);
+      fig.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); show(at + (e.key === 'ArrowLeft' ? -1 : 1)); } });
+    });
+  }
+  function kinds(counts) {
+    var max = Math.max.apply(null, counts.map(function (c) { return c[1]; }));
+    return '<dl class="kinds">' + counts.map(function (c) { return '<div><dt class="k-' + c[0] + '">' + KIND[c[0]] + (c[0] === 'tv' || c[0] === 'anime' ? '' : 's') + '</dt><dd><i class="b-' + c[0] + '" style="width:' + (c[1] / max * 100).toFixed(0) + '%"></i><span class="num">' + c[1] + '</span></dd></div>'; }).join('') + '</dl>';
+  }
+  return { tok: tok, esc: esc, poster: poster, link: link, kind: kind, titleCell: titleCell, bar: bar, seg: seg, tabs: tabs, table: table, wall: wall, facts: facts, knob: knob, sound: sound, gradeChart: gradeChart, wire: wire, kinds: kinds };
+})();
+
+(function () {
+  var U = UI, S = TITLES[0];
+  function top(current) {
+    return '<header class="bar"><a href="#" class="brand">' + acorn() + '<span class="wm">donguri</span></a>' +
+      '<form class="q" onsubmit="return false"><input type="search" placeholder="Search 640k titles" aria-label="Search titles"><button class="btn" type="button">Search</button><a href="#" class="rand">Random title</a></form>' +
+      '<nav class="nav" aria-label="Main">' + ['Search', 'Shelf', 'Friends', 'gus'].map(function (n) { return '<a href="#"' + (n === current ? ' aria-current="page"' : '') + '>' + n + '</a>'; }).join('') + '</nav></header>';
+  }
+  function head(title, right) { return '<div class="ph"><h1>' + title + '</h1>' + (right || '') + '</div>'; }
+  function filters() {
+    return '<aside class="rail left"><h2>Kind</h2><ul class="checks">' + [['Movies', '340k'], ['TV', '120k'], ['Anime', '7k'], ['Games', '175k']].map(function (k) { return '<li><label><input type="checkbox" checked> ' + k[0] + '</label><span class="n num">' + k[1] + '</span></li>'; }).join('') + '</ul>' +
+      '<h2>Year</h2><div class="range"><input class="field num" value="1927" aria-label="From year"><span>to</span><input class="field num" value="2026" aria-label="To year"></div>' +
+      '<h2>Genre</h2><ul class="links">' + ['Adventure', 'Comedy', 'Drama', 'Family', 'Fantasy', 'Romance', 'Sandbox', 'Sci-fi', 'Thriller'].map(function (g) { return '<li><a href="#">' + g + '</a></li>'; }).join('') + '</ul>' +
+      '<h2>Shelf</h2><ul class="checks">' + ['Any title', 'On my shelf', 'Not on my shelf'].map(function (s, i) { return '<li><label><input type="radio" name="sh"' + (i === 0 ? ' checked' : '') + '> ' + s + '</label></li>'; }).join('') + '</ul></aside>';
+  }
+  function preview() {
+    return '<aside class="rail right preview"><div class="pv">' + U.poster(104, S) + '<div><h2><a href="#" class="seen">The Simpsons</a></h2><p class="meta">' + U.kind(S) + ' · 1989– · 814 episodes</p><p class="desc">American animated sitcom</p></div></div>' +
+      U.seg(['Planned', 'Watching', 'Finished', 'Dropped'], 'Watching', 'Status') +
+      '<p class="plabel"><b>Season 12, episode 6</b><span class="num">254 of 814</span></p>' + U.bar(31.2) +
+      '<div class="actions"><button class="btn primary">Log next episode</button><button class="btn">Open</button></div>' + U.facts(7) + '</aside>';
+  }
+  var toolbar = function (view) { return '<div class="tools"><span class="count"><b class="num">640,112</b> titles</span><label class="sort">Sort <select><option>Most logged</option><option>Newest</option><option>Title</option></select></label>' + U.seg(['Table', 'Posters'], view, 'View') + '</div>'; };
+
+  var pages = {
+    search: function () {
+      var cols = [['Title', '', function (r) { return U.titleCell(r); }], ['Type', '', function (r) { return KIND[r.k]; }], ['Year', 'num', function (r) { return r.ye || r.y; }], ['Length', 'num', function (r) { return r.len || '–'; }],
+        ['Genre', '', function (r) { return r.g ? '<a href="#">' + r.g.charAt(0).toUpperCase() + r.g.slice(1) + '</a>' : '–'; }], ['Country', '', function (r) { return r.c; }], ['Friends', 'num', function (r) { return r.fr || '–'; }],
+        ['Status', '', function (r) { return r.st || ''; }], ['Yours', 'num grade', function (r) { return r.seen || ''; }]];
+      return top('Search') + '<div class="cols c3">' + filters() + '<main>' + toolbar('Table') + U.table(cols, TITLES, 'wide', 0) + '</main>' + preview() + '</div>';
+    },
+    posters: function () {
+      return top('Search') + '<div class="cols c2l">' + filters() + '<main>' + toolbar('Posters') + U.wall(TITLES.concat(MORE.slice(0, 9)), 110, 9) + '</main></div>';
+    },
+    title: function () {
+      var seasons = U.table([['Season', '', function (r) { return '<a href="#" class="' + (r[2] === r[1] ? 'seen' : '') + '">Season&nbsp;' + r[0] + '</a>'; }], ['Aired', 'num', function (r) { return r[4]; }], ['Episodes', 'num', function (r) { return r[1]; }],
+        ['Watched', 'wbar', function (r) { return U.bar(r[2] / r[1] * 100) + '<span class="num">' + r[2] + '</span>'; }], ['Yours', 'num grade', function (r) { return r[3]; }]], SEASONS, 'tight');
+      var fr = U.table([['Title', '', function (r) { return U.titleCell(r); }], ['Type', '', function (r) { return KIND[r.k]; }], ['Year', 'num', function (r) { return r.y; }], ['Yours', 'num grade', function (r) { return r.seen || ''; }]], FRANCHISE, 'tight');
+      var friends = U.table([['Friend', '', function (r) { return '<a href="#">' + r[0] + '</a>'; }], ['Status', '', function (r) { return r[1]; }], ['Grade', 'num grade', function (r) { return r[2]; }]],
+        [['ana', 'Finished', 90], ['kenji', 'Watching, S8', 94], ['bea', 'Planned', ''], ['lu', 'Dropped, S14', 61]], 'tight');
+      var also = U.table([['Title', '', function (r) { return U.titleCell(r); }], ['Type', '', function (r) { return KIND[r.k]; }], ['Year', 'num', function (r) { return r.ye || r.y; }]],
+        [T('Futurama', 'tv', 1999, { ye: '1999–', g: 'sci-fi' }), T('Disenchantment', 'tv', 2018, { ye: '2018–2023', g: 'fantasy' })], 'tight');
+      return top('Search') + '<div class="cols c2l"><aside class="rail left"><div class="infobox"><b class="cap">The Simpsons</b>' + U.poster(190, S) + U.facts(7) + '<p class="src"><span class="qid">Q886</span><a href="#">IMDb</a><a href="#">TMDB</a><a href="#">Wikidata</a></p></div></aside>' +
+        '<main><div class="hgroup"><h1>The Simpsons</h1><p class="meta">' + U.kind(S) + ' · 1989– · United States · 38 seasons · 814 episodes</p>' +
+        '<p class="desc">American animated sitcom. ' + ['Comedy', 'Animation', 'Sitcom', 'Dark comedy'].map(function (g) { return '<a href="#">' + g + '</a>'; }).join(', ') + '</p></div>' +
+        '<div class="logband">' + U.seg(['Planned', 'Watching', 'Finished', 'Dropped'], 'Watching', 'Status') + '<div class="lp"><p class="plabel"><b>Season 12, episode 6</b><span class="num">254 of 814 episodes</span></p>' + U.bar(31.2) + '</div>' +
+        '<div class="lg"><span class="glabel">Grade</span>' + U.knob(87) + '</div><button class="btn primary">Log next episode</button><button class="btn">Add note</button></div>' +
+        '<div class="split"><section><div class="mh"><h2>Seasons</h2><a href="#" class="all">All 38</a></div>' + seasons + '</section>' +
+        '<section><div class="mh"><h2>Franchise</h2><a href="#" class="all">All 39</a></div>' + fr +
+        '<div class="mh gap"><h2>Your notes</h2><a href="#" class="all">Add</a></div><ul class="notes"><li><span class="num">S8 E23</span> Homer’s Enemy. Best episode so far.</li><li><span class="num">S4 E12</span> Marge vs. the Monorail, again.</li></ul></section>' +
+        '<section><div class="mh"><h2>Friends</h2><a href="#" class="all">All 4</a></div>' + friends + '<div class="mh gap"><h2>Also from Matt Groening</h2></div>' + also + '</section></div></main></div>';
+    },
+    shelf: function () {
+      var going = TITLES.filter(function (x) { return x.st === 'Watching' || x.st === 'Playing'; });
+      var cols = [['Title', '', function (r) { return U.titleCell(r); }], ['Type', '', function (r) { return KIND[r.k]; }], ['Where you are', '', function (r) { return r.prog ? r.prog[2] : 'Playing'; }],
+        ['Progress', 'wbar', function (r) { return r.prog ? U.bar(r.prog[0] / r.prog[1] * 100) + '<span class="num">' + r.prog[0] + ' of ' + r.prog[1] + '</span>' : '–'; }], ['Last logged', '', function (r) { return r.last; }],
+        ['Yours', 'num grade', function (r) { return r.seen || ''; }], ['', 'act', function (r) { return '<button class="btn small">' + (r.prog ? 'Log next' : 'Log session') + '</button>'; }]];
+      var planned = TITLES.filter(function (x) { return x.st === 'Planned'; }).concat([T('Chrono Trigger', 'game', 1995), T('The Wire', 'tv', 2002)]);
+      return top('Shelf') + '<div class="cols c2r"><main>' + head('Your shelf', U.seg(['Table', 'Posters'], 'Posters', 'View')) + U.tabs([['All', 250], ['Watching and playing', 3], ['Planned', 23], ['Finished', 214], ['Dropped', 9]], 'All') +
+        '<div class="mh gap"><h2>Watching and playing</h2></div>' + U.table(cols, going, 'tight') +
+        '<div class="mh gap"><h2>Planned</h2><a href="#" class="all">All 23</a></div>' + U.wall(planned, 84, 11) +
+        '<div class="mh gap"><h2>Finished</h2><a href="#" class="all">All 214</a></div>' + U.wall(SHELF_DONE.slice(0, 11), 84, 11) + '</main>' +
+        '<aside class="rail right"><h2>This year</h2><p class="big"><b class="num">61</b> titles logged, average grade <b class="num">81</b></p>' + U.kinds([['movie', 28], ['tv', 9], ['anime', 11], ['game', 13]]) +
+        '<h2>Your grades</h2>' + U.gradeChart(248, 120) + '<h2>Longest on the shelf</h2><ul class="mini">' + planned.slice(0, 4).map(function (p, i) { return '<li>' + U.link(p) + '<span class="n">' + ['3 years', '2 years', '14 months', '11 months'][i] + '</span></li>'; }).join('') + '</ul></aside></div>';
+    },
+    friends: function () {
+      var what = { finished: 'Finished', graded: 'Graded', started: 'Started', planned: 'Planned', dropped: 'Dropped' };
+      var cols = [['When', 'when', function (r) { return r[0]; }], ['Friend', '', function (r) { return '<a href="#">' + r[1] + '</a>'; }], ['Did', '', function (r) { return what[r[2]]; }], ['Title', '', function (r) { return U.titleCell(TITLES[r[3]]); }],
+        ['Type', '', function (r) { return KIND[TITLES[r[3]].k]; }], ['Year', 'num', function (r) { return TITLES[r[3]].y; }], ['Theirs', 'num grade', function (r) { return r[4]; }], ['Yours', 'num grade', function (r) { return TITLES[r[3]].seen || ''; }],
+        ['', 'act', function (r) { return TITLES[r[3]].st ? '' : '<button class="btn small">Plan</button>'; }]];
+      return top('Friends') + '<div class="cols c2r"><main>' + head('Friends', '') + U.tabs([['Everything', null], ['Finished', null], ['Grades', null], ['Plans', null]], 'Everything') + U.table(cols, FEED, 'wide') + '</main>' +
+        '<aside class="rail right"><h2>Following</h2>' + U.table([['Friend', '', function (r) { return '<a href="#">' + r[0] + '</a>'; }], ['Titles', 'num', function (r) { return r[1].toLocaleString('en'); }]], FRIENDS, 'tight') +
+        '<form class="add" onsubmit="return false"><input class="field" placeholder="Bluesky handle" aria-label="Bluesky handle"><button class="btn">Follow</button></form>' +
+        '<h2>Popular with friends this week</h2>' + U.wall([TITLES[4], TITLES[1], TITLES[13]], 84, 3) + '</aside></div>';
+    },
+    you: function () {
+      var log = FEED.slice(0, 8).map(function (r, i) { return [['today', 'yesterday', '2 days', '4 days', 'last week', 'last week', '2 weeks', '3 weeks'][i], ['Logged S12 E6', 'Logged a session', 'Finished', 'Graded', 'Logged S2 E4', 'Finished', 'Planned', 'Finished'][i], [0, 2, 14, 13, 6, 1, 10, 5][i]]; });
+      return top('gus') + '<div class="cols c2r"><main><div class="who"><h1>gus</h1><p class="meta">@gus.bsky.social · on donguri since 2024 · <a href="#">5 following</a> · <a href="#">7 followers</a></p></div>' +
+        '<div class="stats">' + [['250', 'titles on the shelf'], ['214', 'finished'], ['81', 'average grade'], ['61', 'logged this year']].map(function (s) { return '<div><b class="num">' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('') + '</div>' +
+        '<div class="mh gap"><h2>Highest grades</h2><a href="#" class="all">All 214</a></div>' + U.wall(SHELF_DONE.slice().sort(function (a, b) { return b.seen - a.seen; }).slice(0, 11), 84, 11) +
+        '<div class="mh gap"><h2>Recent log</h2><a href="#" class="all">Everything</a></div>' + U.table([['When', 'when', function (r) { return r[0]; }], ['What', '', function (r) { return r[1]; }], ['Title', '', function (r) { return U.titleCell(TITLES[r[2]]); }],
+          ['Type', '', function (r) { return KIND[TITLES[r[2]].k]; }], ['Yours', 'num grade', function (r) { return TITLES[r[2]].seen || ''; }]], log, 'tight') + '</main>' +
+        '<aside class="rail right"><h2>By kind</h2>' + U.kinds([['movie', 121], ['tv', 38], ['anime', 44], ['game', 47]]) + '<h2>Grades</h2>' + U.gradeChart(248, 120) + '<h2>Most logged genres</h2><ul class="mini">' + [['Sci-fi', 41], ['Drama', 38], ['Adventure', 33], ['Comedy', 29]].map(function (g) { return '<li><a href="#">' + g[0] + '</a><span class="n num">' + g[1] + '</span></li>'; }).join('') + '</ul></aside></div>';
+    }
+  };
+  document.getElementById('root').innerHTML = '<div class="desk">' + pages[PAGE]() + '</div>';
+  U.wire();
+})();
+
+</script>
+</body>
+</html>

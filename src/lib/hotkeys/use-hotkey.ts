@@ -40,6 +40,8 @@ function parse(hotkey: string): { key: string; shift: boolean } {
 }
 
 function onKeyDown(event: KeyboardEvent) {
+  // A control that already used this key (an arrow in a choice, a digit on the knob) keeps it.
+  if (event.defaultPrevented) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const key = normalize(event.key);
   const typing = isInputFocused();

@@ -4,6 +4,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
+import { genreRows } from "~/catalog/genres";
 import { getDb } from "~/db";
 import type { Entry, Work } from "~/db/schema";
 import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
@@ -19,7 +20,9 @@ import {
   workFor,
 } from "~/features/entries/entries.data";
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
-import { STATUS_ORDER } from "~/features/entries/entries.tracking";
+import { logNextEpisode, STATUS_ORDER, TAG_ORDER } from "~/features/entries/entries.tracking";
+import { seasonsOf } from "~/features/works/works.data";
+import { countryName } from "~/features/works/works.format";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
 
@@ -35,6 +38,7 @@ function toEntryView(entry: Entry, work: Work | null) {
     mediaType: work ? mediaTypeOf(work.kind) : null,
     animationOrigin: work?.isAnime ? "anime" : null,
     status: entry.status,
+    tags: entry.tags,
     rating: entry.rating,
     episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
@@ -77,29 +81,59 @@ export const getMyEntry = createServerFn({ method: "GET" })
     return entry ? toEntryView(entry, await workFor(db, data.wikidataId)) : null;
   });
 
+const GENRES_IN_A_ROW = 2;
+
 export const getMyEntries = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
   const rows = await listEntries(getDb(), userId);
+  // A started series carries its seasons, so "Log next" can show the next episode before the
+  // server has answered. A person has a handful of these, so each is looked up on its own.
+  const seasonsBySeries = new Map(
+    await Promise.all(
+      rows
+        .filter(({ entry, work }) => entry.status === "started" && work.kind === "tv")
+        .map(async ({ work }) => {
+          const seasons = await seasonsOf(work);
+          const counts = seasons.map(({ seasonNumber, episodeCount }) => ({
+            seasonNumber,
+            episodeCount,
+          }));
+          return [work.wikidataId, counts] as const;
+        }),
+    ),
+  );
   return rows.map(({ entry, work }) => ({
     id: entry.id,
     workWikidataId: entry.wikidataId,
     status: entry.status,
+    tags: entry.tags,
     rating: entry.rating,
-    episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
     replayCount: entry.replayCount,
+    createdAt: entry.createdAt,
+    completedAt: entry.completedAt,
     updatedAt: entry.updatedAt,
     workTitle: work.title as string | null,
     mediaType: mediaTypeOf(work.kind) as string | null,
     animationOrigin: work.isAnime ? "anime" : null,
     watchedEpisodes: entry.watchedEpisodes,
     episodeCount: work.episodeCount,
-    seasonCount: work.seasonCount,
+    seasons: seasonsBySeries.get(work.wikidataId) ?? null,
+    runtimeMinutes: work.runtimeMinutes,
+    /** The first two, by name: what a table's column has room for. */
+    genres: genreRows(work.genres)
+      .slice(0, GENRES_IN_A_ROW)
+      .map((genre) => genre.name),
+    /** The first two as stored, with a space between: what the poster reads. */
+    genre: work.genres.slice(0, 2).join(" ") || null,
+    country: work.countries[0] ? countryName(work.countries[0]) : null,
     posterUrl: null as string | null,
     startYear: yearOf(work.releaseDate),
-    mediaUpdatedAt: work.updatedAt,
   }));
 });
+
+/** One row of a person's catalog: the entry, with what its title needs to be drawn. */
+export type CatalogEntry = Awaited<ReturnType<typeof getMyEntries>>[number];
 
 export const getMyTrackedIds = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
@@ -111,6 +145,7 @@ export const saveMyEntry = createServerFn({ method: "POST" })
     z.object({
       wikidataId: z.string().check(z.regex(/^Q\d+$/)),
       status: z.enum(STATUS_ORDER),
+      tags: z.nullish(z.array(z.enum(TAG_ORDER))),
       rating: z.nullish(z.int().check(z.minimum(0), z.maximum(100))),
       isFavorite: z.nullish(z.boolean()),
       replayCount: z.nullish(z.int().check(z.minimum(0))),
@@ -127,6 +162,7 @@ export const saveMyEntry = createServerFn({ method: "POST" })
     const entry = await saveEntry(db, userId, {
       wikidataId: data.wikidataId,
       status: data.status,
+      tags: data.tags,
       rating: data.rating,
       isFavorite: data.isFavorite,
       replayCount: data.replayCount,
@@ -134,6 +170,42 @@ export const saveMyEntry = createServerFn({ method: "POST" })
       // The panel leaves this out when no episode is ticked: store that as "none watched".
       watchedEpisodes: parseWatchedEpisodes(data.watchedEpisodes) ?? {},
       episodeProgress: data.episodeProgress,
+    });
+    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
+    return { ok: true };
+  });
+
+/**
+ * Mark the next episode of a series in the catalog as watched on a day (the reader's today):
+ * the "Log next" button, which has the entry's row in front of it and not its whole log.
+ */
+export const logMyNextEpisode = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      wikidataId: z.string().check(z.regex(/^Q\d+$/)),
+      on: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { userId, did } = await requireAuth();
+    const db = getDb();
+    const [existing, work] = await Promise.all([
+      getEntry(db, userId, data.wikidataId),
+      workFor(db, data.wikidataId),
+    ]);
+    if (!existing || !work) throw new Error("That title is not in your catalog.");
+    const change = logNextEpisode(existing, await seasonsOf(work), data.on);
+    if (!change) return { ok: true };
+
+    const entry = await saveEntry(db, userId, {
+      wikidataId: existing.wikidataId,
+      tags: existing.tags,
+      rating: existing.rating,
+      isFavorite: existing.isFavorite,
+      replayCount: existing.replayCount,
+      watchedOn: existing.watchedOn,
+      episodeProgress: existing.episodeProgress,
+      ...change,
     });
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
     return { ok: true };
