@@ -139,7 +139,7 @@ describe("several sign-ins on one account", () => {
     db.insert(entries).values({
       userId,
       wikidataId,
-      status: "completed",
+      status: "done",
       rating,
       syncedAt: new Date(),
       updatedAt: new Date(updatedAt),

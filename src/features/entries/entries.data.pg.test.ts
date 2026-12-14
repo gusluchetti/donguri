@@ -44,7 +44,7 @@ describe("entries", () => {
     const first = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "planned" });
     const second = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,
-      status: "in_progress",
+      status: "started",
       rating: 70,
       isFavorite: true,
       watchedOn: "2024-03-02",
@@ -52,7 +52,7 @@ describe("entries", () => {
 
     expect(second.id).toBe(first.id);
     expect(second).toMatchObject({
-      status: "in_progress",
+      status: "started",
       rating: 70,
       isFavorite: true,
       watchedOn: "2024-03-02",
@@ -63,27 +63,53 @@ describe("entries", () => {
   });
 
   it("stamps completion once and clears it when the status moves on", async () => {
-    const done = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "completed" });
+    const done = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "done" });
     expect(done.completedAt).toBeInstanceOf(Date);
 
     const later = new Date(Date.now() + 60_000);
     const rated = await saveEntry(
       db,
       userId,
-      { wikidataId: IN_CATALOG, status: "completed", rating: 95 },
+      { wikidataId: IN_CATALOG, status: "done", rating: 95 },
       later,
     );
     expect(rated.completedAt).toEqual(done.completedAt);
     expect(rated.updatedAt).toEqual(later);
 
-    const dropped = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "dropped" });
-    expect(dropped.completedAt).toBeNull();
+    const archived = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "archived" });
+    expect(archived.completedAt).toBeNull();
+  });
+
+  it("keeps tags only while a title is done, and only the ones it knows", async () => {
+    const done = await saveEntry(db, userId, {
+      wikidataId: IN_CATALOG,
+      status: "done",
+      tags: ["mastered", "finished", "speedrun" as never, "finished"],
+    });
+    expect(done.tags).toEqual(["finished", "mastered"]);
+
+    const again = await saveEntry(db, userId, {
+      wikidataId: IN_CATALOG,
+      status: "started",
+      tags: ["finished"],
+    });
+    expect(again.tags).toEqual([]);
+  });
+
+  it("refuses a status or tag the app does not have", async () => {
+    const row = { userId, wikidataId: IN_CATALOG };
+    await expect(
+      db.insert(entries).values({ ...row, status: "dropped" as never }),
+    ).rejects.toThrow();
+    await expect(
+      db.insert(entries).values({ ...row, status: "done", tags: ["speedrun" as never] }),
+    ).rejects.toThrow();
   });
 
   it("ignores a watched date that is not a date", async () => {
     const saved = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,
-      status: "completed",
+      status: "done",
       watchedOn: "yesterday",
     });
     expect(saved.watchedOn).toBeNull();
@@ -91,7 +117,7 @@ describe("entries", () => {
 
   it("keeps each user's library to themselves", async () => {
     await saveEntry(db, otherUserId, { wikidataId: IN_CATALOG, status: "planned" });
-    expect((await getEntry(db, userId, IN_CATALOG))?.status).toBe("completed");
+    expect((await getEntry(db, userId, IN_CATALOG))?.status).toBe("done");
     expect((await getEntry(db, otherUserId, IN_CATALOG))?.status).toBe("planned");
     expect(await trackedStatuses(db, otherUserId)).toEqual({ [IN_CATALOG]: "planned" });
   });

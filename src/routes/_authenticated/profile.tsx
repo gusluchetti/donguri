@@ -2,8 +2,9 @@ import { ClockCounterClockwise, Gear, SignOut } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { LinkButton } from "~/components/LinkButton";
+import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeader } from "~/components/SectionHeader";
 import { logout } from "~/features/auth/auth.functions";
 import { StatusBadge } from "~/features/entries/components/StatusBadge";
@@ -60,10 +61,9 @@ function ProfilePage() {
           <>
             <StatsGrid stats={stats} daysActive={daysActive} />
             <TerritoryBar
-              completedTypeCounts={stats.completedTypeCounts}
+              doneTypeCounts={stats.doneTypeCounts}
               typeCounts={stats.typeCounts}
               statusCounts={stats.statusCounts}
-              statusByType={stats.statusByType}
             />
             <RecentTrail entries={recent} />
           </>
@@ -163,15 +163,14 @@ function Avatar({
 }
 
 function StatsGrid({ stats, daysActive }: { stats: ProfileData["stats"]; daysActive: number }) {
-  const finished = stats.statusCounts.completed + stats.statusCounts.mastered;
   const avgDisplay = stats.avgRating != null ? Math.round(stats.avgRating) : "\u2014";
 
   const cells = [
     { value: stats.totalEntries, label: "Tracked" },
-    { value: finished, label: "Completed" },
+    { value: stats.statusCounts.done, label: "Done" },
     { value: stats.favoritesCount, label: "Favorites" },
     { value: avgDisplay, label: "Avg rating" },
-    { value: stats.totalReplays, label: "Replayed" },
+    { value: stats.totalReplays, label: "Repeats" },
     { value: daysActive, label: "Days" },
   ];
 
@@ -191,32 +190,21 @@ function StatsGrid({ stats, daysActive }: { stats: ProfileData["stats"]; daysAct
 
 const TERRITORY_TYPES = ["movie", "tv_series", "anime", "game"] as const;
 
-const STATUS_BAR_COLORS: Record<StatusValue, string> = {
-  planned: "var(--color-dg-charted)",
-  in_progress: "var(--color-dg-enroute)",
-  on_hold: "var(--color-dg-paused)",
-  completed: "var(--color-dg-stamped)",
-  mastered: "var(--color-dg-sealed)",
-  dropped: "var(--color-dg-dropped)",
-};
-
 function TerritoryBar({
-  completedTypeCounts,
+  doneTypeCounts,
   typeCounts,
   statusCounts,
-  statusByType,
 }: {
-  completedTypeCounts: Record<string, number>;
+  doneTypeCounts: Record<string, number>;
   typeCounts: Record<string, number>;
   statusCounts: Record<StatusValue, number>;
-  statusByType: Record<string, Record<string, number>>;
 }) {
   const totalAll = TERRITORY_TYPES.reduce((sum, type) => sum + (typeCounts[type] ?? 0), 0);
   if (totalAll === 0) return null;
 
   return (
     <div className="flex flex-col w-full">
-      <div className="flex rounded-t overflow-hidden h-5">
+      <div className="flex rounded overflow-hidden h-5">
         {TERRITORY_TYPES.map((type) => {
           const count = typeCounts[type] ?? 0;
           if (count === 0) return null;
@@ -241,36 +229,9 @@ function TerritoryBar({
           );
         })}
       </div>
-      <div className="flex rounded-b overflow-hidden h-3.5">
-        {TERRITORY_TYPES.map((type) =>
-          STATUS_ORDER.map((status) => {
-            const count = statusByType[type]?.[status] ?? 0;
-            if (count === 0) return null;
-            const pct = (count / totalAll) * 100;
-            return (
-              <div
-                key={`${type}-${status}`}
-                className="relative flex items-center justify-center overflow-hidden"
-                style={{
-                  width: `${pct}%`,
-                  background: STATUS_BAR_COLORS[status],
-                  minWidth: 24,
-                }}
-              >
-                <span
-                  className="text-xs font-bold text-white tabular-nums"
-                  style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
-                >
-                  {count}
-                </span>
-              </div>
-            );
-          }),
-        )}
-      </div>
       <div className="flex flex-wrap gap-4 mt-2">
         {TERRITORY_TYPES.map((type, i) => {
-          const completed = completedTypeCounts[type] ?? 0;
+          const done = doneTypeCounts[type] ?? 0;
           const total = typeCounts[type] ?? 0;
           return (
             <div
@@ -280,7 +241,7 @@ function TerritoryBar({
             >
               <StampBadge type={type} index={i} />
               <span className="text-[0.7rem] text-ink-2 tabular-nums">
-                {completed}/{total}
+                {done}/{total}
               </span>
             </div>
           );
@@ -303,31 +264,6 @@ function TerritoryBar({
       </div>
     </div>
   );
-}
-
-function computeRelative(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks}w ago`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo ago`;
-  const years = Math.floor(days / 365);
-  return `${years}y ago`;
-}
-
-function RelativeTime({ dateStr }: { dateStr: string | null }) {
-  const [text, setText] = useState("");
-  useEffect(() => {
-    setText(dateStr ? computeRelative(dateStr) : "");
-  }, [dateStr]);
-  return <>{text}</>;
 }
 
 function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
@@ -375,8 +311,8 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
               <span className="text-[10px] text-ink-3 w-12 shrink-0 flex items-center justify-center">
                 <StatusIcon status={entry.status ?? "planned"} size={10} />
               </span>
-              <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0 w-14 text-right">
-                <RelativeTime dateStr={entry.updatedAt} />
+              <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0 w-20 text-right">
+                <RelativeDay date={entry.updatedAt} />
               </span>
             </Link>
           );

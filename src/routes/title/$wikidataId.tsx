@@ -459,18 +459,13 @@ function ActivityTimeline({
       <h3 className="text-[0.7rem] text-ink-3 uppercase tracking-wider m-0 mb-3">Activity</h3>
       <div className="space-y-1.5">
         {visible.map((item) => {
-          const dotColor = item.label.startsWith("Watched")
-            ? "bg-dg-enroute"
-            : item.label === "Added to list"
-              ? "bg-dg-charted"
-              : "bg-dg-stamped";
           return (
             <div
               key={`${item.label}-${item.date}`}
               className="flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2">
-                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
+                <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-line-strong" />
                 <span className="text-[0.75rem] text-ink-2">{item.label}</span>
               </div>
               <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0">{item.date}</span>
@@ -532,7 +527,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
         runs[currentRunIndex] = newWatched;
         return { runs };
       });
-      if (!localStatus) setLocalStatus("in_progress");
+      if (!localStatus) setLocalStatus("started");
     },
     [localStatus, currentRunIndex],
   );
@@ -551,9 +546,9 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
   );
 
   useEffect(() => {
-    if (localStatus === "in_progress" && totalEps > 0) {
+    if (localStatus === "started" && totalEps > 0) {
       if (countWatchedEpisodes(currentRunWatchedEps) >= totalEps) {
-        setLocalStatus("completed");
+        setLocalStatus("done");
       }
     }
   }, [localStatus, currentRunWatchedEps, totalEps]);

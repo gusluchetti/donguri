@@ -1,14 +1,12 @@
 import type { Icon as IconType, IconWeight } from "@phosphor-icons/react";
-import { Check, CircleDashed, Pause, Play, Star, X } from "@phosphor-icons/react";
+import { Archive, Check, CircleDashed, Play } from "@phosphor-icons/react";
 import type { StatusValue } from "~/features/entries/entries.tracking";
 
 const STATUS_ICON_MAP: Record<StatusValue, { Icon: IconType; weight: IconWeight }> = {
   planned: { Icon: CircleDashed, weight: "bold" },
-  in_progress: { Icon: Play, weight: "fill" },
-  on_hold: { Icon: Pause, weight: "fill" },
-  completed: { Icon: Check, weight: "bold" },
-  mastered: { Icon: Star, weight: "fill" },
-  dropped: { Icon: X, weight: "bold" },
+  started: { Icon: Play, weight: "fill" },
+  done: { Icon: Check, weight: "bold" },
+  archived: { Icon: Archive, weight: "bold" },
 };
 
 export function StatusIcon({ status, size = 10 }: { status: StatusValue; size?: number }) {

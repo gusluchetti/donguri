@@ -7,7 +7,8 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   id: "01",
   userId: "u",
   wikidataId: "Q47703",
-  status: "completed",
+  status: "done",
+  tags: [],
   rating: 90,
   isFavorite: true,
   replayCount: 2,
@@ -22,7 +23,7 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
 });
 const remote = (over: Partial<EntryRecord> = {}): EntryRecord => ({
   mediaRef: "Q47703",
-  status: "completed",
+  status: "done",
   createdAt: "2024-03-01T10:00:00.000Z",
   updatedAt: "2024-03-02T20:00:00.000Z",
   ...over,
@@ -64,7 +65,7 @@ describe("toRecord", () => {
     expect(toRecord(entry(), work)).toMatchObject({
       $type: "app.donguri.catalog.entry",
       mediaRef: "Q47703",
-      status: "completed",
+      status: "done",
       rating: 90,
       isFavorite: true,
       replayCount: 2,
@@ -106,6 +107,14 @@ describe("toRecord", () => {
     );
   });
 
+  it("writes tags only when the entry has some", () => {
+    expect(toRecord(entry(), work)).not.toHaveProperty("tags");
+    expect(toRecord(entry({ tags: ["finished", "mastered"] }), work).tags).toEqual([
+      "finished",
+      "mastered",
+    ]);
+  });
+
   it("names a series the way v1 records did", () => {
     const series = { title: "Breaking Bad", kind: "tv", isAnime: false } as Work;
     expect(toRecord(entry(), series).mediaType).toBe("tv_series");
@@ -116,7 +125,8 @@ describe("fromRecord", () => {
   it("reads a record, mapping v1's old status names", () => {
     expect(fromRecord(remote({ status: "watching", rating: 80, isFavorite: true }))).toEqual({
       wikidataId: "Q47703",
-      status: "in_progress",
+      status: "started",
+      tags: [],
       rating: 80,
       isFavorite: true,
       replayCount: 0,
@@ -124,6 +134,29 @@ describe("fromRecord", () => {
       watchedEpisodes: null,
       episodeProgress: null,
     });
+  });
+
+  it("reads every status name from before the four statuses", () => {
+    const read = (status: string, mediaType?: string) => {
+      const entry = fromRecord(remote({ status, mediaType }));
+      return [entry?.status, entry?.tags];
+    };
+    expect(read("plan_to_watch")).toEqual(["planned", []]);
+    expect(read("in_progress")).toEqual(["started", []]);
+    expect(read("on_hold")).toEqual(["started", []]);
+    expect(read("paused")).toEqual(["started", []]);
+    expect(read("dropped")).toEqual(["archived", []]);
+    expect(read("completed", "movie")).toEqual(["done", []]);
+    expect(read("completed", "game")).toEqual(["done", ["finished"]]);
+    expect(read("mastered", "game")).toEqual(["done", ["finished", "mastered"]]);
+  });
+
+  it("reads the tags it knows from a record with today's names", () => {
+    expect(fromRecord(remote({ tags: ["mastered", "speedrun", "finished"] }))?.tags).toEqual([
+      "finished",
+      "mastered",
+    ]);
+    expect(fromRecord(remote({ tags: "finished" }))?.tags).toEqual([]);
   });
 
   it("reads episode data in either of v1's shapes and ignores anything else", () => {

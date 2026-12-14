@@ -37,7 +37,8 @@ describe("design tokens", () => {
   });
 
   it("names no raw color in the stylesheet", () => {
-    const css = read("src/app.css").replace(/--color-dg-[a-z]+: [^;]+;/g, "");
+    const css = read("src/app.css");
     expect(hexes(css)).toEqual([]);
+    expect(css).not.toMatch(/\b(rgba?|hsla?)\(/);
   });
 });

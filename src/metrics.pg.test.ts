@@ -37,7 +37,7 @@ describe("productSamples", () => {
     });
     userId = signedIn.userId;
     await createSession(getDb(), signedIn);
-    await saveEntry(getDb(), userId, { wikidataId: "Q990000000090", status: "completed" });
+    await saveEntry(getDb(), userId, { wikidataId: "Q990000000090", status: "done" });
     const startedAt = new Date(Date.now() - 60_000);
     await recordRun({ stage: STAGE, startedAt, durationMs: 2500, ok: false, counts: {} });
 

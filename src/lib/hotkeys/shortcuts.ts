@@ -51,7 +51,7 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       { keys: ["f"], description: "Favorite" },
       { keys: ["s"], description: "Save" },
       { keys: ["D"], description: "Remove" },
-      { keys: ["p", "w", "o", "c", "d", "m"], description: "Set status" },
+      { keys: ["p", "w", "d", "a"], description: "Planned, started, done, archived" },
       { keys: ["= N"], description: "Set rating (0–100)" },
     ],
   },

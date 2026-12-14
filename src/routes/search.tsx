@@ -21,11 +21,7 @@ import * as z from "zod/mini";
 import { IconButton } from "~/components/IconButton";
 import { StatusIcon } from "~/features/entries/components/StatusIcon";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
-import {
-  STATUS_BUTTON_COLORS,
-  STATUS_ORDER,
-  type StatusValue,
-} from "~/features/entries/entries.tracking";
+import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { StampBadge } from "~/features/works/components/StampBadge";
 import { displayMediaType, STAMP_COLORS } from "~/features/works/works.format";
@@ -92,8 +88,8 @@ function useQuickAdd() {
     (wikidataId: string, itemMediaType: string, e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      const defaultStatus: "planned" | "in_progress" =
-        itemMediaType === "movie" ? "planned" : "in_progress";
+      const defaultStatus: "planned" | "started" =
+        itemMediaType === "movie" ? "planned" : "started";
       setQuickAddState((prev) => ({ ...prev, [wikidataId]: "pending" }));
       mutation.mutate(
         { wikidataId, status: defaultStatus },
@@ -667,9 +663,7 @@ const MediaRow = memo(function MediaRow({
               {item.title}
             </span>
             {validStatus && (
-              <span
-                className={`text-[0.58rem] font-bold uppercase tracking-wider px-1.5 py-[2px] rounded-sm border shrink-0 leading-none flex items-center justify-center ${STATUS_BUTTON_COLORS[validStatus]}`}
-              >
+              <span className="text-[0.58rem] font-bold uppercase tracking-wider px-1.5 py-[2px] rounded-sm border shrink-0 leading-none flex items-center justify-center border-line-strong text-ink-2">
                 <StatusIcon status={validStatus} size={9} />
               </span>
             )}
@@ -704,7 +698,7 @@ const MediaRow = memo(function MediaRow({
               onClick={handleQuickAddClick}
               className="w-full h-full flex items-center justify-center bg-transparent border-none cursor-pointer"
               style={{
-                color: addState === "done" ? "var(--color-dg-stamped)" : "var(--color-ink-3)",
+                color: addState === "done" ? "var(--color-accent)" : "var(--color-ink-3)",
               }}
             >
               {addState === "pending" ? (
