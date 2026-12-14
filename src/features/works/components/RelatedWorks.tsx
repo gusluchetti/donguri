@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { SectionHeading } from "~/components/SectionHeading";
 import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
+import { around, displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
 import type { Related, RelatedWork } from "~/features/works/works.related";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
@@ -21,6 +21,9 @@ const SUBKIND_LABEL: Record<string, string> = {
   ova: "OVA",
   ona: "ONA",
 };
+
+/** How many titles of a series, franchise or universe a title's page lists before being asked. */
+const TITLES_FIRST = 5;
 
 /** A row of a titles table: the title, and optionally what goes in a first column before it. */
 type Row = { work: RelatedWork; lead?: ReactNode };
@@ -103,19 +106,39 @@ export function SeriesTable({
   members,
   tracked,
   currentId,
+  first,
 }: {
   members: RelatedWork[];
   tracked: Tracked;
   currentId?: string;
+  /** Show this many, the current title among them, until the rest are asked for. */
+  first?: number;
 }) {
+  const [all, setAll] = useState(false);
   const numbered = members.every((work) => work.ordinal !== null);
+  const more = first ? members.length - first : 0;
+  const listed =
+    more > 0 && !all
+      ? around(
+          members,
+          members.findIndex((work) => work.wikidataId === currentId),
+          first as number,
+        )
+      : members;
   return (
-    <TitlesTable
-      rows={members.map((work) => ({ work, lead: numbered ? work.ordinal : undefined }))}
-      tracked={tracked}
-      currentId={currentId}
-      lead={numbered ? { heading: "No.", numeric: true } : undefined}
-    />
+    <>
+      <TitlesTable
+        rows={listed.map((work) => ({ work, lead: numbered ? work.ordinal : undefined }))}
+        tracked={tracked}
+        currentId={currentId}
+        lead={numbered ? { heading: "No.", numeric: true } : undefined}
+      />
+      {more > 0 && (
+        <button type="button" className="linklike text-meta mt-1" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show ${more} more`}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -226,7 +249,12 @@ export function RelatedSections({
               </Link>
             }
           >
-            <SeriesTable members={members} tracked={tracked} currentId={currentId} />
+            <SeriesTable
+              members={members}
+              tracked={tracked}
+              currentId={currentId}
+              first={TITLES_FIRST}
+            />
           </Section>
         );
       })}
