@@ -1,12 +1,12 @@
 import sansLatin from "@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url";
 import serifLatin from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
 import {
-  Bookmark,
+  Books,
   ChatTeardropDots,
   MagnifyingGlass,
   SpeakerHigh,
   SpeakerNone,
-  UserCircle,
+  User,
 } from "@phosphor-icons/react";
 import type { QueryClient } from "@tanstack/react-query";
 import {
@@ -16,22 +16,24 @@ import {
   Link,
   Outlet,
   Scripts,
+  useCanGoBack,
   useNavigate,
+  useRouterState,
 } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { PageScroll } from "~/components/PageScroll";
 import type { SessionData } from "~/features/auth/auth.functions";
 import "../app.css";
-import { AcornIcon } from "~/components/AcornIcon";
+import { AcornMark } from "~/components/AcornMark";
 import { Button, buttonClass } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
-import { logout } from "~/features/auth/auth.functions";
 import { authOptions } from "~/features/auth/auth.queries";
 import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { InstallDialog } from "~/features/install/InstallOffer";
+import { cn } from "~/lib/cn";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -184,13 +186,6 @@ function RootDocument({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { auth, queryClient } = Route.useRouteContext();
 
-  const handleLogout = useCallback(async () => {
-    await logout();
-    queryClient.clear();
-    clear();
-    window.location.href = "/";
-  }, [queryClient]);
-
   // Register service worker for PWA support + enable CSS :active on iOS Safari
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -259,120 +254,24 @@ function RootComponent() {
         className="h-dvh overflow-hidden flex flex-col relative z-[2]"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <nav
-          className={`shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
-          style={{
-            background: "var(--color-bg)",
-            borderBottom: "1px solid var(--color-line)",
-          }}
-        >
-          <div className="max-w-[1100px] mx-auto px-4 sm:px-6 flex items-center justify-between h-12">
-            <div className="flex items-center gap-1 sm:gap-2">
-              <Link
-                to="/"
-                className="flex items-center no-underline cursor-pointer text-accent"
-                onClick={() => {
-                  SoundEngine.click();
-                  countSwitchTap();
-                  topIfHere("/");
-                }}
-              >
-                <AcornIcon size={24} />
-              </Link>
-              {import.meta.env.DEV && (
-                <button
-                  type="button"
-                  onClick={switchSite}
-                  title="Go to the live site"
-                  className="dg-press text-[0.65rem] font-bold text-movie tracking-wider bg-movie/10 border border-movie/30 rounded-sm px-1.5 py-0.5"
-                >
-                  DEV
-                </button>
-              )}
-
-              <div className="hidden sm:flex items-center gap-1">
-                {auth && (
-                  <NavButton to="/" exact>
-                    catalog
-                  </NavButton>
-                )}
-                <NavButton to="/search" exact={false}>
-                  search
-                </NavButton>
-                {auth && (
-                  <NavButton to="/profile" exact>
-                    profile
-                  </NavButton>
-                )}
-                {auth && (
-                  <button
-                    type="button"
-                    onClick={() => setShowFeedback(true)}
-                    className="dg-press no-underline text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border bg-transparent border-transparent text-ink-2"
-                  >
-                    feedback
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1">
-              {auth ? (
-                <>
-                  <Link
-                    to="/profile"
-                    className="text-xs text-accent mr-2 no-underline hover:text-accent"
-                    onClick={() => SoundEngine.click()}
-                  >
-                    {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
-                  </Link>
-                  <div className="mx-1 w-px h-4 bg-line" />
-                  <Button size="small" onClick={handleLogout}>
-                    Sign out
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <SoundToggle />
-                  <LinkButton
-                    to="/login"
-                    size="small"
-                    className="max-sm:hidden"
-                    onClick={() => SoundEngine.click()}
-                  >
-                    Sign in
-                  </LinkButton>
-                </>
-              )}
-            </div>
-          </div>
-        </nav>
+        <TopBar onFeedback={() => setShowFeedback(true)} />
         <Outlet />
-        <footer className="hidden sm:block border-t border-line px-6 py-2 shrink-0">
-          <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-ink-3">
-            <span className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowHelp(true)}
-                className="dg-press text-ink-3 hover:text-ink-2 bg-transparent border-none p-0 text-[0.7rem]"
-              >
-                shortcuts (?)
-              </button>
-            </span>
+        <footer className="max-sm:hidden shrink-0 border-t border-line">
+          <div
+            className={`${PAGE_WIDTH} h-8 flex items-center justify-between text-meta text-ink-3`}
+          >
+            <button type="button" className="linklike" onClick={() => setShowHelp(true)}>
+              Shortcuts (?)
+            </button>
             <span>
-              data from{" "}
-              <a
-                href="https://www.wikidata.org"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ink-3 underline decoration-line hover:text-ink-2"
-              >
+              Data from{" "}
+              <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
                 Wikidata
               </a>
             </span>
           </div>
         </footer>
-        <BottomNav onFeedback={() => setShowFeedback(true)} />
+        {auth && <BottomBar onFeedback={() => setShowFeedback(true)} />}
       </div>
 
       {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
@@ -447,105 +346,123 @@ function NotFound() {
   );
 }
 
-function NavButton({
-  to,
-  exact,
-  children,
-}: {
-  to: string;
-  exact: boolean;
-  children: React.ReactNode;
-}) {
+/** The bar and footer are as wide as the pages under them, so their edges line up. */
+const PAGE_WIDTH = "max-w-[1100px] mx-auto w-full px-4 sm:px-6";
+
+/** The pages the phone's bottom bar leads to. Anywhere else, a phone offers "back" instead. */
+const TAB_PATHS = ["/", "/search", "/profile"];
+
+const press = (path?: string) => () => {
+  SoundEngine.click();
+  if (path) topIfHere(path);
+};
+
+/**
+ * The bar across the top: the name, then where you can go, then you. Under 640 wide the places
+ * are in the bottom bar instead, and a page that is not one of them shows "back" for the name.
+ */
+function TopBar({ onFeedback }: { onFeedback: () => void }) {
+  const { auth } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const offersBack = useCanGoBack() && !TAB_PATHS.includes(pathname);
+  // Signed out there is no bottom bar, so the places stay up here at every width.
+  const place = auth ? "max-sm:hidden" : undefined;
+
   return (
-    <Link
-      to={to}
-      activeOptions={{ exact }}
-      className="dg-press no-underline text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border relative"
-      activeProps={{
-        className: "bg-surface border-accent text-accent font-semibold",
-      }}
-      inactiveProps={{
-        className: "bg-transparent border-transparent text-ink-2",
-      }}
-      onClick={() => {
-        SoundEngine.click();
-        topIfHere(to);
-      }}
-    >
-      {children}
-    </Link>
+    <header className="bar">
+      <div className={`${PAGE_WIDTH} h-full flex items-stretch gap-4 sm:gap-6`}>
+        {offersBack && (
+          <button
+            type="button"
+            className="linklike sm:hidden"
+            onClick={() => {
+              SoundEngine.navBack();
+              window.history.back();
+            }}
+          >
+            ‹ Back
+          </button>
+        )}
+        <Link
+          to="/"
+          className={cn("brand", offersBack && "max-sm:hidden")}
+          onClick={() => {
+            countSwitchTap();
+            press("/")();
+          }}
+        >
+          <AcornMark />
+          <span className="wm">donguri</span>
+        </Link>
+        {import.meta.env.DEV && (
+          <Button
+            size="small"
+            className="self-center"
+            onClick={switchSite}
+            title="Go to the live site"
+          >
+            Dev
+          </Button>
+        )}
+
+        <nav className="nav ml-auto" aria-label="Main">
+          {auth && (
+            <Link to="/" activeOptions={{ exact: true }} className={place} onClick={press("/")}>
+              Catalog
+            </Link>
+          )}
+          <Link to="/search" className={place} onClick={press()}>
+            Search
+          </Link>
+          {auth ? (
+            <>
+              <button type="button" className={cn("linklike", place)} onClick={onFeedback}>
+                Feedback
+              </button>
+              <Link to="/profile" onClick={press("/profile")}>
+                {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
+              </Link>
+            </>
+          ) : (
+            <span className="flex items-center gap-2">
+              <SoundToggle />
+              <LinkButton to="/login" size="small" onClick={press()}>
+                Sign in
+              </LinkButton>
+            </span>
+          )}
+        </nav>
+      </div>
+    </header>
   );
 }
 
-function BottomNav({ onFeedback }: { onFeedback: () => void }) {
-  const { auth } = Route.useRouteContext();
-  const base =
-    "flex-1 flex flex-col items-center justify-center gap-0.5 no-underline py-2 active:scale-95 active:opacity-80";
-  const active = { className: `${base} text-accent` };
-  const inactive = { className: `${base} text-ink-3` };
-
-  if (!auth) return null;
-
+/** A phone's navigation: the same places as the top bar, under the thumb. */
+function BottomBar({ onFeedback }: { onFeedback: () => void }) {
   return (
-    <nav
-      className="sm:hidden shrink-0 border-t border-line z-30"
-      style={{
-        background: "var(--color-bg)",
-        paddingBottom: "env(safe-area-inset-bottom)",
-      }}
-    >
-      <div className="flex items-stretch h-14">
-        <Link
-          to="/"
-          activeOptions={{ exact: true }}
-          activeProps={active}
-          inactiveProps={inactive}
-          onClick={() => {
-            SoundEngine.click();
-            topIfHere("/");
-          }}
-        >
-          <Bookmark size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">catalog</span>
-        </Link>
-
-        <Link
-          to="/search"
-          activeOptions={{ exact: false }}
-          activeProps={active}
-          inactiveProps={inactive}
-          onClick={() => SoundEngine.click()}
-        >
-          <MagnifyingGlass size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">search</span>
-        </Link>
-
-        <Link
-          to="/profile"
-          activeOptions={{ exact: true }}
-          activeProps={active}
-          inactiveProps={inactive}
-          onClick={() => {
-            SoundEngine.click();
-            topIfHere("/profile");
-          }}
-        >
-          <UserCircle size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">profile</span>
-        </Link>
-
-        <button
-          type="button"
-          className={`${base} bg-transparent border-0 text-ink-3`}
-          onClick={() => {
-            SoundEngine.click();
-            onFeedback();
-          }}
-        >
-          <ChatTeardropDots size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">feedback</span>
-        </button>
-      </div>
+    <nav className="tabbar sm:hidden" aria-label="Main">
+      <Link to="/" activeOptions={{ exact: true }} onClick={press("/")}>
+        <Books size={22} />
+        Catalog
+      </Link>
+      <Link to="/search" onClick={press()}>
+        <MagnifyingGlass size={22} />
+        Search
+      </Link>
+      <Link to="/profile" onClick={press("/profile")}>
+        <User size={22} />
+        Profile
+      </Link>
+      <button
+        type="button"
+        onClick={() => {
+          SoundEngine.click();
+          onFeedback();
+        }}
+      >
+        <ChatTeardropDots size={22} />
+        Feedback
+      </button>
     </nav>
   );
 }
@@ -560,16 +477,15 @@ function SoundToggle() {
   return (
     <Button
       icon
+      size="small"
       onClick={() => {
         const next = SoundEngine.toggle();
         setOn(next);
         if (next) SoundEngine.toggleOn();
       }}
-      style={{ color: on ? "var(--color-ink-2)" : "var(--color-ink-3)" }}
-      aria-label={on ? "Mute sounds" : "Unmute sounds"}
-      title={on ? "Mute sounds" : "Unmute sounds"}
+      title={on ? "Turn sound off" : "Turn sound on"}
     >
-      {on ? <SpeakerHigh size={13} weight="bold" /> : <SpeakerNone size={13} weight="bold" />}
+      {on ? <SpeakerHigh size={14} /> : <SpeakerNone size={14} />}
     </Button>
   );
 }
