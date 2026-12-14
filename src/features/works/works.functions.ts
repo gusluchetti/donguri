@@ -107,7 +107,8 @@ export const getRandomWorkId = createServerFn({ method: "GET" }).handler(() => r
  */
 export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(async () => {
   const page = await listWorkRows({}, { limit: 100 });
-  const samples: WorkView[] = page.items.map((work) => toWorkView(work)).filter((m) => m.posterUrl);
+  // Every title has a poster now (drawn where there is no picture), so any of them can be shown.
+  const samples: WorkView[] = page.items.map((work) => toWorkView(work));
 
   // Seeded PRNG (mulberry32)
   let t = (Math.floor(Date.now() / 1_800_000) | 0) + 0x6d_2b_79_f5;

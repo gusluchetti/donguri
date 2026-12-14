@@ -329,7 +329,7 @@ function Rail({ entries, waiting }: { entries: CatalogEntry[]; waiting: CatalogE
 
   return (
     <aside className="rail">
-      <h2>This year</h2>
+      <h2 className="sh">This year</h2>
       <p className="big">
         <b>{figures.done}</b> {figures.done === 1 ? "title" : "titles"} done
         {figures.average != null && (
@@ -341,13 +341,13 @@ function Rail({ entries, waiting }: { entries: CatalogEntry[]; waiting: CatalogE
       {figures.done > 0 && <KindBars counts={figures.kinds} />}
       {figures.rated && (
         <>
-          <h2>Your ratings</h2>
+          <h2 className="sh">Your ratings</h2>
           <RatingChart counts={figures.ratings} />
         </>
       )}
       {longest.length > 0 && (
         <>
-          <h2>Planned the longest</h2>
+          <h2 className="sh">Planned the longest</h2>
           <ul className="mini">
             {longest.map((item) => (
               <li key={item.id}>

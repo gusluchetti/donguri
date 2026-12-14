@@ -1,7 +1,5 @@
-import { ArrowLeft } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
-import { Button } from "~/components/Button";
 import { PageScroll } from "~/components/PageScroll";
 import { TitlesTable, useAdultTitles } from "~/features/works/components/RelatedWorks";
 import { collectionOptions } from "~/features/works/works.queries";
@@ -50,34 +48,13 @@ function CollectionPage() {
 
   return (
     <PageScroll className="overflow-x-hidden">
-      <div className="page py-6 sm:py-8">
-        <div className="flex items-center gap-1.5 mb-4">
-          <Button size="small" onClick={() => window.history.back()}>
-            <ArrowLeft size={14} weight="bold" /> back
-          </Button>
-        </div>
-
-        <div
-          className="rounded border border-line bg-surface mb-6 sm:mb-8"
-          style={{ padding: "clamp(8px, 2%, 16px)" }}
-        >
-          <div className="text-[0.7rem] text-ink-3 uppercase tracking-wider">
-            {TYPE_LABEL[data.type]}
-          </div>
-          <h1
-            className="font-serif font-normal m-0 leading-[1.15] tracking-[-0.03em]"
-            style={{ fontSize: "clamp(1.4rem, 4vw, 2.25rem)" }}
-          >
-            {data.title}
-          </h1>
-          {data.description && (
-            <p className="text-[0.8rem] text-ink-2 m-0 mt-1">{data.description}</p>
-          )}
-          <div className="text-[0.75rem] text-ink-3 mt-2">
-            {members.length} titles
-            {tracked > 0 ? ` · ${tracked} tracked` : ""}
-          </div>
-        </div>
+      <div className="page py-4 sm:py-6">
+        <h1 className="page-title">{data.title}</h1>
+        <p className="meta m-0 mt-0.5">
+          {TYPE_LABEL[data.type]} · {members.length} {members.length === 1 ? "title" : "titles"}
+          {tracked > 0 && ` · ${tracked} in your catalog`}
+        </p>
+        {data.description && <p className="m-0 mt-1 mb-3">{data.description}</p>}
 
         {members.length === 0 ? (
           <p className="meta m-0">Nothing from this collection is in donguri yet.</p>

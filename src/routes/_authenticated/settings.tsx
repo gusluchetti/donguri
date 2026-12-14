@@ -1,8 +1,9 @@
-import { ArrowLeft, SpeakerHigh, SpeakerNone } from "@phosphor-icons/react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useId, useState } from "react";
 import { Button } from "~/components/Button";
+import { Choice } from "~/components/Choice";
 import { PageScroll } from "~/components/PageScroll";
+import { SectionHeading } from "~/components/SectionHeading";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
@@ -18,33 +19,31 @@ export const Route = createFileRoute("/_authenticated/settings")({
 function SettingsPage() {
   return (
     <PageScroll>
-      <div className="max-w-[600px] mx-auto px-6 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/profile"
-            className="text-ink-2 hover:text-ink no-underline"
-            onClick={() => SoundEngine.navBack()}
-          >
-            <ArrowLeft size={20} weight="bold" />
-          </Link>
-          {/* Five quick taps: the hidden switch to the other site (see site-switch.ts). */}
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents: a hidden shortcut, not a control */}
-          <h1 className="font-serif text-[1.6rem] font-normal m-0" onClick={() => countSwitchTap()}>
-            settings
-          </h1>
+      <div className="page py-4 sm:py-6">
+        {/* Five quick taps: the hidden switch to the other site (see site-switch.ts). */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: a hidden shortcut, not a control */}
+        <h1 className="page-title" onClick={() => countSwitchTap()}>
+          Settings
+        </h1>
+        <div className="split">
+          <SoundSection />
+          <ConnectedSignIns />
+          <AppSection />
         </div>
-
-        <SoundSection />
-        <ConnectedSignIns />
-        <AppSection />
       </div>
     </PageScroll>
   );
 }
 
+const ON_OFF = [
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+] as const;
+
 function SoundSection() {
   const [on, setOn] = useState(true);
   const [vol, setVol] = useState(1);
+  const volumeId = useId();
 
   useEffect(() => {
     setOn(SoundEngine.isEnabled());
@@ -52,33 +51,33 @@ function SoundSection() {
   }, []);
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-ink-3 m-0">sound</h2>
-      <button
-        type="button"
-        onClick={() => {
-          const next = SoundEngine.toggle();
-          setOn(next);
-          if (next) SoundEngine.toggleOn();
+    <section className="mt-4">
+      <SectionHeading>Sound</SectionHeading>
+      <Choice
+        label="Sound"
+        options={ON_OFF}
+        value={on ? "on" : "off"}
+        onChange={(next) => {
+          if ((next === "on") === on) return;
+          const now = SoundEngine.toggle();
+          setOn(now);
+          if (now) SoundEngine.toggleOn();
         }}
-        className="dg-press flex items-center gap-3 bg-transparent border border-line rounded p-3 hover:border-line-strong w-full text-left"
-      >
-        {on ? (
-          <SpeakerHigh size={20} weight="bold" className="text-accent shrink-0" />
-        ) : (
-          <SpeakerNone size={20} weight="bold" className="text-ink-3 shrink-0" />
-        )}
-        <span className="text-sm text-ink">{on ? "Sound on" : "Sound off"}</span>
-      </button>
-      <div className="flex items-center gap-3 px-1">
+        className="mt-3 max-w-[320px]"
+      />
+      <div className="flex items-center gap-3 mt-3 max-w-[320px]">
+        <label htmlFor={volumeId} className="text-ink-2">
+          Volume
+        </label>
         <input
+          id={volumeId}
           type="range"
           min={0}
           max={1}
           step={0.01}
           value={vol}
           disabled={!on}
-          className="dg-range flex-1"
+          className="range flex-1"
           onChange={(e) => {
             const v = Number.parseFloat(e.target.value);
             setVol(v);
@@ -91,9 +90,7 @@ function SoundSection() {
             if (on) SoundEngine.click();
           }}
         />
-        <span className="text-[0.7rem] text-ink-3 tabular-nums w-8 text-right">
-          {Math.round(vol * 100)}
-        </span>
+        <span className="meta tabular-nums w-8 text-right">{Math.round(vol * 100)}</span>
       </div>
     </section>
   );
@@ -142,21 +139,21 @@ function AppSection() {
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-ink-3 m-0">app</h2>
-      <div className="flex flex-wrap items-center gap-2">
+    <section className="mt-4">
+      <SectionHeading>App</SectionHeading>
+      <div className="flex flex-wrap items-center gap-2 mt-3">
         <Button onClick={check} disabled={state === "checking"}>
-          {state === "checking" ? "checking" : "check for update"}
+          {state === "checking" ? (
+            <span className="dg-ellipsis">Checking</span>
+          ) : (
+            "Check for update"
+          )}
         </Button>
-        {state === "current" && <Button onClick={reloadApp}>reload anyway</Button>}
+        {state === "current" && <Button onClick={reloadApp}>Reload anyway</Button>}
       </div>
-      {state === "current" && (
-        <p className="text-[0.75rem] text-ink-3 m-0">This is the latest version.</p>
-      )}
+      {state === "current" && <p className="meta m-0 mt-2">This is the latest version.</p>}
       {state === "failed" && (
-        <p className="text-[0.75rem] text-ink-3 m-0">
-          Could not check. Try again when you are online.
-        </p>
+        <p className="meta m-0 mt-2">Could not check. Try again when you are online.</p>
       )}
     </section>
   );
@@ -166,9 +163,9 @@ function AppSection() {
 function InstallEntry() {
   if (useInstallOffer() === "hidden") return null;
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-ink-3 m-0">app</h2>
-      <Button onClick={showInstall} className="self-start">
+    <section className="mt-4">
+      <SectionHeading>App</SectionHeading>
+      <Button onClick={showInstall} className="mt-3">
         Add to home screen
       </Button>
     </section>

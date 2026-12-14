@@ -1,24 +1,5 @@
 /** What tracking a title involves: statuses and their wording, ratings, watched episodes. */
 
-/** Maps 0–100 rating to a color: dark red → amber → green. */
-export function ratingColor(value: number | null): string | undefined {
-  if (value == null || value === 0) return undefined;
-  const t = value / 100;
-  let h: number, s: number, l: number;
-  if (t <= 0.5) {
-    const p = t / 0.5;
-    h = 0 + p * 40;
-    s = 70 + p * 10;
-    l = 57 + p * 10;
-  } else {
-    const p = (t - 0.5) / 0.5;
-    h = 40 + p * 100;
-    s = 80 - p * 20;
-    l = 67 - p * 10;
-  }
-  return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
-}
-
 /** The order statuses are listed in: what is under way first. */
 export const STATUS_ORDER = ["started", "planned", "done", "archived"] as const;
 export type StatusValue = (typeof STATUS_ORDER)[number];

@@ -3,14 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
+import { SectionHeading } from "~/components/SectionHeading";
 import {
   getSignInMethods,
   initiateLogin,
   initiateOAuthLogin,
 } from "~/features/auth/auth.functions";
 
+/** The ways to sign in: Bluesky first, then whatever else this server can complete. */
 export function SignInSection() {
-  // Only offer what this server can actually complete.
   const { data: methods } = useQuery({
     queryKey: ["sign-in-methods"],
     queryFn: () => getSignInMethods(),
@@ -19,51 +20,40 @@ export function SignInSection() {
   const others = Boolean(methods?.google || methods?.github);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="text-[0.8rem] text-ink-2 uppercase tracking-wider">Sign in</div>
-
+    <>
       <BlueskyLoginForm lastUsed={methods?.lastUsed === "atproto"} />
-
       {others && (
-        <div className="flex items-center gap-3">
-          <div className="flex-1 border-t border-line" />
-          <span className="text-[0.75rem] text-ink-3">or</span>
-          <div className="flex-1 border-t border-line" />
-        </div>
+        <section className="mt-6">
+          <SectionHeading>Other ways</SectionHeading>
+          <div className="flex flex-col gap-2 pt-3">
+            {methods?.google && (
+              <OAuthButton
+                provider="google"
+                label="Continue with Google"
+                lastUsed={methods.lastUsed === "google"}
+                icon={<GoogleLogo size={16} />}
+              />
+            )}
+            {methods?.github && (
+              <OAuthButton
+                provider="github"
+                label="Continue with GitHub"
+                lastUsed={methods.lastUsed === "github"}
+                icon={<GithubLogo size={16} />}
+              />
+            )}
+          </div>
+          <p className="meta m-0 mt-2">
+            With Google or GitHub, your catalog is private and kept on donguri only.
+          </p>
+        </section>
       )}
-
-      {others && (
-        <div className="flex flex-col gap-2">
-          {methods?.google && (
-            <OAuthButton
-              provider="google"
-              label="Continue with Google"
-              lastUsed={methods.lastUsed === "google"}
-              icon={<GoogleLogo size={16} weight="bold" />}
-            />
-          )}
-          {methods?.github && (
-            <OAuthButton
-              provider="github"
-              label="Continue with GitHub"
-              lastUsed={methods.lastUsed === "github"}
-              icon={<GithubLogo size={16} weight="bold" />}
-            />
-          )}
-        </div>
-      )}
-    </div>
+    </>
   );
 }
 
-/** Marks the sign-in this browser used last, so a returning user picks the same one. */
-function LastUsed() {
-  return (
-    <span className="normal-case tracking-normal text-[0.65rem] text-ink-2 border border-line rounded-sm px-1.5 py-px font-semibold">
-      last used
-    </span>
-  );
-}
+/** Said beside the sign-in this browser used last, so a returning person picks the same one. */
+const LAST_USED = "last used";
 
 function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
   const [handle, setHandle] = useState("");
@@ -91,32 +81,24 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
   };
 
   return (
-    <div className="border border-line rounded p-4 sm:p-5 bg-surface">
-      <div className="flex items-center gap-2 text-ink-2 text-[0.8rem] uppercase tracking-wider mb-3">
-        <a
-          href="https://atproto.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-inherit no-underline hover:text-accent"
-        >
-          Bluesky
-        </a>
-        <span className="normal-case tracking-normal text-[0.65rem] text-accent border border-accent/30 rounded-sm px-1.5 py-px font-semibold">
-          recommended
-        </span>
-        {lastUsed && <LastUsed />}
-      </div>
-
-      {!useHandle ? (
-        <Button variant="primary" disabled={loading} onClick={() => signIn()} className="w-full">
-          {loading ? <span className="dg-ellipsis">Opening Bluesky</span> : "Sign in with Bluesky"}
-        </Button>
-      ) : (
-        <form onSubmit={onSubmit}>
-          <label htmlFor={inputId} className="sr-only">
-            Your handle
-          </label>
-          <div className="flex flex-col sm:flex-row gap-2">
+    <section className="mt-4">
+      <SectionHeading end={lastUsed ? `Recommended · ${LAST_USED}` : "Recommended"}>
+        Bluesky
+      </SectionHeading>
+      <div className="pt-3">
+        {!useHandle ? (
+          <Button variant="primary" disabled={loading} onClick={() => signIn()} className="w-full">
+            {loading ? (
+              <span className="dg-ellipsis">Opening Bluesky</span>
+            ) : (
+              "Sign in with Bluesky"
+            )}
+          </Button>
+        ) : (
+          <form onSubmit={onSubmit} className="flex gap-2">
+            <label htmlFor={inputId} className="sr-only">
+              Your handle
+            </label>
             <Field
               id={inputId}
               value={handle}
@@ -126,32 +108,37 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              className="flex-1"
+              className="flex-1 min-w-0"
             />
             <Button type="submit" variant="primary" disabled={loading || !handle.trim()}>
               {loading ? <span className="dg-ellipsis">Signing in</span> : "Sign in"}
             </Button>
-          </div>
-        </form>
+          </form>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="m-0 mt-2 font-semibold">
+          {error}
+        </p>
       )}
-
-      {error && <p className="text-movie text-[0.8rem] mt-2">{error}</p>}
-
       <button
         type="button"
         onClick={() => {
           setUseHandle(!useHandle);
           setError(null);
         }}
-        className="mt-3 p-0 bg-transparent border-0 cursor-pointer text-[0.75rem] text-ink-2 underline hover:text-accent"
+        className="linklike text-meta mt-2"
       >
         {useHandle ? "Sign in with Bluesky instead" : "Account on another server? Use your handle"}
       </button>
-      <p className="text-[0.75rem] text-ink-3 mt-2">
-        Your catalog is saved to your Bluesky account, so you can take it with you. Like your posts
-        there, it is public.
+      <p className="meta m-0 mt-2">
+        Your catalog is saved to your Bluesky account, in the open{" "}
+        <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">
+          AT Protocol
+        </a>{" "}
+        format, so you can take it with you. Like your posts there, it is public.
       </p>
-    </div>
+    </section>
   );
 }
 
@@ -186,7 +173,7 @@ function OAuthButton({
         <>
           {icon}
           {label}
-          {lastUsed && <LastUsed />}
+          {lastUsed && <span className="font-normal text-ink-3">{` · ${LAST_USED}`}</span>}
         </>
       )}
     </Button>

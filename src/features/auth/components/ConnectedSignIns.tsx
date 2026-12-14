@@ -2,6 +2,7 @@ import { At, GithubLogo, GoogleLogo } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "~/components/Button";
+import { SectionHeading } from "~/components/SectionHeading";
 import {
   answerMerge,
   disconnectSignIn,
@@ -16,9 +17,9 @@ type Provider = (typeof PROVIDERS)[number];
 
 const NAME: Record<Provider, string> = { atproto: "Bluesky", google: "Google", github: "GitHub" };
 const ICON: Record<Provider, React.ReactNode> = {
-  atproto: <At size={18} weight="bold" />,
-  google: <GoogleLogo size={18} weight="bold" />,
-  github: <GithubLogo size={18} weight="bold" />,
+  atproto: <At size={16} />,
+  google: <GoogleLogo size={16} />,
+  github: <GithubLogo size={16} />,
 };
 
 /** Dates read the same everywhere in the app: 2026-12-13. */
@@ -91,23 +92,21 @@ export function ConnectedSignIns() {
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-ink-3 m-0">
-        sign-ins
-      </h2>
+    <section className="mt-4">
+      <SectionHeading>Sign-ins</SectionHeading>
 
       {data.merge && (
-        <div className="border border-accent/40 rounded p-3 flex flex-col gap-3 bg-surface">
-          <p className="text-sm text-ink m-0">
+        <div className="py-2 border-b border-line-strong">
+          <p className="m-0">
             That {NAME[data.merge.provider]} sign-in
             {data.merge.handle ? ` (${data.merge.handle})` : ""} already has its own account, with{" "}
             {data.merge.entries} {data.merge.entries === 1 ? "title" : "titles"} in its catalog.
           </p>
-          <p className="text-[0.8rem] text-ink-2 m-0">
+          <p className="meta m-0 mt-1">
             Merging moves its catalog and sign-ins into this account and deletes the other one.
             Where both have the same title, the one edited last is kept. This cannot be undone.
           </p>
-          <div className="flex gap-2">
+          <div className="flex gap-2 mt-2">
             <Button variant="primary" disabled={busy !== null} onClick={() => answer(true)}>
               {busy === "merge" ? <span className="dg-ellipsis">Merging</span> : "Merge accounts"}
             </Button>
@@ -118,35 +117,47 @@ export function ConnectedSignIns() {
         </div>
       )}
 
-      <ul className="list-none m-0 p-0 flex flex-col gap-2">
-        {data.signIns.map((s) => (
-          <li key={s.id} className="flex items-center gap-3 border border-line rounded p-3">
-            <span className="text-ink-2 shrink-0">{ICON[s.provider]}</span>
-            <span className="flex flex-col min-w-0 flex-1">
-              <span className="text-sm text-ink truncate">
-                {NAME[s.provider]}
-                {s.handle ? ` · ${s.handle}` : ""}
-              </span>
-              <span className="text-[0.75rem] text-ink-3">
-                last used {day(s.lastLoginAt)}
-                {s.current && <span className="text-accent"> · signed in with this</span>}
-              </span>
-            </span>
-            {!s.current && (
-              <Button
-                size="small"
-                disabled={busy !== null}
-                onClick={() => disconnect(s.id, NAME[s.provider])}
-              >
-                {busy === s.id ? <span className="dg-ellipsis">Removing</span> : "disconnect"}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
+      <table className="rt">
+        <thead>
+          <tr>
+            <th>Sign-in</th>
+            <th>Last used</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {data.signIns.map((s) => (
+            <tr key={s.id}>
+              <td>
+                <span className="tc">
+                  {ICON[s.provider]}
+                  <span className="min-w-0 text-ink">
+                    {NAME[s.provider]}
+                    {s.handle ? ` \u00b7 ${s.handle}` : ""}
+                  </span>
+                </span>
+              </td>
+              <td className="when">{day(s.lastLoginAt)}</td>
+              <td className="act">
+                {s.current ? (
+                  "Signed in with this"
+                ) : (
+                  <Button
+                    size="small"
+                    disabled={busy !== null}
+                    onClick={() => disconnect(s.id, NAME[s.provider])}
+                  >
+                    {busy === s.id ? <span className="dg-ellipsis">Removing</span> : "Disconnect"}
+                  </Button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
 
       {canConnect.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 mt-3">
           {canConnect.map((p) => (
             <Button key={p} disabled={busy !== null} onClick={() => connect(p)}>
               {busy === p ? (
@@ -162,12 +173,16 @@ export function ConnectedSignIns() {
         </div>
       )}
       {canConnect.includes("atproto") && (
-        <p className="text-[0.75rem] text-ink-3 m-0">
+        <p className="meta m-0 mt-2">
           Once you sign in with Bluesky, your catalog is saved to your Bluesky account, where it is
           public.
         </p>
       )}
-      {error && <p className="text-movie text-[0.8rem] m-0">{error}</p>}
+      {error && (
+        <p role="alert" className="m-0 mt-2 font-semibold">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
