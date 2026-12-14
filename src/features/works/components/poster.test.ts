@@ -93,24 +93,24 @@ describe("posterSpec", () => {
     expect(of("tv").screenId).not.toBe(of("game").screenId);
   });
 
-  it("puts one large mark behind the letters, the same for a whole series", () => {
+  it("washes the ground from one corner, the same for a whole series", () => {
     const of = (title: string, kind: "movie" | "tv" | "anime" | "game" = "movie", genre = "") =>
-      posterSpec({ title, kind, genre }, "dark", MOVIE, 80).backdrop;
-    expect(of("Dune")).toMatch(/^(radial|linear)-gradient\(.*oklch\(0\.360 0\.080 \d+\)/);
-    // A film and a show of one series, whatever their genres: one mark.
+      posterSpec({ title, kind, genre }, "dark", MOVIE, 80).wash;
+    expect(of("Dune")).toMatch(
+      /^linear-gradient\(\d+deg, oklch\(0\.430 0\.120 \d+\), transparent 85%\)$/,
+    );
+    // A film and a show of one series, whatever their genres: one wash.
     expect(of("Star Wars: Episode IV – A New Hope", "movie", "sci-fi adventure")).toBe(
       of("Star Wars: Andor", "tv", "sci-fi thriller"),
     );
     expect(of("Toy Story")).toBe(of("Toy Story 3"));
     // Titles on their own each have their own.
     expect(new Set(["Alien", "Dune", "Solaris", "Akira"].map((t) => of(t))).size).toBe(4);
-    const marks = Array.from({ length: 40 }, (_, i) => of(`Title ${String.fromCharCode(65 + i)}x`));
-    expect(new Set(marks.map((m) => m.slice(0, 22).replace(/\d.*/, ""))).size).toBeGreaterThan(2);
-    POSTER.backdrop = 0;
+    POSTER.wash = 0;
     try {
       expect(of("Dune")).toBe("");
     } finally {
-      POSTER.backdrop = 0.07;
+      POSTER.wash = 0.14;
     }
   });
 

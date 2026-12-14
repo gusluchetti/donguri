@@ -22,7 +22,7 @@ type Settings = typeof POSTER;
 type Knob = keyof { [K in keyof Settings as Settings[K] extends number ? K : never]: true };
 const DESIGNED: Settings = { ...POSTER };
 // The number at the end changes when the defaults do, so numbers kept from before are dropped.
-const KEPT = "donguri-poster-bench-4";
+const KEPT = "donguri-poster-bench-5";
 
 const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] }[] = [
   {
@@ -51,7 +51,7 @@ const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] 
     knobs: [
       ["lettersScreen", "Size of the screen's marks", 0, 1.4, 0.05],
       ["pitch", "Coarseness of the screen", 0.5, 2.5, 0.05],
-      ["backdrop", "Mark behind the letters", 0, 0.2, 0.01],
+      ["wash", "Wash of color across the ground", 0, 0.4, 0.01],
       ["vivid", "Strength of the colors", 0, 2, 0.05],
       ["contrast", "Letters against ground", -0.1, 0.2, 0.01],
       ["spread", "Hue a genre may shift, degrees", 0, 120, 1],

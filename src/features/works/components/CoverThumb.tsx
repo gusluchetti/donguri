@@ -153,7 +153,7 @@ export function CoverThumb({
       {spec && (
         <div
           className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}
-          style={{ background: spec.backdrop || undefined }}
+          style={{ background: spec.wash || undefined }}
         >
           <svg
             className="absolute inset-0 block w-full h-full"
