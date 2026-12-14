@@ -136,10 +136,10 @@ describe("merges", () => {
       { wikidataId: NEW, kind: "movie", title: "Survivor" },
     ]);
     await db.insert(entries).values([
-      { userId: ann, wikidataId: OLD, status: "completed", rating: 80 },
+      { userId: ann, wikidataId: OLD, status: "done", rating: 80 },
       // Bob tracked both; the entry under the surviving id is the one kept.
       { userId: bob, wikidataId: OLD, status: "planned" },
-      { userId: bob, wikidataId: NEW, status: "completed", rating: 60 },
+      { userId: bob, wikidataId: NEW, status: "done", rating: 60 },
       { userId: bob, wikidataId: OTHER_OLD, status: "planned" },
     ]);
   });
@@ -164,7 +164,7 @@ describe("merges", () => {
     expect(redirect.toId).toBe(NEW);
 
     const annEntries = await db.select().from(entries).where(eq(entries.userId, ann));
-    expect(annEntries).toMatchObject([{ wikidataId: NEW, status: "completed", rating: 80 }]);
+    expect(annEntries).toMatchObject([{ wikidataId: NEW, status: "done", rating: 80 }]);
     const bobEntries = await db.select().from(entries).where(eq(entries.userId, bob));
     expect(bobEntries.map((e) => [e.wikidataId, e.rating]).sort()).toEqual(
       [

@@ -1,4 +1,4 @@
-import { Check, Compass, Minus, Pause, Play, Seal, Star, X } from "@phosphor-icons/react";
+import { Archive, Check, Compass, Minus, Play, Star } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,17 +9,18 @@ import { type EntryView, saveMyEntry } from "~/features/entries/entries.function
 import { useRemoveEntry } from "~/features/entries/entries.mutations";
 import { entryOptions } from "~/features/entries/entries.queries";
 import {
-  availableStatuses,
+  availableTags,
   countWatchedEpisodes,
   markThroughEpisode,
   ratingColor,
   replayCountLabel,
-  STATUS_ACCENT,
-  STATUS_BUTTON_COLORS,
-  STATUS_BUTTON_INACTIVE,
+  STATUS_LABELS,
+  STATUS_ORDER,
   type StatusValue,
-  statusLabel,
+  TAG_LABELS,
+  type TagValue,
   todayISO,
+  toggleTag,
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import { useAction } from "~/hooks/use-action";
@@ -98,7 +99,6 @@ function useRatingKeyboard(
 type TrackingShortcutArgs = {
   loaded: boolean;
   notBusy: boolean;
-  mediaType: string | undefined;
   localStatus: string | null;
   isDirty: boolean;
   ratingMode: boolean;
@@ -112,7 +112,6 @@ type TrackingShortcutArgs = {
 function useTrackingShortcuts({
   loaded,
   notBusy,
-  mediaType,
   localStatus,
   isDirty,
   ratingMode,
@@ -124,17 +123,15 @@ function useTrackingShortcuts({
 }: TrackingShortcutArgs) {
   const statusKeyMap: Record<string, string> = {
     P: "planned",
-    W: "in_progress",
-    O: "on_hold",
-    C: "completed",
-    D: "dropped",
-    M: "mastered",
+    W: "started",
+    D: "done",
+    A: "archived",
   };
 
   for (const [key, status] of Object.entries(statusKeyMap)) {
     // biome-ignore lint/correctness/useHookAtTopLevel: static iteration over constant map
     useHotkey(key, () => setLocalStatus(status), {
-      enabled: loaded && notBusy && statusLabel(status as never, mediaType) !== null,
+      enabled: loaded && notBusy,
     });
   }
 
@@ -154,63 +151,89 @@ const STATUS_ICONS: Record<
   React.ComponentType<{ size: number; className: string }>
 > = {
   planned: Compass,
-  in_progress: Play,
-  on_hold: Pause,
-  completed: Check,
-  mastered: Seal,
-  dropped: X,
+  started: Play,
+  done: Check,
+  archived: Archive,
 };
 
+/** How a chosen and an unchosen status or tag look. One action color, no color per status. */
+const CHOICE_ON = "bg-accent text-on-accent border-accent-bottom";
+const CHOICE_OFF = "border-line-strong text-ink-2 bg-transparent hover:brightness-110";
+
 type StatusButtonsProps = {
-  statuses: StatusValue[];
   localStatus: string | null;
   localReplayCount: number;
-  mediaType?: string;
-  completedDisabled?: boolean;
   onStatusChange: (s: string) => void;
 };
 
-function StatusButtons({
-  statuses,
-  localStatus,
-  localReplayCount,
-  mediaType,
-  completedDisabled,
-  onStatusChange,
-}: StatusButtonsProps) {
+function StatusButtons({ localStatus, localReplayCount, onStatusChange }: StatusButtonsProps) {
   return (
     <div className="flex flex-wrap gap-1.5">
-      {statuses.map((s) => {
+      {STATUS_ORDER.map((s) => {
         const isActive = localStatus === s;
-        const colorClass = STATUS_BUTTON_COLORS[s];
-        const label = statusLabel(s, mediaType);
-        const showBadge = s === "completed" && localReplayCount > 0;
+        const showBadge = s === "done" && localReplayCount > 0;
         const Icon = STATUS_ICONS[s];
-        const disabled = s === "completed" && !isActive && !!completedDisabled;
         return (
           <button
             key={s}
             type="button"
-            onClick={() => !disabled && onStatusChange(s)}
-            disabled={disabled}
+            aria-pressed={isActive}
+            onClick={() => onStatusChange(s)}
             className={cn(
-              "dg-press relative flex items-center justify-center gap-1 text-[0.8rem] py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 rounded-sm border flex-1 min-w-fit lowercase",
-              disabled && "opacity-40 cursor-not-allowed",
-              isActive
-                ? colorClass
-                : `${STATUS_BUTTON_INACTIVE[s]} text-ink-2 bg-transparent hover:brightness-110`,
+              "dg-press relative flex items-center justify-center gap-1 text-[0.8rem] py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 rounded-sm border flex-1 min-w-fit",
+              isActive ? CHOICE_ON : CHOICE_OFF,
             )}
           >
-            <Icon
-              size={15}
-              className={isActive ? "opacity-70" : `opacity-30 ${STATUS_ACCENT[s]}`}
-            />
-            {label}
+            <Icon size={15} className={isActive ? "opacity-70" : "opacity-40"} />
+            {STATUS_LABELS[s]}
             {showBadge && (
-              <span className="absolute -top-1.5 -right-1.5 text-[0.55rem] bg-dg-stamped text-bg px-1 py-px rounded-full leading-none">
+              <span className="absolute -top-1.5 -right-1.5 text-[0.55rem] bg-surface text-ink border border-line-strong px-1 py-px rounded-full leading-none">
                 &times;{localReplayCount + 1}
               </span>
             )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The tags an entry holds; none when there is no entry yet. */
+const tagsOf = (entry: EntryView | null | undefined): TagValue[] => entry?.tags ?? [];
+
+/**
+ * The marks a done title can carry: for a game, that its ending was reached, or all of it.
+ * Nothing is drawn for a title that is not done or a kind that has no tags.
+ */
+function TagButtons({
+  status,
+  mediaType,
+  tags,
+  onChange,
+}: {
+  status: string | null;
+  mediaType?: string;
+  tags: TagValue[];
+  onChange: (tags: TagValue[]) => void;
+}) {
+  const choices = availableTags(mediaType);
+  if (status !== "done" || choices.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 mt-1.5">
+      {choices.map((tag) => {
+        const on = tags.includes(tag);
+        return (
+          <button
+            key={tag}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(toggleTag(tags, tag))}
+            className={cn(
+              "dg-press text-[0.8rem] py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 rounded-sm border",
+              on ? CHOICE_ON : CHOICE_OFF,
+            )}
+          >
+            {TAG_LABELS[tag]}
           </button>
         );
       })}
@@ -471,8 +494,8 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
   );
 }
 
-function ReplayBadge({ replayCount, mediaType }: { replayCount: number; mediaType?: string }) {
-  const label = replayCountLabel(replayCount, mediaType);
+function ReplayBadge({ replayCount }: { replayCount: number }) {
+  const label = replayCountLabel(replayCount);
   if (!label) return null;
   return (
     <span className="text-[0.7rem] text-ink-3 border border-line rounded-sm px-2 py-0.5">
@@ -567,6 +590,7 @@ export function TrackingPanel({
   const [fallbackFav, setFallbackFav] = useState(
     hasInitial ? (initialEntry?.isFavorite ?? false) : false,
   );
+  const [localTags, setLocalTags] = useState<TagValue[]>(tagsOf(initialEntry));
   const [fallbackReplayCount, setFallbackReplayCount] = useState(
     hasInitial ? (initialEntry?.replayCount ?? 0) : 0,
   );
@@ -581,6 +605,8 @@ export function TrackingPanel({
   const localWatchedEpisodes = watchedEpisodesState?.value ?? {};
   const setLocalWatchedEpisodes = watchedEpisodesState?.set;
   const localWatchedAt = watchedAtState?.value ?? null;
+  // Tags belong to a done title: any other status carries none, whatever was picked before.
+  const tags = localStatus === "done" ? localTags : [];
   const setLocalWatchedAt = watchedAtState?.set;
 
   const syncFromEntry = useCallback(
@@ -588,6 +614,7 @@ export function TrackingPanel({
       setLocalRating(e?.rating ?? null);
       setLocalStatus(e?.status ?? null);
       setLocalIsFavorite(e?.isFavorite ?? false);
+      setLocalTags(tagsOf(e));
       setLocalReplayCount(e?.replayCount ?? 0);
       setLocalWatchedEpisodes?.((e?.watchedEpisodes as WatchedEpisodes) ?? {});
       setLocalWatchedAt?.(e?.watchedAt ?? null);
@@ -628,6 +655,7 @@ export function TrackingPanel({
     localRating !== (serverEntry.current?.rating ?? null) ||
     localStatus !== (serverEntry.current?.status ?? null) ||
     localIsFavorite !== (serverEntry.current?.isFavorite ?? false) ||
+    tags.join() !== tagsOf(serverEntry.current).join() ||
     localReplayCount !== (serverEntry.current?.replayCount ?? 0) ||
     JSON.stringify(localWatchedEpisodes) !==
       JSON.stringify((serverEntry.current?.watchedEpisodes as WatchedEpisodes) ?? {}) ||
@@ -652,6 +680,7 @@ export function TrackingPanel({
         ? {
             ...e,
             status,
+            tags,
             rating: localRating,
             isFavorite: localIsFavorite,
             replayCount: localReplayCount,
@@ -665,6 +694,7 @@ export function TrackingPanel({
             mediaType: null,
             animationOrigin: null,
             status,
+            tags,
             rating: localRating,
 
             episodeProgress: null,
@@ -687,6 +717,7 @@ export function TrackingPanel({
             data: {
               wikidataId,
               status,
+              tags,
               rating: localRating,
 
               episodeProgress: prev?.episodeProgress,
@@ -716,6 +747,7 @@ export function TrackingPanel({
   }, [
     entry,
     localStatus,
+    tags,
     localRating,
     localIsFavorite,
     localReplayCount,
@@ -743,6 +775,7 @@ export function TrackingPanel({
     isDirty,
     localRating,
     localIsFavorite,
+    localTags,
     localReplayCount,
     localWatchedEpisodes,
     localWatchedAt,
@@ -761,23 +794,23 @@ export function TrackingPanel({
   const handleStatusChange = useCallback(
     (s: string) => {
       if (s === localStatus) {
-        if (s === "completed" || s === "mastered") {
+        if (s === "done") {
           setLocalReplayCount(localReplayCount + 1);
           onRewatch?.();
         }
         return;
       }
-      if (localStatus === "completed" && s === "in_progress") {
+      if (localStatus === "done" && s === "started") {
         wasCompletedBeforePlaying.current = true;
       }
-      if (s === "completed" && wasCompletedBeforePlaying.current) {
+      if (s === "done" && wasCompletedBeforePlaying.current) {
         wasCompletedBeforePlaying.current = false;
         setLocalReplayCount(localReplayCount + 1);
         onRewatch?.();
       }
 
-      // Check if changing to "completed" for a TV series with episodes
-      if (s === "completed" && totalEpisodes > 0 && setLocalWatchedEpisodes) {
+      // Check if changing to "done" for a TV series with episodes
+      if (s === "done" && totalEpisodes > 0 && setLocalWatchedEpisodes) {
         const isTvSeries = mediaType === "tv_series" || mediaType === "anime";
         if (isTvSeries) {
           const watchedCount = countWatchedEpisodes(localWatchedEpisodes);
@@ -843,7 +876,7 @@ export function TrackingPanel({
   ]);
 
   const handleCancelMarkAll = useCallback(() => {
-    // Just set status to completed without marking episodes
+    // Just set the status to done without marking episodes
     if (pendingCompletedStatus) {
       setLocalStatus(pendingCompletedStatus);
     }
@@ -855,7 +888,6 @@ export function TrackingPanel({
   useTrackingShortcuts({
     loaded,
     notBusy,
-    mediaType,
     localStatus,
     isDirty,
     ratingMode,
@@ -866,7 +898,6 @@ export function TrackingPanel({
     handleRemove,
   });
 
-  const statuses = availableStatuses(mediaType);
   const today = todayISO();
   const wrapperClass = "rounded border border-line bg-surface p-[clamp(8px,2%,16px)] mb-6 sm:mb-8";
 
@@ -878,10 +909,9 @@ export function TrackingPanel({
     );
   }
 
-  const showRating =
-    localStatus === "in_progress" || localStatus === "completed" || localStatus === "mastered";
+  const showRating = localStatus === "started" || localStatus === "done";
 
-  const showReplay = localStatus === "completed" || localStatus === "mastered";
+  const showReplay = localStatus === "done";
 
   return (
     <div className={wrapperClass}>
@@ -904,12 +934,15 @@ export function TrackingPanel({
         )}
       </div>
       <StatusButtons
-        statuses={statuses}
         localStatus={localStatus}
         localReplayCount={localReplayCount}
-        mediaType={mediaType}
-        completedDisabled={false}
         onStatusChange={handleStatusChange}
+      />
+      <TagButtons
+        status={localStatus}
+        mediaType={mediaType}
+        tags={localTags}
+        onChange={setLocalTags}
       />
 
       {showMarkAllPrompt && (
@@ -955,7 +988,7 @@ export function TrackingPanel({
 
       {showReplay && localReplayCount > 0 && (
         <div className="flex items-center gap-2 mt-4">
-          <ReplayBadge replayCount={localReplayCount} mediaType={mediaType} />
+          <ReplayBadge replayCount={localReplayCount} />
           <IconButton
             variant="ghost"
             size="compact"

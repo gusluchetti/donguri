@@ -1,14 +1,8 @@
-import { STATUS_LABELS_GENERIC, type StatusValue } from "~/features/entries/entries.tracking";
+import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
 import { StatusIcon } from "./StatusIcon";
 
-const STATUS_COLOR_MAP: Record<StatusValue, string> = {
-  planned: "var(--color-dg-charted)",
-  in_progress: "var(--color-dg-enroute)",
-  on_hold: "var(--color-dg-paused)",
-  completed: "var(--color-dg-stamped)",
-  mastered: "var(--color-dg-sealed)",
-  dropped: "var(--color-dg-dropped)",
-};
+// A status is a word; it has no color of its own.
+const color = "var(--color-ink-2)";
 
 /** Clickable status indicator with icon + label. */
 export function StatusBadge({
@@ -20,9 +14,7 @@ export function StatusBadge({
   compact?: boolean;
   onClick?: () => void;
 }) {
-  const color = STATUS_COLOR_MAP[status];
-  const label = STATUS_LABELS_GENERIC[status];
-  if (!color) return null;
+  const label = STATUS_LABELS[status];
 
   return (
     <button

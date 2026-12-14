@@ -7,19 +7,6 @@
 @import "../design/tokens.css";
 @import "./fonts.css";
 
-@theme {
-  /*
-   * Old status colors. The design gives a status no color of its own, so these are not tokens;
-   * each goes when the page that still uses it is rebuilt.
-   */
-  --color-dg-charted: hsl(50, 42%, 59%);
-  --color-dg-enroute: hsl(162, 36%, 54%);
-  --color-dg-paused: hsl(36, 6%, 57%);
-  --color-dg-stamped: hsl(148, 40%, 58%);
-  --color-dg-sealed: hsl(20, 78%, 54%);
-  --color-dg-dropped: hsl(170, 10%, 53%);
-}
-
 @layer base {
   :root {
     color-scheme: dark;

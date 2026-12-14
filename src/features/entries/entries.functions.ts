@@ -19,7 +19,7 @@ import {
   workFor,
 } from "~/features/entries/entries.data";
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
-import { STATUS_ORDER } from "~/features/entries/entries.tracking";
+import { STATUS_ORDER, TAG_ORDER } from "~/features/entries/entries.tracking";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
 
@@ -35,6 +35,7 @@ function toEntryView(entry: Entry, work: Work | null) {
     mediaType: work ? mediaTypeOf(work.kind) : null,
     animationOrigin: work?.isAnime ? "anime" : null,
     status: entry.status,
+    tags: entry.tags,
     rating: entry.rating,
     episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
@@ -84,6 +85,7 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     id: entry.id,
     workWikidataId: entry.wikidataId,
     status: entry.status,
+    tags: entry.tags,
     rating: entry.rating,
     episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
@@ -111,6 +113,7 @@ export const saveMyEntry = createServerFn({ method: "POST" })
     z.object({
       wikidataId: z.string().check(z.regex(/^Q\d+$/)),
       status: z.enum(STATUS_ORDER),
+      tags: z.nullish(z.array(z.enum(TAG_ORDER))),
       rating: z.nullish(z.int().check(z.minimum(0), z.maximum(100))),
       isFavorite: z.nullish(z.boolean()),
       replayCount: z.nullish(z.int().check(z.minimum(0))),
@@ -127,6 +130,7 @@ export const saveMyEntry = createServerFn({ method: "POST" })
     const entry = await saveEntry(db, userId, {
       wikidataId: data.wikidataId,
       status: data.status,
+      tags: data.tags,
       rating: data.rating,
       isFavorite: data.isFavorite,
       replayCount: data.replayCount,

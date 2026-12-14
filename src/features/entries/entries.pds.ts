@@ -11,8 +11,11 @@ import { getDb } from "~/db";
 import { type Entry, entries, type Work } from "~/db/schema";
 import { mediaTypeOf } from "~/features/works/works.view";
 import {
+  type EntryStatus,
+  type EntryTag,
   isEntryStatus,
   markSynced,
+  parseTags,
   parseWatchedEpisodes,
   saveEntry,
   workFor,
@@ -24,6 +27,7 @@ export const COLLECTION = "app.donguri.catalog.entry";
 export interface EntryRecord {
   mediaRef: string;
   status: string;
+  tags?: unknown;
   rating?: number;
   isFavorite?: boolean;
   replayCount?: number;
@@ -38,12 +42,27 @@ export interface EntryRecord {
   [other: string]: unknown;
 }
 
-/** v1 wrote a few status names that no longer exist. */
-const LEGACY_STATUS: Record<string, string> = {
-  watching: "in_progress",
+/**
+ * Status names from before the four statuses, and v1's before those. A record keeps its old
+ * name until its entry is next written, so they are still read.
+ */
+const LEGACY_STATUS: Record<string, EntryStatus> = {
   plan_to_watch: "planned",
-  paused: "on_hold",
+  watching: "started",
+  in_progress: "started",
+  paused: "started",
+  on_hold: "started",
+  completed: "done",
+  mastered: "done",
+  dropped: "archived",
 };
+
+/** What an old status name said beyond the status itself: see migration 0036. */
+function legacyTags(record: EntryRecord): EntryTag[] {
+  if (record.status === "mastered") return ["finished", "mastered"];
+  if (record.status === "completed" && record.mediaType === "game") return ["finished"];
+  return [];
+}
 
 /**
  * The record for an entry. `previous` is what the PDS holds now: fields this app does not
@@ -59,11 +78,13 @@ export function toRecord(entry: Entry, work: Work | null, previous?: EntryRecord
     $type: COLLECTION,
     mediaRef: entry.wikidataId,
     status: entry.status,
+    tags: entry.tags,
     isFavorite: entry.isFavorite,
     replayCount: entry.replayCount,
     createdAt: previous?.createdAt ?? entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
   };
+  if (entry.tags.length === 0) delete record.tags;
   if (entry.rating === null) delete record.rating;
   else record.rating = entry.rating;
   if (entry.watchedOn === null) delete record.watchedAt;
@@ -95,6 +116,7 @@ export function fromRecord(record: EntryRecord) {
   return {
     wikidataId: record.mediaRef,
     status,
+    tags: record.status in LEGACY_STATUS ? legacyTags(record) : parseTags(record.tags),
     rating,
     isFavorite: record.isFavorite === true,
     replayCount:

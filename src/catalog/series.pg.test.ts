@@ -180,7 +180,7 @@ describe("episode progress on an entry", () => {
     const watched = { "1": { "1": "2024-05-01", "2": "2024-05-02" } };
     await saveEntry(db, userId, {
       wikidataId: SERIES,
-      status: "in_progress",
+      status: "started",
       watchedEpisodes: watched,
       episodeProgress: 2,
     });
@@ -189,7 +189,7 @@ describe("episode progress on an entry", () => {
       episodeProgress: 2,
     });
 
-    await saveEntry(db, userId, { wikidataId: SERIES, status: "in_progress", watchedEpisodes: {} });
+    await saveEntry(db, userId, { wikidataId: SERIES, status: "started", watchedEpisodes: {} });
     expect(await getEntry(db, userId, SERIES)).toMatchObject({
       watchedEpisodes: {},
       episodeProgress: null,
