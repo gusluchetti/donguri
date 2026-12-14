@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { LinkButton } from "~/components/LinkButton";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { Facts } from "~/features/works/components/Facts";
 import { KindWord } from "~/features/works/components/KindWord";
@@ -33,7 +32,7 @@ function PreviewLog({ work }: { work: FullWork }) {
 
 /**
  * The row picked in the search table, opened before it: what the row already knows at once,
- * then the title's log and facts when they arrive.
+ * then the title's log and facts when they arrive. The title, and "More…" under the facts, open its page.
  */
 export function Preview({
   item,
@@ -42,7 +41,7 @@ export function Preview({
   signedIn,
 }: {
   item: WorkView;
-  /** The line under the title, after the kind: "1989 · 814 ep". */
+  /** The line under the title, after the kind: "1989 · United States · 814 ep". */
   meta: string;
   seen: boolean;
   signedIn: boolean;
@@ -79,10 +78,16 @@ export function Preview({
         </div>
       </div>
       {signedIn && work && <PreviewLog key={work.wikidataId} work={work} />}
-      <LinkButton {...title} className="self-start">
-        Open
-      </LinkButton>
-      {work && <Facts work={work} />}
+      {work && (
+        <Facts
+          work={work}
+          more={
+            <Link {...title} className="text-meta self-start">
+              More…
+            </Link>
+          }
+        />
+      )}
     </aside>
   );
 }

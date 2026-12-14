@@ -2,13 +2,13 @@
  * The design system's four sounds (design/README.md, "Sound"): short, quiet, and made here
  * rather than played from files.
  *
- * - press: a low knock as a button goes down
+ * - press: a low knock as a button, a poster or a tab of the phone's bottom bar goes down
  * - choose: a soft tap when picking in a choice
  * - tick: one per rating the knob passes, higher as the rating rises and firmer on each ten
  * - done: two rising notes on a page's main action
  *
  * Press, choose and done are played for every button, choice and main action by one listener
- * (`listenForSounds`), so no component asks for them. Pages change silently. One switch turns
+ * (`listenForSounds`), so no component asks for them. A page change itself is silent. One switch turns
  * all sound off, and the choice is remembered.
  */
 const KEY = "dg-sound";
@@ -87,8 +87,10 @@ const enabled = (el: Element) => !(el as HTMLButtonElement).disabled;
  */
 export function listenForSounds(): () => void {
   const down = (event: PointerEvent) => {
-    const el = (event.target as Element).closest?.(".btn:not(.btn-primary), .seg > button");
-    if (el && enabled(el)) playSound(el.classList.contains("btn") ? "press" : "choose");
+    const el = (event.target as Element).closest?.(
+      ".btn:not(.btn-primary), .tile, .tabbar > *, .seg > button",
+    );
+    if (el && enabled(el)) playSound(el.matches(".seg > button") ? "choose" : "press");
   };
   const click = (event: MouseEvent) => {
     const el = (event.target as Element).closest?.(".btn-primary");
