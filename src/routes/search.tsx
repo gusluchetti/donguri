@@ -17,6 +17,7 @@ import { useSaveEntry } from "~/features/entries/entries.mutations";
 import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { KindWord } from "~/features/works/components/KindWord";
+import { PosterTile } from "~/features/works/components/PosterTile";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
 import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
@@ -319,7 +320,15 @@ function SearchPage() {
             {posters ? (
               <div className="wall max-sm:px-4 py-2">
                 {allItems.map((item) => (
-                  <Tile key={item.id} item={item} seen={!!trackedIds[item.wikidataId]} />
+                  <PosterTile
+                    key={item.id}
+                    wikidataId={item.wikidataId}
+                    title={item.title}
+                    type={displayMediaType(item.mediaType, item.animationOrigin)}
+                    year={item.startYear}
+                    posterUrl={item.posterUrl}
+                    seen={!!trackedIds[item.wikidataId]}
+                  />
                 ))}
                 <div ref={wallEnd} />
               </div>
@@ -380,34 +389,6 @@ function yearsOf(item: WorkView): string | null {
 function factsOf(item: WorkView): string {
   return [yearsOf(item), lengthOf(item)].filter(Boolean).join(" \u00b7 ");
 }
-
-/** A result as a poster: the poster, the title on one line, and what it is under it. */
-const Tile = memo(function Tile({ item, seen }: { item: WorkView; seen: boolean }) {
-  const type = displayMediaType(item.mediaType, item.animationOrigin);
-  return (
-    <Link
-      to="/title/$wikidataId"
-      params={{ wikidataId: item.wikidataId }}
-      preload="intent"
-      className={cn("tile", seen && "seen")}
-      onClick={() => SoundEngine.navForward()}
-    >
-      <span className="tile-poster">
-        <CoverThumb
-          title={item.title}
-          mediaType={type}
-          year={item.startYear}
-          size={80}
-          posterUrl={item.posterUrl ?? undefined}
-        />
-      </span>
-      <span className="tt">{item.title}</span>
-      <span className="tk">
-        {[mediaTypeLabel(type), item.startYear].filter(Boolean).join(" \u00b7 ")}
-      </span>
-    </Link>
-  );
-});
 
 /** How long a title runs, as short as a column allows: "814 ep", "125 min". */
 function lengthOf(item: WorkView): string | null {
