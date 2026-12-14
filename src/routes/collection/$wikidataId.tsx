@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { Button } from "~/components/Button";
 import { PageScroll } from "~/components/PageScroll";
-import { RelatedRow, useAdultTitles } from "~/features/works/components/RelatedWorks";
+import { TitlesTable, useAdultTitles } from "~/features/works/components/RelatedWorks";
 import { collectionOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
 
@@ -50,7 +50,7 @@ function CollectionPage() {
 
   return (
     <PageScroll className="overflow-x-hidden">
-      <div className="max-w-[1100px] mx-auto px-6 py-6 sm:py-8">
+      <div className="page py-6 sm:py-8">
         <div className="flex items-center gap-1.5 mb-4">
           <Button size="small" onClick={() => window.history.back()}>
             <ArrowLeft size={14} weight="bold" /> back
@@ -79,25 +79,15 @@ function CollectionPage() {
           </div>
         </div>
 
-        <div
-          className="rounded border border-line bg-surface mb-6 sm:mb-8"
-          style={{ padding: "clamp(8px, 2%, 16px)" }}
-        >
-          {members.length === 0 ? (
-            <p className="text-[0.8rem] text-ink-3 m-0">
-              Nothing from this collection is in donguri yet.
-            </p>
-          ) : (
-            members.map((work) => (
-              <RelatedRow
-                key={work.wikidataId}
-                work={work}
-                tracked={trackedIds}
-                showOrdinal={numbered}
-              />
-            ))
-          )}
-        </div>
+        {members.length === 0 ? (
+          <p className="meta m-0">Nothing from this collection is in donguri yet.</p>
+        ) : (
+          <TitlesTable
+            rows={members.map((work) => ({ work, lead: work.ordinal }))}
+            tracked={trackedIds}
+            lead={numbered ? { heading: "No.", numeric: true } : undefined}
+          />
+        )}
         {toggle}
       </div>
     </PageScroll>

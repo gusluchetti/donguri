@@ -49,7 +49,7 @@ function ProfilePage() {
 
   return (
     <PageScroll>
-      <div className="max-w-[1100px] mx-auto px-6 py-6 sm:py-8 flex flex-col gap-6">
+      <div className="page py-6 sm:py-8 flex flex-col gap-6">
         <ProfileHeader user={user} daysActive={daysActive} onLogout={handleLogout} />
         {stats.totalEntries === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-4">

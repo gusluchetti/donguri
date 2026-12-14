@@ -1,127 +1,114 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { StatusIcon } from "~/features/entries/components/StatusIcon";
-import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
-import { displayMediaType, mediaTypeLabel, STAMP_COLORS } from "~/features/works/works.format";
+import { SectionHeading } from "~/components/SectionHeading";
+import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
+import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
 import type { Related, RelatedWork } from "~/features/works/works.related";
 import { mediaTypeOf } from "~/features/works/works.view";
+import { cn } from "~/lib/cn";
 
 type Tracked = Record<string, string | null>;
 
-const CARD = "rounded border border-line bg-surface mb-6 sm:mb-8";
-const PAD = "clamp(8px, 2%, 16px)";
 const COLLECTION_LABEL = { series: "series", franchise: "franchise", universe: "universe" };
 const SUBKIND_LABEL: Record<string, string> = {
-  expansion: "expansion",
+  expansion: "Expansion",
   dlc: "DLC",
-  compilation: "compilation",
-  short: "short",
+  compilation: "Compilation",
+  short: "Short",
   tv_film: "TV film",
-  miniseries: "miniseries",
+  miniseries: "Miniseries",
   ova: "OVA",
   ona: "ONA",
 };
 
-function typeOf(work: RelatedWork): string {
-  return displayMediaType(mediaTypeOf(work.kind), work.isAnime ? "anime" : null);
-}
+/** A row of a titles table: the title, and optionally what goes in a first column before it. */
+type Row = { work: RelatedWork; lead?: ReactNode };
 
-/** One related title: a link to its page, with what it is and whether you have tracked it. */
-export function RelatedRow({
-  work,
+/**
+ * A list of titles as a table: a small poster and the title as a link, what it is, its year and,
+ * for someone with a catalog, its status there. `lead` names a first column (a number in a
+ * series, how the title is related) filled from each row's own `lead`.
+ */
+export function TitlesTable({
+  rows,
   tracked,
-  current = false,
-  showOrdinal = false,
+  currentId,
+  lead,
 }: {
-  work: RelatedWork;
+  rows: Row[];
   tracked: Tracked;
-  current?: boolean;
-  showOrdinal?: boolean;
+  currentId?: string;
+  lead?: { heading: string; numeric?: boolean };
 }) {
-  const type = typeOf(work);
-  const status = tracked[work.wikidataId];
-  const valid = STATUS_ORDER.includes(status as StatusValue) ? (status as StatusValue) : null;
-  const detail = [
-    SUBKIND_LABEL[work.subkind ?? ""] ?? mediaTypeLabel(type),
-    work.year ? String(work.year) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  const body = (
-    <>
-      {showOrdinal && (
-        <span className="w-6 shrink-0 text-right text-[0.7rem] text-ink-3 tabular-nums">
-          {work.ordinal ?? ""}
-        </span>
-      )}
-      <span
-        className="w-1.5 h-1.5 rounded-full shrink-0"
-        style={{ backgroundColor: STAMP_COLORS[type] ?? "var(--color-accent)" }}
-        aria-hidden
-      />
-      <span
-        className={`min-w-0 flex-1 truncate text-[0.8rem] ${current ? "font-semibold text-ink" : "text-ink-2"}`}
-      >
-        {work.title}
-      </span>
-      {valid && (
-        <span className="px-1 py-[2px] rounded-sm border shrink-0 leading-none flex items-center border-line-strong text-ink-2">
-          <StatusIcon status={valid} size={9} />
-        </span>
-      )}
-      <span className="shrink-0 text-[0.65rem] text-ink-3 tabular-nums lowercase">{detail}</span>
-    </>
-  );
-
-  const className = "flex items-center gap-2 py-1 px-1.5 -mx-1.5 rounded-sm no-underline";
-  if (current) {
-    return (
-      <div className={`${className} bg-surface`} aria-current="true">
-        {body}
-      </div>
-    );
-  }
+  const hasYours = rows.some(({ work }) => tracked[work.wikidataId]);
   return (
-    <Link
-      to="/title/$wikidataId"
-      params={{ wikidataId: work.wikidataId }}
-      state={{ back: true }}
-      preload="intent"
-      className={`${className} hover:bg-surface`}
-    >
-      {body}
-    </Link>
+    <table className="rt tight">
+      <thead>
+        <tr>
+          {lead && <th className={lead.numeric ? "num" : undefined}>{lead.heading}</th>}
+          <th>Title</th>
+          <th>Type</th>
+          <th className="num">Year</th>
+          {hasYours && <th>Yours</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ work, lead: first }) => {
+          const type = displayMediaType(mediaTypeOf(work.kind), work.isAnime ? "anime" : null);
+          const status = tracked[work.wikidataId] as StatusValue | null | undefined;
+          const current = work.wikidataId === currentId;
+          const cell = (
+            <>
+              <CoverThumb title={work.title} year={work.year} mediaType={type} size={16} />
+              <span>{work.title}</span>
+            </>
+          );
+          return (
+            <tr key={work.wikidataId} className={current ? "picked" : undefined}>
+              {lead && <td className={lead.numeric ? "num" : "when"}>{first}</td>}
+              <td>
+                {current ? (
+                  <span className="tc text-ink font-semibold" aria-current="true">
+                    {cell}
+                  </span>
+                ) : (
+                  <Link
+                    to="/title/$wikidataId"
+                    params={{ wikidataId: work.wikidataId }}
+                    state={{ back: true }}
+                    preload="intent"
+                    className={cn("tc", status && "seen")}
+                  >
+                    {cell}
+                  </Link>
+                )}
+              </td>
+              <td>{SUBKIND_LABEL[work.subkind ?? ""] ?? mediaTypeLabel(type)}</td>
+              <td className="num">{work.year}</td>
+              {hasYours && <td>{status ? STATUS_LABELS[status] : null}</td>}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
 function Section({
   title,
-  aside,
+  end,
   children,
 }: {
   title: string;
-  aside?: ReactNode;
+  end?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className={CARD} style={{ padding: PAD }}>
-      <div className="flex items-baseline justify-between gap-3 mb-2">
-        <h3 className="text-[0.7rem] text-ink-3 uppercase tracking-wider m-0">{title}</h3>
-        {aside}
-      </div>
+    <section className="mt-6">
+      <SectionHeading end={end}>{title}</SectionHeading>
       {children}
-    </div>
-  );
-}
-
-function Rows({ works, tracked }: { works: RelatedWork[]; tracked: Tracked }) {
-  return (
-    <>
-      {works.map((work) => (
-        <RelatedRow key={work.wikidataId} work={work} tracked={tracked} />
-      ))}
-    </>
+    </section>
   );
 }
 
@@ -137,26 +124,18 @@ export function useAdultTitles(works: RelatedWork[]) {
     visible: (list: RelatedWork[]) => (shown ? list : list.filter((work) => !work.hidden)),
     toggle:
       count > 0 ? (
-        <button
-          type="button"
-          onClick={() => setShown(!shown)}
-          className="block mx-auto mb-6 bg-transparent border-0 p-1 cursor-pointer text-[0.65rem] text-ink-3 lowercase hover:text-ink-2"
-        >
-          {shown ? "hide" : "show"} {count} adult {count === 1 ? "title" : "titles"}
+        <button type="button" onClick={() => setShown(!shown)} className="linklike meta mt-4">
+          {shown ? "Hide" : "Show"} {count} adult {count === 1 ? "title" : "titles"}
         </button>
       ) : null,
   };
 }
 
-/** How many of these the user has in their library, as "3 of 6 tracked". */
-function trackedCount(works: RelatedWork[], tracked: Tracked): string | null {
-  const n = works.filter((work) => tracked[work.wikidataId]).length;
-  return n > 0 ? `${n} of ${works.length} tracked` : null;
-}
+const plain = (works: RelatedWork[]): Row[] => works.map((work) => ({ work }));
 
 /**
  * Everything a title is connected to, most specific first: the game an add-on belongs to, a
- * game's expansions, what came before and after, the series it sits in, and what it is based on.
+ * game's expansions, the series it sits in, and what came before, after and out of it.
  */
 export function RelatedSections({
   related,
@@ -178,68 +157,65 @@ export function RelatedSections({
     ["Preceded by", visible(related.previous)],
     ["Followed by", visible(related.next)],
     ["Based on", visible(related.basedOn)],
-    ["Derived works", visible(related.adaptations)],
+    ["Derived work", visible(related.adaptations)],
     ["Spin-off of", visible(related.spinOffOf)],
-    ["Spin-offs", visible(related.spinOffs)],
+    ["Spin-off", visible(related.spinOffs)],
   ];
-  const shownLinks = links.filter(([, works]) => works.length > 0);
+  // One table for all of them: how each is related is its first column, said once per group.
+  const linked = links.flatMap(([label, works]) =>
+    works.map((work, i) => ({ work, lead: i === 0 ? label : null })),
+  );
 
   return (
     <>
       {expansionOf.length > 0 && (
         <Section title="Add-on for">
-          <Rows works={expansionOf} tracked={tracked} />
+          <TitlesTable rows={plain(expansionOf)} tracked={tracked} />
         </Section>
       )}
 
       {expansions.length > 0 && (
-        <Section
-          title="Expansions and DLC"
-          aside={
-            <span className="text-[0.65rem] text-ink-3">
-              {trackedCount(expansions, tracked) ?? expansions.length}
-            </span>
-          }
-        >
-          <Rows works={expansions} tracked={tracked} />
+        <Section title="Expansions and DLC" end={expansions.length}>
+          <TitlesTable rows={plain(expansions)} tracked={tracked} />
         </Section>
       )}
 
-      {collections.map((collection) => (
-        <Section
-          key={collection.wikidataId}
-          title={`${collection.title} · ${COLLECTION_LABEL[collection.type]}`}
-          aside={
-            <Link
-              to="/collection/$wikidataId"
-              params={{ wikidataId: collection.wikidataId }}
-              preload="intent"
-              className="text-[0.65rem] text-accent/80 no-underline lowercase shrink-0"
-            >
-              all {collection.total} {"→"}
-            </Link>
-          }
-        >
-          {visible(collection.members).map((work) => (
-            <RelatedRow
-              key={work.wikidataId}
-              work={work}
+      {collections.map((collection) => {
+        const label = COLLECTION_LABEL[collection.type];
+        const members = visible(collection.members);
+        const numbered = members.some((member) => member.ordinal !== null);
+        return (
+          <Section
+            key={collection.wikidataId}
+            // "The Simpsons franchise", but not "Marvel Cinematic Universe universe".
+            title={
+              collection.title.toLowerCase().includes(label)
+                ? collection.title
+                : `${collection.title} ${label}`
+            }
+            end={
+              <Link
+                to="/collection/$wikidataId"
+                params={{ wikidataId: collection.wikidataId }}
+                preload="intent"
+              >
+                All {collection.total}
+              </Link>
+            }
+          >
+            <TitlesTable
+              rows={members.map((work) => ({ work, lead: work.ordinal }))}
               tracked={tracked}
-              current={work.wikidataId === currentId}
-              showOrdinal={collection.members.some((member) => member.ordinal !== null)}
+              currentId={currentId}
+              lead={numbered ? { heading: "No.", numeric: true } : undefined}
             />
-          ))}
-        </Section>
-      ))}
+          </Section>
+        );
+      })}
 
-      {shownLinks.length > 0 && (
+      {linked.length > 0 && (
         <Section title="Related">
-          {shownLinks.map(([label, works]) => (
-            <div key={label} className="mb-1.5 last:mb-0">
-              <div className="text-[0.65rem] text-ink-3 lowercase mb-0.5">{label}</div>
-              <Rows works={works} tracked={tracked} />
-            </div>
-          ))}
+          <TitlesTable rows={linked} tracked={tracked} lead={{ heading: "How" }} />
         </Section>
       )}
 

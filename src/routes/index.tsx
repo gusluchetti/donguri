@@ -159,7 +159,7 @@ function HomePage() {
 
   return (
     <PageScroll>
-      <div className="max-w-[1100px] mx-auto px-6 py-4 sm:py-6">
+      <div className="page py-4 sm:py-6">
         <InstallBanner className="mb-4" />
         <LoggedInView />
       </div>
@@ -219,7 +219,7 @@ function LoggedOutView() {
       </section>
 
       {/* One card per type */}
-      <section className="py-3 sm:py-6 max-w-[1100px] mx-auto px-6">
+      <section className="py-3 sm:py-6 page">
         <div className="text-[0.75rem] text-ink-3 uppercase tracking-wider mb-3">What is in it</div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           {TYPE_CARDS.map((t) => (
@@ -241,7 +241,7 @@ function LoggedOutView() {
       <CarouselSection />
 
       {/* Value props */}
-      <section className="py-5 sm:py-8 max-w-[1100px] mx-auto px-6">
+      <section className="py-5 sm:py-8 page">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="border border-line rounded bg-surface p-4 sm:p-5">
             <div className="text-[0.85rem] font-semibold text-ink mb-1">Yours to keep</div>
@@ -282,7 +282,7 @@ function CarouselSection() {
 
   return (
     <section className="pt-4 sm:pt-6 pb-4 sm:pb-6 overflow-hidden">
-      <div className="flex items-center justify-between mb-3 max-w-[1100px] mx-auto px-6">
+      <div className="flex items-center justify-between mb-3 page">
         <div className="text-[0.75rem] text-ink-3 uppercase tracking-wider">Popular</div>
         <Link to="/search" className="text-[0.7rem] text-accent no-underline">
           Search all →

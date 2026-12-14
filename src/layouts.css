@@ -1,0 +1,190 @@
+/*
+ * How pages are laid out, as designed in design/reference/desktop.css and phone.css. The parts a
+ * page is made of are in parts.css; this file only places them.
+ */
+@layer components {
+  /* Every page, the top bar and the footer share one width, so their edges line up. */
+  .page {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  /*
+   * A title. Under 720 wide the infobox unpacks: its poster sits beside the title, and its
+   * facts close the page under "About". From 720 it is one box in a rail beside the article.
+   */
+  .title-page {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-areas:
+      "poster head"
+      "lead lead"
+      "body body"
+      "about about";
+    column-gap: 16px;
+    padding-block: 16px;
+  }
+  .title-page > .infobox {
+    display: contents;
+  }
+  .title-page > .infobox > .cap {
+    display: none;
+  }
+  .title-poster {
+    grid-area: poster;
+  }
+  .title-about {
+    grid-area: about;
+    margin-top: 24px;
+  }
+  .title-head {
+    grid-area: head;
+  }
+  .title-lead {
+    grid-area: lead;
+    margin: 12px 0 0;
+    max-width: 75ch;
+    color: var(--color-ink-2);
+  }
+  .title-body {
+    grid-area: body;
+    margin-top: 16px;
+  }
+
+  /*
+   * The log: status, what is watched so far, the rating and the page's main action. Narrow, the
+   * status runs the full width and the knob is as large as its place allows, beside the
+   * progress and the action. Wide, it is one band across the article.
+   */
+  .logband {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "status status"
+      "rating detail"
+      "rating action";
+    gap: 12px 16px;
+  }
+  .log-status {
+    grid-area: status;
+  }
+  .log-detail {
+    grid-area: detail;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .log-rating {
+    grid-area: rating;
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    line-height: 16px;
+    color: var(--color-ink-2);
+  }
+  .log-rating > .knob {
+    --s: 88px;
+  }
+  .log-action {
+    grid-area: action;
+    align-self: end;
+    height: 44px;
+    font-size: 16px;
+  }
+  /* Under the log: sections side by side where there is room for two columns of tables. */
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
+  .split > :empty {
+    display: none;
+  }
+  /* Under the band: the smaller marks on the left, saving and removing on the right. */
+  .logfoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  @media (min-width: 1024px) {
+    .logband {
+      grid-template-columns: 300px minmax(0, 1fr) auto auto;
+      grid-template-rows: auto;
+      grid-template-areas: "status detail rating action";
+      align-items: center;
+      gap: 16px;
+      padding-block: 8px;
+      border-block: 1px solid var(--color-line-strong);
+    }
+    .log-rating {
+      flex-direction: row;
+      gap: 8px;
+      font-size: inherit;
+      line-height: inherit;
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--color-ink);
+    }
+    .log-rating > .knob {
+      --s: 56px;
+    }
+    .log-action {
+      align-self: center;
+      height: var(--control-h);
+      font-size: var(--text-control);
+    }
+  }
+  @media (min-width: 720px) {
+    .title-page {
+      grid-template-columns: 240px minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        "info head"
+        "info lead"
+        "info body";
+      column-gap: 0;
+    }
+    .title-page > .infobox {
+      display: block;
+      grid-area: info;
+      align-self: start;
+      margin-right: 16px;
+    }
+    .title-page > .infobox > .cap {
+      display: block;
+    }
+    .title-about {
+      margin-top: 8px;
+    }
+    .title-about > .mh {
+      display: none;
+    }
+    /* One rule down the rail's edge: the three cells touch, and space between them is padding. */
+    .title-head,
+    .title-lead,
+    .title-body {
+      margin-top: 0;
+      padding-left: 24px;
+      border-left: 1px solid var(--color-line);
+    }
+    .title-lead {
+      max-width: calc(75ch + 24px);
+      padding-top: 8px;
+    }
+    .title-body {
+      padding-top: 16px;
+    }
+  }
+}
