@@ -12,8 +12,7 @@ export function InfoCard({
   /**
    * A right-hand column, on a wide screen only: it runs the card's full height behind a rule,
    * and its content sits in the middle, never above the corner buttons. On a narrower screen it
-   * is not shown, so the page
-   * places the same content among the children there.
+   * is not shown, so the page places the same content among the children there.
    */
   aside?: ReactNode;
   /**
