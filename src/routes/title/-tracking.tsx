@@ -29,6 +29,12 @@ import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { libraryChanged } from "~/lib/query";
 import type { Season } from "./-episodes";
 
+/**
+ * How long after the last change the log saves itself. Long enough that turning the knob is one
+ * save, not one per rating it passes; short enough that "Saved" follows the hand.
+ */
+const SAVE_PAUSE_MS = 400;
+
 type StatePair<T> = { value: T; set: (v: T) => void };
 
 export type TrackingPanelProps = {
@@ -434,7 +440,7 @@ export function TrackingPanel({
     clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(() => {
       handleSaveRef.current?.();
-    }, 1500);
+    }, SAVE_PAUSE_MS);
     return () => clearTimeout(autoSaveTimer.current);
   }, [
     localStatus,

@@ -51,6 +51,7 @@
 
   /* The search field. In the top bar it starts where the page's main column does. */
   .q {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -249,7 +250,8 @@
 
   /*
    * A title. Under 720 wide the infobox unpacks: its poster sits beside the title, and its
-   * facts close the page under "About". From 720 it is one box in a rail beside the article.
+   * facts follow the opening under "About", before the log. From 720 it is one box in a rail
+   * beside the article.
    */
   .title-page {
     display: grid;
@@ -257,8 +259,8 @@
     grid-template-areas:
       "poster head"
       "lead lead"
-      "body body"
-      "about about";
+      "about about"
+      "body body";
     column-gap: 16px;
     padding-block: 16px;
   }
@@ -273,7 +275,7 @@
   }
   .title-about {
     grid-area: about;
-    margin-top: 24px;
+    margin-top: 16px;
   }
   .title-head {
     grid-area: head;
@@ -292,7 +294,8 @@
   /*
    * The log: status, what is watched so far, the rating and the page's main action. Narrow, the
    * status runs the full width and the knob is as large as its place allows, beside the
-   * progress and the action. Where the space it is in is 700 wide or more, it is one band.
+   * progress and the action; the date and the marks keep to the far edge, level with the dial
+   * when nothing else is beside it. Where the space it is in is 700 wide or more, it is one band.
    */
   .log {
     container-type: inline-size;
@@ -316,6 +319,16 @@
     flex-direction: column;
     gap: 6px;
     min-width: 0;
+  }
+  @container (max-width: 699.98px) {
+    .log-detail > div {
+      justify-content: flex-end;
+    }
+    /* 88px: the dial beside it. */
+    .logband:not(:has(.log-action)) .log-detail {
+      justify-content: center;
+      min-height: 88px;
+    }
   }
   .log-rating {
     grid-area: rating;

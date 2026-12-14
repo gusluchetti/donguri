@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { Facts } from "~/features/works/components/Facts";
 import { KindWord } from "~/features/works/components/KindWord";
@@ -8,21 +7,13 @@ import { displayMediaType } from "~/features/works/works.format";
 import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
+import { useSettled } from "~/hooks/use-settled";
 import { cn } from "~/lib/cn";
 import { useTitleLog } from "./title/-log";
 import { TrackingPanel } from "./title/-tracking";
 
 /** The picked row changes with every key press: the rest of the title is asked for once it rests. */
 const SETTLE_MS = 150;
-
-function useSettled<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
-}
 
 /** The title's log, as on its own page, without the page's keyboard shortcuts. */
 function PreviewLog({ work }: { work: FullWork }) {
