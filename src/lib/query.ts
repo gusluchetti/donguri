@@ -54,3 +54,13 @@ export function checkCatalogFreshness(queryClient: QueryClient, fingerprint: str
   }
   lastFingerprint = fingerprint;
 }
+
+/**
+ * After this tab changes the library itself: refetch this person's data that is on screen, once.
+ * The fingerprint is about to differ because of that change, so the next check takes it as the
+ * new normal instead of refetching everything a second time.
+ */
+export function libraryChanged(queryClient: QueryClient): Promise<void> {
+  lastFingerprint = null;
+  return queryClient.invalidateQueries({ queryKey: ["user"] });
+}
