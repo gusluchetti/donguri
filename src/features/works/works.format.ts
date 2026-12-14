@@ -32,3 +32,10 @@ export function lengthOf(item: {
 export function displayMediaType(mediaType: string, animationOrigin: string | null): string {
   return animationOrigin ?? mediaType;
 }
+
+/** At most `size` of a list, in order, keeping the item at `at` in view (the start, when -1). */
+export function around<T>(all: T[], at: number, size: number): T[] {
+  if (all.length <= size) return all;
+  const start = Math.min(Math.max(0, at - Math.floor(size / 2)), all.length - size);
+  return all.slice(start, start + size);
+}
