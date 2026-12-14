@@ -534,6 +534,16 @@ describe("people, places, subjects and companies", () => {
     const work = accepted("Q25188", (e) => set(e, "P57", many));
     expect(work.entities.filter((e) => e.role === "director")).toHaveLength(10);
   });
+
+  it("keeps on-screen and voice cast apart, twenty of each", () => {
+    const many = Array.from({ length: 30 }, (_, i) => item(`Q${i + 1}`));
+    const work = accepted("Q25188", (e) => {
+      set(e, "P161", many);
+      set(e, "P725", [item("Q99")]);
+    });
+    expect(work.entities.filter((e) => e.role === "cast")).toHaveLength(20);
+    expect(work.entities).toContainEqual({ role: "voice", to: "Q99" });
+  });
 });
 
 describe("what the second enrichment reads", () => {

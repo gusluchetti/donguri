@@ -273,6 +273,8 @@ export const ENTITY_ROLES = [
   "director",
   "creator",
   "composer",
+  "cast",
+  "voice",
   "developer",
   "publisher",
   "company",

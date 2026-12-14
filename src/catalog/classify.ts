@@ -10,6 +10,7 @@ import {
   type Kind,
   type KindRule,
   MAX_ALIASES,
+  MAX_CAST,
   MAX_ENTITIES_PER_ROLE,
   MAX_TITLE_LENGTH,
   MEMBERSHIP_PROPERTIES,
@@ -91,7 +92,7 @@ export interface ClassifiedWork {
   collections: { id: string; ordinal: number | null }[];
   /** Links to other works, by Wikidata id; the other work may not be in the catalog. */
   relations: { type: RelationType; to: string }[];
-  /** Director, creator, companies, broadcaster, subjects and places, by Wikidata id. */
+  /** Director, creator, cast, companies, broadcaster, subjects and places, by Wikidata id. */
   entities: { role: EntityRole; to: string }[];
   /** Country, language or platform QIDs we have no code for; reported, not stored. */
   unresolved: string[];
@@ -263,7 +264,7 @@ function ageRatings(entity: WikidataEntity): string[] {
 function entities(entity: WikidataEntity): ClassifiedWork["entities"] {
   return Object.entries(ENTITY_PROPERTIES).flatMap(([property, role]) =>
     entityIds(entity, property)
-      .slice(0, MAX_ENTITIES_PER_ROLE)
+      .slice(0, role === "cast" || role === "voice" ? MAX_CAST : MAX_ENTITIES_PER_ROLE)
       .map((to) => ({ role, to })),
   );
 }
