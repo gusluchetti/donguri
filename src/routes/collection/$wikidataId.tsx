@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { PageScroll } from "~/components/PageScroll";
-import { TitlesTable, useAdultTitles } from "~/features/works/components/RelatedWorks";
+import { SeriesTable, useAdultTitles } from "~/features/works/components/RelatedWorks";
 import { collectionOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
 
@@ -44,7 +44,6 @@ function CollectionPage() {
 
   const members = visible(data.members);
   const tracked = members.filter((work) => trackedIds[work.wikidataId]).length;
-  const numbered = members.some((work) => work.ordinal !== null);
 
   return (
     <PageScroll className="overflow-x-hidden">
@@ -59,11 +58,7 @@ function CollectionPage() {
         {members.length === 0 ? (
           <p className="meta m-0">Nothing from this collection is in donguri yet.</p>
         ) : (
-          <TitlesTable
-            rows={members.map((work) => ({ work, lead: work.ordinal }))}
-            tracked={trackedIds}
-            lead={numbered ? { heading: "No.", numeric: true } : undefined}
-          />
+          <SeriesTable members={members} tracked={trackedIds} />
         )}
         {toggle}
       </div>
