@@ -11,6 +11,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as z from "zod/mini";
 import { Button } from "~/components/Button";
+import { Choice } from "~/components/Choice";
 import { Tabs } from "~/components/Tabs";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
 import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
@@ -21,16 +22,19 @@ import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format"
 import { workListOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
+import { useMedia } from "~/hooks/use-media";
 import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { SoundEngine } from "~/lib/sound";
+import { Preview } from "./-preview";
 
 const rootRoute = getRouteApi("__root__");
 
 const catalogSearchSchema = z.object({
   q: z.catch(z.optional(z.string()), undefined),
   type: z.catch(z.optional(z.enum(["movie", "tv_series", "anime", "game"])), undefined),
+  view: z.catch(z.optional(z.enum(["posters"])), undefined),
 });
 
 const KIND_TABS = [
@@ -41,8 +45,24 @@ const KIND_TABS = [
   { value: "game", label: "Games" },
 ] as const;
 
+/** The two views of the results. Under 640 wide the table is a list of taller rows. */
+const VIEW_OPTIONS = [
+  {
+    value: "table",
+    label: (
+      <>
+        <span className="sm:hidden">List</span>
+        <span className="max-sm:hidden">Table</span>
+      </>
+    ),
+  },
+  { value: "posters", label: "Posters" },
+] as const;
+
 /** A result is a table row from this width, and a taller row under a thumb below it (layouts.css). */
 const TABLE_FROM = "(min-width: 640px)";
+/** From this width the picked row opens beside the table. */
+const PREVIEW_FROM = "(min-width: 1024px)";
 const ROW_HEIGHT = { table: 32, list: 72 };
 
 export const Route = createFileRoute("/search")({
@@ -113,26 +133,11 @@ function useLingering(on: boolean, ms: number): boolean {
   return on && shown;
 }
 
-/**
- * How tall a result is at this width. The rows themselves are sized in CSS, so the server and
- * the first paint need no answer; this only tells the list how far apart they are.
- */
-function useRowHeight(): number {
-  const [table, setTable] = useState(false);
-  useLayoutEffect(() => {
-    const query = window.matchMedia(TABLE_FROM);
-    const read = () => setTable(query.matches);
-    read();
-    query.addEventListener("change", read);
-    return () => query.removeEventListener("change", read);
-  }, []);
-  return table ? ROW_HEIGHT.table : ROW_HEIGHT.list;
-}
-
 function SearchPage() {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
-  const { q, type: mediaType } = Route.useSearch();
+  const { q, type: mediaType, view } = Route.useSearch();
+  const posters = view === "posters";
   const navigate = useNavigate({ from: "/search" });
   const randomTitle = useRandomTitle();
 
@@ -170,9 +175,12 @@ function SearchPage() {
     el.scrollTop = scrollEntry.scrollY;
   }, [allItems.length, scrollEntry]);
 
-  const rowHeight = useRowHeight();
+  // The rows are sized in CSS, so the first paint needs no answer here; this only tells the
+  // list how far apart they are.
+  const rowHeight = useMedia(TABLE_FROM) ? ROW_HEIGHT.table : ROW_HEIGHT.list;
+  const hasPreview = useMedia(PREVIEW_FROM) && !posters;
   const virtualizer = useVirtualizer({
-    count: allItems.length,
+    count: posters ? 0 : allItems.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan: 10,
@@ -240,74 +248,166 @@ function SearchPage() {
     }
   }, [virtualItems, allItems.length, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
+  // The wall of posters asks for more when its end comes near the screen.
+  const wallEnd = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const end = wallEnd.current;
+    if (!posters || !end || !hasNextPage || isFetchingNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => entries[0].isIntersecting && fetchNextPage(),
+      { root: parentRef.current, rootMargin: "600px" },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [posters, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // Beside the table: the row the keyboard or a click picked, or the first until one is.
+  const previewed = hasPreview ? (allItems[selectedIndex] ?? allItems[0]) : undefined;
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       <div className="page">
         <SearchField className="sm:hidden pt-3 pb-2" />
-        <div className="flex items-end justify-between gap-4 sm:pt-2">
+        <div className="flex flex-wrap items-center gap-x-4 sm:pt-2">
           <Tabs
             label="Kind"
             tabs={KIND_TABS}
             value={mediaType ?? "all"}
             onChange={(kind) => handleTypeChange(kind === "all" ? undefined : kind)}
-            className="flex-1"
+            className="flex-1 max-sm:basis-full"
           />
-        </div>
-        <div className="flex items-center justify-between h-8 text-meta text-ink-3 sm:hidden">
-          <span>{isSearching ? "Searching" : null}</span>
-          <button type="button" className="linklike" onClick={randomTitle}>
+          <button type="button" className="linklike text-meta sm:hidden" onClick={randomTitle}>
             Random title
           </button>
+          <Choice
+            label="View"
+            size="small"
+            options={VIEW_OPTIONS}
+            value={posters ? "posters" : "table"}
+            onChange={(next) => {
+              SoundEngine.click();
+              navigate({
+                search: (prev) => ({ ...prev, view: next === "posters" ? next : undefined }),
+                replace: true,
+              });
+            }}
+            className="ml-auto max-sm:my-2"
+          />
         </div>
       </div>
 
-      <div className="page flex-1 min-h-0 flex flex-col max-sm:px-0">
-        <div className="hits-head max-sm:hidden">
-          <span className="col-span-2">Title</span>
-          <span>Type</span>
-          <span className="num">Year</span>
-          <span className="num">Length</span>
-          <span>{auth ? "Yours" : null}</span>
-        </div>
-        <div
-          ref={parentRef}
-          className={cn("flex-1 min-h-0 overflow-auto dg-scrollbar", isSearching && "opacity-60")}
-        >
-          {allItems.length === 0 && !isFetching && (
-            <p className="meta m-0 px-4 py-6 sm:px-2">
-              {q ? `No title matches "${q}".` : "No titles yet."}
-            </p>
-          )}
-          {/* Rows sit in the page's own flow, pushed down past the ones not drawn. */}
-          <div style={{ height: virtualizer.getTotalSize() }}>
-            <div style={{ transform: `translateY(${virtualItems[0]?.start ?? 0}px)` }}>
-              {virtualItems.map((row) => {
-                const item = allItems[row.index];
-                const status = (trackedIds[item.wikidataId] as StatusValue | null) ?? null;
-                return (
-                  <Hit
-                    key={item.id}
-                    item={item}
-                    status={status}
-                    picked={row.index === selectedIndex}
-                    canAdd={!!auth && !status}
-                    adding={adding.has(item.wikidataId)}
-                    onAdd={add}
-                  />
-                );
-              })}
+      <div className={cn("page flex-1 min-h-0 flex max-sm:px-0", hasPreview && "with-preview")}>
+        <div className="flex-1 min-w-0 flex flex-col">
+          {!posters && (
+            <div className="hits-head max-sm:hidden">
+              <span className="col-span-2">Title</span>
+              <span>Type</span>
+              <span className="num">Year</span>
+              <span className="num">Length</span>
+              <span>{auth ? "Yours" : null}</span>
             </div>
+          )}
+          <div
+            ref={parentRef}
+            className={cn("flex-1 min-h-0 overflow-auto dg-scrollbar", isSearching && "opacity-60")}
+          >
+            {allItems.length === 0 && !isFetching && (
+              <p className="meta m-0 px-4 py-6 sm:px-2">
+                {q ? `No title matches "${q}".` : "No titles yet."}
+              </p>
+            )}
+            {posters ? (
+              <div className="wall max-sm:px-4 py-2">
+                {allItems.map((item) => (
+                  <Tile key={item.id} item={item} seen={!!trackedIds[item.wikidataId]} />
+                ))}
+                <div ref={wallEnd} />
+              </div>
+            ) : (
+              // Rows sit in the page's own flow, pushed down past the ones not drawn.
+              <div style={{ height: virtualizer.getTotalSize() }}>
+                <div style={{ transform: `translateY(${virtualItems[0]?.start ?? 0}px)` }}>
+                  {virtualItems.map((row) => {
+                    const item = allItems[row.index];
+                    const status = (trackedIds[item.wikidataId] as StatusValue | null) ?? null;
+                    return (
+                      <Hit
+                        key={item.id}
+                        item={item}
+                        index={row.index}
+                        status={status}
+                        picked={row.index === selectedIndex}
+                        previewed={item === previewed}
+                        canAdd={!!auth && !status}
+                        adding={adding.has(item.wikidataId)}
+                        onAdd={add}
+                        onPick={setSelectedIndex}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {isFetchingNextPage && (
+              <div className="flex justify-center py-3">
+                <CircleNotch size={16} className="animate-spin text-ink-3" />
+              </div>
+            )}
           </div>
-          {isFetchingNextPage && (
-            <div className="flex justify-center py-3">
-              <CircleNotch size={16} className="animate-spin text-ink-3" />
-            </div>
-          )}
         </div>
+        {previewed && (
+          <Preview
+            item={previewed}
+            meta={factsOf(previewed)}
+            seen={!!trackedIds[previewed.wikidataId]}
+            signedIn={!!auth}
+          />
+        )}
       </div>
     </div>
   );
 }
+
+/** A title's years: "1989", "2011\u20132019". */
+function yearsOf(item: WorkView): string | null {
+  if (!item.startYear) return null;
+  return item.endYear && item.endYear !== item.startYear
+    ? `${item.startYear}\u2013${item.endYear}`
+    : String(item.startYear);
+}
+
+/** The facts that fit on one line under a title: "1989 \u00b7 814 ep". */
+function factsOf(item: WorkView): string {
+  return [yearsOf(item), lengthOf(item)].filter(Boolean).join(" \u00b7 ");
+}
+
+/** A result as a poster: the poster, the title on one line, and what it is under it. */
+const Tile = memo(function Tile({ item, seen }: { item: WorkView; seen: boolean }) {
+  const type = displayMediaType(item.mediaType, item.animationOrigin);
+  return (
+    <Link
+      to="/title/$wikidataId"
+      params={{ wikidataId: item.wikidataId }}
+      preload="intent"
+      className={cn("tile", seen && "seen")}
+      onClick={() => SoundEngine.navForward()}
+    >
+      <span className="tile-poster">
+        <CoverThumb
+          title={item.title}
+          mediaType={type}
+          year={item.startYear}
+          size={80}
+          posterUrl={item.posterUrl ?? undefined}
+        />
+      </span>
+      <span className="tt">{item.title}</span>
+      <span className="tk">
+        {[mediaTypeLabel(type), item.startYear].filter(Boolean).join(" \u00b7 ")}
+      </span>
+    </Link>
+  );
+});
 
 /** How long a title runs, as short as a column allows: "814 ep", "125 min". */
 function lengthOf(item: WorkView): string | null {
@@ -324,27 +424,38 @@ function lengthOf(item: WorkView): string | null {
  */
 const Hit = memo(function Hit({
   item,
+  index,
   status,
   picked,
+  previewed,
   canAdd,
   adding,
   onAdd,
+  onPick,
 }: {
   item: WorkView;
+  index: number;
   status: StatusValue | null;
+  /** The row the keyboard is on. */
   picked: boolean;
+  /** The row open beside the table. */
+  previewed: boolean;
   canAdd: boolean;
   adding: boolean;
   onAdd: (wikidataId: string, mediaType: string) => void;
+  onPick: (index: number) => void;
 }) {
   const type = displayMediaType(item.mediaType, item.animationOrigin);
-  const year = item.startYear
-    ? `${item.startYear}${item.endYear && item.endYear !== item.startYear ? `–${item.endYear}` : ""}`
-    : null;
+  const year = yearsOf(item);
   const length = lengthOf(item);
 
   return (
-    <div className={cn("hit", picked && "picked")}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: a click picks the row for the preview; the title's link and the keyboard (j, k) do the same job
+    // biome-ignore lint/a11y/useKeyWithClickEvents: as above
+    <div
+      className={cn("hit", picked && "picked", previewed && "previewed")}
+      onClick={() => onPick(index)}
+    >
       <span className="hit-poster">
         <CoverThumb
           title={item.title}

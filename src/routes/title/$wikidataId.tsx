@@ -1,40 +1,31 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Spinner } from "~/components/Spinner";
 import { entryOptions, trackedIdsOptions } from "~/features/entries/entries.queries";
-import {
-  countWatchedEpisodes,
-  currentRunWatched,
-  flattenForSave,
-  markEpisode,
-  nextEpisode,
-  normalizeRuns,
-  type RunWatchedEpisodes,
-  todayISO,
-  type WatchedEpisodes,
-} from "~/features/entries/entries.tracking";
+import type { WatchedEpisodes } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { Facts } from "~/features/works/components/Facts";
 import { KindWord } from "~/features/works/components/KindWord";
 import { More } from "~/features/works/components/More";
 import { RelatedSections } from "~/features/works/components/RelatedWorks";
-import type { EntityRole } from "~/features/works/works.entities";
 import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
-import type { getWork } from "~/features/works/works.functions";
+import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
 import { SoundEngine } from "~/lib/sound";
 import { Seasons } from "./-episodes";
+import { useTitleLog } from "./-log";
 import { TrackingPanel } from "./-tracking";
 
 const rootRoute = getRouteApi("__root__");
 
-type Work = NonNullable<Awaited<ReturnType<typeof getWork>>>;
+type Work = FullWork;
 
 export const Route = createFileRoute("/title/$wikidataId")({
   loader: async ({ params, context }) => {
@@ -140,22 +131,6 @@ function WorkSkeleton() {
     </PageScroll>
   );
 }
-
-/** What each kind of link from a work is called on its page. */
-const ENTITY_LABELS: Record<EntityRole, string> = {
-  director: "Director",
-  creator: "Creator",
-  composer: "Music",
-  developer: "Developer",
-  publisher: "Publisher",
-  company: "Studio",
-  broadcaster: "Network",
-  subject: "About",
-  location: "Set in",
-};
-
-/** Long lists few readers want at a glance: shown once asked for. */
-const DETAIL_ROLES: ReadonlySet<EntityRole> = new Set(["subject", "location"]);
 
 type Fact = { text: string; more?: string[]; hint?: string };
 
@@ -318,11 +293,8 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
   const { trackedIds } = rootRoute.useLoaderData();
   const handleBack = useNavBack();
 
-  const [localIsFavorite, setLocalIsFavorite] = useState(false);
-  const [localRunsData, setLocalRunsData] = useState<RunWatchedEpisodes>({ runs: [{}] });
-  const [localReplayCount, setLocalReplayCount] = useState(0);
-  const [localWatchedAt, setLocalWatchedAt] = useState<string | null>(null);
-  const [localStatus, setLocalStatus] = useState<string | null>(null);
+  const log = useTitleLog(data);
+  const { isTv, hasSeasons } = log;
 
   const entryQuery = useQuery({
     ...entryOptions(wikidataId),
@@ -332,90 +304,11 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
   useHotkey("H", handleBack);
   useHotkey("ArrowLeft", handleBack);
   useHotkey("Backspace", handleBack);
-  useHotkey("F", () => setLocalIsFavorite((v) => !v), {
-    enabled: !!auth && !!localStatus,
-  });
-
-  const isTv = data.mediaType === "tv_series";
-  const totalEps =
-    isTv && data.seasons && data.seasons.length > 0
-      ? data.seasons.reduce(
-          (sum: number, s: { episodeCount: number | null }) => sum + (s.episodeCount ?? 0),
-          0,
-        )
-      : 0;
-  const hasSeasons = isTv && data.seasons && data.seasons.length > 0;
-
-  const currentRunIndex = localReplayCount;
-  const currentRunWatchedEps = useMemo(
-    () => currentRunWatched(localRunsData, currentRunIndex),
-    [localRunsData, currentRunIndex],
-  );
-  const flattenedForSave = useMemo(() => flattenForSave(localRunsData), [localRunsData]);
-
-  const handleWatchedEpisodesChange = useCallback(
-    (newWatched: WatchedEpisodes) => {
-      setLocalRunsData((prev) => {
-        const runs = [...prev.runs];
-        while (runs.length <= currentRunIndex) runs.push({});
-        runs[currentRunIndex] = newWatched;
-        return { runs };
-      });
-      if (!localStatus) setLocalStatus("started");
-    },
-    [localStatus, currentRunIndex],
-  );
-
-  const handleRewatch = useCallback(() => {
-    setLocalRunsData((prev) => {
-      const runs = [...prev.runs];
-      runs.push({});
-      return { runs };
-    });
-  }, []);
-
-  const handleWatchedEpisodesSet = useCallback(
-    (w: WatchedEpisodes) => setLocalRunsData(normalizeRuns(w)),
-    [],
-  );
-
-  useEffect(() => {
-    if (localStatus === "started" && totalEps > 0) {
-      if (countWatchedEpisodes(currentRunWatchedEps) >= totalEps) {
-        setLocalStatus("done");
-      }
-    }
-  }, [localStatus, currentRunWatchedEps, totalEps]);
-
-  const next = useMemo(
-    () => (hasSeasons ? nextEpisode(data.seasons, currentRunWatchedEps) : null),
-    [hasSeasons, data.seasons, currentRunWatchedEps],
-  );
-  const logNext = () => {
-    if (!next) return;
-    SoundEngine.stamp();
-    handleWatchedEpisodesChange(
-      markEpisode(currentRunWatchedEps, next.season, next.episode, todayISO()),
-    );
-  };
-  const progress =
-    totalEps > 0
-      ? {
-          label: next ? `Season ${next.season}, episode ${next.episode}` : "All watched",
-          watched: countWatchedEpisodes(currentRunWatchedEps),
-          total: totalEps,
-          onLogNext: next ? logNext : undefined,
-        }
-      : undefined;
+  useHotkey("F", log.toggleFavorite, { enabled: !!auth && !!log.status });
 
   const mediaDisplayType = displayMediaType(data.mediaType, data.animationOrigin);
   const externalLinks = useMemo(() => buildExternalLinks(data), [data]);
   const metaParts = useMemo(() => buildMetaParts(data), [data]);
-  const [showDetails, setShowDetails] = useState(false);
-  const hasDetails = data.entities.some((group) => DETAIL_ROLES.has(group.role));
-  const entities = showDetails
-    ? data.entities
-    : data.entities.filter((group) => !DETAIL_ROLES.has(group.role));
   const names = (items: { name: string }[]) => items.map((item) => item.name).join(", ");
   // What the title is, in a line: its genres, after Wikidata's own description when there is
   // no opening from Wikipedia to say the same at length.
@@ -440,35 +333,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
           </div>
           <div className="title-about">
             <SectionHeading>About</SectionHeading>
-            <dl className="facts">
-              {entities.map((group) => (
-                <div key={group.role}>
-                  <dt>{ENTITY_LABELS[group.role]}</dt>
-                  <dd>{names(group.items)}</dd>
-                </div>
-              ))}
-              {data.platforms.length > 0 && (
-                <div>
-                  <dt>Platforms</dt>
-                  <dd>{names(data.platforms)}</dd>
-                </div>
-              )}
-              {data.tags.length > 0 && (
-                <div>
-                  <dt>Tags</dt>
-                  <dd>{names(data.tags)}</dd>
-                </div>
-              )}
-            </dl>
-            {hasDetails && (
-              <button
-                type="button"
-                className="linklike text-meta mt-1"
-                onClick={() => setShowDetails(!showDetails)}
-              >
-                {showDetails ? "Fewer facts" : "More facts"}
-              </button>
-            )}
+            <Facts work={data} />
             <p className="src">
               <span className="font-mono text-[11.5px]">{data.wikidataId}</span>
               {externalLinks.map((link) => (
@@ -501,23 +366,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
 
         <div className="title-body">
           {auth ? (
-            <TrackingPanel
-              wikidataId={data.wikidataId}
-              mediaType={data.mediaType}
-              statusState={{ value: localStatus, set: setLocalStatus }}
-              favoriteState={{ value: localIsFavorite, set: setLocalIsFavorite }}
-              replayCountState={{ value: localReplayCount, set: setLocalReplayCount }}
-              watchedEpisodesState={{
-                value: flattenedForSave as WatchedEpisodes,
-                set: handleWatchedEpisodesSet,
-              }}
-              watchedAtState={{ value: localWatchedAt, set: setLocalWatchedAt }}
-              onRewatch={handleRewatch}
-              isMovie={data.mediaType === "movie"}
-              totalEpisodes={totalEps}
-              seasons={hasSeasons ? data.seasons : []}
-              progress={progress}
-            />
+            <TrackingPanel {...log.panel} />
           ) : (
             <p className="m-0 py-2 border-y border-line-strong">
               <LinkButton
@@ -538,8 +387,8 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
               {hasSeasons && (
                 <Seasons
                   seasons={data.seasons}
-                  watched={auth ? currentRunWatchedEps : undefined}
-                  onWatchedChange={auth ? handleWatchedEpisodesChange : undefined}
+                  watched={auth ? log.watched : undefined}
+                  onWatchedChange={auth ? log.setWatched : undefined}
                 />
               )}
               {isTv && !hasSeasons && (
@@ -548,10 +397,10 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
                   <p className="meta m-0 py-2">No episode list yet.</p>
                 </section>
               )}
-              {auth && localStatus && (
+              {auth && log.status && (
                 <ActivityTimeline
                   entry={entryQuery.data ?? {}}
-                  watchedEpisodes={currentRunWatchedEps}
+                  watchedEpisodes={log.watched}
                   seasons={hasSeasons ? data.seasons : undefined}
                 />
               )}

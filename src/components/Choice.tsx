@@ -12,6 +12,7 @@ export function Choice<T extends string>({
   value,
   onChange,
   disabled,
+  size,
   className,
 }: {
   /** What is being chosen, for a screen reader: "Status". */
@@ -20,6 +21,8 @@ export function Choice<T extends string>({
   value: T | null;
   onChange: (value: T) => void;
   disabled?: boolean;
+  /** For a choice in a toolbar, beside tabs or a heading. */
+  size?: "small";
   className?: string;
 }) {
   const move = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -34,7 +37,12 @@ export function Choice<T extends string>({
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={cn("seg", className)} onKeyDown={move}>
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn("seg", size === "small" && "seg-small", className)}
+      onKeyDown={move}
+    >
       {options.map((option, i) => {
         const checked = option.value === value;
         return (
