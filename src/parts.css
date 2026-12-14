@@ -116,7 +116,7 @@
     align-content: center;
     gap: 2px;
     padding: 0;
-    font-size: 12px;
+    font-size: var(--text-th);
     line-height: 15px;
     font-weight: 600;
     color: var(--color-ink-2);
@@ -251,7 +251,7 @@
     min-width: 20px;
     padding: 0 4px;
     font-family: inherit;
-    font-size: 12px;
+    font-size: var(--text-th);
     line-height: 18px;
     text-align: center;
     color: var(--color-ink);
@@ -319,7 +319,7 @@
   /* The quiet line under a title: kind, year, length. */
   .meta {
     font-size: var(--text-meta);
-    line-height: 17px;
+    line-height: var(--text-meta--line-height);
     color: var(--color-ink-3);
   }
 
@@ -335,7 +335,7 @@
     padding: 0 0 8px;
     text-align: center;
     font-family: var(--font-serif);
-    font-size: 15px;
+    font-size: calc(var(--text-body) + 1px);
     font-weight: 600;
   }
   .facts {
@@ -347,8 +347,8 @@
     gap: 8px;
     padding: 4px 2px;
     border-top: 1px solid var(--color-line);
-    font-size: 13px;
-    line-height: 17px;
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
   }
   .facts dt {
     color: var(--color-ink-3);
@@ -380,7 +380,7 @@
   .seg-small > [role="radio"] {
     height: var(--control-h-small);
     padding: 0 12px;
-    font-size: 13px;
+    font-size: var(--text-cell);
   }
 
   /* ─── Poster tile: a poster with one line of title and one of facts under it ─── */
@@ -413,8 +413,8 @@
   .tt {
     display: block;
     margin-top: 4px;
-    font-size: 13px;
-    line-height: 16px;
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
@@ -424,7 +424,7 @@
     display: flex;
     justify-content: space-between;
     gap: 4px;
-    font-size: 12px;
+    font-size: var(--text-th);
     line-height: 15px;
     color: var(--color-ink-3);
     white-space: nowrap;
@@ -460,6 +460,9 @@
     display: flex;
     gap: 16px;
     border-bottom: 1px solid var(--color-line);
+    /* On a narrow phone the row slides sideways instead of cutting its last tab off. */
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .tabs > [role="tab"] {
     height: var(--control-h);
@@ -477,7 +480,7 @@
   }
   .tabs .n {
     font-weight: 400;
-    font-size: 12.5px;
+    font-size: var(--text-meta);
     color: var(--color-ink-3);
   }
 
@@ -507,7 +510,7 @@
     white-space: nowrap;
   }
   .plabel > span {
-    font-size: 12.5px;
+    font-size: var(--text-meta);
     color: var(--color-ink-3);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -550,16 +553,16 @@
     min-width: 0;
   }
   .rt1 {
-    font-size: 15px;
-    line-height: 19px;
+    font-size: calc(var(--text-body) + 1px);
+    line-height: var(--text-body--line-height);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .rm {
-    font-size: 13px;
-    line-height: 17px;
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
     color: var(--color-ink-3);
     white-space: nowrap;
     overflow: hidden;
@@ -597,7 +600,7 @@
     padding: 3px 0;
   }
   .kinds dt {
-    font-size: 13px;
+    font-size: var(--text-cell);
     font-weight: 700;
     color: var(--kind);
   }
@@ -614,7 +617,7 @@
     background: var(--kind);
   }
   .kinds dd > span {
-    font-size: 13px;
+    font-size: var(--text-meta);
     color: var(--color-ink-2);
     font-variant-numeric: tabular-nums;
   }
@@ -688,8 +691,8 @@
     flex-wrap: wrap;
     gap: 2px 12px;
     margin-bottom: 4px;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: var(--text-th);
+    line-height: var(--text-th--line-height);
     color: var(--color-ink-3);
   }
   .gchart > figcaption > span {
@@ -754,7 +757,7 @@
     min-height: 17px;
     margin-top: 2px;
     font-size: var(--text-meta);
-    line-height: 17px;
+    line-height: var(--text-meta--line-height);
     color: var(--color-ink-2);
   }
   .gchart > .tip > b {
@@ -767,14 +770,14 @@
     width: 100%;
     border-collapse: collapse;
     font-size: var(--text-cell);
-    line-height: 17px;
+    line-height: var(--text-cell--line-height);
   }
   .rt th,
   .hits-head {
     padding: 5px 8px;
     text-align: left;
     font-size: var(--text-th);
-    line-height: 16px;
+    line-height: var(--text-th--line-height);
     font-weight: 600;
     white-space: nowrap;
     color: var(--color-ink-2);
@@ -969,8 +972,8 @@
     margin: 16px 0 4px;
     padding-bottom: 3px;
     border-bottom: 1px solid var(--color-line-strong);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
     font-weight: 600;
     color: var(--color-ink);
   }

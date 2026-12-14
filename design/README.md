@@ -16,7 +16,7 @@ The design is the old web brought up to date: a dark page, real link colours, ta
 
 **Shape.** Posters, table cells, the infobox and bars are cut paper: `radius-0`. Buttons, fields and segments take `radius-1`. `radius-round` is for the grade knob and nothing else.
 
-**Density.** Body copy is 14px, table cells 13.5px. Space on a 4px step: `space-2` inside a cell, `space-4` as the phone gutter, `space-6` between sections. A table row is about 30px tall unless its title wraps.
+**Density.** Body copy is 15px, table cells 14.5px. Space on a 4px step: `space-2` inside a cell, `space-4` as the phone gutter, `space-6` between sections. A table row is about 31px tall unless its title wraps.
 
 **Structure.** Separate things with whitespace, a `line` hairline and type weight, in that order. `surface` marks the infobox and form fields. No panel inside a panel.
 

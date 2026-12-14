@@ -141,8 +141,8 @@
     -webkit-line-clamp: 2;
     overflow: hidden;
     align-self: end;
-    font-size: 15px;
-    line-height: 19px;
+    font-size: calc(var(--text-body) + 1px);
+    line-height: var(--text-body--line-height);
     font-weight: 600;
   }
   .hit-title::after {
@@ -154,7 +154,7 @@
     grid-area: meta;
     align-self: start;
     font-size: var(--text-meta);
-    line-height: 17px;
+    line-height: var(--text-meta--line-height);
     color: var(--color-ink-3);
     white-space: nowrap;
     overflow: hidden;
@@ -196,7 +196,7 @@
       display: block;
       align-self: center;
       font-size: inherit;
-      line-height: 17px;
+      line-height: var(--text-cell--line-height);
       font-weight: 400;
       text-overflow: ellipsis;
     }
@@ -334,8 +334,8 @@
     justify-content: flex-end;
     align-items: center;
     gap: 4px;
-    font-size: 12.5px;
-    line-height: 16px;
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
     color: var(--color-ink-2);
   }
   .log-rating > .knob {
