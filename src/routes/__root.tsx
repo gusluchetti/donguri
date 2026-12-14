@@ -8,7 +8,6 @@ import {
   UserCircle,
 } from "@phosphor-icons/react";
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
   createRootRouteWithContext,
   type ErrorComponentProps,
@@ -425,7 +424,6 @@ function RootComponent() {
         {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
         {auth && <InstallDialog />}
       </ThemeProvider>
-      {import.meta.env.DEV && <ReactQueryDevtools buttonPosition="bottom-left" />}
     </RootDocument>
   );
 }
