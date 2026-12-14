@@ -25,6 +25,7 @@ import {
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import { useAction } from "~/hooks/use-action";
+import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { libraryChanged } from "~/lib/query";
 import type { Season } from "./-episodes";
@@ -156,7 +157,10 @@ type LogFootProps = {
   onRemove: () => void;
 };
 
-/** Under the band: favorite and the times done on the left, removing and saving on the right. */
+/**
+ * Under the band: favorite and the times done on the left; on the right, removing, and whether
+ * the log is saved. Saving needs no button: it is one only when a save has failed.
+ */
 function LogFoot({
   isFavorite,
   onFavorite,
@@ -168,17 +172,8 @@ function LogFoot({
   onSave,
   onRemove,
 }: LogFootProps) {
-  const saved = (
-    <span className="inline-flex items-center gap-1">
-      <Check size={12} /> Saved
-    </span>
-  );
-  const saveLabel = (() => {
-    if (actionState === "pending") return <span className="dg-ellipsis">Saving</span>;
-    if (actionState === "done") return saved;
-    if (actionState === "error") return "Not saved. Try again";
-    return isDirty ? "Save" : saved;
-  })();
+  // Every change saves itself a moment later, so an unsaved change is one being saved.
+  const saving = isDirty || actionState === "pending";
   const timesDone = replayCountLabel(replayCount);
 
   return (
@@ -205,16 +200,26 @@ function LogFoot({
           Remove
         </Button>
       )}
-      <Button
-        variant={isDirty ? "primary" : undefined}
-        size="small"
-        onClick={onSave}
-        disabled={actionState === "pending" || !isDirty}
-        title="Save changes"
-        className={hasServerEntry ? undefined : "ml-auto"}
-      >
-        {saveLabel}
-      </Button>
+      {actionState === "error" ? (
+        <Button
+          variant="primary"
+          size="small"
+          onClick={onSave}
+          className={hasServerEntry ? undefined : "ml-auto"}
+        >
+          Not saved. Try again
+        </Button>
+      ) : (
+        // Both words hold the one place, so nothing beside them moves as they trade.
+        <span className={cn("swap meta", !hasServerEntry && "ml-auto")}>
+          <span className="dg-ellipsis" aria-hidden={!saving} data-on={saving}>
+            Saving
+          </span>
+          <span aria-hidden={saving} data-on={!saving}>
+            <Check size={12} /> Saved
+          </span>
+        </span>
+      )}
     </div>
   );
 }

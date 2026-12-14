@@ -30,7 +30,7 @@ type Row = { work: RelatedWork; lead?: ReactNode };
  * for someone with a catalog, its status there. `lead` names a first column (a number in a
  * series, how the title is related) filled from each row's own `lead`.
  */
-export function TitlesTable({
+function TitlesTable({
   rows,
   tracked,
   currentId,
@@ -91,6 +91,31 @@ export function TitlesTable({
         })}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * The titles of a series or franchise, in order. Wikidata numbers some series in full and most
+ * in part; a column with one number in it says nothing, so the numbers show only when every
+ * title listed has one.
+ */
+export function SeriesTable({
+  members,
+  tracked,
+  currentId,
+}: {
+  members: RelatedWork[];
+  tracked: Tracked;
+  currentId?: string;
+}) {
+  const numbered = members.every((work) => work.ordinal !== null);
+  return (
+    <TitlesTable
+      rows={members.map((work) => ({ work, lead: numbered ? work.ordinal : undefined }))}
+      tracked={tracked}
+      currentId={currentId}
+      lead={numbered ? { heading: "No.", numeric: true } : undefined}
+    />
   );
 }
 
@@ -182,7 +207,6 @@ export function RelatedSections({
       {collections.map((collection) => {
         const label = COLLECTION_LABEL[collection.type];
         const members = visible(collection.members);
-        const numbered = members.some((member) => member.ordinal !== null);
         return (
           <Section
             key={collection.wikidataId}
@@ -202,12 +226,7 @@ export function RelatedSections({
               </Link>
             }
           >
-            <TitlesTable
-              rows={members.map((work) => ({ work, lead: work.ordinal }))}
-              tracked={tracked}
-              currentId={currentId}
-              lead={numbered ? { heading: "No.", numeric: true } : undefined}
-            />
+            <SeriesTable members={members} tracked={tracked} currentId={currentId} />
           </Section>
         );
       })}

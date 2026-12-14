@@ -454,6 +454,25 @@
     }
   }
 
+  /* ─── Two words that trade one place: the one that is on fades in as the other leaves ─── */
+
+  .swap {
+    display: inline-grid;
+    justify-items: end;
+  }
+  .swap > * {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+  .swap > [data-on="true"] {
+    opacity: 1;
+    transition: opacity 200ms ease-in 120ms;
+  }
+
   /* ─── The first few titles for what is being typed, open under the search field ─── */
 
   .sug {
