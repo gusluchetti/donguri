@@ -44,14 +44,25 @@ image CI publishes rather than building on the VM, and see the sizing variables 
 
 ## Updating
 
+A merge to main deploys by itself. Every minute cron runs `deploy/autodeploy.sh`, which asks
+GitHub where main is (one small request). When main has moved and CI has published that
+commit's image, which it does only after every test has passed, the script moves the checkout
+to that commit and runs `deploy/deploy.sh`. That is usually three to five minutes after the
+merge. A commit that fails CI is never deployed. What it did is in
+`/var/log/donguri/deploy.log`.
+
+To hold the site at one version, set `IMAGE_TAG=<sha>` in `deploy/prod.env` and run
+`deploy/deploy.sh`: nothing deploys by itself until it says `latest` again.
+
+By hand:
+
 ```bash
 cd /opt/donguri && git pull
 deploy/deploy.sh            # pulls the images CI published from main
 deploy/deploy.sh --build    # or builds from the checkout, e.g. for a branch
 ```
 
-The script waits for the app's health check and prints recent logs if it fails. To deploy a specific
-commit, set `IMAGE_TAG=<sha>` in `deploy/prod.env`. The images are public on GHCR once the packages
+The script waits for the app's health check and prints recent logs if it fails. The images are public on GHCR once the packages
 are marked public in the repository's package settings; until then use `--build`.
 
 ## Looking at the database

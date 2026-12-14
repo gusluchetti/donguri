@@ -1,4 +1,6 @@
 # Installed as /etc/cron.d/donguri by deploy/deploy.sh on every deploy. Times are UTC.
+# Deploys: every minute, ask GitHub whether main has moved; deploy once CI has published it.
+* * * * * root REPO_DIR/deploy/autodeploy.sh >> /var/log/donguri/deploy.log 2>&1
 # Catalog: Wikidata changes every 8 hours; deletions and merges once a night.
 15 1,9,17 * * * root REPO_DIR/deploy/catalog.sh update >> /var/log/donguri/catalog.log 2>&1
 45 4 * * * root REPO_DIR/deploy/catalog.sh reconcile >> /var/log/donguri/catalog.log 2>&1
