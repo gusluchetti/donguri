@@ -98,7 +98,7 @@ export function CoverThumb({
   return (
     <div
       aria-hidden="true"
-      className={`relative overflow-hidden rounded-[3px] ${isLarge ? "w-full h-full" : "shrink-0"}`}
+      className={`relative overflow-hidden ${isLarge ? "w-full h-full" : "shrink-0"}`}
       style={{
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
         // Before the poster is drawn: the stamp color sunk into the page, close to the ground.

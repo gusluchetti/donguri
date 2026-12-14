@@ -1,0 +1,96 @@
+/*
+ * How pages are laid out, as designed in design/reference/desktop.css and phone.css. The parts a
+ * page is made of are in parts.css; this file only places them.
+ */
+@layer components {
+  /* Every page, the top bar and the footer share one width, so their edges line up. */
+  .page {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: 16px;
+  }
+
+  /*
+   * A title. Under 720 wide the infobox unpacks: its poster sits beside the title, and its
+   * facts close the page under "About". From 720 it is one box in a rail beside the article.
+   */
+  .title-page {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-areas:
+      "poster head"
+      "lead lead"
+      "body body"
+      "about about";
+    column-gap: 16px;
+    padding-block: 16px;
+  }
+  .title-page > .infobox {
+    display: contents;
+  }
+  .title-page > .infobox > .cap {
+    display: none;
+  }
+  .title-poster {
+    grid-area: poster;
+  }
+  .title-about {
+    grid-area: about;
+    margin-top: 24px;
+  }
+  .title-head {
+    grid-area: head;
+  }
+  .title-lead {
+    grid-area: lead;
+    margin: 12px 0 0;
+    max-width: 75ch;
+    color: var(--color-ink-2);
+  }
+  .title-body {
+    grid-area: body;
+    margin-top: 16px;
+  }
+  @media (min-width: 720px) {
+    .title-page {
+      grid-template-columns: 240px minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        "info head"
+        "info lead"
+        "info body";
+      column-gap: 0;
+    }
+    .title-page > .infobox {
+      display: block;
+      grid-area: info;
+      align-self: start;
+      margin-right: 16px;
+    }
+    .title-page > .infobox > .cap {
+      display: block;
+    }
+    .title-about {
+      margin-top: 8px;
+    }
+    .title-about > .mh {
+      display: none;
+    }
+    /* One rule down the rail's edge: the three cells touch, and space between them is padding. */
+    .title-head,
+    .title-lead,
+    .title-body {
+      margin-top: 0;
+      padding-left: 24px;
+      border-left: 1px solid var(--color-line);
+    }
+    .title-lead {
+      max-width: calc(75ch + 24px);
+      padding-top: 8px;
+    }
+    .title-body {
+      padding-top: 16px;
+    }
+  }
+}
