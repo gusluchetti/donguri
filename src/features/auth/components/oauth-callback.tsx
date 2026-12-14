@@ -1,6 +1,7 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { AcornIcon } from "~/components/AcornIcon";
+import { PageScroll } from "~/components/PageScroll";
 
 /**
  * Shared error display for all OAuth callback routes.
@@ -8,7 +9,7 @@ import { AcornIcon } from "~/components/AcornIcon";
  */
 export function AuthCallbackError({ error }: ErrorComponentProps) {
   return (
-    <div className="text-ink flex-1 overflow-y-auto flex items-center justify-center">
+    <PageScroll className="flex items-center justify-center">
       <div className="w-full max-w-[400px] mx-auto px-6 py-12 sm:py-16">
         <div className="flex flex-col items-center mb-8">
           <Link to="/" className="flex flex-col items-center gap-2 no-underline">
@@ -34,6 +35,6 @@ export function AuthCallbackError({ error }: ErrorComponentProps) {
           </div>
         </div>
       </div>
-    </div>
+    </PageScroll>
   );
 }

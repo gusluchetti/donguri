@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
 import { useCallback } from "react";
 import { LinkButton } from "~/components/LinkButton";
+import { PageScroll } from "~/components/PageScroll";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeader } from "~/components/SectionHeader";
 import { logout } from "~/features/auth/auth.functions";
@@ -47,7 +48,7 @@ function ProfilePage() {
   }, []);
 
   return (
-    <div className="text-ink flex-1 overflow-y-auto">
+    <PageScroll>
       <div className="max-w-[1100px] mx-auto px-6 py-6 sm:py-8 flex flex-col gap-6">
         <ProfileHeader user={user} daysActive={daysActive} onLogout={handleLogout} />
         {stats.totalEntries === 0 ? (
@@ -69,7 +70,7 @@ function ProfilePage() {
           </>
         )}
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
