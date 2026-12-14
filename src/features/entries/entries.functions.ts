@@ -103,6 +103,9 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
   }));
 });
 
+/** One row of a person's catalog: the entry, with what its title needs to be drawn. */
+export type CatalogEntry = Awaited<ReturnType<typeof getMyEntries>>[number];
+
 export const getMyTrackedIds = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
   return trackedStatuses(getDb(), userId);

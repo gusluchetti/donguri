@@ -4,6 +4,7 @@ import * as z from "zod/mini";
 import { AcornIcon } from "~/components/AcornIcon";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
+import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { trackedIdsOptions, watchlistOptions } from "~/features/entries/entries.queries";
 import { STATUS_ORDER } from "~/features/entries/entries.tracking";
 import { InstallBanner } from "~/features/install/InstallOffer";
@@ -11,7 +12,7 @@ import { WorkCard } from "~/features/works/components/WorkCard";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
 import { SoundEngine } from "~/lib/sound";
-import { Catalog, type CatalogEntry } from "./-catalog";
+import { Catalog } from "./-catalog";
 
 const rootRoute = getRouteApi("__root__");
 
