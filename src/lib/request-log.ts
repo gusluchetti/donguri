@@ -1,6 +1,7 @@
 // One line per request on the app's output, for the machine's log collector: what was asked,
-// how it went, how long it took, and which account asked. The account is its internal id, never
-// a handle or an email. Lines are JSON without a "msg" field, so the collector keeps them whole.
+// how it went, how long it took, which account asked, and the name the browser or bot gave
+// itself. The account is its internal id, never a handle or an email. Lines are JSON with
+// kind "app", which the collector turns into fields to search and chart.
 import { AsyncLocalStorage } from "node:async_hooks";
 
 type Notes = { user?: string; fn?: string; error?: string };
@@ -17,7 +18,7 @@ export function note(patch: Notes): void {
 const QUIET = new Set(["/api/health", "/api/metrics"]);
 
 export function requestLine(
-  request: { method: string; pathname: string },
+  request: { method: string; pathname: string; agent?: string },
   status: number,
   ms: number,
   noted: Notes,
@@ -33,6 +34,7 @@ export function requestLine(
     status,
     ms: Math.round(ms),
     user: noted.user,
+    agent: request.agent,
     error: noted.error,
   });
 }
@@ -46,10 +48,14 @@ export async function logged(
 
   const noted: Notes = {};
   const started = performance.now();
+  const asked = {
+    method: request.method,
+    pathname,
+    // Some scanners send names thousands of characters long.
+    agent: request.headers.get("user-agent")?.slice(0, 200) ?? "",
+  };
   const line = (status: number) =>
-    process.stdout.write(
-      `${requestLine({ method: request.method, pathname }, status, performance.now() - started, noted)}\n`,
-    );
+    process.stdout.write(`${requestLine(asked, status, performance.now() - started, noted)}\n`);
   try {
     const response = await notes.run(noted, () => handle(request));
     line(response.status);
