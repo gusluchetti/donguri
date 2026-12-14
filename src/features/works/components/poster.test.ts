@@ -23,11 +23,19 @@ describe("posterSpec", () => {
     expect(dark.letters).toBe(light.letters);
   });
 
-  it("fades old titles and moves the hue by genre", () => {
-    const chroma = (color: string) => Number(color.split(" ")[1]);
-    const old = posterSpec({ title: "Metropolis", year: 1927 }, "dark", MOVIE, 80);
-    const recent = posterSpec({ title: "Metropolis", year: 2025 }, "dark", MOVIE, 80);
-    expect(chroma(old.ground)).toBeLessThan(chroma(recent.ground));
+  it("keeps an old title's colors, and turns the screen by the decade", () => {
+    const of = (year?: number) => posterSpec({ title: "Metropolis", year }, "dark", MOVIE, 80);
+    // Nothing fades: only the screen differs between 1927 and 2025.
+    expect({ ...of(1927), lettersDots: "" }).toEqual({ ...of(2025), lettersDots: "" });
+    expect(of(1975).lettersDots).toBe(of(1979).lettersDots);
+    expect(of(1975).lettersDots).not.toBe(of(1985).lettersDots);
+    // Eight decades, eight directions.
+    const turns = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map((y) => of(y).lettersDots);
+    expect(new Set(turns).size).toBe(8);
+    expect(of(1927).lettersDots).toBe(of(1950).lettersDots);
+  });
+
+  it("moves the hue by genre", () => {
     const plain = posterSpec({ title: "Dune" }, "dark", MOVIE, 80);
     const sciFi = posterSpec({ title: "Dune", genre: "sci-fi" }, "dark", MOVIE, 80);
     const unknown = posterSpec({ title: "Dune", genre: "no such genre" }, "dark", MOVIE, 80);
@@ -36,21 +44,22 @@ describe("posterSpec", () => {
   });
 });
 
-describe("the two screens and old paper", () => {
-  it("runs the ground's screen the other way from the letters'", () => {
-    const spec = posterSpec({ title: "Jaws", year: 1975 }, "dark", MOVIE, 80);
-    expect(spec.groundDots).not.toBe(spec.lettersDots);
-    // The same screen, as many dots or nearly, from the opposite corner.
-    const dots = (path: string) => path.split("M").length - 1;
-    expect(Math.abs(dots(spec.groundDots) - dots(spec.lettersDots))).toBeLessThan(40);
+describe("the two screens", () => {
+  it("draws no screen over the ground", () => {
+    expect(posterSpec({ title: "Jaws" }, "dark", MOVIE, 80).groundDots).toBe("");
   });
 
-  it("yellows the ground of a title from before 1960, and no other", () => {
-    const hue = (color: string) => Number(color.split(" ")[2].replace(")", ""));
-    const silent = posterSpec({ title: "Metropolis", year: 1927 }, "dark", "#6699ff", 80);
-    const sixties = posterSpec({ title: "Metropolis", year: 1965 }, "dark", "#6699ff", 80);
-    // A blue ground moves toward paper (hue 88); a later one keeps the kind's hue.
-    expect(Math.abs(hue(silent.ground) - 88)).toBeLessThan(Math.abs(hue(sixties.ground) - 88));
+  it("runs the ground's screen, when it has one, the other way from the letters'", () => {
+    POSTER.groundScreen = POSTER.lettersScreen;
+    try {
+      const spec = posterSpec({ title: "Jaws" }, "dark", MOVIE, 80);
+      expect(spec.groundDots).not.toBe(spec.lettersDots);
+      // The same screen, as many dots or nearly, from the opposite corner.
+      const dots = (path: string) => path.split("M").length - 1;
+      expect(Math.abs(dots(spec.groundDots) - dots(spec.lettersDots))).toBeLessThan(40);
+    } finally {
+      POSTER.groundScreen = 0;
+    }
   });
 });
 
@@ -90,6 +99,8 @@ describe("fitTitle", () => {
   });
 
   it("keeps words whole when asked to, at the cost of smaller letters", () => {
+    const kept = POSTER.wholeWords;
+    POSTER.wholeWords = 1;
     const designed = fitTitle("Hello, World!", 80, 120, 0);
     const oneRow = fitTitle("Up", 80, 120, 0);
     POSTER.wholeWords = 20;
@@ -99,7 +110,7 @@ describe("fitTitle", () => {
       // A title that was never split is drawn as before.
       expect(fitTitle("Up", 80, 120, 0)).toBe(oneRow);
     } finally {
-      POSTER.wholeWords = 1;
+      POSTER.wholeWords = kept;
     }
   });
 

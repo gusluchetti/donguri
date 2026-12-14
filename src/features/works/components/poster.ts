@@ -1,11 +1,11 @@
 /**
  * The drawn poster a title wears until the catalog has images (design/README.md, "Posters"):
  * its whole title, punctuation and all, in heavy letters on a ground tinted with the color of its kind, and one
- * halftone screen in two colors, quiet over the ground and running the other way inside the
- * letters. Genre moves the hue, age fades it. Everything is a pure function of the inputs;
- * nothing is stored.
+ * halftone screen inside the letters. Genre moves the hue, and the decade turns the screen.
+ * Everything is a pure function of the inputs; nothing is stored.
  *
- * Ported from design/reference/poster; the numbers are the design.
+ * Ported from design/reference/poster. The numbers in `POSTER` are Gustavo's, tuned on the
+ * poster bench on 2026-12-14; where they differ from the design's, the designed value is noted.
  */
 import glyphData from "./poster-glyphs.json";
 
@@ -62,44 +62,49 @@ const GENRE: Record<string, [number, number, number, number]> = {
 /** Every number a poster can be tuned by. A change here changes every poster. */
 export const POSTER = {
   /** Degrees of hue a genre may move the stamp color. Movie and anime stamps sit close. */
-  spread: 12,
-  /** How much of its color a 50-year-old title has lost, in percent of the full effect. */
-  fade: 60,
+  spread: 30,
   /** The light from above: how strong the sheen at the top and the shade at the foot are. */
-  soft: 10,
+  soft: 5,
   /** Degrees a letter may lean. */
-  wobble: 6,
+  wobble: 2,
   /** Keep a title's punctuation: "Go, Dog. Go!" and not "GO DOG GO". */
   marks: true,
   /** The space between letters and between rows, as a share of the sheet's width. */
-  gap: 0.035,
+  gap: 0.03,
   /** Clear space kept around the title, as a share of the sheet. 0 runs it to the edges. */
-  margin: 0,
+  margin: 0.03,
   /** How far a row may run off the sides, and the title off the top and foot, as a share. */
-  bleedSide: 0.06,
+  bleedSide: 0.04,
   bleedTall: 0.05,
   /** The most rows a title is broken into. */
-  rows: 8,
+  rows: 6,
   /**
-   * How much a row that ends inside a word costs. 1 is the design: a short title may split a
+   * How much a row that ends inside a word costs. At 1, as designed, a short title may split a
    * word to set bigger letters. Higher keeps words whole, and lets a row be as much shorter
    * than `rowShort` so that a long word shrinks to fit instead of running off the sides.
    */
-  wholeWords: 1,
+  wholeWords: 6.5,
   /** How short and how tall a row may be beside its neighbors, and how far it may stretch. */
-  rowShort: 0.75,
-  rowTall: 1.35,
-  stretch: 1.22,
-  /** How big the dots of the screen in the letters and over the ground grow. 0 is no screen. */
-  lettersScreen: 1,
-  groundScreen: 1,
+  rowShort: 0.45,
+  rowTall: 1.05,
+  stretch: 1.3,
+  /**
+   * How big the dots of the screen in the letters and over the ground grow. 0 is no screen. The
+   * design has both at 1; on one grid and in near colors they read as one layer over the whole
+   * sheet, so the ground has none.
+   */
+  lettersScreen: 0.8,
+  groundScreen: 0,
+  /**
+   * The decade turns the screen: the dots grow from another side for each, an eighth of a turn
+   * a decade from the 1950s and before to the 2020s. Off, or with no year, the title picks.
+   */
+  decadeTurns: true,
   /** The screen's coarseness. */
-  pitch: 1,
+  pitch: 0.95,
   /** Pushes the letters lighter and the ground darker by this much lightness. */
   contrast: 0,
 };
-/** The hue old paper yellows toward. */
-const PAPER_HUE = 88;
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
 export function hash(text: string): number {
@@ -391,33 +396,17 @@ export function posterSpec(
   const h = hash(work.title);
   const stamp = oklch(stampHex);
   const genre = (work.genre && GENRE[work.genre]) || [0, 1, 0, stamp[2]];
-  const age = work.year ? Math.min(1, Math.max(0, (new Date().getFullYear() - work.year) / 50)) : 0;
   const hue = Math.round(stamp[2] + genre[0] * POSTER.spread + (h % 7) - 3);
-  const chroma = Math.max(stamp[1], 0.11) * genre[1] * (1 - (0.5 * age * POSTER.fade) / 100);
+  const chroma = Math.max(stamp[1], 0.11) * genre[1];
   const dark = theme === "dark";
   const ok = (l: number, c: number, hh: number) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${hh})`;
-  // Old titles get a coarser screen.
-  const pitch =
-    (width > 60 ? Math.max(5.5, 0.069 * width) : 3.6) *
-    (1 + (0.7 * age * POSTER.fade) / 100) *
-    1.5 *
-    POSTER.pitch;
-  // Titles from before about 1960 sit on slightly yellowed paper.
-  const yellow = work.year ? Math.min(1, Math.max(0, (1962 - work.year) / 35)) : 0;
+  const pitch = (width > 60 ? Math.max(5.5, 0.069 * width) : 3.6) * 1.5 * POSTER.pitch;
+  // growDots reads its direction from three bits of the hash: the decade writes them.
+  const decade = Math.min(7, Math.max(0, Math.floor(((work.year ?? 0) - 1950) / 10)));
+  const screen = POSTER.decadeTurns && work.year ? ((h & ~(7 << 17)) | (decade << 17)) >>> 0 : h;
   const groundL = (dark ? 0.29 - POSTER.contrast : 0.81 + POSTER.contrast) + genre[2];
   const groundC = chroma * 0.42;
-  let ground: Oklch = [groundL, groundC, hue];
-  if (yellow > 0) {
-    const mix = 0.62 * yellow;
-    const tint = dark ? 0.045 : 0.06;
-    const a = groundC * Math.cos(rad(hue)) * (1 - mix) + tint * Math.cos(rad(PAPER_HUE)) * mix;
-    const b = groundC * Math.sin(rad(hue)) * (1 - mix) + tint * Math.sin(rad(PAPER_HUE)) * mix;
-    ground = [
-      groundL + (dark ? 0.015 : 0.03) * yellow,
-      Math.sqrt(a * a + b * b),
-      Math.round(((Math.atan2(b, a) * 180) / Math.PI + 360) % 360),
-    ];
-  }
+  const ground: Oklch = [groundL, groundC, hue];
   const paper = srgb(ground);
   const quiet = srgb([dark ? 0.36 : 0.84, 0.09, genre[3]]);
   const laid = paper.map((under, i) =>
@@ -429,11 +418,11 @@ export function posterSpec(
     ground: ok(...ground),
     ink: ok((dark ? 0.73 + POSTER.contrast : 0.4 - POSTER.contrast) + genre[2], chroma * 0.66, hue),
     letters: fitTitle(work.title, width, height, POSTER.wobble),
-    lettersDots: growDots(width, height, pitch, h, POSTER.lettersScreen),
+    lettersDots: growDots(width, height, pitch, screen, POSTER.lettersScreen),
     // A darker neighbor of the letter ink, so the title reads as two tones of one color.
     lettersDotsFill: ok(dark ? 0.52 : 0.6, Math.max(chroma * 0.9, 0.12), (hue + 35) % 360),
     // The same screen from another corner: quiet, in the genre's dot hue.
-    groundDots: growDots(width, height, pitch, h ^ (1 << 19), POSTER.groundScreen),
+    groundDots: growDots(width, height, pitch, screen ^ (1 << 19), POSTER.groundScreen),
     groundDotsFill: `rgb(${laid.join(" ")})`,
     gradient: `linear-gradient(180deg, rgba(255,255,255,${(POSTER.soft * 0.007).toFixed(3)}) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,${(POSTER.soft * 0.01).toFixed(3)}) 100%)`,
   };

@@ -21,7 +21,8 @@ export const Route = createFileRoute("/dev/posters")({
 type Settings = typeof POSTER;
 type Knob = keyof { [K in keyof Settings as Settings[K] extends number ? K : never]: true };
 const DESIGNED: Settings = { ...POSTER };
-const KEPT = "donguri-poster-bench";
+// The number at the end changes when the defaults do, so numbers kept from before are dropped.
+const KEPT = "donguri-poster-bench-2";
 
 const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] }[] = [
   {
@@ -52,7 +53,6 @@ const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] 
       ["pitch", "Coarseness of the dots", 0.5, 2.5, 0.05],
       ["contrast", "Letters against ground", -0.1, 0.2, 0.01],
       ["spread", "Hue a genre may shift, degrees", 0, 40, 1],
-      ["fade", "Fade with age, percent", 0, 100, 5],
       ["soft", "Light from above", 0, 30, 1],
     ],
   },
@@ -154,7 +154,7 @@ function Bench() {
         </p>
         <section className="flex flex-col gap-2 text-meta">
           <h2 className="font-serif text-heading">What you changed</h2>
-          <p>{asText || "Nothing: these are the designed numbers."}</p>
+          <p>{asText || "Nothing: these are the app's numbers."}</p>
           <p className="meta">
             Kept on this device as you go. Copy them out when they should become the app's own.
           </p>
@@ -173,7 +173,7 @@ function Bench() {
               disabled={!changed.length}
               onClick={() => use(DESIGNED)}
             >
-              Back to the design
+              Back to the app's
             </button>
           </span>
         </section>
@@ -209,6 +209,15 @@ function Bench() {
             onChange={(event) => use({ ...settings, marks: event.target.checked })}
           />
           Keep punctuation
+        </label>
+        <label className="flex items-center gap-2 text-meta">
+          <input
+            type="checkbox"
+            className="accent-accent"
+            checked={settings.decadeTurns}
+            onChange={(event) => use({ ...settings, decadeTurns: event.target.checked })}
+          />
+          The decade turns the dots
         </label>
         <label className="flex items-center gap-2 text-meta">
           <input
