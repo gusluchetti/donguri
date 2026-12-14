@@ -1,10 +1,6 @@
 /** What tracking a title involves: statuses and their wording, ratings, watched episodes. */
 
-/**
- * Maps 0–100 rating to a color: dark red → amber → green.
- * Lightness is offset by --rating-l-offset so dark/light themes
- * both get readable contrast without any JS theme awareness.
- */
+/** Maps 0–100 rating to a color: dark red → amber → green. */
 export function ratingColor(value: number | null): string | undefined {
   if (value == null || value === 0) return undefined;
   const t = value / 100;
@@ -13,14 +9,14 @@ export function ratingColor(value: number | null): string | undefined {
     const p = t / 0.5;
     h = 0 + p * 40;
     s = 70 + p * 10;
-    l = 45 + p * 10;
+    l = 57 + p * 10;
   } else {
     const p = (t - 0.5) / 0.5;
     h = 40 + p * 100;
     s = 80 - p * 20;
-    l = 55 - p * 10;
+    l = 67 - p * 10;
   }
-  return `hsl(${Math.round(h)}, ${Math.round(s)}%, calc(${Math.round(l)}% + var(--rating-l-offset, 0%)))`;
+  return `hsl(${Math.round(h)}, ${Math.round(s)}%, ${Math.round(l)}%)`;
 }
 
 export const STATUS_ORDER = [

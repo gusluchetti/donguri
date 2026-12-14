@@ -27,7 +27,6 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       { keys: ["g c"], description: "Go to your catalog" },
       { keys: ["g s"], description: "Go to search" },
       { keys: ["g p"], description: "Go to your profile" },
-      { keys: ["."], description: "Toggle theme" },
     ],
   },
   {

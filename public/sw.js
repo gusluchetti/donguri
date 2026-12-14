@@ -12,23 +12,15 @@ const PRECACHE_URLS = [
   "/manifest-icon-192.maskable.png",
   "/manifest-icon-512.maskable.png",
   "/icon-maskable.svg",
-  // Splash screens used in the app (light + dark)
+  // Splash screens used in the app
   "/apple-splash-dark-1125-2436.png",
-  "/apple-splash-light-1125-2436.png",
   "/apple-splash-dark-1170-2532.png",
-  "/apple-splash-light-1170-2532.png",
   "/apple-splash-dark-1179-2556.png",
-  "/apple-splash-light-1179-2556.png",
   "/apple-splash-dark-1284-2778.png",
-  "/apple-splash-light-1284-2778.png",
   "/apple-splash-dark-1290-2796.png",
-  "/apple-splash-light-1290-2796.png",
   "/apple-splash-dark-1536-2048.png",
-  "/apple-splash-light-1536-2048.png",
   "/apple-splash-dark-1668-2388.png",
-  "/apple-splash-light-1668-2388.png",
   "/apple-splash-dark-2048-2732.png",
-  "/apple-splash-light-2048-2732.png",
 ];
 
 self.addEventListener("install", (event) => {

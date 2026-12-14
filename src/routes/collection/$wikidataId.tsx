@@ -48,9 +48,9 @@ function CollectionPage() {
   const numbered = members.some((work) => work.ordinal !== null);
 
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden">
-      <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4">
-        <div className="flex items-center gap-1.5 mb-g2">
+    <div className="text-ink flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="max-w-[1100px] mx-auto px-6 py-6 sm:py-8">
+        <div className="flex items-center gap-1.5 mb-4">
           <Button
             variant="secondary"
             size="compact"
@@ -62,35 +62,33 @@ function CollectionPage() {
         </div>
 
         <div
-          className="rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4"
+          className="rounded border border-line bg-surface mb-6 sm:mb-8"
           style={{ padding: "clamp(8px, 2%, 16px)" }}
         >
-          <div className="text-[0.7rem] text-dg-text-tertiary uppercase tracking-wider">
+          <div className="text-[0.7rem] text-ink-3 uppercase tracking-wider">
             {TYPE_LABEL[data.type]}
           </div>
           <h1
-            className="font-display font-normal m-0 leading-[1.15] tracking-[-0.03em]"
+            className="font-serif font-normal m-0 leading-[1.15] tracking-[-0.03em]"
             style={{ fontSize: "clamp(1.4rem, 4vw, 2.25rem)" }}
           >
             {data.title}
           </h1>
           {data.description && (
-            <p className="text-[0.8rem] text-dg-text-secondary font-body m-0 mt-1">
-              {data.description}
-            </p>
+            <p className="text-[0.8rem] text-ink-2 m-0 mt-1">{data.description}</p>
           )}
-          <div className="text-[0.75rem] font-mono text-dg-text-tertiary mt-2">
+          <div className="text-[0.75rem] text-ink-3 mt-2">
             {members.length} titles
             {tracked > 0 ? ` · ${tracked} tracked` : ""}
           </div>
         </div>
 
         <div
-          className="rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4"
+          className="rounded border border-line bg-surface mb-6 sm:mb-8"
           style={{ padding: "clamp(8px, 2%, 16px)" }}
         >
           {members.length === 0 ? (
-            <p className="text-[0.8rem] text-dg-text-tertiary m-0">
+            <p className="text-[0.8rem] text-ink-3 m-0">
               Nothing from this collection is in donguri yet.
             </p>
           ) : (

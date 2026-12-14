@@ -40,7 +40,7 @@ function SeriesBar({
   if (totalEps === 0 && seasons.every((s) => s.episodeCount == null)) return null;
 
   return (
-    <div className="flex h-6 rounded-lg overflow-hidden bg-dg-elevated">
+    <div className="flex h-6 rounded-lg overflow-hidden bg-surface">
       {seasons.map((s, i) => {
         const epCount = s.episodeCount ?? 0;
         if (epCount === 0) return null;
@@ -48,7 +48,7 @@ function SeriesBar({
         const pct = w / epCount;
         const isComplete = w >= epCount;
         const isActive = s.seasonNumber === activeSeason;
-        const color = isComplete ? "var(--color-dg-tv)" : "var(--color-dg-accent)";
+        const color = isComplete ? "var(--color-tv)" : "var(--color-accent)";
         const isLast = i === seasons.length - 1;
 
         return (
@@ -58,7 +58,7 @@ function SeriesBar({
             className="h-full relative cursor-pointer border-none p-0 bg-transparent hover:brightness-110 flex items-center justify-center"
             style={{
               flex: epCount / totalEps,
-              borderRight: isLast ? undefined : "1px solid var(--color-dg-border-subtle)",
+              borderRight: isLast ? undefined : "1px solid var(--color-line)",
             }}
             onClick={() => onSeasonClick?.(s.seasonNumber)}
             title={`S${String(s.seasonNumber).padStart(2, "0")} — ${w}/${epCount}`}
@@ -72,7 +72,7 @@ function SeriesBar({
               }}
             />
             <span
-              className="relative text-[0.625rem] font-mono tabular-nums leading-none"
+              className="relative text-[0.625rem] tabular-nums leading-none"
               style={{ opacity: isActive ? 0.9 : 0.4 }}
             >
               S{String(s.seasonNumber).padStart(2, "0")}
@@ -118,11 +118,11 @@ function EpisodePopover({
   return (
     <div
       ref={ref}
-      className="absolute bottom-full left-1/2 mb-1.5 z-50 w-[180px] p-2.5 rounded border border-dg-border-subtle bg-dg-surface text-xs shadow-lg"
+      className="absolute bottom-full left-1/2 mb-1.5 z-50 w-[180px] p-2.5 rounded border border-line bg-surface text-xs shadow-lg"
       style={{ transform: "translateX(-50%)" }}
     >
-      {name && <div className="text-dg-text mb-1 font-body leading-snug">{name}</div>}
-      <div className="text-dg-text-secondary mb-2 font-mono tabular-nums">
+      {name && <div className="text-ink mb-1 leading-snug">{name}</div>}
+      <div className="text-ink-2 mb-2 tabular-nums">
         ep {epNumber} &middot; {formatWrittenDate(date)}
       </div>
       <button
@@ -132,7 +132,7 @@ function EpisodePopover({
           onUnmarkSingle();
           onClose();
         }}
-        className="w-full text-left text-xs text-dg-anime bg-transparent border-none cursor-pointer p-0 hover:underline font-mono"
+        className="w-full text-left text-xs text-anime bg-transparent border-none cursor-pointer p-0 hover:underline"
       >
         unmark ep {epNumber}
       </button>
@@ -144,7 +144,7 @@ function EpisodePopover({
             onUnmarkToEnd();
             onClose();
           }}
-          className="w-full text-left text-[0.7rem] text-dg-text-tertiary bg-transparent border-none cursor-pointer p-0 hover:underline font-mono mt-1.5"
+          className="w-full text-left text-[0.7rem] text-ink-3 bg-transparent border-none cursor-pointer p-0 hover:underline mt-1.5"
         >
           unmark {epNumber}&rarr;{seasonEpCount}
         </button>
@@ -159,27 +159,27 @@ function cellStyles(state: CellState) {
   switch (state) {
     case "complete":
       return {
-        bg: "color-mix(in srgb, var(--color-dg-tv) 20%, transparent)",
-        borderColor: "color-mix(in srgb, var(--color-dg-tv) 40%, transparent)",
-        textColor: "var(--color-dg-tv)",
+        bg: "color-mix(in srgb, var(--color-tv) 20%, transparent)",
+        borderColor: "color-mix(in srgb, var(--color-tv) 40%, transparent)",
+        textColor: "var(--color-tv)",
       };
     case "watched":
       return {
-        bg: "color-mix(in srgb, var(--color-dg-accent) 15%, transparent)",
-        borderColor: "color-mix(in srgb, var(--color-dg-accent) 30%, transparent)",
-        textColor: "var(--color-dg-accent)",
+        bg: "color-mix(in srgb, var(--color-accent) 15%, transparent)",
+        borderColor: "color-mix(in srgb, var(--color-accent) 30%, transparent)",
+        textColor: "var(--color-accent)",
       };
     case "next":
       return {
         bg: "transparent",
-        borderColor: "var(--color-dg-accent)",
-        textColor: "var(--color-dg-accent)",
+        borderColor: "var(--color-accent)",
+        textColor: "var(--color-accent)",
       };
     default:
       return {
         bg: "transparent",
-        borderColor: "var(--color-dg-border-subtle)",
-        textColor: "var(--color-dg-text-tertiary)",
+        borderColor: "var(--color-line)",
+        textColor: "var(--color-ink-3)",
       };
   }
 }
@@ -227,7 +227,7 @@ function EpCell({
           if (isWatched) onClickWatched();
           else onClickUnwatched();
         }}
-        className={`ep-cell ${isWatched ? "ep-stamped" : ""} w-full aspect-square flex items-center justify-center rounded border cursor-pointer font-mono text-xs sm:text-sm tabular-nums bg-transparent p-0`}
+        className={`ep-cell ${isWatched ? "ep-stamped" : ""} w-full aspect-square flex items-center justify-center rounded border cursor-pointer text-xs sm:text-sm tabular-nums bg-transparent p-0`}
         style={{
           background: bg,
           borderColor,
@@ -277,7 +277,7 @@ function EpisodeGrid({
   const epCount = season.episodeCount ?? 0;
   if (epCount === 0) {
     return (
-      <div className="text-xs text-dg-text-tertiary font-body py-3 text-center">
+      <div className="text-xs text-ink-3 py-3 text-center">
         S{String(season.seasonNumber).padStart(2, "0")} — episode count unknown
       </div>
     );
@@ -387,12 +387,12 @@ function SeasonCarousel({
                 }}
                 className={`rounded-full border-none p-0 cursor-pointer ${isActive ? "h-2 w-5 flex items-center justify-center" : "w-2 h-2 hover:opacity-80"}`}
                 style={{
-                  background: isActive ? "var(--color-dg-accent)" : "var(--color-dg-border)",
+                  background: isActive ? "var(--color-accent)" : "var(--color-line)",
                 }}
                 title={`Season ${s.seasonNumber}`}
               >
                 {isActive && (
-                  <span className="text-[0.625rem] font-mono text-dg-bg leading-none">
+                  <span className="text-[0.625rem] text-on-accent leading-none">
                     {s.seasonNumber}
                   </span>
                 )}
@@ -511,18 +511,16 @@ export function EpisodeTracker({
     return (
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs text-dg-text-tertiary uppercase tracking-wider m-0">Episodes</h3>
+          <h3 className="text-xs text-ink-3 uppercase tracking-wider m-0">Episodes</h3>
           {totalEps > 0 && (
-            <span className="text-[0.7rem] text-dg-text-tertiary tabular-nums font-mono">
+            <span className="text-[0.7rem] text-ink-3 tabular-nums">
               {totalWatched}/{totalEps}
             </span>
           )}
         </div>
 
         {hasIncompleteData && (
-          <div className="text-[0.65rem] text-dg-text-tertiary font-body mb-2">
-            some seasons are missing episodes
-          </div>
+          <div className="text-[0.65rem] text-ink-3 mb-2">some seasons are missing episodes</div>
         )}
 
         {isMultiSeason && (
@@ -535,18 +533,18 @@ export function EpisodeTracker({
             const epCount = s.episodeCount ?? 0;
             return (
               <div key={s.id} className="flex items-center gap-2">
-                <span className="text-[0.7rem] text-dg-text-tertiary tabular-nums w-6 shrink-0 font-mono">
+                <span className="text-[0.7rem] text-ink-3 tabular-nums w-6 shrink-0">
                   S{String(s.seasonNumber).padStart(2, "0")}
                 </span>
-                <div className="flex-1 h-[4px] bg-dg-elevated rounded-full overflow-hidden">
+                <div className="flex-1 h-[4px] bg-surface rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-dg-accent/40 rounded-full"
+                    className="h-full bg-accent/40 rounded-full"
                     style={{
                       width: epCount > 0 ? `${Math.round((w / epCount) * 100)}%` : "0%",
                     }}
                   />
                 </div>
-                <span className="text-[0.7rem] text-dg-text-tertiary tabular-nums shrink-0 font-mono">
+                <span className="text-[0.7rem] text-ink-3 tabular-nums shrink-0">
                   {epCount > 0 ? `${epCount} ep` : "?"}
                 </span>
               </div>
@@ -563,11 +561,11 @@ export function EpisodeTracker({
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs text-dg-text-tertiary uppercase tracking-wider m-0">Episodes</h3>
-        <span className="text-xs text-dg-text-secondary tabular-nums font-mono">
+        <h3 className="text-xs text-ink-3 uppercase tracking-wider m-0">Episodes</h3>
+        <span className="text-xs text-ink-2 tabular-nums">
           {seasonWatched}/{seasonEpCount}
           {isMultiSeason && (
-            <span className="text-dg-text-tertiary ml-1.5">
+            <span className="text-ink-3 ml-1.5">
               ({totalWatched}/{totalEps})
             </span>
           )}
@@ -575,9 +573,7 @@ export function EpisodeTracker({
       </div>
 
       {hasIncompleteData && (
-        <div className="text-[0.65rem] text-dg-text-tertiary font-body mb-2">
-          some seasons are missing episodes
-        </div>
+        <div className="text-[0.65rem] text-ink-3 mb-2">some seasons are missing episodes</div>
       )}
 
       {isMultiSeason && (
@@ -589,7 +585,7 @@ export function EpisodeTracker({
             onSeasonClick={handleSeasonChange}
           />
           {currentSeason.title && (
-            <div className="text-xs text-dg-text-muted font-mono mt-1.5">{currentSeason.title}</div>
+            <div className="text-xs text-ink-3 mt-1.5">{currentSeason.title}</div>
           )}
         </div>
       )}
@@ -619,21 +615,21 @@ export function EpisodeTracker({
         );
       })()}
 
-      <div className="flex items-center gap-2 mt-3 border-t border-dg-border-subtle/50 pt-2">
+      <div className="flex items-center gap-2 mt-3 border-t border-line/50 pt-2">
         <input
           type="date"
           value={episodeDate}
           max={today}
           onChange={(e) => setEpisodeDate(e.target.value || today)}
-          className="text-xs font-mono bg-dg-bg border border-dg-border-subtle rounded-sm px-2 py-1.5 text-dg-text outline-none focus:border-dg-accent"
+          className="text-xs bg-bg border border-line rounded-sm px-2 py-1.5 text-ink outline-none focus:border-accent"
         />
         <button
           type="button"
           onClick={() => setEpisodeDate(today)}
-          className={`dg-press text-xs font-mono border rounded-sm px-2 py-1.5 ${
+          className={`dg-press text-xs border rounded-sm px-2 py-1.5 ${
             episodeDate === today
-              ? "border-dg-border-subtle text-dg-text-tertiary bg-transparent opacity-40"
-              : "border-dg-accent/30 text-dg-accent bg-transparent hover:bg-dg-accent/5"
+              ? "border-line text-ink-3 bg-transparent opacity-40"
+              : "border-accent/30 text-accent bg-transparent hover:bg-accent/5"
           }`}
           disabled={episodeDate === today}
         >
@@ -646,7 +642,7 @@ export function EpisodeTracker({
           type="button"
           onClick={handleUndo}
           disabled={!undo.canUndo}
-          className="text-dg-text-tertiary bg-transparent border-none cursor-pointer p-1 disabled:opacity-20 disabled:cursor-default hover:text-dg-text-secondary"
+          className="text-ink-3 bg-transparent border-none cursor-pointer p-1 disabled:opacity-20 disabled:cursor-default hover:text-ink-2"
           title="Undo last action"
         >
           <ArrowCounterClockwise size={16} />

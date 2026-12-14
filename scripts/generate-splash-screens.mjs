@@ -32,12 +32,8 @@ async function renderSplash(w, h, bg, out) {
   console.log(`wrote ${out}`);
 }
 
-const DARK = { r: 0x0f, g: 0x0e, b: 0x0c, alpha: 1 };
-const LIGHT = { r: 0xec, g: 0xe8, b: 0xde, alpha: 1 }; // --color-dg-bg light theme from app.css
+const DARK = { r: 0x0f, g: 0x12, b: 0x16, alpha: 1 }; // the bg token (design-tokens.test.ts)
 
 await Promise.all(
-  SIZES.flatMap(([w, h]) => [
-    renderSplash(w, h, DARK, `apple-splash-dark-${w}-${h}.png`),
-    renderSplash(w, h, LIGHT, `apple-splash-light-${w}-${h}.png`),
-  ]),
+  SIZES.map(([w, h]) => renderSplash(w, h, DARK, `apple-splash-dark-${w}-${h}.png`)),
 );

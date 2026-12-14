@@ -129,15 +129,15 @@ const GRID_STATUSES = new Set<string>(["completed", "mastered"]);
 
 function EmptyLibrary() {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body grid place-items-center">
-      <div className="max-w-[420px] px-g3 py-10 text-center">
-        <h1 className="font-display text-[1.6rem] font-normal m-0">your catalog is empty</h1>
-        <p className="text-[0.9rem] text-dg-text-secondary mt-2 mb-5 leading-relaxed">
+    <div className="text-ink flex-1 overflow-y-auto grid place-items-center">
+      <div className="max-w-[420px] px-6 py-10 text-center">
+        <h1 className="font-serif text-[1.6rem] font-normal m-0">your catalog is empty</h1>
+        <p className="text-[0.9rem] text-ink-2 mt-2 mb-5 leading-relaxed">
           Search for something you have watched, or want to, and add it.
         </p>
         <Link
           to="/search"
-          className="inline-block border border-dg-accent text-dg-accent rounded px-4 py-2 text-[0.85rem] no-underline hover:bg-dg-accent-soft"
+          className="inline-block border border-accent text-accent rounded px-4 py-2 text-[0.85rem] no-underline hover:bg-surface"
         >
           search titles
         </Link>
@@ -160,8 +160,8 @@ function HomePage() {
   }
 
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body">
-      <div className="max-w-[1100px] mx-auto px-g3 py-4 sm:py-6">
+    <div className="text-ink flex-1 overflow-y-auto">
+      <div className="max-w-[1100px] mx-auto px-6 py-4 sm:py-6">
         <InstallBanner className="mb-4" />
         <LoggedInView />
       </div>
@@ -178,12 +178,12 @@ const TYPE_CARDS = [
 
 function LoggedOutView() {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body">
+    <div className="text-ink flex-1 overflow-y-auto">
       {/* Hero */}
-      <section className="pt-3 sm:pt-6 pb-5 sm:pb-8 px-g3 text-center">
-        <h1 className="font-display text-[2.5rem] sm:text-[3.5rem] font-normal tracking-[-0.04em] mb-3 text-dg-text flex items-center justify-center">
+      <section className="pt-3 sm:pt-6 pb-5 sm:pb-8 px-6 text-center">
+        <h1 className="font-serif text-[2.5rem] sm:text-[3.5rem] font-normal tracking-[-0.04em] mb-3 text-ink flex items-center justify-center">
           d
-          <span className="text-dg-accent inline-flex items-center" style={{ margin: "0 -0.06em" }}>
+          <span className="text-accent inline-flex items-center" style={{ margin: "0 -0.06em" }}>
             <span className="sm:hidden">
               <AcornIcon size={38} />
             </span>
@@ -193,10 +193,10 @@ function LoggedOutView() {
           </span>
           nguri
         </h1>
-        <p className="text-dg-text-secondary text-[1rem] sm:text-[1.1rem] leading-relaxed max-w-[480px] mx-auto mb-2">
+        <p className="text-ink-2 text-[1rem] sm:text-[1.1rem] leading-relaxed max-w-[480px] mx-auto mb-2">
           All your media in one place.
         </p>
-        <p className="text-dg-text-tertiary text-[0.85rem] leading-relaxed max-w-[420px] mx-auto mb-5">
+        <p className="text-ink-3 text-[0.85rem] leading-relaxed max-w-[420px] mx-auto mb-5">
           Track movies, TV, anime and games in one catalog.
           <br />
           Sign in with Bluesky and it is saved to your own account, in the open{" "}
@@ -204,7 +204,7 @@ function LoggedOutView() {
             href="https://atproto.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-dg-text-secondary hover:text-dg-accent underline decoration-dg-border-strong underline-offset-2"
+            className="text-ink-2 hover:text-accent underline decoration-line-strong underline-offset-2"
           >
             AT Protocol
           </a>{" "}
@@ -221,21 +221,19 @@ function LoggedOutView() {
       </section>
 
       {/* One card per type */}
-      <section className="py-3 sm:py-6 max-w-[1100px] mx-auto px-g3">
-        <div className="text-[0.75rem] text-dg-text-tertiary uppercase tracking-wider mb-3">
-          What is in it
-        </div>
+      <section className="py-3 sm:py-6 max-w-[1100px] mx-auto px-6">
+        <div className="text-[0.75rem] text-ink-3 uppercase tracking-wider mb-3">What is in it</div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           {TYPE_CARDS.map((t) => (
             <Link
               key={t.type}
               to="/search"
               search={{ type: t.type }}
-              className="dg-press border border-dg-border-subtle rounded bg-dg-surface p-4 text-center no-underline hover:border-dg-border-strong"
+              className="dg-press border border-line rounded bg-surface p-4 text-center no-underline hover:border-line-strong"
               onClick={() => SoundEngine.click()}
             >
-              <div className="text-[0.85rem] font-medium text-dg-text mb-1">{t.label}</div>
-              <div className="text-[0.7rem] text-dg-text-tertiary">{t.count} titles</div>
+              <div className="text-[0.85rem] font-medium text-ink mb-1">{t.label}</div>
+              <div className="text-[0.7rem] text-ink-3">{t.count} titles</div>
             </Link>
           ))}
         </div>
@@ -245,38 +243,32 @@ function LoggedOutView() {
       <CarouselSection />
 
       {/* Value props */}
-      <section className="py-5 sm:py-8 max-w-[1100px] mx-auto px-g3">
+      <section className="py-5 sm:py-8 max-w-[1100px] mx-auto px-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="border border-dg-border-subtle rounded bg-dg-surface p-4 sm:p-5">
-            <div className="font-body text-[0.85rem] font-semibold text-dg-text mb-1">
-              Yours to keep
-            </div>
-            <div className="text-[0.8rem] text-dg-text-secondary leading-relaxed">
+          <div className="border border-line rounded bg-surface p-4 sm:p-5">
+            <div className="text-[0.85rem] font-semibold text-ink mb-1">Yours to keep</div>
+            <div className="text-[0.8rem] text-ink-2 leading-relaxed">
               Sign in with Bluesky and your catalog is saved to your own account, in the open{" "}
               <a
                 href="https://atproto.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-dg-text-secondary hover:text-dg-accent underline decoration-dg-border-strong underline-offset-2"
+                className="text-ink-2 hover:text-accent underline decoration-line-strong underline-offset-2"
               >
                 AT Protocol
               </a>{" "}
               format. Other apps can read it, and you can leave with it.
             </div>
           </div>
-          <div className="border border-dg-border-subtle rounded bg-dg-surface p-4 sm:p-5">
-            <div className="font-body text-[0.85rem] font-semibold text-dg-text mb-1">
-              640k titles
-            </div>
-            <div className="text-[0.8rem] text-dg-text-secondary leading-relaxed">
+          <div className="border border-line rounded bg-surface p-4 sm:p-5">
+            <div className="text-[0.85rem] font-semibold text-ink mb-1">640k titles</div>
+            <div className="text-[0.8rem] text-ink-2 leading-relaxed">
               From Wikidata, updated three times a day.
             </div>
           </div>
-          <div className="border border-dg-border-subtle rounded bg-dg-surface p-4 sm:p-5">
-            <div className="font-body text-[0.85rem] font-semibold text-dg-text mb-1">
-              Free and open source
-            </div>
-            <div className="text-[0.8rem] text-dg-text-secondary leading-relaxed">
+          <div className="border border-line rounded bg-surface p-4 sm:p-5">
+            <div className="text-[0.85rem] font-semibold text-ink mb-1">Free and open source</div>
+            <div className="text-[0.8rem] text-ink-2 leading-relaxed">
               No ad networks, no tracking. Tracking your titles stays free.
             </div>
           </div>
@@ -292,9 +284,9 @@ function CarouselSection() {
 
   return (
     <section className="pt-4 sm:pt-6 pb-4 sm:pb-6 overflow-hidden">
-      <div className="flex items-center justify-between mb-3 max-w-[1100px] mx-auto px-g3">
-        <div className="text-[0.75rem] text-dg-text-tertiary uppercase tracking-wider">Popular</div>
-        <Link to="/search" className="text-[0.7rem] text-dg-accent no-underline">
+      <div className="flex items-center justify-between mb-3 max-w-[1100px] mx-auto px-6">
+        <div className="text-[0.75rem] text-ink-3 uppercase tracking-wider">Popular</div>
+        <Link to="/search" className="text-[0.7rem] text-accent no-underline">
           Search all →
         </Link>
       </div>
@@ -329,8 +321,8 @@ function LoggedInView() {
   return (
     <div>
       {grouped.size === 0 ? (
-        <div className="border border-dg-border-subtle rounded p-4 sm:p-5 bg-dg-surface">
-          <p className="text-dg-text-secondary text-[0.85rem] leading-relaxed">
+        <div className="border border-line rounded p-4 sm:p-5 bg-surface">
+          <p className="text-ink-2 text-[0.85rem] leading-relaxed">
             Your catalog is empty. Search for a title to add it.
           </p>
         </div>
@@ -355,7 +347,7 @@ function WatchlistSection({ status, items }: { status: string; items: EntryRow[]
     <div>
       <SectionHeader
         label={STATUS_LABELS_GENERIC[s] ?? status}
-        color={STATUS_SECTION_COLORS[s] ?? "var(--color-dg-text-secondary)"}
+        color={STATUS_SECTION_COLORS[s] ?? "var(--color-ink-2)"}
         count={items.length}
         icon={<StatusIcon status={s} size={12} />}
       />
@@ -367,7 +359,7 @@ function WatchlistSection({ status, items }: { status: string; items: EntryRow[]
 /** Cover grid for completed/mastered sections */
 function WatchlistGrid({ items }: { items: EntryRow[] }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-g1">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
       {items.map((item, i) => (
         <Link
           key={item.id}
@@ -392,15 +384,15 @@ function WatchlistGrid({ items }: { items: EntryRow[] }) {
               />
             </div>
           </div>
-          <div className="mt-1 text-xs font-medium text-dg-text truncate group-hover:text-dg-accent">
+          <div className="mt-1 text-xs font-medium text-ink truncate group-hover:text-accent">
             {item.isFavorite && (
-              <Star size={10} weight="fill" className="text-dg-accent mr-0.5 inline-block" />
+              <Star size={10} weight="fill" className="text-accent mr-0.5 inline-block" />
             )}
             {item.workTitle ?? item.workWikidataId}
             {/* TODO: replace with dismissible notification (track WHAT changed; persist dismissal in browser state)
             {hasWorkUpdate(item) && (
               <span
-                className="inline-block w-1.5 h-1.5 rounded-full bg-dg-accent ml-1 align-middle"
+                className="inline-block w-1.5 h-1.5 rounded-full bg-accent ml-1 align-middle"
                 role="img"
                 aria-label="details changed since you last edited"
                 title="details changed since you last edited"
@@ -416,8 +408,8 @@ function WatchlistGrid({ items }: { items: EntryRow[] }) {
           </div>
           {item.rating != null && (
             <div
-              className="text-[0.65rem] tabular-nums font-mono mt-0.5"
-              style={{ color: ratingColor(item.rating) ?? "var(--color-dg-accent)" }}
+              className="text-[0.65rem] tabular-nums mt-0.5"
+              style={{ color: ratingColor(item.rating) ?? "var(--color-accent)" }}
             >
               {item.rating}/100
             </div>
@@ -433,14 +425,14 @@ function WatchlistListItem({ item, index }: { item: EntryRow; index: number }) {
   const replay = replayCountLabel(item.replayCount, item.mediaType ?? undefined);
   const typeColor =
     STAMP_COLORS[displayMediaType(item.mediaType ?? "", item.animationOrigin)] ??
-    "var(--color-dg-accent)";
+    "var(--color-accent)";
 
   return (
     <Link
       key={item.id}
       to="/title/$wikidataId"
       params={{ wikidataId: item.workWikidataId }}
-      className="flex items-center gap-3 px-3 sm:px-g3 py-3 sm:py-2.5 no-underline text-inherit relative group hover:bg-dg-row-hover hover:translate-x-[3px]"
+      className="flex items-center gap-3 px-3 sm:px-6 py-3 sm:py-2.5 no-underline text-inherit relative group hover:bg-surface hover:translate-x-[3px]"
       onClick={() => SoundEngine.navForward()}
       onMouseEnter={() => SoundEngine.tick()}
       style={
@@ -454,15 +446,15 @@ function WatchlistListItem({ item, index }: { item: EntryRow; index: number }) {
         type={displayMediaType(item.mediaType ?? "", item.animationOrigin)}
         index={index}
       />
-      <span className="text-[0.85rem] text-dg-text truncate flex-1 font-medium">
+      <span className="text-[0.85rem] text-ink truncate flex-1 font-medium">
         {item.isFavorite && (
-          <Star size={11} weight="fill" className="text-dg-accent mr-1 inline-block" />
+          <Star size={11} weight="fill" className="text-accent mr-1 inline-block" />
         )}
         {item.workTitle ?? item.workWikidataId}
         {/* TODO: replace with dismissible notification (track WHAT changed; persist dismissal in browser state)
         {hasWorkUpdate(item) && (
           <span
-            className="inline-block w-1.5 h-1.5 rounded-full bg-dg-accent ml-1.5 align-middle"
+            className="inline-block w-1.5 h-1.5 rounded-full bg-accent ml-1.5 align-middle"
             role="img"
             aria-label="details changed since you last edited"
             title="details changed since you last edited"
@@ -470,16 +462,12 @@ function WatchlistListItem({ item, index }: { item: EntryRow; index: number }) {
         )}
         */}
       </span>
-      {pos && (
-        <span className="text-[0.65rem] text-dg-text-tertiary tabular-nums shrink-0 font-mono">
-          {pos}
-        </span>
-      )}
-      {replay && <span className="text-[0.65rem] text-dg-text-tertiary shrink-0">{replay}</span>}
+      {pos && <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0">{pos}</span>}
+      {replay && <span className="text-[0.65rem] text-ink-3 shrink-0">{replay}</span>}
       {item.rating != null && (
         <span
-          className="text-[0.75rem] tabular-nums shrink-0 font-mono"
-          style={{ color: ratingColor(item.rating) ?? "var(--color-dg-accent)" }}
+          className="text-[0.75rem] tabular-nums shrink-0"
+          style={{ color: ratingColor(item.rating) ?? "var(--color-accent)" }}
         >
           {item.rating}/100
         </span>
@@ -491,7 +479,7 @@ function WatchlistListItem({ item, index }: { item: EntryRow; index: number }) {
 /** List rows for in-progress, planned, on-hold, dropped sections */
 function WatchlistList({ items }: { items: EntryRow[] }) {
   return (
-    <div className="border border-dg-border-subtle rounded bg-dg-surface divide-y divide-dg-border-subtle overflow-hidden">
+    <div className="border border-line rounded bg-surface divide-y divide-line overflow-hidden">
       {items.map((item, i) => (
         <WatchlistListItem key={item.id} item={item} index={i} />
       ))}

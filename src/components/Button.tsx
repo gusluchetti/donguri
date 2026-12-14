@@ -3,18 +3,15 @@ import { forwardRef } from "react";
 import { cn } from "~/lib/cn";
 
 export const buttonVariants = cva(
-  "dg-press inline-flex items-center justify-center gap-2 font-body rounded-sm border text-[0.85rem]",
+  "dg-press inline-flex items-center justify-center gap-2 rounded-sm border text-[0.85rem]",
   {
     variants: {
       variant: {
-        primary: "bg-dg-accent text-white border-transparent hover:brightness-110",
-        secondary:
-          "bg-dg-surface border-dg-border text-dg-text-secondary hover:border-dg-border-strong hover:text-dg-text",
-        ghost:
-          "bg-transparent border-dg-border text-dg-text-secondary hover:border-dg-border-strong hover:text-dg-text-secondary",
-        danger:
-          "bg-transparent border-dg-border-subtle text-dg-text-tertiary hover:text-dg-anime hover:border-dg-anime/40",
-        accent: "bg-transparent border-dg-accent/30 text-dg-accent hover:border-dg-accent/60",
+        primary: "bg-accent text-on-accent border-transparent hover:brightness-110",
+        secondary: "bg-surface border-line text-ink-2 hover:border-line-strong hover:text-ink",
+        ghost: "bg-transparent border-line text-ink-2 hover:border-line-strong hover:text-ink-2",
+        danger: "bg-transparent border-line text-ink-3 hover:text-anime hover:border-anime/40",
+        accent: "bg-transparent border-accent/30 text-accent hover:border-accent/60",
       },
       size: {
         default: "px-4 py-2",

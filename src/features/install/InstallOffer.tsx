@@ -12,16 +12,16 @@ export function InstallDialog() {
       aria-label="Add donguri to your home screen"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
     >
-      <div className="bg-dg-surface border border-dg-border rounded max-w-[420px] w-[92vw] p-4 font-body flex flex-col gap-3">
-        <h2 className="text-[0.95rem] font-semibold text-dg-text m-0">
+      <div className="bg-surface border border-line rounded max-w-[420px] w-[92vw] p-4 flex flex-col gap-3">
+        <h2 className="text-[0.95rem] font-semibold text-ink m-0">
           Add donguri to your home screen
         </h2>
-        <ul className="m-0 pl-5 list-disc text-[0.85rem] text-dg-text-secondary leading-relaxed">
+        <ul className="m-0 pl-5 list-disc text-[0.85rem] text-ink-2 leading-relaxed">
           <li>Full screen, without the browser's bars.</li>
           <li>Opens from its own icon, like any app.</li>
         </ul>
         {!oneTap && (
-          <ol className="m-0 pl-5 list-decimal text-[0.85rem] text-dg-text leading-relaxed">
+          <ol className="m-0 pl-5 list-decimal text-[0.85rem] text-ink leading-relaxed">
             <li>
               Tap <Export size={16} weight="bold" className="inline align-text-bottom" /> Share in
               Safari.
@@ -58,7 +58,7 @@ export function InstallBanner({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={showInstall}
-      className={`dg-press w-full text-[0.75rem] text-dg-text-secondary bg-dg-surface border border-dg-border-subtle rounded-sm py-1.5 px-3 hover:text-dg-accent ${className}`}
+      className={`dg-press w-full text-[0.75rem] text-ink-2 bg-surface border border-line rounded-sm py-1.5 px-3 hover:text-accent ${className}`}
     >
       add donguri to your home screen
     </button>
