@@ -334,6 +334,7 @@ function SearchPage() {
                     title={item.title}
                     type={displayMediaType(item.mediaType, item.animationOrigin)}
                     year={item.startYear}
+                    genre={item.genres[0]?.id}
                     posterUrl={item.posterUrl}
                     seen={!!trackedIds[item.wikidataId]}
                   />
@@ -429,6 +430,7 @@ const Hit = memo(function Hit({
       <span className="hit-poster">
         <CoverThumb
           title={item.title}
+          genre={item.genres[0]?.id}
           mediaType={type}
           year={item.startYear}
           size={80}

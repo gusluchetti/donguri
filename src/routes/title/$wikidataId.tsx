@@ -323,6 +323,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
             <CoverThumb
               title={data.title}
               year={data.startYear}
+              genre={data.genres[0]?.id}
               mediaType={mediaDisplayType}
               posterUrl={data.posterUrl ?? undefined}
               size={160}

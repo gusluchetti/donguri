@@ -18,6 +18,8 @@ export interface RelatedWork {
   subkind: string | null;
   isAnime: boolean;
   year: number | null;
+  /** The first genre as stored: the poster's hue follows it. */
+  genre: string | null;
   /** Position in the collection being listed, where Wikidata gives one. */
   ordinal: number | null;
   /**
@@ -65,6 +67,7 @@ const workColumns = {
   isAnime: works.isAnime,
   isAdult: works.isAdult,
   releaseDate: works.releaseDate,
+  genres: works.genres,
 };
 type WorkColumns = {
   wikidataId: string;
@@ -74,6 +77,7 @@ type WorkColumns = {
   isAnime: boolean;
   isAdult: boolean;
   releaseDate: string | null;
+  genres: string[];
 };
 
 const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork => ({
@@ -83,6 +87,7 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   subkind: row.subkind,
   isAnime: row.isAnime,
   year: yearOf(row.releaseDate),
+  genre: row.genres[0] ?? null,
   ordinal,
   hidden: row.isAdult,
 });

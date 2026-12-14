@@ -243,6 +243,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
                   title={entryTitle(item)}
                   mediaType={entryType(item)}
                   year={item.startYear}
+                  genre={item.genre}
                   size={80}
                   posterUrl={item.posterUrl ?? undefined}
                 />

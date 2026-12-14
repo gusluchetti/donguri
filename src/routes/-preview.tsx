@@ -51,6 +51,7 @@ export function Preview({
             title={item.title}
             mediaType={type}
             year={item.startYear}
+            genre={item.genres[0]?.id}
             size={160}
             posterUrl={item.posterUrl ?? undefined}
           />
