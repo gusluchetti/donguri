@@ -11,3 +11,12 @@ One catalog for movies, TV, anime and games, built on Wikidata, with accounts on
 ## Design
 
 The design system is in `design/`. Start with `design/README.md`. The rules for interface work are in `.claude/rules/design.md` and load when you open a file under `src/` that ends in `.tsx` or `.css`.
+
+## Words
+
+Where the app's words and the brand book's differ, the app's win:
+
+- A person's titles are their **catalog**, where the brand book says shelf.
+- The score is a **rating**, where the brand book says grade.
+- A status has one word for every kind of media. No per-kind wording such as Watching and Playing.
+- A title someone keeps coming back to is a **favorite**, for every kind.

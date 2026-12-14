@@ -13,8 +13,7 @@ export type ProfileStats = {
   ratedCount: number;
   statusCounts: Record<StatusValue, number>;
   typeCounts: Record<string, number>;
-  completedTypeCounts: Record<string, number>;
-  statusByType: Record<string, Record<string, number>>;
+  doneTypeCounts: Record<string, number>;
 };
 
 export type RecentEntry = {
@@ -58,11 +57,9 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
           >`avg(${entries.rating}) FILTER (WHERE ${entries.rating} IS NOT NULL)`,
           ratedCount: sql<number>`count(*) FILTER (WHERE ${entries.rating} IS NOT NULL)::int`,
           planned: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'planned')::int`,
-          in_progress: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'in_progress')::int`,
-          on_hold: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'on_hold')::int`,
-          completed: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'completed')::int`,
-          mastered: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'mastered')::int`,
-          dropped: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'dropped')::int`,
+          started: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'started')::int`,
+          done: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'done')::int`,
+          archived: sql<number>`count(*) FILTER (WHERE ${entries.status} = 'archived')::int`,
         })
         .from(entries)
         .where(eq(entries.userId, auth.userId)),
@@ -125,10 +122,10 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
     }
 
     const typeCounts: Record<string, number> = {};
-    const completedTypeCounts: Record<string, number> = {};
+    const doneTypeCounts: Record<string, number> = {};
     for (const [type, statuses] of Object.entries(statusByType)) {
       typeCounts[type] = Object.values(statuses).reduce((a, b) => a + b, 0);
-      completedTypeCounts[type] = (statuses.completed ?? 0) + (statuses.mastered ?? 0);
+      doneTypeCounts[type] = statuses.done ?? 0;
     }
 
     const createdDate = user?.createdAt ? new Date(user.createdAt) : new Date();
@@ -146,15 +143,12 @@ export const getProfileData = createServerFn({ method: "GET" }).handler(
         ratedCount: agg.ratedCount,
         statusCounts: {
           planned: agg.planned,
-          in_progress: agg.in_progress,
-          on_hold: agg.on_hold,
-          completed: agg.completed,
-          mastered: agg.mastered,
-          dropped: agg.dropped,
+          started: agg.started,
+          done: agg.done,
+          archived: agg.archived,
         },
         typeCounts,
-        completedTypeCounts,
-        statusByType,
+        doneTypeCounts,
       },
       recent,
       user: {

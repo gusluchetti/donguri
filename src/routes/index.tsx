@@ -4,6 +4,7 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { AcornIcon } from "~/components/AcornIcon";
 import { LinkButton } from "~/components/LinkButton";
+import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeader } from "~/components/SectionHeader";
 import { StatusIcon } from "~/features/entries/components/StatusIcon";
 import { trackedIdsOptions, watchlistOptions } from "~/features/entries/entries.queries";
@@ -12,9 +13,11 @@ import {
   type RunWatchedEpisodes,
   ratingColor,
   replayCountLabel,
-  STATUS_LABELS_GENERIC,
+  STATUS_LABELS,
   STATUS_ORDER,
   type StatusValue,
+  TAG_LABELS,
+  type TagValue,
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import { InstallBanner } from "~/features/install/InstallOffer";
@@ -32,6 +35,7 @@ type EntryRow = {
   id: string;
   workWikidataId: string;
   status: string | null;
+  tags: TagValue[];
   rating: number | null;
 
   episodeProgress: number | null;
@@ -59,8 +63,8 @@ function _hasWorkUpdate(item: EntryRow): boolean {
 function episodePosition(item: EntryRow): string | null {
   if (!item.watchedEpisodes) return null;
   if (item.mediaType !== "tv_series") return null;
-  // Don't show position for completed entries
-  if (item.status === "completed") return null;
+  // A done title has no position to show
+  if (item.status === "done") return null;
 
   // Normalize: if runs shape, use the last run; if flat, use as-is
   const normalized = normalizeRuns(item.watchedEpisodes);
@@ -115,17 +119,11 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-const STATUS_SECTION_COLORS: Record<StatusValue, string> = {
-  planned: "var(--color-dg-charted)",
-  in_progress: "var(--color-dg-enroute)",
-  on_hold: "var(--color-dg-paused)",
-  completed: "var(--color-dg-stamped)",
-  mastered: "var(--color-dg-sealed)",
-  dropped: "var(--color-dg-dropped)",
+/** The furthest tag a title carries ("100%" over "Finished"), or nothing. */
+const topTag = (item: EntryRow) => {
+  const tag = item.tags.at(-1);
+  return tag ? TAG_LABELS[tag] : null;
 };
-
-/** Completed and mastered sections get cover grid layout */
-const GRID_STATUSES = new Set<string>(["completed", "mastered"]);
 
 function EmptyLibrary() {
   return (
@@ -341,22 +339,33 @@ function LoggedInView() {
 
 function WatchlistSection({ status, items }: { status: string; items: EntryRow[] }) {
   const s = status as StatusValue;
-  const isGrid = GRID_STATUSES.has(status);
-
+  const header = (
+    <SectionHeader
+      label={STATUS_LABELS[s] ?? status}
+      color="var(--color-ink-2)"
+      count={items.length}
+      icon={<StatusIcon status={s} size={12} />}
+    />
+  );
+  // Archived titles are kept but out of the way: the section opens when asked.
+  if (s === "archived") {
+    return (
+      <details>
+        <summary className="cursor-pointer list-none">{header}</summary>
+        <WatchlistList items={items} />
+      </details>
+    );
+  }
   return (
     <div>
-      <SectionHeader
-        label={STATUS_LABELS_GENERIC[s] ?? status}
-        color={STATUS_SECTION_COLORS[s] ?? "var(--color-ink-2)"}
-        count={items.length}
-        icon={<StatusIcon status={s} size={12} />}
-      />
-      {isGrid ? <WatchlistGrid items={items} /> : <WatchlistList items={items} />}
+      {header}
+      {/* Done titles are shown as covers; the rest as rows. */}
+      {s === "done" ? <WatchlistGrid items={items} /> : <WatchlistList items={items} />}
     </div>
   );
 }
 
-/** Cover grid for completed/mastered sections */
+/** Cover grid for the done section */
 function WatchlistGrid({ items }: { items: EntryRow[] }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
@@ -414,6 +423,11 @@ function WatchlistGrid({ items }: { items: EntryRow[] }) {
               {item.rating}/100
             </div>
           )}
+          <div className="text-[0.65rem] text-ink-3 mt-0.5">
+            {topTag(item)}
+            {topTag(item) && " · "}
+            <RelativeDay date={item.updatedAt} />
+          </div>
         </Link>
       ))}
     </div>
@@ -422,7 +436,8 @@ function WatchlistGrid({ items }: { items: EntryRow[] }) {
 
 function WatchlistListItem({ item, index }: { item: EntryRow; index: number }) {
   const pos = episodePosition(item);
-  const replay = replayCountLabel(item.replayCount, item.mediaType ?? undefined);
+  const replay = replayCountLabel(item.replayCount);
+  const tag = topTag(item);
   const typeColor =
     STAMP_COLORS[displayMediaType(item.mediaType ?? "", item.animationOrigin)] ??
     "var(--color-accent)";
@@ -463,7 +478,11 @@ function WatchlistListItem({ item, index }: { item: EntryRow; index: number }) {
         */}
       </span>
       {pos && <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0">{pos}</span>}
+      {tag && <span className="text-[0.65rem] text-ink-3 shrink-0">{tag}</span>}
       {replay && <span className="text-[0.65rem] text-ink-3 shrink-0">{replay}</span>}
+      <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0" title="Last updated">
+        <RelativeDay date={item.updatedAt} />
+      </span>
       {item.rating != null && (
         <span
           className="text-[0.75rem] tabular-nums shrink-0"
@@ -476,7 +495,7 @@ function WatchlistListItem({ item, index }: { item: EntryRow; index: number }) {
   );
 }
 
-/** List rows for in-progress, planned, on-hold, dropped sections */
+/** List rows for the started, planned and archived sections */
 function WatchlistList({ items }: { items: EntryRow[] }) {
   return (
     <div className="border border-line rounded bg-surface divide-y divide-line overflow-hidden">

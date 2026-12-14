@@ -2,16 +2,19 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import * as z from "zod/mini";
 import type { getDb } from "~/db";
-import { ENTRY_STATUSES, type Entry, entries, type Work, works } from "~/db/schema";
+import { ENTRY_STATUSES, ENTRY_TAGS, type Entry, entries, type Work, works } from "~/db/schema";
 import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/entries/entries.tracking";
 
 type Db = ReturnType<typeof getDb>;
 
 export type EntryStatus = (typeof ENTRY_STATUSES)[number];
+export type EntryTag = (typeof ENTRY_TAGS)[number];
 
 export interface EntryInput {
   wikidataId: string;
   status: EntryStatus;
+  /** Kept only while the status is done. */
+  tags?: readonly EntryTag[] | null;
   rating?: number | null;
   isFavorite?: boolean | null;
   replayCount?: number | null;
@@ -48,6 +51,11 @@ export function isEntryStatus(value: unknown): value is EntryStatus {
   return ENTRY_STATUSES.includes(value as EntryStatus);
 }
 
+/** The known tags in a list from outside (a form, a PDS record), each once, in a fixed order. */
+export function parseTags(raw: unknown): EntryTag[] {
+  return Array.isArray(raw) ? ENTRY_TAGS.filter((tag) => raw.includes(tag)) : [];
+}
+
 export async function getEntry(db: Db, userId: string, wikidataId: string): Promise<Entry | null> {
   const [row] = await db
     .select()
@@ -79,8 +87,8 @@ export async function trackedStatuses(db: Db, userId: string): Promise<Record<st
 }
 
 /**
- * Create or change an entry. `completedAt` is set the first time an entry becomes completed
- * and cleared when it stops being so. `at` is when the change happened (now, unless the
+ * Create or change an entry. `completedAt` is set the first time an entry becomes done and
+ * cleared when it stops being so; tags are kept only while it is done. `at` is when the change happened (now, unless the
  * change is being copied in from the user's PDS).
  */
 export async function saveEntry(
@@ -91,13 +99,14 @@ export async function saveEntry(
 ): Promise<Entry> {
   const existing = await getEntry(db, userId, input.wikidataId);
   const completedAt =
-    input.status === "completed"
-      ? existing?.status === "completed"
+    input.status === "done"
+      ? existing?.status === "done"
         ? (existing.completedAt ?? at)
         : at
       : null;
   const values = {
     status: input.status,
+    tags: input.status === "done" ? parseTags(input.tags) : [],
     rating: input.rating ?? null,
     isFavorite: input.isFavorite ?? false,
     replayCount: input.replayCount ?? 0,

@@ -457,14 +457,15 @@ export const sessions = pgTable(
   (table) => [index("idx_sessions_user").on(table.userId)],
 );
 
-export const ENTRY_STATUSES = [
-  "planned",
-  "in_progress",
-  "on_hold",
-  "completed",
-  "dropped",
-  "mastered",
-] as const;
+/**
+ * Where a title stands for its owner. The same four words for every kind of media, here and on
+ * every page: planned (want to), started (in the middle of it), done (done with it, whether or
+ * not an ending was reached), archived (tried it, not for me; kept but out of the way).
+ */
+export const ENTRY_STATUSES = ["planned", "started", "done", "archived"] as const;
+
+/** Marks on top of a status. For a game that is done: reached the ending; did all of it. */
+export const ENTRY_TAGS = ["finished", "mastered"] as const;
 
 /**
  * A user's library: one row per user per title. Keyed on the Wikidata QID, which is the
@@ -482,6 +483,7 @@ export const entries = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     wikidataId: text("wikidata_id").notNull(),
     status: text("status", { enum: ENTRY_STATUSES }).notNull(),
+    tags: text("tags", { enum: ENTRY_TAGS }).array().notNull().default(sql`'{}'::text[]`),
     /** 0–100. */
     rating: integer("rating"),
     isFavorite: boolean("is_favorite").notNull().default(false),
@@ -492,7 +494,7 @@ export const entries = pgTable(
     watchedEpisodes: jsonb("watched_episodes").$type<WatchedEpisodes | RunWatchedEpisodes>(),
     /** Series without episode-level data: how many episodes in. */
     episodeProgress: integer("episode_progress"),
-    /** When the entry first became "completed". */
+    /** When the entry first became "done". */
     completedAt: timestamp("completed_at"),
     /** AT Protocol users: when this row was last written to their PDS. Null = not yet. */
     syncedAt: timestamp("synced_at"),
@@ -503,6 +505,11 @@ export const entries = pgTable(
     uniqueIndex("idx_entries_user_work").on(table.userId, table.wikidataId),
     index("idx_entries_user_updated").on(table.userId, table.updatedAt.desc()),
     index("idx_entries_work").on(table.wikidataId),
+    check(
+      "entries_status_valid",
+      sql`${table.status} IN ('planned', 'started', 'done', 'archived')`,
+    ),
+    check("entries_tags_valid", sql`${table.tags} <@ ARRAY['finished', 'mastered']::text[]`),
   ],
 );
 

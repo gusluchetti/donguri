@@ -1,11 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { StatusIcon } from "~/features/entries/components/StatusIcon";
-import {
-  STATUS_BUTTON_COLORS,
-  STATUS_ORDER,
-  type StatusValue,
-} from "~/features/entries/entries.tracking";
+import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
 import { displayMediaType, mediaTypeLabel, STAMP_COLORS } from "~/features/works/works.format";
 import type { Related, RelatedWork } from "~/features/works/works.related";
 import { mediaTypeOf } from "~/features/works/works.view";
@@ -70,9 +66,7 @@ export function RelatedRow({
         {work.title}
       </span>
       {valid && (
-        <span
-          className={`px-1 py-[2px] rounded-sm border shrink-0 leading-none flex items-center ${STATUS_BUTTON_COLORS[valid]}`}
-        >
+        <span className="px-1 py-[2px] rounded-sm border shrink-0 leading-none flex items-center border-line-strong text-ink-2">
           <StatusIcon status={valid} size={9} />
         </span>
       )}

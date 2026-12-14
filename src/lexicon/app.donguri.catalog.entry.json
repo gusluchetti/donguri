@@ -18,16 +18,15 @@
           },
           "status": {
             "type": "string",
-            "description": "Tracking status.",
-            "knownValues": [
-              "planned",
-              "in_progress",
-              "on_hold",
-              "completed",
-              "dropped",
-              "mastered"
-            ],
+            "description": "Where the title stands for its owner, the same four words for every kind of media. Records written before these names may hold in_progress, on_hold, completed, dropped or mastered.",
+            "knownValues": ["planned", "started", "done", "archived"],
             "maxLength": 32
+          },
+          "tags": {
+            "type": "array",
+            "description": "Marks on a title that is done. For a game: finished (reached the ending) and mastered (did all of it).",
+            "items": { "type": "string", "knownValues": ["finished", "mastered"], "maxLength": 32 },
+            "maxLength": 8
           },
           "rating": {
             "type": "integer",
