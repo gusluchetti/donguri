@@ -247,7 +247,7 @@ function RootComponent() {
       <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
       <div
         className="h-dvh overflow-hidden flex flex-col relative z-[2]"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
+        style={{ paddingTop: "calc(var(--bar-h) + env(safe-area-inset-top))" }}
       >
         <TopBar onFeedback={() => setShowFeedback(true)} />
         <Outlet />
