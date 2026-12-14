@@ -93,6 +93,27 @@ describe("posterSpec", () => {
     expect(of("tv").screenId).not.toBe(of("game").screenId);
   });
 
+  it("puts one large mark behind the letters, the same for a whole series", () => {
+    const of = (title: string, kind: "movie" | "tv" | "anime" | "game" = "movie", genre = "") =>
+      posterSpec({ title, kind, genre }, "dark", MOVIE, 80).backdrop;
+    expect(of("Dune")).toMatch(/^(radial|linear)-gradient\(.*oklch\(0\.360 0\.080 \d+\)/);
+    // A film and a show of one series, whatever their genres: one mark.
+    expect(of("Star Wars: Episode IV – A New Hope", "movie", "sci-fi adventure")).toBe(
+      of("Star Wars: Andor", "tv", "sci-fi thriller"),
+    );
+    expect(of("Toy Story")).toBe(of("Toy Story 3"));
+    // Titles on their own each have their own.
+    expect(new Set(["Alien", "Dune", "Solaris", "Akira"].map((t) => of(t))).size).toBe(4);
+    const marks = Array.from({ length: 40 }, (_, i) => of(`Title ${String.fromCharCode(65 + i)}x`));
+    expect(new Set(marks.map((m) => m.slice(0, 22).replace(/\d.*/, ""))).size).toBeGreaterThan(2);
+    POSTER.backdrop = 0;
+    try {
+      expect(of("Dune")).toBe("");
+    } finally {
+      POSTER.backdrop = 0.07;
+    }
+  });
+
   it("gives the titles of a series one tint", () => {
     const of = (title: string) => posterSpec({ title, genre: "sci-fi" }, "dark", MOVIE, 80);
     expect(of("Star Wars: Episode IV – A New Hope").ground).toBe(of("Star Wars: Andor").ground);
@@ -113,19 +134,6 @@ describe("posterSpec", () => {
     } finally {
       POSTER.temperament = true;
     }
-  });
-
-  it("leaves room at the foot of a large poster that has data, and of no other", () => {
-    expect(posterSpec({ title: "Jaws", year: 1975 }, "dark", MOVIE, 80).foot).toBe(12);
-    expect(posterSpec({ title: "Jaws", genre: "thriller" }, "dark", MOVIE, 80).foot).toBe(12);
-    expect(posterSpec({ title: "Jaws" }, "dark", MOVIE, 80).foot).toBe(0);
-    expect(posterSpec({ title: "Jaws", year: 1975 }, "dark", MOVIE, 36).foot).toBe(0);
-    // The letters stay above the line.
-    const lowest = (path: string) =>
-      Math.max(...[...path.matchAll(/[ML]-?[\d.]+ (-?[\d.]+)/g)].map((m) => Number(m[1])));
-    expect(
-      lowest(posterSpec({ title: "Jaws", year: 1975 }, "dark", MOVIE, 80).letters),
-    ).toBeLessThan(108 * 1.08);
   });
 });
 
@@ -161,6 +169,26 @@ describe("fitTitle", () => {
       );
     } finally {
       POSTER.marks = true;
+    }
+  });
+
+  it("leaves a space between two words that share a row", () => {
+    const widest = (path: string) =>
+      Math.max(...[...path.matchAll(/[ML](-?[\d.]+) /g)].map((m) => Number(m[1])));
+    const kept = { ...POSTER };
+    // One row, never stretched: the row is as wide as its letters, gaps and spaces.
+    Object.assign(POSTER, { rows: 1, stretch: 1, margin: 0, wordGap: 0 });
+    try {
+      const shut = widest(fitTitle("A B", 400, 120, 0));
+      POSTER.wordGap = 0.05;
+      expect(widest(fitTitle("A B", 400, 120, 0)) - shut).toBeCloseTo(20, 0);
+      // One word has no space to leave.
+      POSTER.wordGap = 0;
+      const word = fitTitle("AB", 400, 120, 0);
+      POSTER.wordGap = 0.05;
+      expect(fitTitle("AB", 400, 120, 0)).toBe(word);
+    } finally {
+      Object.assign(POSTER, kept);
     }
   });
 
@@ -205,18 +233,16 @@ describe("the small parts", () => {
   });
 
   it("grows a screen from nothing to a solid field, in each shape", () => {
-    const radii = [...growScreen(80, 120, 8, 0, 0).matchAll(/a([\d.]+) /g)].map((m) =>
-      Number(m[1]),
-    );
+    const radii = [...growScreen(80, 120, 8, 0).matchAll(/a([\d.]+) /g)].map((m) => Number(m[1]));
     expect(Math.min(...radii)).toBeGreaterThanOrEqual(0.28);
     // At half the pitch neighbors touch.
     expect(Math.max(...radii)).toBeGreaterThan(4);
     const shapes = (["dots", "lines", "slashes", "squares"] as const).map((shape) =>
-      growScreen(80, 120, 8, 0, 0, 1, shape),
+      growScreen(80, 120, 8, 0, 1, shape),
     );
     expect(new Set(shapes).size).toBe(4);
     for (const screen of shapes) expect(screen).not.toContain("NaN");
-    expect(growScreen(80, 120, 8, 0, 0, 0)).toBe("");
+    expect(growScreen(80, 120, 8, 0, 0)).toBe("");
   });
 
   it("finds the part of a title its sequels share", () => {
