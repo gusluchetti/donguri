@@ -1,17 +1,19 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getRouteApi, Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/Button";
-import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { KindWord } from "~/features/works/components/KindWord";
-import { displayMediaType } from "~/features/works/works.format";
 import { getRandomWorkId } from "~/features/works/works.functions";
 import { workSuggestOptions } from "~/features/works/works.queries";
 import { useSettled } from "~/hooks/use-settled";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 
-const root = getRouteApi("__root__");
+/**
+ * The list under the field, fetched when the field is first used. Held in state and not
+ * `lazy`: React keeps content that suspends back for a moment, and this list must not wait.
+ */
+const loadList = () => import("./SearchSuggestions").then((m) => m.SearchSuggestions);
+type List = Awaited<ReturnType<typeof loadList>>;
 
 /** How long after the last key the results follow the typing. */
 const TYPING_PAUSE_MS = 350;
@@ -30,9 +32,9 @@ export function SearchField({ className }: { className?: string }) {
   const q = useRouterState({
     select: (s) => (onSearchPage(s.location.pathname) ? (s.location.search.q ?? "") : ""),
   });
-  const { trackedIds } = root.useLoaderData();
   const [value, setValue] = useState(q);
   const [focused, setFocused] = useState(false);
+  const [List, setList] = useState<List>();
   /** The list is put away by Escape or by picking from it, until the next key. */
   const [open, setOpen] = useState(true);
   /** The row the arrow keys are on; -1 is the field itself. */
@@ -48,7 +50,7 @@ export function SearchField({ className }: { className?: string }) {
     enabled: wanted && term.length >= 2,
     placeholderData: keepPreviousData,
   });
-  const titles = wanted && data ? data.items : null;
+  const titles = wanted && List && data ? data.items : null;
   /** The titles, then the row that goes to all results. Nothing to walk when none matches. */
   const rows = titles?.length ? titles.length + 1 : 0;
 
@@ -119,7 +121,10 @@ export function SearchField({ className }: { className?: string }) {
           clearTimeout(timer.current);
           if (onSearch) timer.current = setTimeout(() => go(text), TYPING_PAUSE_MS);
         }}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          if (!onSearch && !List) loadList().then((list) => setList(() => list));
+        }}
         onBlur={() => {
           setFocused(false);
           setActive(-1);
@@ -138,64 +143,15 @@ export function SearchField({ className }: { className?: string }) {
         }}
       />
       <Button type="submit">Search</Button>
-      {titles && (
-        // biome-ignore lint/a11y/noStaticElementInteractions: a press on the list must not take the keyboard from the field, or the list would close under it
-        <div className="sug" onMouseDown={(e) => e.preventDefault()}>
-          {titles.length === 0 ? (
-            <p className="meta m-0">No title matches "{value.trim()}".</p>
-          ) : (
-            <div id={listId} role="listbox" aria-label="Titles">
-              {titles.map((item, index) => {
-                const type = displayMediaType(item.mediaType, item.animationOrigin);
-                return (
-                  <Link
-                    key={item.id}
-                    id={`${listId}-${index}`}
-                    role="option"
-                    aria-selected={index === active}
-                    tabIndex={-1}
-                    to="/title/$wikidataId"
-                    params={{ wikidataId: item.wikidataId }}
-                    className={cn(
-                      index === active && "picked",
-                      trackedIds[item.wikidataId] && "seen",
-                    )}
-                    onMouseMove={() => setActive(index)}
-                    onClick={leave}
-                  >
-                    <span className="sug-poster">
-                      <CoverThumb
-                        title={item.title}
-                        mediaType={type}
-                        year={item.startYear}
-                        size={80}
-                        posterUrl={item.posterUrl ?? undefined}
-                      />
-                    </span>
-                    <span className="sug-title">{item.title}</span>
-                    <span className="sug-meta">
-                      <KindWord type={type} />
-                      {item.startYear && ` · ${item.startYear}`}
-                    </span>
-                  </Link>
-                );
-              })}
-              <Link
-                id={`${listId}-${titles.length}`}
-                role="option"
-                aria-selected={active === titles.length}
-                tabIndex={-1}
-                to="/search"
-                search={{ q: value.trim() }}
-                className={cn("sug-all", active === titles.length && "picked")}
-                onMouseMove={() => setActive(titles.length)}
-                onClick={leave}
-              >
-                See all results
-              </Link>
-            </div>
-          )}
-        </div>
+      {titles && List && (
+        <List
+          listId={listId}
+          titles={titles}
+          term={value.trim()}
+          active={active}
+          onActive={setActive}
+          onPick={leave}
+        />
       )}
       <span role="status" className="sr-only">
         {titles &&
