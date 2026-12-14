@@ -1,9 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { fitTitle, growDots, hash, oklch, POSTER, posterSpec } from "./poster";
+import { GENRE_SLUGS } from "~/catalog/genres";
+import {
+  fitTitle,
+  growScreen,
+  hash,
+  oklch,
+  POSTER,
+  POSTER_GENRES,
+  posterSpec,
+  seriesOf,
+} from "./poster";
 
 const MOVIE = "#d4662a";
 
 describe("posterSpec", () => {
+  const hue = (color: string) => Number(color.split(" ")[2].replace(")", ""));
+  const chroma = (color: string) => Number(color.split(" ")[1]);
+
   it("draws the same poster for the same inputs", () => {
     const work = { title: "Titanic", year: 1997 };
     expect(posterSpec(work, "dark", MOVIE, 36)).toEqual(posterSpec(work, "dark", MOVIE, 36));
@@ -15,33 +28,29 @@ describe("posterSpec", () => {
     const light = posterSpec({ title: "Jaws" }, "light", MOVIE, 80);
     expect(lightness(dark.ink)).toBeGreaterThan(lightness(dark.ground));
     expect(lightness(light.ink)).toBeLessThan(lightness(light.ground));
-    // The ground's screen is laid on it: lighter than the ground in the dark, darker in the light.
-    const sum = (rgb: string) => rgb.match(/\d+/g)?.reduce((total, v) => total + Number(v), 0) ?? 0;
-    expect(sum(dark.groundDotsFill)).toBeGreaterThan(sum(light.groundDotsFill) / 3);
-    expect(dark.groundDotsFill).toMatch(/^rgb\(\d+ \d+ \d+\)$/);
     // The letters are laid out the same way; only the colors follow the theme.
     expect(dark.letters).toBe(light.letters);
   });
 
   it("keeps an old title's colors, and turns the screen by the decade", () => {
-    const of = (year?: number) => posterSpec({ title: "Metropolis", year }, "dark", MOVIE, 80);
+    const of = (year?: number) => posterSpec({ title: "Metropolis", year }, "dark", MOVIE, 36);
     // Nothing fades: only the screen differs between 1927 and 2025.
-    expect({ ...of(1927), lettersDots: "" }).toEqual({ ...of(2025), lettersDots: "" });
-    expect(of(1975).lettersDots).toBe(of(1979).lettersDots);
-    expect(of(1975).lettersDots).not.toBe(of(1985).lettersDots);
+    const but = (spec: ReturnType<typeof of>) => ({ ...spec, screen: "", screenId: "" });
+    expect(but(of(1927))).toEqual(but(of(2025)));
+    expect(of(1975).screen).toBe(of(1979).screen);
+    expect(of(1975).screen).not.toBe(of(1985).screen);
     // Eight decades, eight directions.
-    const turns = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map((y) => of(y).lettersDots);
+    const turns = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map((y) => of(y).screen);
     expect(new Set(turns).size).toBe(8);
-    expect(of(1927).lettersDots).toBe(of(1950).lettersDots);
+    expect(of(1927).screen).toBe(of(1950).screen);
   });
 
   it("makes every color stronger or weaker with one number", () => {
-    const chroma = (color: string) => Number(color.split(" ")[1]);
     const usual = posterSpec({ title: "Jaws" }, "dark", MOVIE, 80);
     POSTER.vivid = 0.5;
     try {
       const weak = posterSpec({ title: "Jaws" }, "dark", MOVIE, 80);
-      for (const part of ["ground", "ink", "lettersDotsFill"] as const) {
+      for (const part of ["ground", "ink", "screenFill"] as const) {
         expect(chroma(weak[part])).toBeLessThan(chroma(usual[part]));
       }
       expect(weak.letters).toBe(usual.letters);
@@ -50,31 +59,73 @@ describe("posterSpec", () => {
     }
   });
 
-  it("moves the hue by genre", () => {
+  it("moves the hue by the first genre", () => {
     const plain = posterSpec({ title: "Dune" }, "dark", MOVIE, 80);
     const sciFi = posterSpec({ title: "Dune", genre: "sci-fi" }, "dark", MOVIE, 80);
     const unknown = posterSpec({ title: "Dune", genre: "no such genre" }, "dark", MOVIE, 80);
     expect(sciFi.ground).not.toBe(plain.ground);
     expect(unknown.ground).toBe(plain.ground);
   });
-});
 
-describe("the two screens", () => {
-  it("draws no screen over the ground", () => {
-    expect(posterSpec({ title: "Jaws" }, "dark", MOVIE, 80).groundDots).toBe("");
+  it("knows every genre the catalog has", () => {
+    expect(GENRE_SLUGS.filter((slug) => !POSTER_GENRES.includes(slug))).toEqual([]);
   });
 
-  it("runs the ground's screen, when it has one, the other way from the letters'", () => {
-    POSTER.groundScreen = POSTER.lettersScreen;
+  it("colors the screen by the second genre, and by the kind when there is none", () => {
+    const one = posterSpec({ title: "Dune", genre: "sci-fi" }, "dark", MOVIE, 80);
+    const two = posterSpec({ title: "Dune", genre: "sci-fi romance" }, "dark", MOVIE, 80);
+    // With no second genre the screen is the kind's own color, whatever the first genre did.
+    expect(hue(one.screenFill)).toBe(Math.round(oklch(MOVIE)[2]));
+    expect(hue(two.screenFill)).not.toBe(hue(one.screenFill));
+    // The second genre touches nothing else.
+    expect({ ...two, screenFill: "" }).toEqual({ ...one, screenFill: "" });
+  });
+
+  it("gives each kind its own screen, shared by every title of that kind", () => {
+    const of = (kind: "movie" | "tv" | "anime" | "game", title = "Dune") =>
+      posterSpec({ title, kind, year: 1984 }, "dark", MOVIE, 80);
+    const screens = (["movie", "tv", "anime", "game"] as const).map((kind) => of(kind).screen);
+    expect(new Set(screens).size).toBe(4);
+    expect(of("movie").letters).toBe(of("game").letters);
+    // Two titles of a kind and a decade: one screen, under one name.
+    expect(of("tv", "Twin Peaks").screenId).toBe(of("tv", "Twin Peaks 2").screenId);
+    expect(of("tv", "Twin Peaks").screen).toBe(of("tv", "Twin Peaks 2").screen);
+    expect(of("tv").screenId).not.toBe(of("game").screenId);
+  });
+
+  it("gives the titles of a series one tint", () => {
+    const of = (title: string) => posterSpec({ title, genre: "sci-fi" }, "dark", MOVIE, 80);
+    expect(of("Star Wars: Episode IV – A New Hope").ground).toBe(of("Star Wars: Andor").ground);
+    expect(of("Toy Story").ink).toBe(of("Toy Story 3").ink);
+    const tints = ["Alien", "Dune", "Solaris", "Akira", "Brazil", "Stalker"].map(
+      (t) => of(t).ground,
+    );
+    expect(new Set(tints).size).toBeGreaterThan(3);
+  });
+
+  it("sets the letters' temperament by genre", () => {
+    const of = (genre: string) => posterSpec({ title: "Blade Runner", genre }, "dark", MOVIE, 80);
+    // A comedy leans; a thriller stands straight and tight.
+    expect(of("comedy").letters).not.toBe(of("thriller").letters);
+    POSTER.temperament = false;
     try {
-      const spec = posterSpec({ title: "Jaws" }, "dark", MOVIE, 80);
-      expect(spec.groundDots).not.toBe(spec.lettersDots);
-      // The same screen, as many dots or nearly, from the opposite corner.
-      const dots = (path: string) => path.split("M").length - 1;
-      expect(Math.abs(dots(spec.groundDots) - dots(spec.lettersDots))).toBeLessThan(40);
+      expect(of("comedy").letters).toBe(of("thriller").letters);
     } finally {
-      POSTER.groundScreen = 0;
+      POSTER.temperament = true;
     }
+  });
+
+  it("leaves room at the foot of a large poster that has data, and of no other", () => {
+    expect(posterSpec({ title: "Jaws", year: 1975 }, "dark", MOVIE, 80).foot).toBe(12);
+    expect(posterSpec({ title: "Jaws", genre: "thriller" }, "dark", MOVIE, 80).foot).toBe(12);
+    expect(posterSpec({ title: "Jaws" }, "dark", MOVIE, 80).foot).toBe(0);
+    expect(posterSpec({ title: "Jaws", year: 1975 }, "dark", MOVIE, 36).foot).toBe(0);
+    // The letters stay above the line.
+    const lowest = (path: string) =>
+      Math.max(...[...path.matchAll(/[ML]-?[\d.]+ (-?[\d.]+)/g)].map((m) => Number(m[1])));
+    expect(
+      lowest(posterSpec({ title: "Jaws", year: 1975 }, "dark", MOVIE, 80).letters),
+    ).toBeLessThan(108 * 1.08);
   });
 });
 
@@ -153,10 +204,28 @@ describe("the small parts", () => {
     expect(c).toBeCloseTo(0, 3);
   });
 
-  it("grows dots from nothing to a solid field", () => {
-    const radii = [...growDots(80, 120, 8, 0).matchAll(/a([\d.]+) /g)].map((m) => Number(m[1]));
+  it("grows a screen from nothing to a solid field, in each shape", () => {
+    const radii = [...growScreen(80, 120, 8, 0, 0).matchAll(/a([\d.]+) /g)].map((m) =>
+      Number(m[1]),
+    );
     expect(Math.min(...radii)).toBeGreaterThanOrEqual(0.28);
     // At half the pitch neighbors touch.
     expect(Math.max(...radii)).toBeGreaterThan(4);
+    const shapes = (["dots", "lines", "slashes", "squares"] as const).map((shape) =>
+      growScreen(80, 120, 8, 0, 0, 1, shape),
+    );
+    expect(new Set(shapes).size).toBe(4);
+    for (const screen of shapes) expect(screen).not.toContain("NaN");
+    expect(growScreen(80, 120, 8, 0, 0, 0)).toBe("");
+  });
+
+  it("finds the part of a title its sequels share", () => {
+    expect(seriesOf("Star Wars: Episode IV – A New Hope")).toBe("star wars");
+    expect(seriesOf("Toy Story 3")).toBe("toy story");
+    expect(seriesOf("Rocky IV")).toBe("rocky");
+    expect(seriesOf("Harry Potter and the Goblet of Fire")).toBe("harry potter");
+    expect(seriesOf("Alien")).toBe("alien");
+    expect(seriesOf("2001: A Space Odyssey")).toBe("2001");
+    expect(seriesOf("9")).toBe("9");
   });
 });

@@ -1,7 +1,7 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { KindWord } from "~/features/works/components/KindWord";
-import { displayMediaType } from "~/features/works/works.format";
+import { displayMediaType, genrePair } from "~/features/works/works.format";
 import type { WorkView } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
 
@@ -55,7 +55,7 @@ export function SearchSuggestions({
                     title={item.title}
                     mediaType={type}
                     year={item.startYear}
-                    genre={item.genres[0]?.id}
+                    genre={genrePair(item.genres)}
                     size={80}
                     posterUrl={item.posterUrl ?? undefined}
                   />

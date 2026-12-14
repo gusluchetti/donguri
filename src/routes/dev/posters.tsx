@@ -22,7 +22,7 @@ type Settings = typeof POSTER;
 type Knob = keyof { [K in keyof Settings as Settings[K] extends number ? K : never]: true };
 const DESIGNED: Settings = { ...POSTER };
 // The number at the end changes when the defaults do, so numbers kept from before are dropped.
-const KEPT = "donguri-poster-bench-2";
+const KEPT = "donguri-poster-bench-3";
 
 const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] }[] = [
   {
@@ -32,6 +32,7 @@ const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] 
       ["bleedSide", "Bleed off the sides", 0, 0.3, 0.01],
       ["bleedTall", "Bleed off the top and foot", 0, 0.3, 0.01],
       ["gap", "Space between letters and rows", 0, 0.08, 0.005],
+      ["foot", "Line of data at the foot", 0, 0.2, 0.01],
     ],
   },
   {
@@ -48,15 +49,23 @@ const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] 
   {
     heading: "Screen and color",
     knobs: [
-      ["lettersScreen", "Dots inside the letters", 0, 1.4, 0.05],
-      ["groundScreen", "Dots over the ground", 0, 1.4, 0.05],
-      ["pitch", "Coarseness of the dots", 0.5, 2.5, 0.05],
+      ["lettersScreen", "Size of the screen's marks", 0, 1.4, 0.05],
+      ["pitch", "Coarseness of the screen", 0.5, 2.5, 0.05],
       ["vivid", "Strength of the colors", 0, 2, 0.05],
       ["contrast", "Letters against ground", -0.1, 0.2, 0.01],
-      ["spread", "Hue a genre may shift, degrees", 0, 40, 1],
+      ["spread", "Hue a genre may shift, degrees", 0, 120, 1],
+      ["tint", "Tint a series shares, degrees", 0, 30, 1],
       ["soft", "Light from above", 0, 30, 1],
     ],
   },
+];
+
+type Switch = keyof { [K in keyof Settings as Settings[K] extends boolean ? K : never]: true };
+const SWITCHES: [Switch, string][] = [
+  ["marks", "Keep punctuation"],
+  ["shapes", "The kind picks the screen's shape"],
+  ["decadeTurns", "The decade turns the screen"],
+  ["temperament", "The genre sets the letters' temperament"],
 ];
 
 type Sample = { title: string; type: string; year: number | null; genre: string | null };
@@ -64,30 +73,44 @@ type Sample = { title: string; type: string; year: number | null; genre: string 
 const SAMPLES: Sample[] = [
   { title: "M", type: "movie", year: 1931, genre: "thriller" },
   { title: "Up", type: "movie", year: 2009, genre: "family" },
-  { title: "Jaws", type: "movie", year: 1975, genre: "thriller" },
+  { title: "Jaws", type: "movie", year: 1975, genre: "thriller horror" },
   { title: "Star!", type: "movie", year: 1968, genre: "romance" },
-  { title: "Akira", type: "anime", year: 1988, genre: "sci-fi" },
+  { title: "Akira", type: "anime", year: 1988, genre: "sci-fi action" },
   { title: "Se7en", type: "movie", year: 1995, genre: "thriller" },
   { title: "8½", type: "movie", year: 1963, genre: "drama" },
-  { title: "Go, Dog. Go!", type: "tv_series", year: 2021, genre: "family" },
-  { title: "Half-Life 2", type: "game", year: 2004, genre: "sci-fi" },
-  { title: "Mr. & Mrs. Smith", type: "movie", year: 2005, genre: "comedy" },
-  { title: "Blade Runner", type: "movie", year: 1982, genre: "sci-fi" },
-  { title: "Baldur's Gate 3", type: "game", year: 2023, genre: "fantasy" },
-  { title: "Spirited Away", type: "anime", year: 2001, genre: "fantasy" },
+  { title: "Go, Dog. Go!", type: "tv_series", year: 2021, genre: "family comedy" },
+  { title: "Half-Life 2", type: "game", year: 2004, genre: "shooter sci-fi" },
+  { title: "Mr. & Mrs. Smith", type: "movie", year: 2005, genre: "action comedy" },
+  { title: "Blade Runner", type: "movie", year: 1982, genre: "sci-fi thriller" },
+  { title: "Baldur's Gate 3", type: "game", year: 2023, genre: "rpg fantasy" },
+  { title: "Spirited Away", type: "anime", year: 2001, genre: "fantasy adventure" },
   { title: "Don't Look Now", type: "movie", year: 1973, genre: "thriller" },
   { title: "2001: A Space Odyssey", type: "movie", year: 1968, genre: "sci-fi" },
-  { title: "Neon Genesis Evangelion", type: "anime", year: 1995, genre: "sci-fi" },
-  { title: "What We Do in the Shadows", type: "tv_series", year: 2019, genre: "comedy" },
+  { title: "Neon Genesis Evangelion", type: "anime", year: 1995, genre: "mecha drama" },
+  { title: "What We Do in the Shadows", type: "tv_series", year: 2019, genre: "comedy horror" },
   { title: "Who's Afraid of Virginia Woolf?", type: "movie", year: 1966, genre: "drama" },
   { title: "Fullmetal Alchemist: Brotherhood", type: "anime", year: 2009, genre: "adventure" },
-  { title: "Star Wars: Episode IV – A New Hope", type: "movie", year: 1977, genre: "sci-fi" },
+  {
+    title: "Star Wars: Episode IV – A New Hope",
+    type: "movie",
+    year: 1977,
+    genre: "sci-fi adventure",
+  },
+  {
+    title: "Star Wars: The Empire Strikes Back",
+    type: "movie",
+    year: 1980,
+    genre: "sci-fi adventure",
+  },
+  { title: "Star Wars: Andor", type: "tv_series", year: 2022, genre: "sci-fi thriller" },
+  { title: "Toy Story", type: "movie", year: 1995, genre: "family comedy" },
+  { title: "Toy Story 3", type: "movie", year: 2010, genre: "family comedy" },
   { title: "Everything Everywhere All at Once", type: "movie", year: 2022, genre: "comedy" },
   {
     title: "The Legend of Zelda: Breath of the Wild",
     type: "game",
     year: 2017,
-    genre: "adventure",
+    genre: "adventure fantasy",
   },
   {
     title: "Birdman or (The Unexpected Virtue of Ignorance)",
@@ -121,7 +144,6 @@ function PosterBench() {
 
 function Bench() {
   const [settings, setSettings] = useState<Settings>(DESIGNED);
-  const [dataLine, setDataLine] = useState(false);
   const [own, setOwn] = useState<Sample>({ title: "", type: "movie", year: 1999, genre: "drama" });
 
   const use = (next: Settings) => {
@@ -202,33 +224,17 @@ function Bench() {
             ))}
           </section>
         ))}
-        <label className="flex items-center gap-2 text-meta">
-          <input
-            type="checkbox"
-            className="accent-accent"
-            checked={settings.marks}
-            onChange={(event) => use({ ...settings, marks: event.target.checked })}
-          />
-          Keep punctuation
-        </label>
-        <label className="flex items-center gap-2 text-meta">
-          <input
-            type="checkbox"
-            className="accent-accent"
-            checked={settings.decadeTurns}
-            onChange={(event) => use({ ...settings, decadeTurns: event.target.checked })}
-          />
-          The decade turns the dots
-        </label>
-        <label className="flex items-center gap-2 text-meta">
-          <input
-            type="checkbox"
-            className="accent-accent"
-            checked={dataLine}
-            onChange={(event) => setDataLine(event.target.checked)}
-          />
-          Try a line of data at the foot (this page only)
-        </label>
+        {SWITCHES.map(([name, label]) => (
+          <label key={name} className="flex items-center gap-2 text-meta">
+            <input
+              type="checkbox"
+              className="accent-accent"
+              checked={settings[name]}
+              onChange={(event) => use({ ...settings, [name]: event.target.checked })}
+            />
+            {label}
+          </label>
+        ))}
         <section className="flex flex-col gap-2">
           <h2 className="font-serif text-heading">Your own title</h2>
           <input
@@ -259,7 +265,7 @@ function Bench() {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-4 lg:overflow-y-auto">
         {samples.map((sample) => (
           <div key={sample.title} className="flex flex-col gap-1 text-meta">
-            <div className="relative aspect-[2/3]">
+            <div className="aspect-[2/3]">
               <CoverThumb
                 title={sample.title}
                 mediaType={sample.type}
@@ -267,13 +273,6 @@ function Bench() {
                 genre={sample.genre}
                 size={80}
               />
-              {dataLine && (
-                <span className="absolute inset-x-0 bottom-0 flex justify-between bg-bg px-1">
-                  <span>{KINDS.find((kind) => kind.value === sample.type)?.label}</span>
-                  <span>{sample.genre}</span>
-                  <span>{sample.year}</span>
-                </span>
-              )}
             </div>
             <span className="flex items-start gap-2">
               <CoverThumb

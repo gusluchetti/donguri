@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { Facts } from "~/features/works/components/Facts";
 import { KindWord } from "~/features/works/components/KindWord";
-import { displayMediaType } from "~/features/works/works.format";
+import { displayMediaType, genrePair } from "~/features/works/works.format";
 import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
@@ -51,7 +51,7 @@ export function Preview({
             title={item.title}
             mediaType={type}
             year={item.startYear}
-            genre={item.genres[0]?.id}
+            genre={genrePair(item.genres)}
             size={160}
             posterUrl={item.posterUrl ?? undefined}
           />

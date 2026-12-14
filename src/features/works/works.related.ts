@@ -18,7 +18,7 @@ export interface RelatedWork {
   subkind: string | null;
   isAnime: boolean;
   year: number | null;
-  /** The first genre as stored: the poster's hue follows it. */
+  /** The first two genres as stored, with a space between: what the poster reads. */
   genre: string | null;
   /** Position in the collection being listed, where Wikidata gives one. */
   ordinal: number | null;
@@ -87,7 +87,7 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   subkind: row.subkind,
   isAnime: row.isAnime,
   year: yearOf(row.releaseDate),
-  genre: row.genres[0] ?? null,
+  genre: row.genres.slice(0, 2).join(" ") || null,
   ordinal,
   hidden: row.isAdult,
 });
