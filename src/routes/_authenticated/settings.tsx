@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
 import { PageScroll } from "~/components/PageScroll";
@@ -9,7 +9,7 @@ import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
 import { countSwitchTap } from "~/lib/site-switch";
-import { SoundEngine } from "~/lib/sound";
+import { setSound, soundIsOn } from "~/lib/sound";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: pageTitle("Settings") }] }),
@@ -42,13 +42,7 @@ const ON_OFF = [
 
 function SoundSection() {
   const [on, setOn] = useState(true);
-  const [vol, setVol] = useState(1);
-  const volumeId = useId();
-
-  useEffect(() => {
-    setOn(SoundEngine.isEnabled());
-    setVol(SoundEngine.getVolume());
-  }, []);
+  useEffect(() => setOn(soundIsOn()), []);
 
   return (
     <section className="mt-4">
@@ -58,40 +52,12 @@ function SoundSection() {
         options={ON_OFF}
         value={on ? "on" : "off"}
         onChange={(next) => {
-          if ((next === "on") === on) return;
-          const now = SoundEngine.toggle();
-          setOn(now);
-          if (now) SoundEngine.toggleOn();
+          setSound(next === "on");
+          setOn(next === "on");
         }}
         className="mt-3 max-w-[320px]"
       />
-      <div className="flex items-center gap-3 mt-3 max-w-[320px]">
-        <label htmlFor={volumeId} className="text-ink-2">
-          Volume
-        </label>
-        <input
-          id={volumeId}
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={vol}
-          disabled={!on}
-          className="range flex-1"
-          onChange={(e) => {
-            const v = Number.parseFloat(e.target.value);
-            setVol(v);
-            SoundEngine.setVolume(v);
-          }}
-          onMouseUp={() => {
-            if (on) SoundEngine.click();
-          }}
-          onTouchEnd={() => {
-            if (on) SoundEngine.click();
-          }}
-        />
-        <span className="meta tabular-nums w-8 text-right">{Math.round(vol * 100)}</span>
-      </div>
+      <p className="meta m-0 mt-2">Short, quiet sounds on buttons, choices and the rating knob.</p>
     </section>
   );
 }

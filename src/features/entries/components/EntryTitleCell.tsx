@@ -4,7 +4,6 @@ import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { displayMediaType } from "~/features/works/works.format";
-import { SoundEngine } from "~/lib/sound";
 
 /** The media type an entry's title is shown as: "movie", "tv_series", "anime", "game". */
 export const entryType = (item: CatalogEntry) =>
@@ -28,7 +27,7 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
         posterUrl={item.posterUrl ?? undefined}
       />
       <span className="min-w-0">
-        <Link {...entryLink(item)} className="seen" onClick={() => SoundEngine.navForward()}>
+        <Link {...entryLink(item)} className="seen">
           {entryTitle(item)}
         </Link>
         {item.isFavorite && (

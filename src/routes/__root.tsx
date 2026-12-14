@@ -41,7 +41,7 @@ import { ogTags, pageTitle } from "~/lib/og";
 import { checkCatalogFreshness } from "~/lib/query";
 import { topIfHere } from "~/lib/scroll";
 import { countSwitchTap, switchSite } from "~/lib/site-switch";
-import { SoundEngine } from "~/lib/sound";
+import { listenForSounds, setSound, soundIsOn } from "~/lib/sound";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -209,20 +209,8 @@ function RootComponent() {
     return () => window.removeEventListener("vite:preloadError", reload);
   }, []);
 
-  // Warm up audio engine on first user gesture (pre-renders all sound buffers)
-  useEffect(() => {
-    const warmup = () => {
-      SoundEngine.init();
-      document.removeEventListener("pointerdown", warmup, true);
-      document.removeEventListener("keydown", warmup, true);
-    };
-    document.addEventListener("pointerdown", warmup, { capture: true });
-    document.addEventListener("keydown", warmup, { capture: true });
-    return () => {
-      document.removeEventListener("pointerdown", warmup, true);
-      document.removeEventListener("keydown", warmup, true);
-    };
-  }, []);
+  // Buttons, choices and main actions sound by what part they are: see lib/sound.ts.
+  useEffect(listenForSounds, []);
 
   // Global error handler: stale deploys + expired AT Protocol sessions
   useEffect(() => {
@@ -347,7 +335,6 @@ function NotFound() {
 const TAB_PATHS = ["/", "/search", "/profile"];
 
 const press = (path?: string) => () => {
-  SoundEngine.click();
   if (path) topIfHere(path);
 };
 
@@ -371,7 +358,6 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
             type="button"
             className="linklike sm:hidden"
             onClick={() => {
-              SoundEngine.navBack();
               window.history.back();
             }}
           >
@@ -456,7 +442,6 @@ function BottomBar({ onFeedback }: { onFeedback: () => void }) {
       <button
         type="button"
         onClick={() => {
-          SoundEngine.click();
           onFeedback();
         }}
       >
@@ -471,7 +456,7 @@ function SoundToggle() {
   const [on, setOn] = useState(true);
 
   useEffect(() => {
-    setOn(SoundEngine.isEnabled());
+    setOn(soundIsOn());
   }, []);
 
   return (
@@ -479,9 +464,8 @@ function SoundToggle() {
       icon
       size="small"
       onClick={() => {
-        const next = SoundEngine.toggle();
-        setOn(next);
-        if (next) SoundEngine.toggleOn();
+        setSound(!on);
+        setOn(!on);
       }}
       title={on ? "Turn sound off" : "Turn sound on"}
     >

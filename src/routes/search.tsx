@@ -27,7 +27,6 @@ import { useMedia } from "~/hooks/use-media";
 import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
-import { SoundEngine } from "~/lib/sound";
 import { Preview } from "./-preview";
 
 const rootRoute = getRouteApi("__root__");
@@ -156,7 +155,6 @@ function SearchPage() {
 
   const handleTypeChange = useCallback(
     (type: FilterType) => {
-      SoundEngine.click();
       navigate({ search: (prev) => ({ ...prev, type }) });
     },
     [navigate],
@@ -213,7 +211,6 @@ function SearchPage() {
   const openSelected = useCallback(() => {
     const item = allItems[selectedIndex];
     if (item) {
-      SoundEngine.navForward();
       navigate({ to: "/title/$wikidataId", params: { wikidataId: item.wikidataId } });
     }
   }, [allItems, selectedIndex, navigate]);
@@ -286,7 +283,6 @@ function SearchPage() {
             options={VIEW_OPTIONS}
             value={posters ? "posters" : "table"}
             onChange={(next) => {
-              SoundEngine.click();
               navigate({
                 search: (prev) => ({ ...prev, view: next === "posters" ? next : undefined }),
                 replace: true,
@@ -451,7 +447,6 @@ const Hit = memo(function Hit({
         params={{ wikidataId: item.wikidataId }}
         preload="intent"
         className={cn("hit-title", status && "seen")}
-        onClick={() => SoundEngine.navForward()}
       >
         {item.title}
       </Link>

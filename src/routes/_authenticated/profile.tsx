@@ -17,7 +17,6 @@ import { profileDataOptions } from "~/features/profile/profile.queries";
 import { KindBars } from "~/features/works/components/KindWord";
 import { mediaTypeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
-import { SoundEngine } from "~/lib/sound";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   loader: async ({ context }) => {
@@ -90,7 +89,7 @@ function ProfilePage() {
           <div className="ph">
             <h1 className="page-title">{user.handle.replace(/\.bsky\.social$/, "")}</h1>
             <span className="flex gap-1.5">
-              <LinkButton to="/settings" size="small" onClick={() => SoundEngine.navForward()}>
+              <LinkButton to="/settings" size="small">
                 Settings
               </LinkButton>
               <Button size="small" onClick={signOut}>
@@ -116,11 +115,7 @@ function ProfilePage() {
 
           {entries.length === 0 ? (
             <p className="m-0 mt-4">
-              Your catalog is empty.{" "}
-              <Link to="/search" onClick={() => SoundEngine.click()}>
-                Search for a title
-              </Link>{" "}
-              to add it.
+              Your catalog is empty. <Link to="/search">Search for a title</Link> to add it.
             </p>
           ) : (
             <>

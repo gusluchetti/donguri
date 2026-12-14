@@ -27,7 +27,6 @@ import {
 import { useAction } from "~/hooks/use-action";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { libraryChanged } from "~/lib/query";
-import { SoundEngine } from "~/lib/sound";
 import type { Season } from "./-episodes";
 
 type StatePair<T> = { value: T; set: (v: T) => void };
@@ -290,7 +289,6 @@ export function TrackingPanel({
 
   useEffect(() => {
     if (localStatus !== prevStatusRef.current && prevStatusRef.current !== null) {
-      SoundEngine.stamp();
     }
     prevStatusRef.current = localStatus;
   }, [localStatus]);

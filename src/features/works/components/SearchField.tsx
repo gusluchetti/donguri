@@ -4,7 +4,6 @@ import { Button } from "~/components/Button";
 import { getRandomWorkId } from "~/features/works/works.functions";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
-import { SoundEngine } from "~/lib/sound";
 
 /** How long after the last key the results follow the typing. */
 const TYPING_PAUSE_MS = 350;
@@ -71,7 +70,6 @@ export function SearchField({ className }: { className?: string }) {
         onChange={(e) => {
           const text = e.target.value;
           setValue(text);
-          if (text) SoundEngine.keystroke();
           clearTimeout(timer.current);
           if (onSearch) timer.current = setTimeout(() => go(text), TYPING_PAUSE_MS);
         }}
@@ -92,7 +90,6 @@ const onSearchPage = (pathname: string) => pathname === "/search";
 export function useRandomTitle() {
   const navigate = useNavigate();
   return async () => {
-    SoundEngine.dice();
     const id = await getRandomWorkId();
     if (id) navigate({ to: "/title/$wikidataId", params: { wikidataId: id } });
   };
