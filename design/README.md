@@ -1,0 +1,82 @@
+donguri is one catalog for movies, TV, anime and games: search a title, put it on your shelf, grade it out of 100, see what friends logged. The data comes from Wikidata and the account lives on the AT Protocol.
+
+The design is the old web brought up to date: a dark page, real link colours, tables, an infobox beside the article, serif titles over a plain sans, and controls that look raised because they are. There is one theme, `dark`. Light comes later.
+
+## Rules
+
+**Links.** A link to a title, person or genre is `link`. Once the title is on your shelf it is `link-seen`, everywhere it appears. Links are underlined on hover only. Link colour is never used for anything that is not a link.
+
+**Tables and posters.** A list of titles has two views, switched with a Table / Posters control (List / Posters on a phone). The table has a header row, numbers right-aligned in tabular figures, a 16px poster chip before each title and your grade in the last column. The poster view is a grid with a one-line title and a year under each. Facts about one title go in the infobox: poster on top, then label and value rows.
+
+**Type.** Titles, section headings and the name are `serif` (Source Serif 4): `text-title`, `text-heading`, `text-wordmark`. Everything else is `sans` (Source Sans 3): `text-body`, `text-control`, `text-cell`, `text-meta`, `text-th`. Headings inside a side rail are 13px sans, not serif. Monospace is allowed for a Wikidata ID such as Q886 and nowhere else. No upper-case labels.
+
+**Gradients.** Two pairs exist and nothing else: `raised-top` over `raised-bottom`, and `accent-top` over `accent-bottom`. Always vertical, two stops, top to bottom. A gradient means "this is raised": buttons, table headers, segments, the top bar, the head of the infobox, a bar's fill. The one other lit surface is the face of the grade knob, which is its grade colour lightened at the top. Never on the page ground, text or a divider. Raised things also take the `lip` shadow. A pressed control goes flat in the bottom stop and moves 1px down.
+
+**Colour.** One action colour: the primary button, the selected segment, progress, the current-tab underline. Text on it is `on-accent`. Control borders are `line-strong`; `line` alone never outlines a control. Grade colour (`grade-low`, `grade-mid`, `grade-high`) lives on the grade knob and nowhere else: a grade in a table, a row or a chart stays ink, so it never competes with the kind colours.
+
+**Shape.** Posters, table cells, the infobox and bars are cut paper: `radius-0`. Buttons, fields and segments take `radius-1`. `radius-round` is for the grade knob and nothing else.
+
+**Density.** Body copy is 14px, table cells 13.5px. Space on a 4px step: `space-2` inside a cell, `space-4` as the phone gutter, `space-6` between sections. A table row is about 30px tall unless its title wraps.
+
+**Structure.** Separate things with whitespace, a `line` hairline and type weight, in that order. `surface` marks the infobox and form fields. No panel inside a panel.
+
+**The grade knob.** A grade is set by turning a knob, not dragging a slider. The knob is a coin: a ring that fills to the grade, and a face in the grade's colour with the number on it in `bg`. The colour slides from `grade-low` at 0 through `grade-mid` at 50 to `grade-high` at 100, mixed in OKLCH. A title not graded yet shows a neutral raised face with a dash. There is no number field beside it: drag around it, use the arrow keys (Shift for tens), or focus it and type. Make it as large as its place allows: 56px in the desktop log band, 88px on a phone.
+
+**The grade chart.** Grades are drawn as two lines on one axis from 0 to 100. The strong line, in `accent` with a dot per ten, is the average per grade across each ten, rounded a little. Behind it in `line-strong` is the count of titles at each exact grade. Pointing anywhere picks a grade and reads out both numbers; arrow keys do the same. Offer the same numbers as a table behind its "All" link.
+
+**States.** Hover exists only where a pointer can hover, and it is instant: buttons and segments brighten, a field's border goes to `ink-2`, links and tabs underline, a table row takes `surface`, a poster lifts 2px with a `line-strong` edge under it. Pressed: a button sinks 1px and goes flat in its bottom stop; a phone row takes `surface`. Disabled: flat `surface`, `line` border, `ink-3` text, no gradient, because a gradient means it can be pressed. Focus: 2px solid `focus`, offset 2px, on every control.
+
+**Motion.** Almost nothing moves. A poster lifts in 80 ms. The knob follows the hand, and sweeps for 120 ms when a click, a key or a typed number makes it jump. A page change takes 180 ms: the page fades across, and a poster that is on both pages travels to its new place over the fade. With "reduce motion" on, everything cuts.
+
+**Sound.** Four sounds, all short and quiet, made in code rather than played from files. Press: a low knock as a button goes down. Choose: a soft tap when picking in a choice. Tick: one per grade the knob passes, higher as the grade rises and firmer on each ten. Done: two rising notes on the page's main action. Pages change silently. One switch in Settings turns all sound off, and the choice is remembered.
+
+## Kind colours
+
+The colour of a kind of media: `movie`, `tv`, `anime`, `game`. (The app called these stamp colours; the stamp idea is retired.) They are web-safe hexes on purpose. Use one for the kind word beside a title, and as the base hue of that kind's posters. In a table column the kind is plain text. It is a word, never a pill.
+
+Reserved for kinds not in the catalog yet, from the same wheel: book #ffcc33, music #9999ff, comic #ff6666, podcast #33cccc.
+
+`tv` is a blue near `link`. That is accepted: the kind word is bold and never underlined, and it only appears where no link can sit.
+
+## Posters
+
+Every title wears a generated poster until the catalog has images. It is drawn from the title, its kind, its year and its primary genre, and nothing else.
+
+- The whole title in Big Shoulders Display Black, cut as outlines, filling the sheet and leaning a little, on a ground tinted with the kind colour. The face has one width; narrow and wide rows squeeze and stretch it.
+- One halftone field in two colours: quiet over the ground, growing one way; inside the letters it grows the other way, in a darker neighbour of the letter ink.
+- Genre shifts the hue by up to 12 degrees and colours the ground screen. Age fades the colour and coarsens the screen; before about 1960 the ground yellows.
+- A title with no Latin letters is set in its own script and direction, as live text clipped the same way. Japanese and Chinese: columns, top to bottom, first column on the right. Korean: rows on a grid. Arabic and Hebrew: rows read right to left, words never broken, each row leaning as one piece because Arabic letters join. Cyrillic and Greek: upper-case rows. Traditional Mongolian is not handled yet.
+- 2:3, `radius-0`. Poster letters are never UI copy.
+
+## Pages and sizes
+
+Nine pages: Home, Search, Title, Franchise, Shelf, Friends, You, Settings, Sign in. Search, Title, Shelf, Friends and You are drawn at both sizes; the rest reuse their parts.
+
+**Desktop (1024 and up): spend the width.** The top bar carries the acorn and name, the search field, and Search, Shelf, Friends and your handle. It lines up with the page under it: the left column is 240 wide, the acorn starts at its `space-4` inset, and the search field starts where the main column's content starts. Under the bar the page is two or three columns, and every column carries information.
+
+| Page | Left | Middle | Right |
+|---|---|---|---|
+| Search | Filters: kind, year, genre, shelf | The table (title, type, year, length, genre, country, friends, status, yours) or the poster grid | The picked row, open: poster, status, progress, facts |
+| Title | The infobox | Title and lead, the log as one band, then three columns: Seasons; Franchise and Your notes; Friends and more from the same creator | |
+| Shelf | | In progress as a table with a Log next button per row; Planned and Finished as poster rows | Your year by kind, your grades, longest on the shelf |
+| Friends | | One row per thing a friend did, their grade beside yours | Who you follow, popular this week |
+| You | | Counts, highest grades, recent log | By kind, grades, top genres |
+
+Rows are about 30px. Section headings sit on a `line-strong` rule with their "All n" link at the right end.
+
+**Phone (under 640): one column, read top to bottom.** Navigation is a bar at the bottom: Search, Shelf, Friends, You, each a Phosphor icon over its word. The top bar holds only the name and your handle, or a back link.
+
+- A list is rows 72px tall: a 40px poster, the title on up to two lines, one meta line, and the grade large at the right. A row in progress spans the poster's height: title at its top, progress bar at its foot, and a Log next button as tall as the poster.
+- Controls are 40 to 44px tall. The page's main action is one full-width primary button. On a title it shares a block with the grade knob: the knob at 88px on the left with "Your grade" under it, progress and the button on the right.
+- `space-4` gutters. Section headings and rules run the full width.
+- On a title the infobox unpacks: poster beside the title, the log under it, then Seasons and About as full-width rows.
+
+Between 640 and 1023 use the phone layout up to 640 wide, with the infobox back beside the lead from 720.
+
+## Voice
+
+Plain and literal, sentence case, no exclamation marks. Name the thing and the action: "Log next episode", "Add note", "Search titles". Status is one of four words: Planned, Watching (Playing for games), Finished, Dropped. Counts are numerals with their unit: "254 of 814 episodes", "86 min".
+
+## Logo and icons
+
+The mark is an acorn: an ink cap with a brim that overhangs and a stem that leans, over a nut filled with the accent pair. The name follows it in lower case in `text-wordmark`: donguri. `assets/Logos/donguri-acorn.svg` is the mark with the dark theme's colours written in; in a page, draw it inline so it takes `ink` and the accent pair from the theme. It is 22px in the top bar and holds down to 16. `assets/Logos/acorn.svg` is the outline acorn the app uses today, kept for reference. Icons come from Phosphor, regular weight, and only where they help: today that is the phone's bottom bar (magnifying-glass, books, users, user). No emoji.

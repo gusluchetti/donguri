@@ -1,0 +1,40 @@
+/* every part in every state standing still, the knob across its grades, what moves, what sounds, and the page change to try by hand */
+.lab { display: grid; grid-template-columns: 836px 376px; column-gap: var(--space-6); width: 1280px; padding: var(--space-4) var(--space-4) var(--space-6); align-items: start; }
+.lab h1 { grid-column: 1 / -1; font-size: 22px; line-height: 28px; margin-bottom: var(--space-3); }
+.lab h2 { margin: var(--space-4) 0 var(--space-2); }
+.sg { display: grid; grid-template-columns: 116px repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); }
+.sg > * { display: flex; align-items: center; min-height: 46px; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); }
+.sg > .h { min-height: 0; padding: 5px var(--space-3); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ink-2); background: linear-gradient(var(--raised-top), var(--raised-bottom)); border-bottom-color: var(--line-strong); box-shadow: var(--lip); }
+.sg > .rh { font-weight: 600; }
+.sg .field, .sg .rt, .sg .seg { width: 100%; }
+.sg .wall { width: 64px; }
+.sg .meta { white-space: nowrap; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); }
+.hrow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.check input { accent-color: var(--accent); margin: 0; }
+.side > h2:first-child, .side > .hrow:first-child h2 { margin-top: 0; }
+.side .meta { margin-bottom: var(--space-2); }
+.mscreen { width: 376px; height: 412px; overflow: hidden; background: var(--bg); border: 1px solid var(--line-strong); font-size: 15px; line-height: 20px; view-transition-name: screen; }
+.mbar { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 var(--space-4); background: linear-gradient(var(--raised-bottom), var(--bg)); border-bottom: 1px solid var(--line); }
+.mrow { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 72px; padding: 6px var(--space-4); background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
+.mrow:active { background: var(--surface); }
+.mrow .poster { width: 40px; }
+.mrow .rb { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.mrow .rt1 { font-weight: 600; color: var(--link); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mrow .rm { font-size: 13px; line-height: 17px; color: var(--ink-3); }
+.mrow .rg { font: 500 22px/24px var(--font-serif, "Source Serif 4", Georgia, serif); }
+.mback { padding: 0; background: none; border: 0; color: var(--link); font-size: 15px; }
+.mtop { display: grid; grid-template-columns: 124px 1fr; gap: var(--space-3); padding: var(--space-4); }
+.mtop .poster { width: 124px; }
+.mtop h1 { margin: 0; font-size: 24px; line-height: 28px; }
+.mbody { padding: 0 var(--space-4); display: grid; gap: var(--space-3); }
+.mbody .btn { height: 44px; width: 100%; font-size: 16px; }
+.dial { display: grid; grid-template-columns: repeat(6, 56px); justify-content: space-between; row-gap: var(--space-2); }
+.dial figure { display: grid; justify-items: center; gap: 2px; }
+.dial figcaption { font-size: 12px; line-height: 15px; color: var(--ink-3); white-space: nowrap; }
+
+/* the page change: the small screen fades across in 180 ms while the picked poster travels over the fade. The rest of this sheet stands still. */
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--vt, 180ms); animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
