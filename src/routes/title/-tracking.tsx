@@ -47,7 +47,6 @@ export type TrackingPanelProps = {
   seasons?: Season[];
   /** For a title with episodes: where you are, and how to log the next one (none when all are). */
   progress?: { label: string; watched: number; total: number; onLogNext?: () => void };
-  children?: React.ReactNode;
 };
 
 type TrackingShortcutArgs = {
@@ -227,7 +226,6 @@ export function TrackingPanel({
   totalEpisodes = 0,
   seasons = [],
   progress,
-  children,
 }: TrackingPanelProps) {
   const knob = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -641,8 +639,6 @@ export function TrackingPanel({
           onRemove={handleRemove}
         />
       )}
-
-      {children}
     </>
   );
 }

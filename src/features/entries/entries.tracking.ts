@@ -120,6 +120,17 @@ export function countSeasonWatched(
 }
 
 /** Mark episodes 1..ep as watched for a given season. Preserves existing dates. */
+/** One episode marked watched on a date; the others are left as they are. */
+export function markEpisode(
+  watched: WatchedEpisodes | null | undefined,
+  season: number,
+  ep: number,
+  date: string,
+): WatchedEpisodes {
+  const key = String(season);
+  return { ...watched, [key]: { ...watched?.[key], [String(ep)]: date } };
+}
+
 export function markThroughEpisode(
   watched: WatchedEpisodes | null | undefined,
   season: number,

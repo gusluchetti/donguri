@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextEpisode } from "./entries.tracking";
+import { markEpisode, nextEpisode } from "./entries.tracking";
 
 const seasons = [
   { seasonNumber: 2, episodeCount: 2 },
@@ -35,5 +35,17 @@ describe("nextEpisode", () => {
     };
     expect(nextEpisode(seasons, all)).toBeNull();
     expect(nextEpisode([{ seasonNumber: 1, episodeCount: null }], {})).toBeNull();
+  });
+});
+
+describe("markEpisode", () => {
+  it("marks one episode and leaves the rest, and the original, alone", () => {
+    const before = { "1": { "1": "2026-01-01" } };
+    expect(markEpisode(before, 1, 3, "2026-02-02")).toEqual({
+      "1": { "1": "2026-01-01", "3": "2026-02-02" },
+    });
+    expect(markEpisode(before, 2, 1, "2026-02-02")["2"]).toEqual({ "1": "2026-02-02" });
+    expect(markEpisode(null, 1, 1, "2026-02-02")).toEqual({ "1": { "1": "2026-02-02" } });
+    expect(before).toEqual({ "1": { "1": "2026-01-01" } });
   });
 });
