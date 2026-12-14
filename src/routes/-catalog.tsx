@@ -165,14 +165,12 @@ function Going({ items }: { items: CatalogEntry[] }) {
   const logNext = useLogNextEpisode();
   const rows = items.map((item) => {
     const progress = progressOf(item);
-    const busy = logNext.isPending && logNext.variables?.wikidataId === item.workWikidataId;
     return {
       item,
       progress,
       button: progress && progress.watched < progress.total && (
         <Button
           size="small"
-          disabled={busy}
           onClick={() => {
             logNext.mutate({ wikidataId: item.workWikidataId });
           }}

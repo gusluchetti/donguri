@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import * as z from "zod/mini";
 import { LinkButton } from "~/components/LinkButton";
@@ -69,7 +70,9 @@ function EmptyCatalog() {
 
 function HomePage() {
   const { auth } = rootRoute.useRouteContext();
-  const { entries } = Route.useLoaderData();
+  const loaded = Route.useLoaderData().entries;
+  // The list as the app holds it, which a press of "Log next" changes before the server answers.
+  const { data: entries = loaded } = useQuery({ ...watchlistOptions(), enabled: !!auth });
 
   if (!auth) {
     return <Landing />;
