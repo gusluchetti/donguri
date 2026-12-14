@@ -11,7 +11,8 @@ export function InfoCard({
   posterSlot: ReactNode;
   /**
    * A right-hand column, on a wide screen only: it runs the card's full height behind a rule,
-   * and starts below the corner buttons. On a narrower screen it is not shown, so the page
+   * and its content sits in the middle, never above the corner buttons. On a narrower screen it
+   * is not shown, so the page
    * places the same content among the children there.
    */
   aside?: ReactNode;
@@ -42,7 +43,7 @@ export function InfoCard({
         </div>
         <div className="min-w-0 flex-1 flex flex-col gap-1.5 sm:self-stretch">{children}</div>
         {aside && (
-          <div className="hidden lg:block shrink-0 w-[30%] -mt-4 -mb-5 pt-11 pb-5 pl-4 border-l border-dg-border-subtle">
+          <div className="hidden lg:flex flex-col justify-center shrink-0 w-[30%] -mt-4 -mb-5 pt-11 pb-5 pl-4 border-l border-dg-border-subtle">
             {aside}
           </div>
         )}
