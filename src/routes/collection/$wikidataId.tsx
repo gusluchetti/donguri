@@ -2,6 +2,7 @@ import { ArrowLeft } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
 import { Button } from "~/components/Button";
+import { PageScroll } from "~/components/PageScroll";
 import { RelatedRow, useAdultTitles } from "~/features/works/components/RelatedWorks";
 import { collectionOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -48,7 +49,7 @@ function CollectionPage() {
   const numbered = members.some((work) => work.ordinal !== null);
 
   return (
-    <div className="text-ink flex-1 overflow-y-auto overflow-x-hidden">
+    <PageScroll className="overflow-x-hidden">
       <div className="max-w-[1100px] mx-auto px-6 py-6 sm:py-8">
         <div className="flex items-center gap-1.5 mb-4">
           <Button
@@ -104,6 +105,6 @@ function CollectionPage() {
         </div>
         {toggle}
       </div>
-    </div>
+    </PageScroll>
   );
 }

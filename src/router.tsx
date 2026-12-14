@@ -2,6 +2,7 @@ import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { DefaultPendingComponent } from "~/components/DefaultPendingComponent";
 import { createQueryClient } from "~/lib/query";
+import { PAGE_SCROLL_SELECTOR, scrollKey } from "~/lib/scroll";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
@@ -9,7 +10,10 @@ export function getRouter() {
 
   const router = createTanStackRouter({
     routeTree,
+    // Pages scroll inside their own box, not the window: see lib/scroll.ts.
     scrollRestoration: true,
+    getScrollRestorationKey: scrollKey,
+    scrollToTopSelectors: [PAGE_SCROLL_SELECTOR],
     defaultPreload: "intent",
     // Loaders only make sure TanStack Query holds the data, so freshness is decided there,
     // per kind of data (see the `staleTime` on each query), not by the router.

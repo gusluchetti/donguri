@@ -4,6 +4,7 @@ import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { AcornIcon } from "~/components/AcornIcon";
 import { LinkButton } from "~/components/LinkButton";
+import { PageScroll } from "~/components/PageScroll";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeader } from "~/components/SectionHeader";
 import { StatusIcon } from "~/features/entries/components/StatusIcon";
@@ -127,7 +128,7 @@ const topTag = (item: EntryRow) => {
 
 function EmptyLibrary() {
   return (
-    <div className="text-ink flex-1 overflow-y-auto grid place-items-center">
+    <PageScroll className="grid place-items-center">
       <div className="max-w-[420px] px-6 py-10 text-center">
         <h1 className="font-serif text-[1.6rem] font-normal m-0">your catalog is empty</h1>
         <p className="text-[0.9rem] text-ink-2 mt-2 mb-5 leading-relaxed">
@@ -141,7 +142,7 @@ function EmptyLibrary() {
         </Link>
         <InstallBanner className="mt-6" />
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
@@ -158,12 +159,12 @@ function HomePage() {
   }
 
   return (
-    <div className="text-ink flex-1 overflow-y-auto">
+    <PageScroll>
       <div className="max-w-[1100px] mx-auto px-6 py-4 sm:py-6">
         <InstallBanner className="mb-4" />
         <LoggedInView />
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
@@ -176,7 +177,7 @@ const TYPE_CARDS = [
 
 function LoggedOutView() {
   return (
-    <div className="text-ink flex-1 overflow-y-auto">
+    <PageScroll>
       {/* Hero */}
       <section className="pt-3 sm:pt-6 pb-5 sm:pb-8 px-6 text-center">
         <h1 className="font-serif text-[2.5rem] sm:text-[3.5rem] font-normal tracking-[-0.04em] mb-3 text-ink flex items-center justify-center">
@@ -272,7 +273,7 @@ function LoggedOutView() {
           </div>
         </div>
       </section>
-    </div>
+    </PageScroll>
   );
 }
 

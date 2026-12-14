@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { AcornIcon } from "~/components/AcornIcon";
+import { PageScroll } from "~/components/PageScroll";
 import { SignInSection } from "~/features/auth/components/SignInSection";
 import { ogTags, pageTitle } from "~/lib/og";
 
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   return (
-    <div className="text-ink flex-1 overflow-y-auto grid place-items-center">
+    <PageScroll className="grid place-items-center">
       <div className="w-full max-w-[400px] px-6 py-6 sm:py-16">
         <div className="flex flex-col items-center mb-5 sm:mb-8">
           <Link to="/" className="flex flex-col items-center gap-2 no-underline">
@@ -46,6 +47,6 @@ function LoginPage() {
           </Link>
         </div>
       </div>
-    </div>
+    </PageScroll>
   );
 }

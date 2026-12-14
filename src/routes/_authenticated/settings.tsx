@@ -2,6 +2,7 @@ import { ArrowLeft, SpeakerHigh, SpeakerNone } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/Button";
+import { PageScroll } from "~/components/PageScroll";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 function SettingsPage() {
   return (
-    <div className="text-ink flex-1 overflow-y-auto">
+    <PageScroll>
       <div className="max-w-[600px] mx-auto px-6 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
         <div className="flex items-center gap-4">
           <Link
@@ -37,7 +38,7 @@ function SettingsPage() {
         <ConnectedSignIns />
         <AppSection />
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
