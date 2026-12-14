@@ -81,9 +81,14 @@
   }
 
   /*
-   * The page change: the page fades across in 180 ms while the picked poster travels over the
-   * fade (lib/page-change.ts names it). The bars stand still.
+   * The page change: the page fades across quickly while the picked poster goes to its place
+   * on the new page, and comes back to its place in the list on the way back
+   * (lib/page-change.ts names it and times its trip by how far it goes). The bars stand still.
    */
+  :root {
+    --page-fade: 90ms;
+    --poster-travel: 120ms;
+  }
   main {
     view-transition-name: page;
   }
@@ -97,8 +102,15 @@
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
-    animation-duration: 180ms;
-    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    animation-duration: var(--page-fade);
+    animation-timing-function: ease-out;
+  }
+  /* Eased at both ends, so the trip is seen. */
+  ::view-transition-group(poster),
+  ::view-transition-old(poster),
+  ::view-transition-new(poster) {
+    animation-duration: var(--poster-travel);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   /*

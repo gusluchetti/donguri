@@ -1,6 +1,6 @@
 /**
- * Going from page to page (design/README.md, "Motion"): the page fades across in 180 ms, and a
- * poster that is on both pages travels to its new place over the fade. The browser does the
+ * Going from page to page (design/README.md, "Motion"): the page fades across, and a poster
+ * that is on both pages travels to its new place over the fade. The browser does the
  * moving, as a view transition whose rules are in layouts.css. This says when one runs, names
  * the poster that travels, and remembers where each page was reached from, so "back" can say
  * where it leads.
@@ -14,6 +14,8 @@ const cameFrom = new Map<string, string>();
 /** The link to a title pressed last: its poster is the one that travels. */
 let pressed: Element | null = null;
 let named: HTMLElement | null = null;
+/** Takes the name off again once the trip is over. */
+let tidy: ReturnType<typeof setTimeout> | undefined;
 
 /** The path of the page this history entry was opened from, when it was opened from one. */
 export function cameFromPath(location: ParsedLocation): string | undefined {
@@ -21,12 +23,32 @@ export function cameFromPath(location: ParsedLocation): string | undefined {
   return key ? cameFrom.get(key) : undefined;
 }
 
+/**
+ * How long the poster takes to travel, in milliseconds: a short hop is quick, so it does not
+ * read as the page settling late, and a trip across the screen is still seen.
+ */
+const TRAVEL = { least: 90, most: 160, perPixel: 0.12 };
+
 function name(cover: HTMLElement | null) {
-  if (named) named.style.viewTransitionName = "";
+  // A page left quickly must not have its poster's name taken by the trip before.
+  clearTimeout(tidy);
+  for (const was of [named, named?.closest<HTMLElement>(".tile")]) {
+    was?.style.removeProperty("view-transition-name");
+    was?.style.removeProperty("content-visibility");
+  }
   named = cover;
+  if (!cover) return;
   // One poster at a time has the name: two with the same name stop the whole change.
-  if (cover) cover.style.viewTransitionName = "poster";
+  cover.style.viewTransitionName = "poster";
+  // A wall draws a tile only once it is on screen, and the browser moves nothing it has not
+  // drawn: the tile the poster comes back to is drawn at once.
+  cover.closest<HTMLElement>(".tile")?.style.setProperty("content-visibility", "visible");
 }
+
+const middle = (el: Element) => {
+  const box = el.getBoundingClientRect();
+  return [box.left + box.width / 2, box.top + box.height / 2];
+};
 
 function isOnScreen(el: Element) {
   const box = el.getBoundingClientRect();
@@ -69,6 +91,7 @@ export function setUpPageChange(router: AnyRouter) {
   );
 
   let traveling: string | undefined;
+  let from: number[] | undefined;
   router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation, pathChanged }) => {
     const key = toLocation.state.__TSR_key;
     if (fromLocation && key && toLocation.state.__TSR_index > fromLocation.state.__TSR_index) {
@@ -82,13 +105,20 @@ export function setUpPageChange(router: AnyRouter) {
       ? (TITLE_PAGE.exec(toLocation.pathname) ?? TITLE_PAGE.exec(fromLocation.pathname))?.[1]
       : undefined;
     name(traveling ? coverOf(traveling) : null);
+    from = named ? middle(named) : undefined;
   });
   // The new page is drawn and the browser has not looked at it yet: name the poster there.
   router.subscribe("onResolved", () => {
     if (!traveling) return;
     name(coverOf(traveling));
+    if (named && from) {
+      const [x, y] = middle(named);
+      const far = Math.hypot(x - from[0], y - from[1]);
+      const time = Math.min(TRAVEL.most, Math.max(TRAVEL.least, 60 + far * TRAVEL.perPixel));
+      document.documentElement.style.setProperty("--poster-travel", `${Math.round(time)}ms`);
+    }
     traveling = undefined;
     pressed = null;
-    setTimeout(() => name(null), 400);
+    tidy = setTimeout(() => name(null), 400);
   });
 }

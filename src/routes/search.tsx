@@ -178,7 +178,7 @@ function SearchPage() {
   // The rows are sized in CSS, so the first paint needs no answer here; this only tells the
   // list how far apart they are.
   const rowHeight = useMedia(TABLE_FROM) ? ROW_HEIGHT.table : ROW_HEIGHT.list;
-  const hasPreview = useMedia(PREVIEW_FROM) && !posters;
+  const hasPreview = useMedia(PREVIEW_FROM) && display.preview === "shown";
   const virtualizer = useVirtualizer({
     count: posters ? 0 : allItems.length,
     getScrollElement: () => parentRef.current,
@@ -262,8 +262,24 @@ function SearchPage() {
     return () => observer.disconnect();
   }, [posters, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  // Beside the table: the row the keyboard or a click picked, or the first until one is.
+  // The keyboard's place on the wall is kept on screen, as the table keeps its row.
+  const wall = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (posters && selectedIndex >= 0) {
+      wall.current?.children[selectedIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [posters, selectedIndex]);
+
+  // Beside the results: the one the keyboard or a click picked, or the first until one is.
   const previewed = hasPreview ? (allItems[selectedIndex] ?? allItems[0]) : undefined;
+
+  const pickTile = (event: React.MouseEvent<HTMLDivElement>) => {
+    const poster = (event.target as Element).closest(".tile-poster");
+    // A click with a key held, or the middle button, still opens the title in its own tab.
+    if (!poster || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    setSelectedIndex(Array.prototype.indexOf.call(event.currentTarget.children, poster.parentNode));
+  };
 
   return (
     <main className="flex-1 flex flex-col overflow-hidden">
@@ -281,14 +297,22 @@ function SearchPage() {
           <button type="button" className="linklike text-meta sm:hidden" onClick={randomTitle}>
             Shuffle
           </button>
-          <Choice
-            label="View"
-            size="small"
-            options={VIEW_OPTIONS}
-            value={posters ? "posters" : "table"}
-            onChange={(next) => setDisplay({ search: next })}
-            className="ml-auto max-sm:my-2"
-          />
+          <span className="ml-auto flex items-center gap-4 max-sm:my-2">
+            <button
+              type="button"
+              className="linklike text-meta max-lg:hidden"
+              onClick={() => setDisplay({ preview: hasPreview ? "hidden" : "shown" })}
+            >
+              {hasPreview ? "Hide preview" : "Show preview"}
+            </button>
+            <Choice
+              label="View"
+              size="small"
+              options={VIEW_OPTIONS}
+              value={posters ? "posters" : "table"}
+              onChange={(next) => setDisplay({ search: next })}
+            />
+          </span>
         </div>
       </div>
 
@@ -325,8 +349,14 @@ function SearchPage() {
               </p>
             )}
             {posters ? (
-              <div className="wall max-sm:px-4 py-2">
-                {allItems.map((item) => (
+              // Beside the preview a click on a poster picks it, as a click on a table row does;
+              // the tile's name and the keyboard open the title.
+              <div
+                ref={wall}
+                className="wall max-sm:px-4 py-2"
+                onClickCapture={hasPreview ? pickTile : undefined}
+              >
+                {allItems.map((item, index) => (
                   <PosterTile
                     key={item.id}
                     wikidataId={item.wikidataId}
@@ -336,6 +366,7 @@ function SearchPage() {
                     genre={item.genres[0]?.id}
                     posterUrl={item.posterUrl}
                     seen={!!trackedIds[item.wikidataId]}
+                    picked={index === selectedIndex || item === previewed}
                   />
                 ))}
                 <div ref={wallEnd} />
