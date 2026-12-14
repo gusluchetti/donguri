@@ -9,7 +9,7 @@ Before you change anything a user sees, read `design/README.md`. It is the brand
 
 ## Where things are
 
-- `design/tokens.json` is the source of every colour, radius, shadow, font and type style. `design/tokens.css` is the same list as a Tailwind v4 `@theme` block; the `@theme` in `src/app.css` must match it.
+- `design/tokens.json` is the source of every colour, radius, shadow, font and type style. `design/tokens.css` is the same list as a Tailwind v4 `@theme` block, and `src/app.css` imports it: the app has no second copy.
 - `design/reference/parts.css` and `parts.js` hold every shared part as it was designed: button, choice (segment), field, tabs, table, progress bar, infobox, poster tile, grade knob, grade chart, the four sounds, and each part's hover, pressed, focus and disabled states.
 - `design/reference/desktop.*` and `phone.*` are the page layouts. `states.*` is the states sheet and the page change.
 - `design/reference/poster/` is the poster generator as designed: `poster.ts` is a changed copy of `src/features/works/components/poster.ts`, `draw.js` draws with it, and the JSON is the Big Shoulders letter outlines.

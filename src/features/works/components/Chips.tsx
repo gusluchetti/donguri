@@ -2,9 +2,9 @@ import { cn } from "~/lib/cn";
 
 type Item = { id: string; name: string; parentId?: string | null };
 
-const CHIP = "text-xs font-mono py-1.5 px-2.5 sm:py-1 sm:px-2 border rounded-sm";
-const FILLED = "bg-dg-elevated border-dg-border text-dg-text-secondary";
-const QUIET = "border-dg-border-subtle text-dg-text-tertiary";
+const CHIP = "text-xs py-1.5 px-2.5 sm:py-1 sm:px-2 border rounded-sm";
+const FILLED = "bg-surface border-line text-ink-2";
+const QUIET = "border-line text-ink-3";
 
 /** "+3" that lists the rest on hover, focus or tap. */
 export function More({ names, className }: { names: string[]; className?: string }) {
@@ -13,7 +13,7 @@ export function More({ names, className }: { names: string[]; className?: string
     // biome-ignore lint/a11y/noNoninteractiveTabindex: focus is what opens the list on touch and keyboard
     <span tabIndex={0} className={cn("group relative cursor-default outline-none", className)}>
       +{names.length}
-      <span className="hidden group-hover:flex group-focus:flex absolute top-full left-0 mt-1 z-20 flex-col gap-1 bg-dg-surface border border-dg-border rounded-sm p-1.5 shadow-lg min-w-max text-xs font-normal text-dg-text-secondary">
+      <span className="hidden group-hover:flex group-focus:flex absolute top-full left-0 mt-1 z-20 flex-col gap-1 bg-surface border border-line rounded-sm p-1.5 shadow-lg min-w-max text-xs font-normal text-ink-2">
         {names.map((name) => (
           <span key={name} className="px-2 py-1">
             {name}

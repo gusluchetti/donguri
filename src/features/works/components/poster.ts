@@ -262,7 +262,7 @@ export type PosterSpec = {
 };
 
 /**
- * @param stampHex The stamp color of the title's kind in the active theme (`--color-dg-movie`
+ * @param stampHex The stamp color of the title's kind in the active theme (`--color-movie`
  *   and its siblings): every poster color is an offset from it.
  * @param width Poster width in px; the height is 1.5 times that.
  */

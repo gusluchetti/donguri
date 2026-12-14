@@ -1,69 +1,17 @@
 @import "tailwindcss";
-
-/* Mobile touch & scroll */
-html {
-  -webkit-tap-highlight-color: transparent;
-}
-body {
-  overflow-x: hidden;
-}
-
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-}
-
-.scrollbar-hide {
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
+/*
+ * Every color, radius, shadow, typeface and type style comes from the design system's own
+ * token file. It is the only place they are set: change a line there and every page follows.
+ * Nothing in src/ names a raw color.
+ */
+@import "../design/tokens.css";
+@import "./fonts.css";
 
 @theme {
-  /* One system monospace everywhere until the design milestone picks typefaces. */
-  --font-display: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-  --font-body: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-
-  /* Spacing — 8px grid */
-  --spacing-g1: 8px;
-  --spacing-g2: 16px;
-  --spacing-g3: 24px;
-  --spacing-g4: 32px;
-  --spacing-g5: 40px;
-  --spacing-g6: 48px;
-  --spacing-g8: 64px;
-
-  /* OLED dark base, hsl(194) teal-blue tint, +2% blue */
-  --color-dg-bg: #060e13;
-  --color-dg-surface: #0b171e;
-  --color-dg-elevated: #101e26;
-  --color-dg-row-hover: #14242c;
-  --color-dg-border-subtle: #1a2b34;
-  --color-dg-border: #233742;
-  --color-dg-border-strong: #304855;
-
-  /* Warm text on cool bg — intentional tension, classic film look */
-  --color-dg-text: #e0ddd6;
-  --color-dg-text-secondary: #a8b5bc;
-  --color-dg-text-tertiary: #5e7e8e;
-  --color-dg-text-muted: #365868;
-
-  --color-dg-accent: #e8702e;
-  --color-dg-accent-soft: rgba(232, 112, 46, 0.07);
-  --color-dg-accent-glow: rgba(232, 112, 46, 0.13);
-
-  /* Stamp colors (type badges): vivid enough to read on dark bg */
-  --color-dg-movie: #d4662a;
-  --color-dg-tv: #2aaba0;
-  --color-dg-anime: #e06868;
-  --color-dg-game: #2ea862;
-
-  /* Status colors */
+  /*
+   * Old status colors. The design gives a status no color of its own, so these are not tokens;
+   * each goes when the page that still uses it is rebuilt.
+   */
   --color-dg-charted: hsl(50, 42%, 59%);
   --color-dg-enroute: hsl(162, 36%, 54%);
   --color-dg-paused: hsl(36, 6%, 57%);
@@ -75,8 +23,28 @@ textarea {
 @layer base {
   :root {
     color-scheme: dark;
-    --nav-bg: rgba(6, 14, 19, 0.94);
-    --stamp-bg: rgba(255, 255, 255, 0.02);
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    overflow-x: hidden;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   .dg-press {
@@ -145,7 +113,7 @@ textarea {
 
 .dg-separator {
   border: none;
-  border-top: 1px solid var(--color-dg-border-subtle);
+  border-top: 1px solid var(--color-line);
   margin: 12px 0;
 }
 
@@ -161,8 +129,8 @@ textarea {
 
 /* Cursor highlight for keyboard navigation */
 .dg-cursor-active {
-  background-color: color-mix(in srgb, var(--color-dg-accent) 5%, transparent);
-  outline: 1px solid color-mix(in srgb, var(--color-dg-accent) 20%, transparent);
+  background-color: color-mix(in srgb, var(--color-accent) 5%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
   outline-offset: -1px;
 }
 
@@ -183,7 +151,7 @@ textarea {
   appearance: none;
   height: 4px;
   border-radius: 2px;
-  background: var(--color-dg-border-subtle);
+  background: var(--color-line);
   outline: none;
   cursor: pointer;
 }
@@ -198,36 +166,36 @@ textarea {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--color-dg-accent);
-  border: 2px solid var(--color-dg-border-strong);
+  background: var(--color-accent);
+  border: 2px solid var(--color-line-strong);
   cursor: pointer;
 }
 .dg-range::-webkit-slider-thumb:hover {
-  box-shadow: 0 0 0 3px var(--color-dg-accent-glow);
+  box-shadow: 0 0 0 3px var(--color-focus);
 }
 .dg-range:disabled::-webkit-slider-thumb {
-  background: var(--color-dg-text-muted);
+  background: var(--color-ink-3);
   cursor: not-allowed;
 }
 
 .dg-range::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--color-dg-border-subtle);
+  background: var(--color-line);
 }
 .dg-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--color-dg-accent);
-  border: 2px solid var(--color-dg-border-strong);
+  background: var(--color-accent);
+  border: 2px solid var(--color-line-strong);
   cursor: pointer;
 }
 .dg-range::-moz-range-thumb:hover {
-  box-shadow: 0 0 0 3px var(--color-dg-accent-glow);
+  box-shadow: 0 0 0 3px var(--color-focus);
 }
 .dg-range:disabled::-moz-range-thumb {
-  background: var(--color-dg-text-muted);
+  background: var(--color-ink-3);
   cursor: not-allowed;
 }
 
@@ -235,7 +203,7 @@ textarea {
 
 .dg-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-dg-border-strong) transparent;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 .dg-scrollbar::-webkit-scrollbar {
   width: 6px;
@@ -245,11 +213,11 @@ textarea {
   margin: 2px 0;
 }
 .dg-scrollbar::-webkit-scrollbar-thumb {
-  background: var(--color-dg-border-strong);
+  background: var(--color-line-strong);
   border-radius: 3px;
 }
 .dg-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: var(--color-dg-text-muted);
+  background: var(--color-ink-3);
 }
 
 /*
@@ -277,4 +245,12 @@ textarea {
   .dg-poster-in {
     animation: none;
   }
+}
+
+.scrollbar-hide {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }

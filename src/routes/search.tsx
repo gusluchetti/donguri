@@ -146,7 +146,7 @@ function TypeFilterBar({
   onTypeChange: (type: FilterType) => void;
 }) {
   return (
-    <div className="flex gap-0 border border-dg-border rounded-sm overflow-hidden bg-dg-surface">
+    <div className="flex gap-0 border border-line rounded-sm overflow-hidden bg-surface">
       {MEDIA_TYPES.map((t, i) => {
         const isActive = mediaType === t.value;
         return (
@@ -155,19 +155,19 @@ function TypeFilterBar({
             key={t.label}
             onClick={() => onTypeChange(t.value)}
             className={cn(
-              "dg-press py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 font-body text-xs flex items-center gap-1.5 flex-1 justify-center relative uppercase tracking-[0.04em]",
+              "dg-press py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 text-xs flex items-center gap-1.5 flex-1 justify-center relative uppercase tracking-[0.04em]",
               isActive
-                ? "bg-dg-elevated text-dg-accent font-semibold"
-                : "bg-transparent text-dg-text-tertiary font-normal",
+                ? "bg-surface text-accent font-semibold"
+                : "bg-transparent text-ink-3 font-normal",
             )}
             style={
               i < MEDIA_TYPES.length - 1
-                ? { borderRight: "1px solid var(--color-dg-border-subtle)" }
+                ? { borderRight: "1px solid var(--color-line)" }
                 : undefined
             }
           >
             {t.label}
-            {isActive && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-dg-accent" />}
+            {isActive && <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent" />}
           </button>
         );
       })}
@@ -236,7 +236,7 @@ const SearchBar = forwardRef<
       <div className="relative flex-1">
         <div
           className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          style={{ color: focused ? "var(--color-dg-accent)" : "var(--color-dg-text-tertiary)" }}
+          style={{ color: focused ? "var(--color-accent)" : "var(--color-ink-3)" }}
         >
           <MagnifyingGlass size={14} weight="bold" />
         </div>
@@ -255,17 +255,17 @@ const SearchBar = forwardRef<
             setFocused(false);
             onFocusChange?.(false);
           }}
-          className="w-full py-2 sm:py-2.5 pl-9 pr-8 bg-dg-bg border rounded-sm text-dg-text font-body text-[0.85rem] sm:text-[0.85rem] outline-none box-border"
+          className="w-full py-2 sm:py-2.5 pl-9 pr-8 bg-bg border rounded-sm text-ink text-[0.85rem] sm:text-[0.85rem] outline-none box-border"
           style={{
-            borderColor: focused ? "var(--color-dg-accent)" : "var(--color-dg-border)",
-            boxShadow: focused ? "0 0 0 2px var(--color-dg-accent-glow)" : "none",
+            borderColor: focused ? "var(--color-accent)" : "var(--color-line)",
+            boxShadow: focused ? "0 0 0 2px var(--color-focus)" : "none",
           }}
         />
         {value && (
           <button
             type="button"
             onClick={handleClear}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-dg-elevated border-none rounded-sm w-4 h-4 flex items-center justify-center cursor-pointer text-dg-text-tertiary hover:text-dg-text-secondary"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 bg-surface border-none rounded-sm w-4 h-4 flex items-center justify-center cursor-pointer text-ink-3 hover:text-ink-2"
           >
             <X size={10} />
           </button>
@@ -449,8 +449,8 @@ function CatalogPage() {
   }, [virtualItems, allItems.length, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
-    <div className="text-dg-text flex-1 font-body flex flex-col overflow-hidden">
-      <div className="max-w-[1100px] mx-auto w-full px-g1 sm:px-g3 pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
+    <div className="text-ink flex-1 flex flex-col overflow-hidden">
+      <div className="max-w-[1100px] mx-auto w-full px-2 sm:px-6 pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
         <div className="relative" ref={filterDropdownRef}>
           <SearchBar
             ref={searchRef}
@@ -464,8 +464,8 @@ function CatalogPage() {
                 onClick={() => setFilterOpen((o) => !o)}
                 className="self-stretch rounded! sm:hidden"
                 style={{
-                  color: filterOpen ? "var(--color-dg-accent)" : undefined,
-                  borderColor: filterOpen ? "var(--color-dg-accent)" : undefined,
+                  color: filterOpen ? "var(--color-accent)" : undefined,
+                  borderColor: filterOpen ? "var(--color-accent)" : undefined,
                 }}
               >
                 <DotsThree size={20} weight="bold" />
@@ -492,18 +492,16 @@ function CatalogPage() {
       </div>
 
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        <div className="max-w-[1100px] mx-auto w-full px-g1 sm:px-g3 pb-4 flex-1 flex flex-col min-h-0">
+        <div className="max-w-[1100px] mx-auto w-full px-2 sm:px-6 pb-4 flex-1 flex flex-col min-h-0">
           <div
-            className="relative flex-1 min-h-0 border border-dg-border rounded-md overflow-hidden flex flex-col bg-dg-surface"
+            className="relative flex-1 min-h-0 border border-line rounded-md overflow-hidden flex flex-col bg-surface"
             style={{ opacity: isSearching ? 0.6 : 1 }}
           >
             {isSearching && (
               <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-sm bg-dg-elevated border border-dg-border shadow-md">
-                  <CircleNotch size={13} className="animate-spin text-dg-accent" />
-                  <span className="text-[0.75rem] text-dg-text-secondary font-body">
-                    Searching...
-                  </span>
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-sm bg-surface border border-line shadow-md">
+                  <CircleNotch size={13} className="animate-spin text-accent" />
+                  <span className="text-[0.75rem] text-ink-2">Searching...</span>
                 </div>
               </div>
             )}
@@ -516,11 +514,11 @@ function CatalogPage() {
                     return (
                       <div
                         key="loader"
-                        className="w-full left-0 border-b border-dg-border-subtle absolute flex items-center justify-center overflow-hidden"
+                        className="w-full left-0 border-b border-line absolute flex items-center justify-center overflow-hidden"
                         style={{ top: virtualRow.start, height: virtualRow.size }}
                       >
                         {isFetchingNextPage && (
-                          <CircleNotch size={16} className="animate-spin text-dg-text-tertiary" />
+                          <CircleNotch size={16} className="animate-spin text-ink-3" />
                         )}
                       </div>
                     );
@@ -539,13 +537,13 @@ function CatalogPage() {
                       to="/title/$wikidataId"
                       params={{ wikidataId: item.wikidataId }}
                       preload="intent"
-                      className={`w-full left-0 absolute no-underline text-inherit block group border-b border-dg-border-subtle${isCursorActive ? " dg-cursor-active" : ""}`}
+                      className={`w-full left-0 absolute no-underline text-inherit block group border-b border-line${isCursorActive ? " dg-cursor-active" : ""}`}
                       style={{
                         top: virtualRow.start,
                         height: virtualRow.size,
                         ["--type-color" as string]:
                           STAMP_COLORS[displayMediaType(item.mediaType, item.animationOrigin)] ??
-                          "var(--color-dg-accent)",
+                          "var(--color-accent)",
                       }}
                       onClick={() => SoundEngine.navForward()}
                       onMouseEnter={() => SoundEngine.tick()}
@@ -648,7 +646,7 @@ const MediaRow = memo(function MediaRow({
       />
 
       <div
-        className="grid items-center flex-1 min-w-0 gap-1.5 sm:gap-2 py-1.5 px-2 sm:px-3 group-hover:bg-dg-row-hover"
+        className="grid items-center flex-1 min-w-0 gap-1.5 sm:gap-2 py-1.5 px-2 sm:px-3 group-hover:bg-surface"
         style={{ gridTemplateColumns: "36px auto 1fr auto" }}
       >
         <CoverThumb
@@ -665,31 +663,27 @@ const MediaRow = memo(function MediaRow({
 
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-[0.85rem] font-medium text-dg-text truncate flex-1 min-w-0">
+            <span className="text-[0.85rem] font-medium text-ink truncate flex-1 min-w-0">
               {item.title}
             </span>
             {validStatus && (
               <span
-                className={`text-[0.58rem] font-mono font-bold uppercase tracking-wider px-1.5 py-[2px] rounded-sm border shrink-0 leading-none flex items-center justify-center ${STATUS_BUTTON_COLORS[validStatus]}`}
+                className={`text-[0.58rem] font-bold uppercase tracking-wider px-1.5 py-[2px] rounded-sm border shrink-0 leading-none flex items-center justify-center ${STATUS_BUTTON_COLORS[validStatus]}`}
               >
                 <StatusIcon status={validStatus} size={9} />
               </span>
             )}
           </div>
-          {subtitle && (
-            <div className="text-[0.7rem] text-dg-text-tertiary truncate">{subtitle}</div>
-          )}
+          {subtitle && <div className="text-[0.7rem] text-ink-3 truncate">{subtitle}</div>}
         </div>
 
         <div className="w-[4.5rem] flex items-center justify-end shrink-0">
           {item.episodeCount && item.mediaType === "tv_series" ? (
-            <span className="text-[0.7rem] text-dg-text-tertiary tabular-nums text-right">
+            <span className="text-[0.7rem] text-ink-3 tabular-nums text-right">
               {item.episodeCount}&nbsp;ep
             </span>
           ) : meta ? (
-            <span className="text-[0.7rem] text-dg-text-tertiary tabular-nums text-right">
-              {meta}
-            </span>
+            <span className="text-[0.7rem] text-ink-3 tabular-nums text-right">{meta}</span>
           ) : null}
         </div>
       </div>
@@ -702,7 +696,7 @@ const MediaRow = memo(function MediaRow({
             className="w-10 h-full flex items-center justify-center"
             style={{
               borderLeft: "2px solid var(--type-color)",
-              background: "var(--color-dg-elevated)",
+              background: "var(--color-surface)",
             }}
           >
             <button
@@ -710,8 +704,7 @@ const MediaRow = memo(function MediaRow({
               onClick={handleQuickAddClick}
               className="w-full h-full flex items-center justify-center bg-transparent border-none cursor-pointer"
               style={{
-                color:
-                  addState === "done" ? "var(--color-dg-stamped)" : "var(--color-dg-text-tertiary)",
+                color: addState === "done" ? "var(--color-dg-stamped)" : "var(--color-ink-3)",
               }}
             >
               {addState === "pending" ? (

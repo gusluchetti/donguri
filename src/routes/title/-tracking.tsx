@@ -194,11 +194,11 @@ function StatusButtons({
             onClick={() => !disabled && onStatusChange(s)}
             disabled={disabled}
             className={cn(
-              "dg-press relative flex items-center justify-center gap-1 text-[0.8rem] py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 rounded-sm border font-body flex-1 min-w-fit lowercase",
+              "dg-press relative flex items-center justify-center gap-1 text-[0.8rem] py-2 sm:py-1.5 px-3 min-h-[44px] sm:min-h-0 rounded-sm border flex-1 min-w-fit lowercase",
               disabled && "opacity-40 cursor-not-allowed",
               isActive
                 ? colorClass
-                : `${STATUS_BUTTON_INACTIVE[s]} text-dg-text-secondary bg-transparent hover:brightness-110`,
+                : `${STATUS_BUTTON_INACTIVE[s]} text-ink-2 bg-transparent hover:brightness-110`,
             )}
           >
             <Icon
@@ -207,7 +207,7 @@ function StatusButtons({
             />
             {label}
             {showBadge && (
-              <span className="absolute -top-1.5 -right-1.5 text-[0.55rem] font-mono bg-dg-stamped text-dg-bg px-1 py-px rounded-full leading-none">
+              <span className="absolute -top-1.5 -right-1.5 text-[0.55rem] bg-dg-stamped text-bg px-1 py-px rounded-full leading-none">
                 &times;{localReplayCount + 1}
               </span>
             )}
@@ -272,7 +272,7 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
 
   const { r, fullArc, arcLength } = useMemo(() => knobGeometry(size), [size]);
 
-  const color = ratingColor(value) ?? "var(--color-dg-text-tertiary)";
+  const color = ratingColor(value) ?? "var(--color-ink-3)";
   const valueFrac = (value ?? 0) / 100;
   const dashVisible = valueFrac * arcLength;
   const dashHidden = arcLength - dashVisible;
@@ -408,7 +408,7 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
           <path
             d={fullArc}
             fill="none"
-            stroke="var(--color-dg-elevated)"
+            stroke="var(--color-line)"
             strokeWidth={KNOB_STROKE}
             strokeLinecap="round"
           />
@@ -431,7 +431,7 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
               textAnchor="middle"
               dominantBaseline="central"
               fill={color}
-              className="font-mono tabular-nums"
+              className="tabular-nums"
               style={{
                 fontSize: isTouchDragging ? size * 0.45 : size * 0.3,
                 cursor: "pointer",
@@ -459,14 +459,14 @@ function RatingKnob({ value, ratingMode, onChange, size = 110 }: RatingKnobProps
                 if (e.key === "Enter") commitEdit();
                 if (e.key === "Escape") setEditing(false);
               }}
-              className="w-12 text-center text-[1rem] tabular-nums bg-dg-bg border border-dg-border rounded-sm px-1 py-0 font-mono outline-none"
+              className="w-12 text-center text-[1rem] tabular-nums bg-bg border border-line rounded-sm px-1 py-0 outline-none"
               style={{ color, borderColor: color }}
             />
           </div>
         )}
       </div>
 
-      {ratingMode && <p className="text-[0.625rem] text-dg-accent m-0 mt-1">= _</p>}
+      {ratingMode && <p className="text-[0.625rem] text-accent m-0 mt-1">= _</p>}
     </div>
   );
 }
@@ -475,7 +475,7 @@ function ReplayBadge({ replayCount, mediaType }: { replayCount: number; mediaTyp
   const label = replayCountLabel(replayCount, mediaType);
   if (!label) return null;
   return (
-    <span className="text-[0.7rem] font-mono text-dg-text-tertiary border border-dg-border-subtle rounded-sm px-2 py-0.5">
+    <span className="text-[0.7rem] text-ink-3 border border-line rounded-sm px-2 py-0.5">
       {label}
     </span>
   );
@@ -509,7 +509,7 @@ function TrackingSaveBar({
   })();
 
   return (
-    <div className="flex items-center justify-between pt-3 mt-4 border-t border-dg-border-subtle">
+    <div className="flex items-center justify-between pt-3 mt-4 border-t border-line">
       {hasServerEntry && (
         <Button
           variant="danger"
@@ -868,8 +868,7 @@ export function TrackingPanel({
 
   const statuses = availableStatuses(mediaType);
   const today = todayISO();
-  const wrapperClass =
-    "rounded border border-dg-border-subtle bg-dg-surface p-[clamp(8px,2%,16px)] mb-g3 sm:mb-g4";
+  const wrapperClass = "rounded border border-line bg-surface p-[clamp(8px,2%,16px)] mb-6 sm:mb-8";
 
   if (!loaded) {
     return (
@@ -887,7 +886,7 @@ export function TrackingPanel({
   return (
     <div className={wrapperClass}>
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-[0.7rem] text-dg-text-tertiary uppercase tracking-wider m-0">Status</h3>
+        <h3 className="text-[0.7rem] text-ink-3 uppercase tracking-wider m-0">Status</h3>
         {localStatus && (
           <button
             type="button"
@@ -895,8 +894,8 @@ export function TrackingPanel({
             className={cn(
               "dg-press flex items-center bg-transparent border-none p-1",
               localIsFavorite
-                ? "text-dg-accent hover:text-dg-accent/80"
-                : "text-dg-text-tertiary hover:text-dg-accent/60",
+                ? "text-accent hover:text-accent/80"
+                : "text-ink-3 hover:text-accent/60",
             )}
             title={localIsFavorite ? "Remove from favorites" : "Mark as favorite"}
           >
@@ -914,20 +913,20 @@ export function TrackingPanel({
       />
 
       {showMarkAllPrompt && (
-        <div className="mt-4 p-3 border border-dg-accent/20 bg-dg-accent-soft rounded">
-          <p className="text-[0.8rem] text-dg-text m-0 mb-2">Mark all episodes as watched?</p>
+        <div className="mt-4 p-3 border border-accent/20 bg-surface rounded">
+          <p className="text-[0.8rem] text-ink m-0 mb-2">Mark all episodes as watched?</p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={handleMarkAllEpisodes}
-              className="text-[0.7rem] px-3 py-1.5 bg-dg-accent text-dg-bg rounded-sm border-none cursor-pointer hover:brightness-110"
+              className="text-[0.7rem] px-3 py-1.5 bg-accent text-on-accent rounded-sm border-none cursor-pointer hover:brightness-110"
             >
               Yes, mark all
             </button>
             <button
               type="button"
               onClick={handleCancelMarkAll}
-              className="text-[0.7rem] px-3 py-1.5 bg-dg-surface text-dg-text rounded-sm border border-dg-border cursor-pointer hover:bg-dg-elevated"
+              className="text-[0.7rem] px-3 py-1.5 bg-surface text-ink rounded-sm border border-line cursor-pointer hover:bg-surface"
             >
               No, only the status
             </button>
@@ -937,15 +936,13 @@ export function TrackingPanel({
 
       {localStatus && isMovie && setLocalWatchedAt && (
         <div className="mt-4">
-          <p className="text-[0.7rem] text-dg-text-tertiary uppercase tracking-wider m-0 mb-1.5">
-            Watched on
-          </p>
+          <p className="text-[0.7rem] text-ink-3 uppercase tracking-wider m-0 mb-1.5">Watched on</p>
           <input
             type="date"
             value={localWatchedAt ?? ""}
             max={today}
             onChange={(e) => setLocalWatchedAt(e.target.value || null)}
-            className="text-[0.8rem] font-mono bg-dg-bg border border-dg-border rounded-sm px-2 py-1.5 text-dg-text outline-none focus:border-dg-accent hover:border-dg-border-strong"
+            className="text-[0.8rem] bg-bg border border-line rounded-sm px-2 py-1.5 text-ink outline-none focus:border-accent hover:border-line-strong"
           />
         </div>
       )}

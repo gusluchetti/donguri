@@ -46,14 +46,12 @@ function ProfilePage() {
   }, []);
 
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body">
-      <div className="max-w-[1100px] mx-auto px-g3 py-g3 sm:py-g4 flex flex-col gap-g3">
+    <div className="text-ink flex-1 overflow-y-auto">
+      <div className="max-w-[1100px] mx-auto px-6 py-6 sm:py-8 flex flex-col gap-6">
         <ProfileHeader user={user} daysActive={daysActive} onLogout={handleLogout} />
         {stats.totalEntries === 0 ? (
-          <div className="flex flex-col items-center justify-center py-g8 gap-g2">
-            <p className="font-display text-[1.3rem] text-dg-text-secondary">
-              your catalog is empty
-            </p>
+          <div className="flex flex-col items-center justify-center py-16 gap-4">
+            <p className="font-serif text-[1.3rem] text-ink-2">your catalog is empty</p>
             <LinkButton to="/search" variant="accent" onClick={() => SoundEngine.click()}>
               search titles
             </LinkButton>
@@ -92,24 +90,23 @@ function ProfileHeader({
   const displayHandle = user.handle.replace(/\.bsky\.social$/, "");
 
   return (
-    <div className="border border-dg-border-subtle rounded bg-dg-surface p-2 sm:p-3 flex flex-wrap items-center gap-g2">
+    <div className="border border-line rounded bg-surface p-2 sm:p-3 flex flex-wrap items-center gap-4">
       <Avatar handle={user.handle} avatarUrl={user.avatarUrl} authMethod={user.authMethod} />
       <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="font-display text-[1.5rem] leading-tight truncate">{displayHandle}</span>
+        <span className="font-serif text-[1.5rem] leading-tight truncate">{displayHandle}</span>
         <div className="flex items-center gap-2 flex-wrap">
           <span
-            className="inline-block font-mono text-[0.625rem] font-bold tracking-[0.12em] uppercase rounded-[1px] whitespace-nowrap"
+            className="inline-block text-[0.625rem] font-bold tracking-[0.12em] uppercase rounded-[1px] whitespace-nowrap"
             style={{
-              color: "var(--color-dg-text-tertiary)",
-              border: "1px solid var(--color-dg-border)",
+              color: "var(--color-ink-3)",
+              border: "1px solid var(--color-line)",
               padding: "0px 4px",
-              background: "var(--stamp-bg)",
             }}
           >
             {authLabel}
           </span>
           {memberSince && (
-            <span className="font-mono text-[0.7rem] text-dg-text-tertiary tabular-nums">
+            <span className="text-[0.7rem] text-ink-3 tabular-nums">
               since {memberSince} · {daysActive}d
             </span>
           )}
@@ -118,7 +115,7 @@ function ProfileHeader({
       <div className="ml-auto flex flex-col items-center gap-3 shrink-0">
         <Link
           to="/settings"
-          className="text-dg-text-tertiary hover:text-dg-text-secondary no-underline"
+          className="text-ink-3 hover:text-ink-2 no-underline"
           onClick={() => SoundEngine.navForward()}
         >
           <Gear size={24} weight="bold" />
@@ -126,7 +123,7 @@ function ProfileHeader({
         <button
           type="button"
           onClick={onLogout}
-          className="dg-press bg-transparent border-none text-dg-text-tertiary hover:text-dg-accent/80 p-0 flex items-center"
+          className="dg-press bg-transparent border-none text-ink-3 hover:text-accent/80 p-0 flex items-center"
         >
           <SignOut size={24} weight="bold" />
         </button>
@@ -146,11 +143,7 @@ function Avatar({
 }) {
   if (avatarUrl && authMethod !== "atproto") {
     return (
-      <img
-        src={avatarUrl}
-        alt=""
-        className="w-14 h-14 rounded-full shrink-0 border border-dg-border"
-      />
+      <img src={avatarUrl} alt="" className="w-14 h-14 rounded-full shrink-0 border border-line" />
     );
   }
 
@@ -158,11 +151,10 @@ function Avatar({
   const letter = (handle[0] ?? "?").toUpperCase();
   return (
     <div
-      className="w-14 h-14 rounded-full shrink-0 flex items-center justify-center font-display text-[1.3rem] font-semibold border border-dg-border"
+      className="w-14 h-14 rounded-full shrink-0 flex items-center justify-center font-serif text-[1.3rem] font-semibold border border-line"
       style={{
-        background:
-          "linear-gradient(135deg, var(--color-dg-accent-soft), var(--color-dg-elevated))",
-        color: "var(--color-dg-accent)",
+        background: "var(--color-surface)",
+        color: "var(--color-accent)",
       }}
     >
       {letter}
@@ -186,12 +178,9 @@ function StatsGrid({ stats, daysActive }: { stats: ProfileData["stats"]; daysAct
   return (
     <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
       {cells.map((cell, _i) => (
-        <div
-          key={cell.label}
-          className="bg-dg-surface border border-dg-border-subtle rounded p-3 text-center"
-        >
-          <div className="font-mono text-[1.5rem] tabular-nums leading-tight">{cell.value}</div>
-          <div className="font-mono text-[0.625rem] uppercase tracking-wider text-dg-text-tertiary mt-0.5">
+        <div key={cell.label} className="bg-surface border border-line rounded p-3 text-center">
+          <div className="text-[1.5rem] tabular-nums leading-tight">{cell.value}</div>
+          <div className="text-[0.625rem] uppercase tracking-wider text-ink-3 mt-0.5">
             {cell.label}
           </div>
         </div>
@@ -243,7 +232,7 @@ function TerritoryBar({
               }}
             >
               <span
-                className="font-mono text-xs font-bold text-white tabular-nums"
+                className="text-xs font-bold text-white tabular-nums"
                 style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
               >
                 {count}
@@ -269,7 +258,7 @@ function TerritoryBar({
                 }}
               >
                 <span
-                  className="font-mono text-xs font-bold text-white tabular-nums"
+                  className="text-xs font-bold text-white tabular-nums"
                   style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}
                 >
                   {count}
@@ -279,7 +268,7 @@ function TerritoryBar({
           }),
         )}
       </div>
-      <div className="flex flex-wrap gap-g2 mt-g1">
+      <div className="flex flex-wrap gap-4 mt-2">
         {TERRITORY_TYPES.map((type, i) => {
           const completed = completedTypeCounts[type] ?? 0;
           const total = typeCounts[type] ?? 0;
@@ -290,14 +279,14 @@ function TerritoryBar({
               style={{ opacity: total === 0 ? 0.3 : 1 }}
             >
               <StampBadge type={type} index={i} />
-              <span className="font-mono text-[0.7rem] text-dg-text-secondary tabular-nums">
+              <span className="text-[0.7rem] text-ink-2 tabular-nums">
                 {completed}/{total}
               </span>
             </div>
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-g2">
+      <div className="flex flex-wrap gap-4">
         {STATUS_ORDER.map((status) => {
           const count = statusCounts[status] ?? 0;
           return (
@@ -307,9 +296,7 @@ function TerritoryBar({
               style={{ opacity: count === 0 ? 0.3 : 1 }}
             >
               <StatusBadge status={status} compact />
-              <span className="font-mono text-[0.7rem] text-dg-text-secondary tabular-nums">
-                {count}
-              </span>
+              <span className="text-[0.7rem] text-ink-2 tabular-nums">{count}</span>
             </div>
           );
         })}
@@ -350,20 +337,20 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
     <div>
       <SectionHeader
         label="recent"
-        color="var(--color-dg-accent)"
+        color="var(--color-accent)"
         count={entries.length}
         icon={<ClockCounterClockwise size={12} weight="bold" />}
       />
-      <div className="flex flex-col border border-dg-border-subtle rounded bg-dg-surface">
+      <div className="flex flex-col border border-line rounded bg-surface">
         {entries.map((entry, i) => {
           const type = displayMediaType(entry.mediaType ?? "movie", entry.animationOrigin);
-          const typeColor = STAMP_COLORS[type] ?? "var(--color-dg-accent)";
+          const typeColor = STAMP_COLORS[type] ?? "var(--color-accent)";
           return (
             <Link
               key={entry.workWikidataId}
               to="/title/$wikidataId"
               params={{ wikidataId: entry.workWikidataId }}
-              className="flex items-center gap-g1 px-2 py-1.5 no-underline text-dg-text hover:bg-dg-row-hover hover:translate-x-[3px] relative group"
+              className="flex items-center gap-2 px-2 py-1.5 no-underline text-ink hover:bg-surface hover:translate-x-[3px] relative group"
               style={
                 {
                   "--line-color": typeColor,
@@ -385,10 +372,10 @@ function RecentTrail({ entries }: { entries: ProfileData["recent"] }) {
               <div className="w-5 shrink-0">
                 <StampBadge type={type} index={i} />
               </div>
-              <span className="text-[10px] text-dg-text-tertiary w-12 shrink-0 flex items-center justify-center">
+              <span className="text-[10px] text-ink-3 w-12 shrink-0 flex items-center justify-center">
                 <StatusIcon status={entry.status ?? "planned"} size={10} />
               </span>
-              <span className="text-[0.65rem] text-dg-text-tertiary tabular-nums font-mono shrink-0 w-14 text-right">
+              <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0 w-14 text-right">
                 <RelativeTime dateStr={entry.updatedAt} />
               </span>
             </Link>

@@ -167,7 +167,7 @@ function WorkRoute() {
   return <WorkPage wikidataId={loaderData.work.wikidataId} />;
 }
 
-const INFO_CARD_CLASS = "rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4";
+const INFO_CARD_CLASS = "rounded border border-line bg-surface mb-6 sm:mb-8";
 const INFO_CARD_PAD = "clamp(8px, 2%, 16px)";
 
 // Same size as the shuffle button on the search page; the card pins them to its corner.
@@ -185,13 +185,13 @@ function Summary({ text, article }: { text: string; article: string }) {
       target="_blank"
       rel="noopener noreferrer"
       title="Text from Wikipedia, under the CC BY-SA 4.0 license"
-      className="text-xs font-mono text-dg-text-tertiary hover:text-dg-accent no-underline whitespace-nowrap"
+      className="text-xs text-ink-3 hover:text-accent no-underline whitespace-nowrap"
     >
       wikipedia, cc by-sa {"\u2197"}
     </a>
   );
   return (
-    <div className="text-[0.8rem] text-dg-text-secondary font-body leading-relaxed">
+    <div className="text-[0.8rem] text-ink-2 leading-relaxed">
       <p className="m-0 lg:text-justify lg:hyphens-auto lg:line-clamp-14">
         {text} <span className="lg:hidden">{source}</span>
       </p>
@@ -227,11 +227,11 @@ function TitleActions() {
 
 function WorkSkeleton() {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
-      <div className="max-w-[1100px] mx-auto px-g1 sm:px-g3 pt-2 sm:pt-3 pb-g3 sm:pb-g4">
+    <div className="text-ink flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+      <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
         <InfoCard
           actions={<TitleActions />}
-          posterSlot={<div className="w-full h-full bg-dg-elevated" />}
+          posterSlot={<div className="w-full h-full bg-surface" />}
         >
           <div className="flex items-center justify-center h-full">
             <Spinner />
@@ -256,8 +256,8 @@ function WorkStubPage({
   const displayType = displayMediaType(stub.mediaType ?? "movie", stub.animationOrigin ?? null);
 
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
-      <div className="max-w-[1100px] mx-auto px-g1 sm:px-g3 pt-2 sm:pt-3 pb-g3 sm:pb-g4">
+    <div className="text-ink flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+      <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
         <InfoCard
           actions={<TitleActions />}
           posterSlot={
@@ -270,12 +270,12 @@ function WorkStubPage({
             </div>
           )}
           <h1
-            className="font-display font-normal m-0 leading-[1.15] tracking-[-0.03em]"
+            className="font-serif font-normal m-0 leading-[1.15] tracking-[-0.03em]"
             style={{ fontSize: "clamp(1.4rem, 4vw, 2.25rem)" }}
           >
             {stub.title}
           </h1>
-          <p className="text-[0.8rem] text-dg-text-tertiary m-0">
+          <p className="text-[0.8rem] text-ink-3 m-0">
             This title is not in donguri yet. Its details will appear after the next update from
             Wikidata.
           </p>
@@ -284,7 +284,7 @@ function WorkStubPage({
               href={`https://www.wikidata.org/wiki/${stub.wikidataId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-dg-accent/70 no-underline py-1 px-2 border border-dg-accent/15 rounded-sm lowercase"
+              className="text-xs text-accent/70 no-underline py-1 px-2 border border-accent/15 rounded-sm lowercase"
             >
               Wikidata {"\u2197"}
             </a>
@@ -456,9 +456,7 @@ function ActivityTimeline({
 
   return (
     <div className={INFO_CARD_CLASS} style={{ padding: INFO_CARD_PAD }}>
-      <h3 className="text-[0.7rem] text-dg-text-tertiary uppercase tracking-wider m-0 mb-3">
-        Activity
-      </h3>
+      <h3 className="text-[0.7rem] text-ink-3 uppercase tracking-wider m-0 mb-3">Activity</h3>
       <div className="space-y-1.5">
         {visible.map((item) => {
           const dotColor = item.label.startsWith("Watched")
@@ -473,11 +471,9 @@ function ActivityTimeline({
             >
               <div className="flex items-center gap-2">
                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
-                <span className="text-[0.75rem] text-dg-text-secondary">{item.label}</span>
+                <span className="text-[0.75rem] text-ink-2">{item.label}</span>
               </div>
-              <span className="text-[0.65rem] font-mono text-dg-text-tertiary tabular-nums shrink-0">
-                {item.date}
-              </span>
+              <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0">{item.date}</span>
             </div>
           );
         })}
@@ -575,8 +571,8 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
   const summary = data.summary && <Summary {...data.summary} />;
 
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
-      <div className="max-w-[1100px] mx-auto px-g1 sm:px-g3 pt-2 sm:pt-3 pb-g3 sm:pb-g4">
+    <div className="text-ink flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+      <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
         <InfoCard
           actions={<TitleActions />}
           aside={summary}
@@ -593,26 +589,21 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
         >
           <StampBadge type={mediaDisplayType} />
           <h1
-            className="font-display font-normal m-0 leading-[1.15] tracking-[-0.03em]"
+            className="font-serif font-normal m-0 leading-[1.15] tracking-[-0.03em]"
             style={{ fontSize: "clamp(1.4rem, 4vw, 2.25rem)" }}
           >
             {data.title}
           </h1>
           {data.originalTitle && (
-            <p className="text-[0.85rem] text-dg-text-secondary font-body m-0">
-              {data.originalTitle}
-            </p>
+            <p className="text-[0.85rem] text-ink-2 m-0">{data.originalTitle}</p>
           )}
           {metaParts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.9rem] text-dg-text-tertiary font-mono">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.9rem] text-ink-3">
               {metaParts.map((part, i) => (
                 <span
                   key={part.text}
                   title={part.hint}
-                  className={cn(
-                    "flex items-center gap-2",
-                    part.bold && "font-bold text-dg-text-secondary",
-                  )}
+                  className={cn("flex items-center gap-2", part.bold && "font-bold text-ink-2")}
                 >
                   {i > 0 && (
                     <span className="hidden sm:inline" aria-hidden>
@@ -630,11 +621,11 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
           {data.tags.length > 0 && <Chips items={data.tags} quiet />}
           {summary && <div className="lg:hidden">{summary}</div>}
           {entities.length > 0 && (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 m-0 text-xs font-mono">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 m-0 text-xs">
               {entities.map((group) => (
                 <Fragment key={group.role}>
-                  <dt className="text-dg-text-tertiary">{ENTITY_LABELS[group.role]}</dt>
-                  <dd className="m-0 text-dg-text-secondary">
+                  <dt className="text-ink-3">{ENTITY_LABELS[group.role]}</dt>
+                  <dd className="m-0 text-ink-2">
                     {group.items.map((item) => item.name).join(", ")}
                   </dd>
                 </Fragment>
@@ -645,7 +636,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
             <button
               type="button"
               onClick={() => setShowDetails(!showDetails)}
-              className="self-start p-0 bg-transparent border-0 cursor-pointer text-xs font-mono text-dg-text-tertiary hover:text-dg-accent"
+              className="self-start p-0 bg-transparent border-0 cursor-pointer text-xs text-ink-3 hover:text-accent"
             >
               {showDetails ? "less" : "more"}
             </button>
@@ -657,7 +648,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-mono text-dg-accent/70 no-underline py-1 px-2 border border-dg-accent/15 rounded-sm lowercase"
+                className="text-xs text-accent/70 no-underline py-1 px-2 border border-accent/15 rounded-sm lowercase"
               >
                 {link.label} {"\u2197"}
               </a>
@@ -689,9 +680,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
                 onWatchedChange={handleWatchedEpisodesChange}
               />
             ) : isTv ? (
-              <div className="text-[0.7rem] text-dg-text-tertiary font-body py-2">
-                no episode list yet
-              </div>
+              <div className="text-[0.7rem] text-ink-3 py-2">no episode list yet</div>
             ) : null}
           </TrackingPanel>
         )}
@@ -708,13 +697,13 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
 
         {!auth && (
           <div
-            className="rounded mb-g3 sm:mb-g4 px-g2 sm:px-g3 py-g2 sm:py-g3"
+            className="rounded mb-6 sm:mb-8 px-4 sm:px-6 py-4 sm:py-6"
             style={{
-              background: "var(--color-dg-accent-soft)",
-              border: "1px solid color-mix(in srgb, var(--color-dg-accent) 20%, transparent)",
+              background: "var(--color-surface)",
+              border: "1px solid color-mix(in srgb, var(--color-accent) 20%, transparent)",
             }}
           >
-            <p className="text-[0.85rem] sm:text-[0.9rem] text-dg-text-secondary m-0">
+            <p className="text-[0.85rem] sm:text-[0.9rem] text-ink-2 m-0">
               <LinkButton
                 to="/login"
                 variant="primary"

@@ -12,7 +12,7 @@ import { mediaTypeOf } from "~/features/works/works.view";
 
 type Tracked = Record<string, string | null>;
 
-const CARD = "rounded border border-dg-border-subtle bg-dg-surface mb-g3 sm:mb-g4";
+const CARD = "rounded border border-line bg-surface mb-6 sm:mb-8";
 const PAD = "clamp(8px, 2%, 16px)";
 const COLLECTION_LABEL = { series: "series", franchise: "franchise", universe: "universe" };
 const SUBKIND_LABEL: Record<string, string> = {
@@ -55,17 +55,17 @@ export function RelatedRow({
   const body = (
     <>
       {showOrdinal && (
-        <span className="w-6 shrink-0 text-right text-[0.7rem] font-mono text-dg-text-tertiary tabular-nums">
+        <span className="w-6 shrink-0 text-right text-[0.7rem] text-ink-3 tabular-nums">
           {work.ordinal ?? ""}
         </span>
       )}
       <span
         className="w-1.5 h-1.5 rounded-full shrink-0"
-        style={{ backgroundColor: STAMP_COLORS[type] ?? "var(--color-dg-accent)" }}
+        style={{ backgroundColor: STAMP_COLORS[type] ?? "var(--color-accent)" }}
         aria-hidden
       />
       <span
-        className={`min-w-0 flex-1 truncate text-[0.8rem] ${current ? "font-semibold text-dg-text" : "text-dg-text-secondary"}`}
+        className={`min-w-0 flex-1 truncate text-[0.8rem] ${current ? "font-semibold text-ink" : "text-ink-2"}`}
       >
         {work.title}
       </span>
@@ -76,16 +76,14 @@ export function RelatedRow({
           <StatusIcon status={valid} size={9} />
         </span>
       )}
-      <span className="shrink-0 text-[0.65rem] font-mono text-dg-text-tertiary tabular-nums lowercase">
-        {detail}
-      </span>
+      <span className="shrink-0 text-[0.65rem] text-ink-3 tabular-nums lowercase">{detail}</span>
     </>
   );
 
   const className = "flex items-center gap-2 py-1 px-1.5 -mx-1.5 rounded-sm no-underline";
   if (current) {
     return (
-      <div className={`${className} bg-dg-elevated`} aria-current="true">
+      <div className={`${className} bg-surface`} aria-current="true">
         {body}
       </div>
     );
@@ -96,7 +94,7 @@ export function RelatedRow({
       params={{ wikidataId: work.wikidataId }}
       state={{ back: true }}
       preload="intent"
-      className={`${className} hover:bg-dg-row-hover`}
+      className={`${className} hover:bg-surface`}
     >
       {body}
     </Link>
@@ -115,9 +113,7 @@ function Section({
   return (
     <div className={CARD} style={{ padding: PAD }}>
       <div className="flex items-baseline justify-between gap-3 mb-2">
-        <h3 className="text-[0.7rem] text-dg-text-tertiary uppercase tracking-wider m-0">
-          {title}
-        </h3>
+        <h3 className="text-[0.7rem] text-ink-3 uppercase tracking-wider m-0">{title}</h3>
         {aside}
       </div>
       {children}
@@ -150,7 +146,7 @@ export function useAdultTitles(works: RelatedWork[]) {
         <button
           type="button"
           onClick={() => setShown(!shown)}
-          className="block mx-auto mb-g3 bg-transparent border-0 p-1 cursor-pointer text-[0.65rem] font-mono text-dg-text-tertiary lowercase hover:text-dg-text-secondary"
+          className="block mx-auto mb-6 bg-transparent border-0 p-1 cursor-pointer text-[0.65rem] text-ink-3 lowercase hover:text-ink-2"
         >
           {shown ? "hide" : "show"} {count} adult {count === 1 ? "title" : "titles"}
         </button>
@@ -206,7 +202,7 @@ export function RelatedSections({
         <Section
           title="Expansions and DLC"
           aside={
-            <span className="text-[0.65rem] font-mono text-dg-text-tertiary">
+            <span className="text-[0.65rem] text-ink-3">
               {trackedCount(expansions, tracked) ?? expansions.length}
             </span>
           }
@@ -224,7 +220,7 @@ export function RelatedSections({
               to="/collection/$wikidataId"
               params={{ wikidataId: collection.wikidataId }}
               preload="intent"
-              className="text-[0.65rem] font-mono text-dg-accent/80 no-underline lowercase shrink-0"
+              className="text-[0.65rem] text-accent/80 no-underline lowercase shrink-0"
             >
               all {collection.total} {"→"}
             </Link>
@@ -246,7 +242,7 @@ export function RelatedSections({
         <Section title="Related">
           {shownLinks.map(([label, works]) => (
             <div key={label} className="mb-1.5 last:mb-0">
-              <div className="text-[0.65rem] text-dg-text-tertiary lowercase mb-0.5">{label}</div>
+              <div className="text-[0.65rem] text-ink-3 lowercase mb-0.5">{label}</div>
               <Rows works={works} tracked={tracked} />
             </div>
           ))}

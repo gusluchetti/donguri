@@ -1,3 +1,5 @@
+import sansLatin from "@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url";
+import serifLatin from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
 import {
   Bookmark,
   ChatTeardropDots,
@@ -60,6 +62,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       }),
     ],
     links: [
+      // The two typefaces every page opens with, fetched before first paint so text does not
+      // show in a stand-in face first. Other scripts load when a page needs them (fonts.css).
+      { rel: "preload", as: "font", type: "font/woff2", href: sansLatin, crossOrigin: "anonymous" },
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href: serifLatin,
+        crossOrigin: "anonymous",
+      },
       // The development site wears a filled tile, so its tabs are told from the live site's.
       { rel: "icon", href: import.meta.env.DEV ? "/favicon-dev.ico" : "/favicon.ico" },
       { rel: "manifest", href: "/manifest.json" },
@@ -156,11 +168,11 @@ function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
-        {/* The browser bar takes the page's own background (--color-dg-bg). */}
-        <meta name="theme-color" content="#060e13" />
+        {/* The browser bar takes the page's own background: the bg token (design-tokens.test.ts). */}
+        <meta name="theme-color" content="#0f1216" />
         <HeadContent />
       </head>
-      <body className="font-body bg-dg-bg m-0 p-0">
+      <body className="bg-bg m-0 p-0">
         {children}
         <Scripts />
       </body>
@@ -247,19 +259,17 @@ function RootComponent() {
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <nav
-          className={`font-body shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
+          className={`shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
           style={{
-            background: "var(--nav-bg)",
-            backdropFilter: "blur(16px) saturate(1.3)",
-            WebkitBackdropFilter: "blur(16px) saturate(1.3)",
-            borderBottom: "1px solid var(--color-dg-border-subtle)",
+            background: "var(--color-bg)",
+            borderBottom: "1px solid var(--color-line)",
           }}
         >
-          <div className="max-w-[1100px] mx-auto px-g2 sm:px-g3 flex items-center justify-between h-12">
-            <div className="flex items-center gap-1 sm:gap-g1">
+          <div className="max-w-[1100px] mx-auto px-4 sm:px-6 flex items-center justify-between h-12">
+            <div className="flex items-center gap-1 sm:gap-2">
               <Link
                 to="/"
-                className="flex items-center no-underline cursor-pointer text-dg-accent"
+                className="flex items-center no-underline cursor-pointer text-accent"
                 onClick={() => {
                   SoundEngine.click();
                   countSwitchTap();
@@ -272,7 +282,7 @@ function RootComponent() {
                   type="button"
                   onClick={switchSite}
                   title="Go to the live site"
-                  className="dg-press text-[0.65rem] font-bold font-mono text-dg-movie tracking-wider bg-dg-movie/10 border border-dg-movie/30 rounded-sm px-1.5 py-0.5"
+                  className="dg-press text-[0.65rem] font-bold text-movie tracking-wider bg-movie/10 border border-movie/30 rounded-sm px-1.5 py-0.5"
                 >
                   DEV
                 </button>
@@ -296,7 +306,7 @@ function RootComponent() {
                   <button
                     type="button"
                     onClick={() => setShowFeedback(true)}
-                    className="dg-press no-underline font-body text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border bg-transparent border-transparent text-dg-text-secondary"
+                    className="dg-press no-underline text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border bg-transparent border-transparent text-ink-2"
                   >
                     feedback
                   </button>
@@ -309,12 +319,12 @@ function RootComponent() {
                 <>
                   <Link
                     to="/profile"
-                    className="text-xs text-dg-accent mr-2 no-underline hover:text-dg-accent"
+                    className="text-xs text-accent mr-2 no-underline hover:text-accent"
                     onClick={() => SoundEngine.click()}
                   >
                     {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
                   </Link>
-                  <div className="mx-1 w-px h-4 bg-dg-border" />
+                  <div className="mx-1 w-px h-4 bg-line" />
                   <Button variant="ghost" size="compact" onClick={handleLogout}>
                     sign out
                   </Button>
@@ -337,13 +347,13 @@ function RootComponent() {
           </div>
         </nav>
         <Outlet />
-        <footer className="hidden sm:block border-t border-dg-border-subtle px-g3 py-g1 font-body shrink-0">
-          <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-dg-text-tertiary">
+        <footer className="hidden sm:block border-t border-line px-6 py-2 shrink-0">
+          <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-ink-3">
             <span className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowHelp(true)}
-                className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none font-body p-0 text-[0.7rem]"
+                className="dg-press text-ink-3 hover:text-ink-2 bg-transparent border-none p-0 text-[0.7rem]"
               >
                 shortcuts (?)
               </button>
@@ -354,7 +364,7 @@ function RootComponent() {
                 href="https://www.wikidata.org"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
+                className="text-ink-3 underline decoration-line hover:text-ink-2"
               >
                 Wikidata
               </a>
@@ -401,18 +411,18 @@ function RootError({ error, reset }: ErrorComponentProps) {
         <title>Something went wrong · donguri</title>
         <HeadContent />
       </head>
-      <body className="bg-dg-bg m-0 p-0">
-        <div className="min-h-dvh flex items-center justify-center font-body text-dg-text">
+      <body className="bg-bg m-0 p-0">
+        <div className="min-h-dvh flex items-center justify-center text-ink">
           <div className="text-center px-4 py-16">
-            <p className="font-display text-[2rem] font-normal text-dg-anime mb-2">error</p>
-            <p className="text-[0.9rem] text-dg-text-secondary mb-6">Something went wrong.</p>
+            <p className="font-serif text-[2rem] font-normal text-anime mb-2">error</p>
+            <p className="text-[0.9rem] text-ink-2 mb-6">Something went wrong.</p>
             <div className="flex items-center justify-center gap-3">
               <Button variant="accent" onClick={reset}>
                 Try again
               </Button>
               <a
                 href="/"
-                className="dg-press inline-flex items-center justify-center font-body text-[0.85rem] text-dg-text-secondary no-underline py-2 px-4 border border-dg-border-subtle rounded-sm"
+                className="dg-press inline-flex items-center justify-center text-[0.85rem] text-ink-2 no-underline py-2 px-4 border border-line rounded-sm"
               >
                 Go home
               </a>
@@ -427,10 +437,10 @@ function RootError({ error, reset }: ErrorComponentProps) {
 
 function NotFound() {
   return (
-    <div className="text-dg-text flex-1 overflow-y-auto font-body flex items-center justify-center">
+    <div className="text-ink flex-1 overflow-y-auto flex items-center justify-center">
       <div className="text-center px-4 py-16">
-        <p className="font-display text-[2rem] font-normal text-dg-accent mb-2">404</p>
-        <p className="text-[0.9rem] text-dg-text-secondary mb-6">Page not found.</p>
+        <p className="font-serif text-[2rem] font-normal text-accent mb-2">404</p>
+        <p className="text-[0.9rem] text-ink-2 mb-6">Page not found.</p>
         <LinkButton to="/" variant="accent">
           Go home
         </LinkButton>
@@ -452,12 +462,12 @@ function NavButton({
     <Link
       to={to}
       activeOptions={{ exact }}
-      className="dg-press no-underline font-body text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border relative"
+      className="dg-press no-underline text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border relative"
       activeProps={{
-        className: "bg-dg-accent-soft border-dg-accent text-dg-accent font-semibold",
+        className: "bg-surface border-accent text-accent font-semibold",
       }}
       inactiveProps={{
-        className: "bg-transparent border-transparent text-dg-text-secondary",
+        className: "bg-transparent border-transparent text-ink-2",
       }}
       onClick={() => SoundEngine.click()}
     >
@@ -470,18 +480,16 @@ function BottomNav({ onFeedback }: { onFeedback: () => void }) {
   const { auth } = Route.useRouteContext();
   const base =
     "flex-1 flex flex-col items-center justify-center gap-0.5 no-underline py-2 active:scale-95 active:opacity-80";
-  const active = { className: `${base} text-dg-accent` };
-  const inactive = { className: `${base} text-dg-text-tertiary` };
+  const active = { className: `${base} text-accent` };
+  const inactive = { className: `${base} text-ink-3` };
 
   if (!auth) return null;
 
   return (
     <nav
-      className="sm:hidden shrink-0 border-t border-dg-border-subtle font-body z-30"
+      className="sm:hidden shrink-0 border-t border-line z-30"
       style={{
-        background: "var(--nav-bg)",
-        backdropFilter: "blur(16px) saturate(1.3)",
-        WebkitBackdropFilter: "blur(16px) saturate(1.3)",
+        background: "var(--color-bg)",
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
@@ -521,7 +529,7 @@ function BottomNav({ onFeedback }: { onFeedback: () => void }) {
 
         <button
           type="button"
-          className={`${base} bg-transparent border-0 font-body text-dg-text-tertiary`}
+          className={`${base} bg-transparent border-0 text-ink-3`}
           onClick={() => {
             SoundEngine.click();
             onFeedback();
@@ -551,7 +559,7 @@ function SoundToggle() {
         setOn(next);
         if (next) SoundEngine.toggleOn();
       }}
-      style={{ color: on ? "var(--color-dg-text-secondary)" : "var(--color-dg-text-tertiary)" }}
+      style={{ color: on ? "var(--color-ink-2)" : "var(--color-ink-3)" }}
       aria-label={on ? "Mute sounds" : "Unmute sounds"}
       title={on ? "Mute sounds" : "Unmute sounds"}
     >

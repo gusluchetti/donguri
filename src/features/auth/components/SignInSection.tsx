@@ -19,15 +19,15 @@ export function SignInSection() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="text-[0.8rem] text-dg-text-secondary uppercase tracking-wider">Sign in</div>
+      <div className="text-[0.8rem] text-ink-2 uppercase tracking-wider">Sign in</div>
 
       <BlueskyLoginForm lastUsed={methods?.lastUsed === "atproto"} />
 
       {others && (
         <div className="flex items-center gap-3">
-          <div className="flex-1 border-t border-dg-border-subtle" />
-          <span className="text-[0.75rem] text-dg-text-tertiary">or</span>
-          <div className="flex-1 border-t border-dg-border-subtle" />
+          <div className="flex-1 border-t border-line" />
+          <span className="text-[0.75rem] text-ink-3">or</span>
+          <div className="flex-1 border-t border-line" />
         </div>
       )}
 
@@ -58,7 +58,7 @@ export function SignInSection() {
 /** Marks the sign-in this browser used last, so a returning user picks the same one. */
 function LastUsed() {
   return (
-    <span className="normal-case tracking-normal text-[0.65rem] text-dg-text-secondary border border-dg-border rounded-sm px-1.5 py-px font-semibold">
+    <span className="normal-case tracking-normal text-[0.65rem] text-ink-2 border border-line rounded-sm px-1.5 py-px font-semibold">
       last used
     </span>
   );
@@ -90,17 +90,17 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
   };
 
   return (
-    <div className="border border-dg-border-subtle rounded p-4 sm:p-5 bg-dg-surface">
-      <div className="flex items-center gap-2 text-dg-text-secondary text-[0.8rem] uppercase tracking-wider mb-3">
+    <div className="border border-line rounded p-4 sm:p-5 bg-surface">
+      <div className="flex items-center gap-2 text-ink-2 text-[0.8rem] uppercase tracking-wider mb-3">
         <a
           href="https://atproto.com"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-inherit no-underline hover:text-dg-accent"
+          className="text-inherit no-underline hover:text-accent"
         >
           Bluesky
         </a>
-        <span className="normal-case tracking-normal text-[0.65rem] text-dg-accent border border-dg-accent/30 rounded-sm px-1.5 py-px font-semibold">
+        <span className="normal-case tracking-normal text-[0.65rem] text-accent border border-accent/30 rounded-sm px-1.5 py-px font-semibold">
           recommended
         </span>
         {lastUsed && <LastUsed />}
@@ -131,7 +131,7 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              className="flex-1 bg-dg-bg border border-dg-border rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-dg-text font-mono placeholder:text-dg-text-tertiary focus:outline-none focus:border-dg-accent disabled:opacity-50"
+              className="flex-1 bg-bg border border-line rounded-sm px-3 py-2.5 sm:py-2 text-base sm:text-[0.85rem] text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent disabled:opacity-50"
             />
             <Button
               type="submit"
@@ -145,7 +145,7 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
         </form>
       )}
 
-      {error && <p className="text-dg-movie text-[0.8rem] mt-2">{error}</p>}
+      {error && <p className="text-movie text-[0.8rem] mt-2">{error}</p>}
 
       <button
         type="button"
@@ -153,11 +153,11 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
           setUseHandle(!useHandle);
           setError(null);
         }}
-        className="mt-3 p-0 bg-transparent border-0 cursor-pointer text-[0.75rem] text-dg-text-secondary underline hover:text-dg-accent"
+        className="mt-3 p-0 bg-transparent border-0 cursor-pointer text-[0.75rem] text-ink-2 underline hover:text-accent"
       >
         {useHandle ? "Sign in with Bluesky instead" : "Account on another server? Use your handle"}
       </button>
-      <p className="text-[0.75rem] text-dg-text-tertiary mt-2">
+      <p className="text-[0.75rem] text-ink-3 mt-2">
         Your catalog is saved to your Bluesky account, so you can take it with you. Like your posts
         there, it is public.
       </p>

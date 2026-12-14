@@ -13,7 +13,7 @@ const onServer = () => false;
 /** The CSS variable holding a kind's stamp color; every poster color starts from it. */
 function stampVariable(mediaType: string | undefined): string {
   const kind = mediaType === "tv_series" ? "tv" : mediaType;
-  return `--color-dg-${kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie"}`;
+  return `--color-${kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie"}`;
 }
 
 // Posters are pure functions of their inputs, so each is worked out once. A long scroll
@@ -30,7 +30,11 @@ function specFor(
   const key = `${variable}|${width}|${year ?? ""}|${title}`;
   let spec = specs.get(key);
   if (spec === undefined) {
-    const stamp = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+    // The built stylesheet writes #ff9933 as #f93; the poster wants all six digits.
+    const stamp = getComputedStyle(document.documentElement)
+      .getPropertyValue(variable)
+      .trim()
+      .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
     spec = /^#[0-9a-f]{6}$/i.test(stamp) ? posterSpec({ title, year }, "dark", stamp, width) : null;
     if (specs.size >= MAX_SPECS) specs.clear();
     specs.set(key, spec);
@@ -98,7 +102,7 @@ export function CoverThumb({
       style={{
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
         // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
-        background: spec?.ground ?? `color-mix(in oklch, var(${variable}) 35%, var(--color-dg-bg))`,
+        background: spec?.ground ?? `color-mix(in oklch, var(${variable}) 35%, var(--color-bg))`,
         transition: fadeIn ? "background-color 220ms ease-out" : undefined,
       }}
     >

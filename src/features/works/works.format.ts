@@ -23,8 +23,8 @@ export function displayMediaType(mediaType: string, animationOrigin: string | nu
 
 /** Stamp (type badge) color token name per type of work. */
 export const STAMP_COLORS: Record<string, string> = {
-  movie: "var(--color-dg-movie)",
-  tv_series: "var(--color-dg-tv)",
-  anime: "var(--color-dg-anime)",
-  game: "var(--color-dg-game)",
+  movie: "var(--color-movie)",
+  tv_series: "var(--color-tv)",
+  anime: "var(--color-anime)",
+  game: "var(--color-game)",
 };
