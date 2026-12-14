@@ -24,7 +24,7 @@ export const PosterTile = memo(function PosterTile({
   /** The media type as shown: "movie", "tv_series", "anime", "game". */
   type: string;
   year: number | null;
-  /** The title's first genre, as stored. */
+  /** The title's first two genres as stored, with a space between. */
   genre?: string | null;
   posterUrl?: string | null;
   /** In your catalog: the name is in the seen color. */

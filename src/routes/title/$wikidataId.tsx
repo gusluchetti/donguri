@@ -12,7 +12,7 @@ import { Facts } from "~/features/works/components/Facts";
 import { KindWord } from "~/features/works/components/KindWord";
 import { More } from "~/features/works/components/More";
 import { RelatedSections } from "~/features/works/components/RelatedWorks";
-import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
+import { displayMediaType, genrePair, mediaTypeLabel } from "~/features/works/works.format";
 import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
@@ -323,7 +323,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
             <CoverThumb
               title={data.title}
               year={data.startYear}
-              genre={data.genres[0]?.id}
+              genre={genrePair(data.genres)}
               mediaType={mediaDisplayType}
               posterUrl={data.posterUrl ?? undefined}
               size={160}

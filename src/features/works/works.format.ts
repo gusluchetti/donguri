@@ -39,3 +39,8 @@ export function around<T>(all: T[], at: number, size: number): T[] {
   const start = Math.min(Math.max(0, at - Math.floor(size / 2)), all.length - size);
   return all.slice(start, start + size);
 }
+
+/** What a poster wants of a title's genres: the first two as stored, with a space between. */
+export function genrePair(genres: readonly { id: string }[]): string {
+  return genres.length > 1 ? `${genres[0].id} ${genres[1].id}` : (genres[0]?.id ?? "");
+}

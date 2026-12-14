@@ -144,6 +144,9 @@ for (const [slug, [, ids]] of Object.entries(GENRES)) {
   for (const id of ids.split(" ")) SLUGS_BY_ITEM.set(id, [...(SLUGS_BY_ITEM.get(id) ?? []), slug]);
 }
 
+/** Every genre slug a title can be stored with. */
+export const GENRE_SLUGS = Object.keys(GENRES);
+
 /** Wikidata genre items -> donguri genre slugs, in Wikidata's order, each once. */
 export function genreSlugs(wikidataIds: string[]): string[] {
   return [...new Set(wikidataIds.flatMap((id) => SLUGS_BY_ITEM.get(id) ?? []))];

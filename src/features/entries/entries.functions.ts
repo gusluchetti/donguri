@@ -124,8 +124,8 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     genres: genreRows(work.genres)
       .slice(0, GENRES_IN_A_ROW)
       .map((genre) => genre.name),
-    /** The first genre as stored: the poster's hue follows it. */
-    genre: work.genres[0] ?? null,
+    /** The first two as stored, with a space between: what the poster reads. */
+    genre: work.genres.slice(0, 2).join(" ") || null,
     country: work.countries[0] ? countryName(work.countries[0]) : null,
     posterUrl: null as string | null,
     startYear: yearOf(work.releaseDate),

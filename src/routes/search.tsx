@@ -20,7 +20,12 @@ import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { KindWord } from "~/features/works/components/KindWord";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
-import { displayMediaType, lengthOf, mediaTypeLabel } from "~/features/works/works.format";
+import {
+  displayMediaType,
+  genrePair,
+  lengthOf,
+  mediaTypeLabel,
+} from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
@@ -363,7 +368,7 @@ function SearchPage() {
                     title={item.title}
                     type={displayMediaType(item.mediaType, item.animationOrigin)}
                     year={item.startYear}
-                    genre={item.genres[0]?.id}
+                    genre={genrePair(item.genres)}
                     posterUrl={item.posterUrl}
                     seen={!!trackedIds[item.wikidataId]}
                     picked={index === selectedIndex || item === previewed}
@@ -460,7 +465,7 @@ const Hit = memo(function Hit({
       <span className="hit-poster">
         <CoverThumb
           title={item.title}
-          genre={item.genres[0]?.id}
+          genre={genrePair(item.genres)}
           mediaType={type}
           year={item.startYear}
           size={80}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { type PosterSpec, posterSpec } from "./poster";
+import { type PosterKind, type PosterSpec, posterSpec } from "./poster";
 import { type NativeText, nativeLetters } from "./poster-native";
 
 /** Image URLs already loaded in this session: a cover that mounts again shows at once. */
@@ -11,11 +11,35 @@ const subscribeNothing = () => () => {};
 const inBrowser = () => true;
 const onServer = () => false;
 
-/** The CSS variable holding a kind's stamp color; every poster color starts from it. */
-function stampVariable(mediaType: string | undefined): string {
+/** A media type as pages name it, as one of the four kinds a poster knows. */
+function kindOf(mediaType: string | undefined): PosterKind {
   const kind = mediaType === "tv_series" ? "tv" : mediaType;
-  return `--color-${kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie"}`;
+  return kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie";
 }
+
+/**
+ * Screens do not depend on the title, so a page of posters has only a few. Each is put in the
+ * page once, in a sheet that takes no room, and every poster with that screen points at it.
+ */
+let shared: SVGSVGElement | null = null;
+function share(id: string, outline: string) {
+  if (document.getElementById(id)) return;
+  if (!shared?.isConnected) {
+    shared = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    shared.setAttribute("width", "0");
+    shared.setAttribute("height", "0");
+    shared.setAttribute("aria-hidden", "true");
+    shared.style.position = "absolute";
+    document.body.append(shared);
+  }
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.id = id;
+  path.setAttribute("d", outline);
+  shared.append(path);
+}
+
+/** A genre as stored, as a word to print: "sci-fi" is "Sci-fi". */
+const genreWord = (slug: string) => slug[0].toUpperCase() + slug.slice(1).replaceAll("-", " ");
 
 // Posters are pure functions of their inputs, so each is worked out once. A long scroll
 // through the catalog would grow this without end; past the cap it starts over.
@@ -23,30 +47,34 @@ type Drawn = PosterSpec & { native: NativeText[] };
 const specs = new Map<string, Drawn | null>();
 const MAX_SPECS = 2000;
 /** For the poster bench (routes/dev/posters.tsx): draw every poster afresh. */
-export const forgetPosters = () => specs.clear();
+export const forgetPosters = () => {
+  specs.clear();
+  shared?.replaceChildren();
+};
 
 function specFor(
   title: string,
   year: number | null | undefined,
   genre: string | null | undefined,
-  variable: string,
+  kind: PosterKind,
   width: number,
 ): Drawn | null {
-  const key = `${variable}|${width}|${year ?? ""}|${genre ?? ""}|${title}`;
+  const key = `${kind}|${width}|${year ?? ""}|${genre ?? ""}|${title}`;
   let spec = specs.get(key);
   if (spec === undefined) {
     // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
     const stamp = getComputedStyle(document.documentElement)
-      .getPropertyValue(variable)
+      .getPropertyValue(`--color-${kind}`)
       .trim()
       .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
     const drawn = /^#[0-9a-f]{6}$/i.test(stamp)
-      ? posterSpec({ title, year, genre }, "dark", stamp, width)
+      ? posterSpec({ title, year, genre, kind }, "dark", stamp, width)
       : null;
+    if (drawn?.screen) share(drawn.screenId, drawn.screen);
     // A title with no Latin letters is set in its own script.
     spec = drawn && {
       ...drawn,
-      native: drawn.letters ? [] : nativeLetters(title, drawn.width, drawn.height),
+      native: drawn.letters ? [] : nativeLetters(title, drawn.width, drawn.height - drawn.foot),
     };
     if (specs.size >= MAX_SPECS) specs.clear();
     specs.set(key, spec);
@@ -58,7 +86,7 @@ type CoverThumbProps = {
   title: string;
   mediaType?: string;
   year?: number | null;
-  /** The title's first genre, as stored ("sci-fi"): it moves the poster's hue. */
+  /** The title's first genre as stored, or its first two with a space between (`genrePair`). */
   genre?: string | null;
   /** Up to 60: a fixed thumbnail for list rows. Above: fills its container. */
   size?: number;
@@ -84,9 +112,9 @@ export function CoverThumb({
   // A cover that came from the server starts as a flat color; its poster fades in over it.
   // A cover created in the browser has its poster from the start and needs no fade.
   const fadeIn = useRef(!canDraw).current;
-  const variable = stampVariable(mediaType);
+  const kind = kindOf(mediaType);
   // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
-  const spec = canDraw ? specFor(title, year, genre, variable, isLarge ? 80 : size) : null;
+  const spec = canDraw ? specFor(title, year, genre, kind, isLarge ? 80 : size) : null;
   // One poster's letters clip its own ink: the clip needs a name no other poster has.
   const clip = `poster-${useId().replace(/\W/g, "")}`;
 
@@ -116,11 +144,12 @@ export function CoverThumb({
     <div
       aria-hidden="true"
       data-cover=""
-      className={`relative overflow-hidden ${isLarge ? "w-full h-full" : "shrink-0"}`}
+      className={`relative overflow-hidden ${isLarge ? "w-full h-full [container-type:size]" : "shrink-0"}`}
       style={{
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
         // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
-        background: spec?.ground ?? `color-mix(in oklch, var(${variable}) 35%, var(--color-bg))`,
+        background:
+          spec?.ground ?? `color-mix(in oklch, var(--color-${kind}) 35%, var(--color-bg))`,
         transition: fadeIn ? "background-color 220ms ease-out" : undefined,
       }}
     >
@@ -132,7 +161,6 @@ export function CoverThumb({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            {spec.groundDots && <path d={spec.groundDots} fill={spec.groundDotsFill} />}
             <clipPath id={clip} className="font-sans font-black">
               {spec.letters ? (
                 <path d={spec.letters} />
@@ -159,9 +187,27 @@ export function CoverThumb({
             </clipPath>
             <g clipPath={`url(#${clip})`}>
               <rect width={spec.width} height={spec.height} fill={spec.ink} />
-              <path d={spec.lettersDots} fill={spec.lettersDotsFill} />
+              {spec.screen && <use href={`#${spec.screenId}`} fill={spec.screenFill} />}
             </g>
           </svg>
+          {spec.foot > 0 && (
+            // The line of data: what the letters and colors say, in words. Its type follows the
+            // poster's height and stops growing at the size of a table's small print.
+            <div
+              className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-[3cqw] px-[4cqw] font-medium leading-none whitespace-nowrap"
+              style={{
+                height: `${(100 * spec.foot) / spec.height}%`,
+                background: spec.ink,
+                color: spec.ground,
+                fontSize: "min(var(--text-meta), 6.4cqh)",
+              }}
+            >
+              <span className="truncate">
+                {(genre ?? "").split(" ").filter(Boolean).map(genreWord).join(" · ")}
+              </span>
+              <span>{year}</span>
+            </div>
+          )}
           <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
         </div>
       )}
