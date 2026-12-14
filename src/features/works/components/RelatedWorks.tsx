@@ -76,7 +76,6 @@ export function TitlesTable({
                   <Link
                     to="/title/$wikidataId"
                     params={{ wikidataId: work.wikidataId }}
-                    state={{ back: true }}
                     preload="intent"
                     className={cn("tc", status && "seen")}
                   >

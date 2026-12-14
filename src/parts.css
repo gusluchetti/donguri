@@ -310,6 +310,33 @@
     color: var(--color-ink-3);
   }
 
+  /* ─── Tabs: one list seen several ways, the chosen one underlined ─── */
+
+  .tabs {
+    display: flex;
+    gap: 16px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .tabs > [role="tab"] {
+    height: var(--control-h);
+    padding: 0;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    color: var(--color-link);
+    cursor: pointer;
+  }
+  .tabs > [aria-selected="true"] {
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+  .tabs .n {
+    font-weight: 400;
+    font-size: 12.5px;
+    color: var(--color-ink-3);
+  }
+
   /* ─── Progress: a bar, and the line of words over it ─── */
 
   .pbar {
@@ -349,7 +376,8 @@
     font-size: var(--text-cell);
     line-height: 17px;
   }
-  .rt th {
+  .rt th,
+  .hits-head {
     padding: 5px 8px;
     text-align: left;
     font-size: var(--text-th);

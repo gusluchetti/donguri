@@ -11,6 +11,143 @@
     padding-inline: 16px;
   }
 
+  /* The search field. In the top bar it starts where the page's main column does. */
+  .q {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 494px;
+    min-width: 0;
+  }
+  .q > .field {
+    flex: 1;
+    min-width: 0;
+  }
+  @media (max-width: 639.98px) {
+    .q > .btn {
+      display: none;
+    }
+  }
+  @media (min-width: 1024px) {
+    .bar .brand {
+      width: 224px;
+    }
+  }
+
+  /*
+   * Search results. Under 640 wide a result is a row for a thumb: the poster, the title over
+   * one line of facts, yours at the end. From 640 the same row is a line of a table, under a
+   * header with the same columns. The title's link covers the whole row.
+   */
+  .hits-head,
+  .hit {
+    --cols: 16px minmax(0, 1fr) 72px 96px 88px 96px;
+  }
+  .hits-head {
+    display: grid;
+    grid-template-columns: var(--cols);
+    column-gap: 8px;
+  }
+  .hit {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "poster title yours"
+      "poster meta yours";
+    align-content: center;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 2px;
+    height: 72px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .hit-poster {
+    grid-area: poster;
+    width: 40px;
+    height: 60px;
+  }
+  .hit-title {
+    grid-area: title;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    align-self: end;
+    font-size: 15px;
+    line-height: 19px;
+    font-weight: 600;
+  }
+  .hit-title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .hit-meta {
+    grid-area: meta;
+    align-self: start;
+    font-size: var(--text-meta);
+    line-height: 17px;
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hit-yours {
+    grid-area: yours;
+    position: relative;
+    z-index: 1;
+    font-size: var(--text-meta);
+    color: var(--color-ink-2);
+  }
+  /* The row the keyboard is on. */
+  .hit.picked {
+    background: var(--color-surface);
+    box-shadow:
+      inset 0 1px 0 var(--color-line-strong),
+      inset 0 -1px 0 var(--color-line-strong);
+  }
+  @media (min-width: 640px) {
+    .hit {
+      grid-template-columns: var(--cols);
+      grid-template-areas: none;
+      column-gap: 8px;
+      height: 32px;
+      padding: 0 8px;
+      font-size: var(--text-cell);
+      color: var(--color-ink-2);
+      white-space: nowrap;
+    }
+    .hit > * {
+      grid-area: auto;
+    }
+    .hit-poster {
+      width: 16px;
+      height: 24px;
+    }
+    .hit-title {
+      display: block;
+      align-self: center;
+      font-size: inherit;
+      line-height: 17px;
+      font-weight: 400;
+      text-overflow: ellipsis;
+    }
+    .hit .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .hits-head > .num {
+      text-align: right;
+    }
+  }
+  @media (hover: hover) {
+    .hit:hover {
+      background: var(--color-surface);
+    }
+  }
+
   /*
    * A title. Under 720 wide the infobox unpacks: its poster sits beside the title, and its
    * facts close the page under "About". From 720 it is one box in a rail beside the article.
