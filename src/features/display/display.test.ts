@@ -3,16 +3,19 @@ import { DEFAULT_DISPLAY, displayCookieIn, parseDisplay, serializeDisplay } from
 
 describe("display choices", () => {
   it("reads back what it wrote", () => {
-    const display = { catalog: "table", search: "posters" } as const;
+    const display = { catalog: "table", search: "posters", preview: "hidden" } as const;
     expect(parseDisplay(serializeDisplay(display))).toEqual(display);
   });
 
   it("keeps the usual view for anything missing or unknown", () => {
     expect(parseDisplay(undefined)).toEqual(DEFAULT_DISPLAY);
-    expect(parseDisplay("catalog-grid.search-posters.other-table")).toEqual({
+    expect(parseDisplay("catalog-grid.search-posters.other-table.preview-gone")).toEqual({
       catalog: "posters",
       search: "posters",
+      preview: "shown",
     });
+    // A cookie written before a choice existed still reads.
+    expect(parseDisplay("catalog-table.search-table").preview).toBe("shown");
   });
 
   it("finds its cookie among the others", () => {

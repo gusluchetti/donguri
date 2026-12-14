@@ -410,6 +410,11 @@
       transform 80ms ease-out,
       box-shadow 80ms ease-out;
   }
+  /* The picked tile holds the lift a hovered one has. */
+  .tile.picked > .tile-poster {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 0 var(--color-line-strong);
+  }
   .tt {
     display: block;
     margin-top: 4px;
