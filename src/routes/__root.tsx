@@ -33,6 +33,7 @@ import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { InstallDialog } from "~/features/install/InstallOffer";
+import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
 import { cn } from "~/lib/cn";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
@@ -360,6 +361,7 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
   const { auth } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const offersBack = useCanGoBack() && !TAB_PATHS.includes(pathname);
+  const randomTitle = useRandomTitle();
   // Signed out there is no bottom bar, so the places stay up here at every width.
   const place = auth ? "max-sm:hidden" : undefined;
 
@@ -399,6 +401,11 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
             Dev
           </Button>
         )}
+
+        <SearchField className="max-sm:hidden" />
+        <button type="button" className="linklike text-cell max-lg:hidden" onClick={randomTitle}>
+          Random title
+        </button>
 
         <nav className="nav ml-auto" aria-label="Main">
           {auth && (

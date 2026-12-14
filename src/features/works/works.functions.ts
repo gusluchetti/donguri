@@ -81,6 +81,9 @@ const GetWorkInput = z.object({
  * Browse mode: keyset pagination, best known first.
  * Search mode: one capped page from the two-step search in works.search.ts.
  */
+/** A title with everything its page shows: its facts, seasons and related titles. */
+export type FullWork = NonNullable<Awaited<ReturnType<typeof getWork>>>;
+
 export const listWorks = createServerFn({ method: "GET" })
   .validator(ListWorksInput)
   .handler(async ({ data }) => {
