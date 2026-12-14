@@ -47,6 +47,18 @@ export function homepageSampleOptions() {
   });
 }
 
+/** How many titles open under the search field. */
+const SUGGESTED = 5;
+
+/** The first few titles for what is being typed in the search field. */
+export function workSuggestOptions(search: string) {
+  return queryOptions({
+    queryKey: ["works", "suggest", DATA_VERSION, search],
+    queryFn: () => listWorks({ data: { limit: SUGGESTED, search } }),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
 export function workListOptions(
   mediaType?: "movie" | "tv_series" | "anime" | "game",
   search?: string,
