@@ -81,12 +81,11 @@
   .hit {
     --cols: 16px minmax(0, 1fr) 64px 84px 72px 88px;
   }
-  /* The table gains columns as it gains room, whatever sits beside it. */
+  /* The table gains its genre column when it has the room, whatever sits beside it. */
   .hits {
     container-type: inline-size;
   }
-  .c-genre,
-  .c-country {
+  .c-genre {
     display: none;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -97,15 +96,6 @@
       --cols: 16px minmax(0, 1fr) 64px 84px minmax(0, 168px) 72px 88px;
     }
     .c-genre {
-      display: block;
-    }
-  }
-  @container (min-width: 920px) {
-    .hits-head,
-    .hit {
-      --cols: 16px minmax(0, 1fr) 64px 84px minmax(0, 184px) 136px 72px 88px;
-    }
-    .c-country {
       display: block;
     }
   }

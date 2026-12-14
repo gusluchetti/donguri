@@ -16,6 +16,7 @@ import {
 import { seasonEpisodesOptions } from "~/features/works/works.queries";
 import { cn } from "~/lib/cn";
 import { formatWrittenDate } from "~/lib/partial-date";
+import { playSound } from "~/lib/sound";
 
 export type Season = {
   id: string;
@@ -55,9 +56,14 @@ function SeasonEpisodes({
   const seenCount = countSeasonWatched(watched, number);
 
   const press = (episode: number, through: boolean) => {
-    if (through) onChange(markThroughEpisode(watched, number, episode, date));
-    else if (seen[String(episode)]) onChange(clearSeasonFrom(watched, number, episode, episode));
-    else onChange(markEpisode(watched, number, episode, date));
+    if (through) change(markThroughEpisode(watched, number, episode, date));
+    else if (seen[String(episode)]) change(clearSeasonFrom(watched, number, episode, episode));
+    else change(markEpisode(watched, number, episode, date));
+  };
+  // The episode that completes the season, or "Mark all", is answered with the done sound.
+  const change = (next: WatchedEpisodes) => {
+    if (seenCount < count && countSeasonWatched(next, number) >= count) playSound("done");
+    onChange(next);
   };
 
   return (
