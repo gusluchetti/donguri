@@ -216,8 +216,11 @@ describe("fitTitle", () => {
   });
 
   it("leaves a space between two words that share a row", () => {
-    const widest = (path: string) =>
-      Math.max(...[...path.matchAll(/[ML](-?[\d.]+) /g)].map((m) => Number(m[1])));
+    // How wide the row is: it is centered, so a wider one grows on both sides.
+    const widest = (path: string) => {
+      const xs = [...path.matchAll(/[ML](-?[\d.]+) /g)].map((m) => Number(m[1]));
+      return Math.max(...xs) - Math.min(...xs);
+    };
     // One row, never stretched: the row is as wide as its letters, gaps and spaces.
     Object.assign(POSTER, { rows: 1, stretch: 1, margin: 0, wordGap: 0 });
     const shut = widest(fitTitle("A B", 400, 120, 0));
@@ -239,6 +242,31 @@ describe("fitTitle", () => {
     expect(fitTitle("Hello, World!", 80, 120, 0)).not.toBe(designed);
     // A title that was never split is drawn as before.
     expect(fitTitle("Up", 80, 120, 0)).toBe(oneRow);
+  });
+
+  it("cuts what runs off the sheet the same on both sides", () => {
+    const points = (path: string) =>
+      [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    for (const title of [
+      "The Fast and the Furious",
+      "Night at the Museum",
+      "The Elder Scrolls V Skyrim",
+      "The Witcher 3 Wild Hunt",
+      "Up",
+    ]) {
+      for (const [pw, ph] of [
+        [80, 120],
+        [36, 54],
+      ]) {
+        const all = points(fitTitle(title, pw, ph, 0));
+        const xs = all.map((p) => p[0]);
+        const ys = all.map((p) => p[1]);
+        // Off the left by as much as off the right, and off the top as off the foot. A round
+        // letter reaches a hair past its row, so the two sides may differ by that hair.
+        expect(Math.abs(Math.min(...xs) + Math.max(...xs) - pw)).toBeLessThan(0.03 * pw);
+        expect(Math.abs(Math.min(...ys) + Math.max(...ys) - ph)).toBeLessThan(0.03 * ph);
+      }
+    }
   });
 
   it("returns nothing for a title with no Latin letters or digits", () => {

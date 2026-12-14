@@ -386,7 +386,7 @@ function small(sign: string): string {
 /**
  * The whole title at natural letter proportions, as one path. Tries 1 to 8 rows, breaks on
  * word boundaries where it can, gives each row the font width that fits, lets rows overflow
- * by a sliver and slide, then leans each letter. A punctuation mark is a letter of the word it
+ * by as much on one side as on the other, then leans each letter. A punctuation mark is a letter of the word it
  * stands with, and set smaller than one. Empty when the title has no Latin letters or digits.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one layout search, kept in step with the design reference
@@ -432,7 +432,6 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
   // How many words have ended by each letter: a row's spaces are one subtraction.
   const ended = new Uint16Array(L + 1);
   for (const end of ends) wordEnd[end] = 1;
-  const titleHash = hash(title);
   const inset = pw * POSTER.margin;
   const W = pw - 2 * inset;
   const H = ph - 2 * inset;
@@ -535,10 +534,12 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
   const { rows, vy } = best;
   let tall = gap * (rows.length - 1);
   for (const row of rows) tall += row.h * vy;
-  let y = inset + (tall < H ? (H - tall) / 2 : (-(tall - H) * ((titleHash >>> 9) % 3)) / 2);
+  // Centered both ways: what runs off the sheet is cut the same at the top as at the foot,
+  // and the same on the left as on the right.
+  let y = inset + (H - tall) / 2;
   let out = "";
-  rows.forEach((row, rowNumber) => {
-    let x = inset - ((row.w - W) * ((titleHash >>> (rowNumber * 2 + 11)) % 3)) / 2;
+  for (const row of rows) {
+    let x = inset + (W - row.w) / 2;
     for (let m = row.from; m < row.to; m++) {
       const glyph = GLYPH_SETS[row.set][letters[m]];
       const sx = (row.h / glyph.h) * row.stretch * size[m];
@@ -564,7 +565,7 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
       x += glyph.w * sx + gap + (wordEnd[m + 1] && m + 1 < row.to ? space : 0);
     }
     y += row.h * vy + gap;
-  });
+  }
   return out;
 }
 
