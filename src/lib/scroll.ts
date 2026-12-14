@@ -10,6 +10,8 @@ import type { ParsedLocation } from "@tanstack/react-router";
 
 export const PAGE_SCROLL_ID = "page";
 export const PAGE_SCROLL_SELECTOR = `[data-scroll-restoration-id="${PAGE_SCROLL_ID}"]`;
+/** The search results scroll in a box of their own, under the filters. */
+export const HITS_SCROLL_ID = "hits";
 
 /**
  * What a remembered position belongs to. Usually one entry in the browser's history, so "back"

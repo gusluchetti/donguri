@@ -1,6 +1,7 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { DefaultPendingComponent } from "~/components/DefaultPendingComponent";
+import { setUpPageChange } from "~/lib/page-change";
 import { createQueryClient } from "~/lib/query";
 import { PAGE_SCROLL_SELECTOR, scrollKey } from "~/lib/scroll";
 import { routeTree } from "./routeTree.gen";
@@ -29,6 +30,7 @@ export function getRouter() {
 
   // Provides the query client to the tree and carries server-fetched query data to the browser.
   setupRouterSsrQueryIntegration({ router, queryClient });
+  if (typeof document !== "undefined") setUpPageChange(router);
 
   return router;
 }

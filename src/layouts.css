@@ -67,10 +67,38 @@
       display: none;
     }
   }
+  /* The name, and beside it the link back when a page has one. */
+  .bar-start {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
   @media (min-width: 1024px) {
-    .bar .brand {
+    .bar-start {
       width: 224px;
     }
+  }
+
+  /*
+   * The page change: the page fades across in 180 ms while the picked poster travels over the
+   * fade (lib/page-change.ts names it). The bars stand still.
+   */
+  main {
+    view-transition-name: page;
+  }
+  ::view-transition-old(root) {
+    display: none;
+  }
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 180ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   /*
