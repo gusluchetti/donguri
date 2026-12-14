@@ -23,6 +23,7 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
         title={entryTitle(item)}
         mediaType={entryType(item)}
         year={item.startYear}
+        genre={item.genre}
         size={16}
         posterUrl={item.posterUrl ?? undefined}
       />
@@ -49,6 +50,7 @@ export function EntryWall({ items, className }: { items: CatalogEntry[]; classNa
           title={entryTitle(item)}
           type={entryType(item)}
           year={item.startYear}
+          genre={item.genre}
           posterUrl={item.posterUrl}
           seen
           end={item.rating}

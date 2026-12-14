@@ -55,6 +55,7 @@ export function SearchSuggestions({
                     title={item.title}
                     mediaType={type}
                     year={item.startYear}
+                    genre={item.genres[0]?.id}
                     size={80}
                     posterUrl={item.posterUrl ?? undefined}
                   />

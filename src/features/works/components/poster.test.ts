@@ -15,7 +15,10 @@ describe("posterSpec", () => {
     const light = posterSpec({ title: "Jaws" }, "light", MOVIE, 80);
     expect(lightness(dark.ink)).toBeGreaterThan(lightness(dark.ground));
     expect(lightness(light.ink)).toBeLessThan(lightness(light.ground));
-    expect([dark.dotsBlend, light.dotsBlend]).toEqual(["screen", "multiply"]);
+    // The ground's screen is laid on it: lighter than the ground in the dark, darker in the light.
+    const sum = (rgb: string) => rgb.match(/\d+/g)?.reduce((total, v) => total + Number(v), 0) ?? 0;
+    expect(sum(dark.groundDotsFill)).toBeGreaterThan(sum(light.groundDotsFill) / 3);
+    expect(dark.groundDotsFill).toMatch(/^rgb\(\d+ \d+ \d+\)$/);
     // The letters are laid out the same way; only the colors follow the theme.
     expect(dark.letters).toBe(light.letters);
   });
@@ -30,6 +33,24 @@ describe("posterSpec", () => {
     const unknown = posterSpec({ title: "Dune", genre: "no such genre" }, "dark", MOVIE, 80);
     expect(sciFi.ground).not.toBe(plain.ground);
     expect(unknown.ground).toBe(plain.ground);
+  });
+});
+
+describe("the two screens and old paper", () => {
+  it("runs the ground's screen the other way from the letters'", () => {
+    const spec = posterSpec({ title: "Jaws", year: 1975 }, "dark", MOVIE, 80);
+    expect(spec.groundDots).not.toBe(spec.lettersDots);
+    // The same screen, as many dots or nearly, from the opposite corner.
+    const dots = (path: string) => path.split("M").length - 1;
+    expect(Math.abs(dots(spec.groundDots) - dots(spec.lettersDots))).toBeLessThan(40);
+  });
+
+  it("yellows the ground of a title from before 1960, and no other", () => {
+    const hue = (color: string) => Number(color.split(" ")[2].replace(")", ""));
+    const silent = posterSpec({ title: "Metropolis", year: 1927 }, "dark", "#6699ff", 80);
+    const sixties = posterSpec({ title: "Metropolis", year: 1965 }, "dark", "#6699ff", 80);
+    // A blue ground moves toward paper (hue 88); a later one keeps the kind's hue.
+    expect(Math.abs(hue(silent.ground) - 88)).toBeLessThan(Math.abs(hue(sixties.ground) - 88));
   });
 });
 

@@ -13,6 +13,7 @@ export const PosterTile = memo(function PosterTile({
   title,
   type,
   year,
+  genre,
   posterUrl,
   seen,
   end,
@@ -22,6 +23,8 @@ export const PosterTile = memo(function PosterTile({
   /** The media type as shown: "movie", "tv_series", "anime", "game". */
   type: string;
   year: number | null;
+  /** The title's first genre, as stored. */
+  genre?: string | null;
   posterUrl?: string | null;
   /** In your catalog: the name is in the seen color. */
   seen?: boolean;
@@ -39,6 +42,7 @@ export const PosterTile = memo(function PosterTile({
           title={title}
           mediaType={type}
           year={year}
+          genre={genre}
           size={80}
           posterUrl={posterUrl ?? undefined}
         />
