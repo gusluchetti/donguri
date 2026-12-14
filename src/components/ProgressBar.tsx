@@ -2,10 +2,13 @@ import { cn } from "~/lib/cn";
 
 /** How far along, as a bar: episodes watched of a season, titles done of a year. */
 export function ProgressBar({
+  label,
   value,
   max,
   className,
 }: {
+  /** What is being counted, for a reader who cannot see the bar: "Episodes watched". */
+  label: string;
   value: number;
   max: number;
   className?: string;
@@ -15,6 +18,7 @@ export function ProgressBar({
     <span
       className={cn("pbar", className)}
       role="progressbar"
+      aria-label={label}
       aria-valuenow={Math.round(percent)}
       aria-valuemin={0}
       aria-valuemax={100}

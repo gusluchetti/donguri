@@ -122,7 +122,9 @@ export function ConnectedSignIns() {
           <tr>
             <th>Sign-in</th>
             <th>Last used</th>
-            <th />
+            <th>
+              <span className="sr-only">Change</span>
+            </th>
           </tr>
         </thead>
         <tbody>

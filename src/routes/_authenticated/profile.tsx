@@ -8,7 +8,13 @@ import { PageScroll } from "~/components/PageScroll";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { logout } from "~/features/auth/auth.functions";
-import { EntryTitleCell, EntryWall, entryType } from "~/features/entries/components/EntryTitleCell";
+import {
+  EntryTitleCell,
+  EntryWall,
+  entryLink,
+  entryTitle,
+  entryType,
+} from "~/features/entries/components/EntryTitleCell";
 import { RatingChart } from "~/features/entries/components/RatingChart";
 import { watchlistOptions } from "~/features/entries/entries.queries";
 import { averageRating, doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
@@ -17,6 +23,7 @@ import { profileDataOptions } from "~/features/profile/profile.queries";
 import { KindBars } from "~/features/works/components/KindWord";
 import { mediaTypeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
+import { howLong } from "~/lib/relative-day";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   loader: async ({ context }) => {
@@ -42,6 +49,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 
 /** How many of the best rated, and of the last logged, the page shows. */
 const BEST_SHOWN = 24;
+const WAITING_SHOWN = 4;
 const RECENT_SHOWN = 10;
 
 const SIGNED_IN_WITH: Record<string, string> = {
@@ -72,6 +80,10 @@ function ProfilePage() {
         .filter((entry) => entry.rating != null)
         .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
         .slice(0, BEST_SHOWN),
+      waiting: entries
+        .filter((entry) => entry.status === "planned")
+        .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+        .slice(0, WAITING_SHOWN),
     };
   }, [entries]);
 
@@ -85,7 +97,7 @@ function ProfilePage() {
   return (
     <PageScroll>
       <div className="page railed">
-        <main>
+        <div>
           <div className="ph">
             <h1 className="page-title">{user.handle.replace(/\.bsky\.social$/, "")}</h1>
             <span className="flex gap-1.5">
@@ -142,7 +154,7 @@ function ProfilePage() {
                       <th>What</th>
                       <th>Title</th>
                       <th className="max-sm:hidden">Type</th>
-                      <th className="num">Yours</th>
+                      <th className="num">Rating</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -166,7 +178,7 @@ function ProfilePage() {
               </section>
             </>
           )}
-        </main>
+        </div>
         {entries.length > 0 && (
           <aside className="rail">
             <h2 className="sh">By kind</h2>
@@ -175,6 +187,23 @@ function ProfilePage() {
               <>
                 <h2 className="sh">Ratings</h2>
                 <RatingChart counts={figures.ratings} />
+              </>
+            )}
+            {figures.waiting.length > 0 && (
+              <>
+                <h2 className="sh">Planned the longest</h2>
+                <ul className="mini">
+                  {figures.waiting.map((item) => (
+                    <li key={item.id}>
+                      <Link {...entryLink(item)} className="seen">
+                        {entryTitle(item)}
+                      </Link>
+                      <span className="n">
+                        <RelativeDay date={item.createdAt} words={howLong} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
           </aside>

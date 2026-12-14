@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
-import { genreRows } from "~/catalog/genres";
 import { type TagKind, tagRows } from "~/catalog/tags";
 import { platformRows } from "~/db/platform-data";
 import {
@@ -42,7 +41,6 @@ export function resolvePoster<T extends { posterUrl: string | null }>(
 
 /** What getWork returns (written out to break circular inference). */
 type WorkDetail = WorkView & {
-  genres: { id: string; name: string }[];
   tags: { id: string; name: string; kind: TagKind }[];
   entities: EntityGroup[];
   /** The opening of the English Wikipedia article, and the article it is from. */
@@ -134,7 +132,6 @@ export const getWork = createServerFn({ method: "GET" })
     if (!found) return null;
     return {
       ...toWorkView(found.work, found.externalIds),
-      genres: genreRows(found.work.genres),
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),
       summary: await summaryOf(found.work.wikidataId),

@@ -7,9 +7,8 @@ const PUBLIC = resolve(import.meta.dirname, "..", "public");
 const acorn = await readFile(resolve(PUBLIC, "acorn.svg"));
 const maskable = await readFile(resolve(PUBLIC, "icon-maskable.svg"));
 
-// Non-maskable ("any"): full-bleed acorn on dark background.
-// acorn.svg has no background — composite onto #0f0e0c.
-const BG = { r: 0x0f, g: 0x0e, b: 0x0c, alpha: 1 };
+// Non-maskable ("any"): the acorn on the page color. acorn.svg has no background of its own.
+const BG = { r: 0x0f, g: 0x12, b: 0x16, alpha: 1 }; // the bg token
 
 async function renderAny(size, out) {
   const inner = Math.round(size * 0.7); // padding so the acorn doesn't touch edges
@@ -27,7 +26,7 @@ async function renderAny(size, out) {
 }
 
 async function renderMaskable(size, out) {
-  // icon-maskable.svg already includes the orange background and proper safe-zone padding.
+  // icon-maskable.svg already has the page color behind it and keeps the acorn in the safe zone.
   await sharp(maskable, { density: 1024 })
     .resize(size, size)
     .png({ compressionLevel: 9 })
