@@ -17,8 +17,6 @@ const rootRoute = getRouteApi("__root__");
 const searchSchema = z.object({
   /** The catalog's tab: one status, or all of them. */
   status: z.catch(z.optional(z.enum(STATUS_ORDER)), undefined),
-  /** Posters unless told otherwise. */
-  view: z.catch(z.optional(z.enum(["table"])), undefined),
 });
 
 export const Route = createFileRoute("/")({

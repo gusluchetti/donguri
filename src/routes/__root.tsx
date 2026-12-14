@@ -29,6 +29,7 @@ import { AcornMark } from "~/components/AcornMark";
 import { Button, buttonClass } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { authOptions } from "~/features/auth/auth.queries";
+import { displayOptions } from "~/features/display/display.queries";
 import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
@@ -38,6 +39,7 @@ import { cn } from "~/lib/cn";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
+import { cameFromPath } from "~/lib/page-change";
 import { checkCatalogFreshness } from "~/lib/query";
 import { topIfHere } from "~/lib/scroll";
 import { countSwitchTap, switchSite } from "~/lib/site-switch";
@@ -143,7 +145,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
   }),
   beforeLoad: async ({ context }) => {
-    const auth = await context.queryClient.ensureQueryData(authOptions());
+    // The display choices ride along, so the page is drawn the chosen way from the first byte.
+    const [auth] = await Promise.all([
+      context.queryClient.ensureQueryData(authOptions()),
+      context.queryClient.ensureQueryData(displayOptions()),
+    ]);
     return { auth: auth as SessionData | null };
   },
   loader: async ({ context }) => {
@@ -331,7 +337,7 @@ function NotFound() {
   );
 }
 
-/** The pages the phone's bottom bar leads to. Anywhere else, a phone offers "back" instead. */
+/** The pages the bars lead to. Any other page, reached from inside the app, offers "back". */
 const TAB_PATHS = ["/", "/search", "/profile"];
 
 const press = (path?: string) => () => {
@@ -339,13 +345,17 @@ const press = (path?: string) => () => {
 };
 
 /**
- * The bar across the top: the name, then where you can go, then you. Under 640 wide the places
- * are in the bottom bar instead, and a page that is not one of them shows "back" for the name.
+ * The bar across the top: the name, then where you can go, then you. A page that is not one of
+ * those places has a link back to the page it was opened from, which returns to where that
+ * page was left. Under 640 wide the places are in the bottom bar instead, and the link back
+ * stands in for the name.
  */
 function TopBar({ onFeedback }: { onFeedback: () => void }) {
   const { auth } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const offersBack = useCanGoBack() && !TAB_PATHS.includes(pathname);
+  const from = useRouterState({ select: (state) => cameFromPath(state.location) });
+  const backTo = from === "/search" ? "Search" : from === "/" && auth ? "Catalog" : "Back";
   const randomTitle = useRandomTitle();
   // Signed out there is no bottom bar, so the places stay up here at every width.
   const place = auth ? "max-sm:hidden" : undefined;
@@ -353,28 +363,30 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
   return (
     <header className="bar">
       <div className="page h-full flex items-stretch gap-4 sm:gap-6">
-        {offersBack && (
-          <button
-            type="button"
-            className="linklike sm:hidden"
+        <div className="bar-start">
+          <Link
+            to="/"
+            className={cn("brand", offersBack && "max-sm:hidden")}
             onClick={() => {
-              window.history.back();
+              countSwitchTap();
+              press("/")();
             }}
           >
-            ‹ Back
-          </button>
-        )}
-        <Link
-          to="/"
-          className={cn("brand", offersBack && "max-sm:hidden")}
-          onClick={() => {
-            countSwitchTap();
-            press("/")();
-          }}
-        >
-          <AcornMark />
-          <span className="wm">donguri</span>
-        </Link>
+            <AcornMark />
+            <span className="wm">donguri</span>
+          </Link>
+          {offersBack && (
+            <button
+              type="button"
+              className="linklike text-cell whitespace-nowrap"
+              onClick={() => {
+                window.history.back();
+              }}
+            >
+              ‹ {backTo}
+            </button>
+          )}
+        </div>
         {import.meta.env.DEV && (
           <Button
             size="small"

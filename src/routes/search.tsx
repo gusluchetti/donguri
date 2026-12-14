@@ -13,6 +13,7 @@ import * as z from "zod/mini";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
 import { Tabs } from "~/components/Tabs";
+import { useDisplay } from "~/features/display/display.queries";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
 import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
@@ -27,6 +28,7 @@ import { useMedia } from "~/hooks/use-media";
 import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
+import { HITS_SCROLL_ID, scrollKey } from "~/lib/scroll";
 import { Preview } from "./-preview";
 
 const rootRoute = getRouteApi("__root__");
@@ -34,7 +36,6 @@ const rootRoute = getRouteApi("__root__");
 const catalogSearchSchema = z.object({
   q: z.catch(z.optional(z.string()), undefined),
   type: z.catch(z.optional(z.enum(["movie", "tv_series", "anime", "game"])), undefined),
-  view: z.catch(z.optional(z.enum(["posters"])), undefined),
 });
 
 const KIND_TABS = [
@@ -136,8 +137,9 @@ function useLingering(on: boolean, ms: number): boolean {
 function SearchPage() {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
-  const { q, type: mediaType, view } = Route.useSearch();
-  const posters = view === "posters";
+  const { q, type: mediaType } = Route.useSearch();
+  const [display, setDisplay] = useDisplay();
+  const posters = display.search === "posters";
   const navigate = useNavigate({ from: "/search" });
   const randomTitle = useRandomTitle();
 
@@ -160,9 +162,8 @@ function SearchPage() {
     [navigate],
   );
 
-  const scrollEntry = useElementScrollRestoration({
-    getElement: () => parentRef.current,
-  });
+  // Found by name, not by the box itself, so the place is known before the box is drawn.
+  const scrollEntry = useElementScrollRestoration({ id: HITS_SCROLL_ID, getKey: scrollKey });
 
   // Restore scroll position after data is available and virtualizer has rendered
   const didRestore = useRef(false);
@@ -183,6 +184,8 @@ function SearchPage() {
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan: 10,
+    // Coming back, the rows at the remembered place are drawn in the first frame.
+    initialOffset: scrollEntry?.scrollY ?? 0,
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: rows are placed again when their height changes
   useLayoutEffect(() => {
@@ -283,12 +286,7 @@ function SearchPage() {
             size="small"
             options={VIEW_OPTIONS}
             value={posters ? "posters" : "table"}
-            onChange={(next) => {
-              navigate({
-                search: (prev) => ({ ...prev, view: next === "posters" ? next : undefined }),
-                replace: true,
-              });
-            }}
+            onChange={(next) => setDisplay({ search: next })}
             className="ml-auto max-sm:my-2"
           />
         </div>
@@ -318,6 +316,7 @@ function SearchPage() {
           )}
           <div
             ref={parentRef}
+            data-scroll-restoration-id={HITS_SCROLL_ID}
             className={cn("flex-1 min-h-0 overflow-auto dg-scrollbar", isSearching && "opacity-60")}
           >
             {allItems.length === 0 && !isFetching && (
