@@ -346,9 +346,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
         </aside>
 
         <header className="title-head">
-          <h1 className="m-0 font-serif text-[24px] leading-[28px] font-medium sm:text-title">
-            {data.title}
-          </h1>
+          <h1 className="page-title">{data.title}</h1>
           {data.originalTitle && <p className="m-0 text-ink-2">{data.originalTitle}</p>}
           <p className="meta m-0 mt-0.5">
             <KindWord type={mediaDisplayType} />

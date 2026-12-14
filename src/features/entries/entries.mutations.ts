@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { removeMyEntry, saveMyEntry } from "~/features/entries/entries.functions";
+import { logMyNextEpisode, removeMyEntry, saveMyEntry } from "~/features/entries/entries.functions";
 import {
   entryOptions,
   trackedIdsOptions,
   watchlistOptions,
 } from "~/features/entries/entries.queries";
-import type { StatusValue } from "~/features/entries/entries.tracking";
+import { type StatusValue, todayISO } from "~/features/entries/entries.tracking";
 import { libraryChanged } from "~/lib/query";
 
 export function useSaveEntry() {
@@ -36,6 +36,20 @@ export function useSaveEntry() {
     onSettled: () => {
       libraryChanged(queryClient);
       router.invalidate();
+    },
+  });
+}
+
+/** "Log next": the next episode of a series, watched today, from a list that has no log open. */
+export function useLogNextEpisode() {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useMutation({
+    mutationFn: (vars: { wikidataId: string }) =>
+      logMyNextEpisode({ data: { wikidataId: vars.wikidataId, on: todayISO() } }),
+    onSettled: async () => {
+      await libraryChanged(queryClient);
+      await router.invalidate();
     },
   });
 }

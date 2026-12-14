@@ -171,6 +171,50 @@ export function nextEpisode(
   return all[last + 1] ?? all.find((e) => !seen(e)) ?? null;
 }
 
+/** The furthest episode watched, in season order (specials last): where you are in a series. */
+export function lastEpisode(
+  watched: WatchedEpisodes | null | undefined,
+): { season: number; episode: number } | null {
+  const order = (n: number) => (n === 0 ? Number.POSITIVE_INFINITY : n);
+  let last: { season: number; episode: number } | null = null;
+  for (const [key, episodes] of Object.entries(watched ?? {})) {
+    const season = Number(key);
+    for (const episode of Object.keys(episodes).map(Number)) {
+      if (
+        !last ||
+        order(season) > order(last.season) ||
+        (season === last.season && episode > last.episode)
+      )
+        last = { season, episode };
+    }
+  }
+  return last;
+}
+
+/**
+ * What logging the next episode changes on an entry: the episode is marked in the run being
+ * watched, and the title is done once that was the last one. Null when nothing is left to watch.
+ */
+export function logNextEpisode(
+  entry: {
+    replayCount: number;
+    watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes | null;
+  },
+  seasons: readonly { seasonNumber: number; episodeCount: number | null }[],
+  date: string,
+): { status: "started" | "done"; watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes } | null {
+  const runs = [...normalizeRuns(entry.watchedEpisodes).runs];
+  while (runs.length <= entry.replayCount) runs.push({});
+  const next = nextEpisode(seasons, runs[entry.replayCount]);
+  if (!next) return null;
+  runs[entry.replayCount] = markEpisode(runs[entry.replayCount], next.season, next.episode, date);
+  const total = seasons.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
+  return {
+    status: countWatchedEpisodes(runs[entry.replayCount]) >= total ? "done" : "started",
+    watchedEpisodes: flattenForSave({ runs }),
+  };
+}
+
 /** Returns highest N where episodes 1..N are all watched for the given season. */
 export function highestConsecutiveEpisode(
   watched: WatchedEpisodes | null | undefined,

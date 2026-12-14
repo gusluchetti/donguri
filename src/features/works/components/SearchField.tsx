@@ -43,7 +43,7 @@ export function SearchField({ className }: { className?: string }) {
       // Typing on the search page keeps its kind and view, and does not pile up history.
       search: (prev) => ({
         type: onSearch ? prev.type : undefined,
-        view: onSearch ? prev.view : undefined,
+        view: onSearch && prev.view === "posters" ? prev.view : undefined,
         q: text || undefined,
       }),
       replace: onSearch,
