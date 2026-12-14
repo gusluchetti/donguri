@@ -38,11 +38,6 @@ function share(id: string, outline: string) {
   shared.append(path);
 }
 
-/** A genre as stored, as words to print: "slice-of-life" is "Slice of life". */
-const ODD_WORDS: Record<string, string> = { "sci-fi": "Sci-fi", rpg: "RPG", mmo: "MMO" };
-const genreWord = (slug: string) =>
-  ODD_WORDS[slug] ?? slug[0].toUpperCase() + slug.slice(1).replaceAll("-", " ");
-
 // Posters are pure functions of their inputs, so each is worked out once. A long scroll
 // through the catalog would grow this without end; past the cap it starts over.
 type Drawn = PosterSpec & { native: NativeText[] };
@@ -76,7 +71,7 @@ function specFor(
     // A title with no Latin letters is set in its own script.
     spec = drawn && {
       ...drawn,
-      native: drawn.letters ? [] : nativeLetters(title, drawn.width, drawn.height - drawn.foot),
+      native: drawn.letters ? [] : nativeLetters(title, drawn.width, drawn.height),
     };
     if (specs.size >= MAX_SPECS) specs.clear();
     specs.set(key, spec);
@@ -146,7 +141,7 @@ export function CoverThumb({
     <div
       aria-hidden="true"
       data-cover=""
-      className={`relative overflow-hidden ${isLarge ? "w-full h-full [container-type:size]" : "shrink-0"}`}
+      className={`relative overflow-hidden ${isLarge ? "w-full h-full" : "shrink-0"}`}
       style={{
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
         // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
@@ -156,7 +151,10 @@ export function CoverThumb({
       }}
     >
       {spec && (
-        <div className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}>
+        <div
+          className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}
+          style={{ background: spec.backdrop || undefined }}
+        >
           <svg
             className="absolute inset-0 block w-full h-full"
             viewBox={`0 0 ${spec.width} ${spec.height}`}
@@ -192,24 +190,6 @@ export function CoverThumb({
               {spec.screen && <use href={`#${spec.screenId}`} fill={spec.screenFill} />}
             </g>
           </svg>
-          {spec.foot > 0 && (
-            // The line of data: what the letters and colors say, in words. Its type follows the
-            // poster's height and stops growing at the size of a table's small print.
-            <div
-              className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-[3cqw] px-[4cqw] font-medium leading-none whitespace-nowrap"
-              style={{
-                height: `${(100 * spec.foot) / spec.height}%`,
-                background: spec.ink,
-                color: spec.ground,
-                fontSize: "min(var(--text-meta), 6.4cqh)",
-              }}
-            >
-              <span className="truncate">
-                {(genre ?? "").split(" ").filter(Boolean).map(genreWord).join(" · ")}
-              </span>
-              <span>{year}</span>
-            </div>
-          )}
           <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
         </div>
       )}
