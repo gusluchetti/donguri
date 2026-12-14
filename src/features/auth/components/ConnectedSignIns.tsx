@@ -108,10 +108,10 @@ export function ConnectedSignIns() {
             Where both have the same title, the one edited last is kept. This cannot be undone.
           </p>
           <div className="flex gap-2">
-            <Button variant="accent" disabled={busy !== null} onClick={() => answer(true)}>
+            <Button variant="primary" disabled={busy !== null} onClick={() => answer(true)}>
               {busy === "merge" ? <span className="dg-ellipsis">Merging</span> : "Merge accounts"}
             </Button>
-            <Button variant="secondary" disabled={busy !== null} onClick={() => answer(false)}>
+            <Button disabled={busy !== null} onClick={() => answer(false)}>
               Keep them separate
             </Button>
           </div>
@@ -134,8 +134,7 @@ export function ConnectedSignIns() {
             </span>
             {!s.current && (
               <Button
-                variant="danger"
-                size="compact"
+                size="small"
                 disabled={busy !== null}
                 onClick={() => disconnect(s.id, NAME[s.provider])}
               >
@@ -149,7 +148,7 @@ export function ConnectedSignIns() {
       {canConnect.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {canConnect.map((p) => (
-            <Button key={p} variant="secondary" disabled={busy !== null} onClick={() => connect(p)}>
+            <Button key={p} disabled={busy !== null} onClick={() => connect(p)}>
               {busy === p ? (
                 <span className="dg-ellipsis">Redirecting</span>
               ) : (

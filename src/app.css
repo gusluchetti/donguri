@@ -6,6 +6,7 @@
  */
 @import "../design/tokens.css";
 @import "./fonts.css";
+@import "./parts.css";
 
 @layer base {
   :root {

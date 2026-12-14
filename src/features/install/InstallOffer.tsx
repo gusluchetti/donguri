@@ -30,19 +30,19 @@ export function InstallDialog() {
           </ol>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" size="compact" onClick={() => closeInstall("never")}>
-            don't show again
+          <Button size="small" onClick={() => closeInstall("never")}>
+            Don't show again
           </Button>
           <Button
-            variant={oneTap ? "secondary" : "accent"}
-            size="compact"
+            variant={oneTap ? undefined : "primary"}
+            size="small"
             onClick={() => closeInstall("later")}
           >
-            not now
+            Not now
           </Button>
           {oneTap && (
-            <Button variant="accent" size="compact" onClick={install}>
-              install
+            <Button variant="primary" size="small" onClick={install}>
+              Install
             </Button>
           )}
         </div>
@@ -55,12 +55,8 @@ export function InstallDialog() {
 export function InstallBanner({ className = "" }: { className?: string }) {
   if (useInstallOffer() !== "banner") return null;
   return (
-    <button
-      type="button"
-      onClick={showInstall}
-      className={`dg-press w-full text-[0.75rem] text-ink-2 bg-surface border border-line rounded-sm py-1.5 px-3 hover:text-accent ${className}`}
-    >
-      add donguri to your home screen
-    </button>
+    <Button size="small" onClick={showInstall} className={`w-full ${className}`}>
+      Add donguri to your home screen
+    </Button>
   );
 }

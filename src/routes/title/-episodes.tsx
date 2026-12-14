@@ -1,6 +1,8 @@
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "~/components/Button";
+import { Field } from "~/components/Field";
 import {
   clearSeasonFrom,
   countSeasonWatched,
@@ -616,25 +618,15 @@ export function EpisodeTracker({
       })()}
 
       <div className="flex items-center gap-2 mt-3 border-t border-line/50 pt-2">
-        <input
+        <Field
           type="date"
           value={episodeDate}
           max={today}
           onChange={(e) => setEpisodeDate(e.target.value || today)}
-          className="text-xs bg-bg border border-line rounded-sm px-2 py-1.5 text-ink outline-none focus:border-accent"
         />
-        <button
-          type="button"
-          onClick={() => setEpisodeDate(today)}
-          className={`dg-press text-xs border rounded-sm px-2 py-1.5 ${
-            episodeDate === today
-              ? "border-line text-ink-3 bg-transparent opacity-40"
-              : "border-accent/30 text-accent bg-transparent hover:bg-accent/5"
-          }`}
-          disabled={episodeDate === today}
-        >
-          today
-        </button>
+        <Button onClick={() => setEpisodeDate(today)} disabled={episodeDate === today}>
+          Today
+        </Button>
 
         <div className="flex-1" />
 

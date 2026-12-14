@@ -6,8 +6,7 @@ import { AcornIcon } from "~/components/AcornIcon";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { RelativeDay } from "~/components/RelativeDay";
-import { SectionHeader } from "~/components/SectionHeader";
-import { StatusIcon } from "~/features/entries/components/StatusIcon";
+import { SectionHeading } from "~/components/SectionHeading";
 import { trackedIdsOptions, watchlistOptions } from "~/features/entries/entries.queries";
 import {
   normalizeRuns,
@@ -213,7 +212,7 @@ function LoggedOutView() {
           <LinkButton to="/login" variant="primary" onClick={() => SoundEngine.click()}>
             Sign in
           </LinkButton>
-          <LinkButton to="/search" variant="secondary" onClick={() => SoundEngine.click()}>
+          <LinkButton to="/search" onClick={() => SoundEngine.click()}>
             Search titles →
           </LinkButton>
         </div>
@@ -341,12 +340,9 @@ function LoggedInView() {
 function WatchlistSection({ status, items }: { status: string; items: EntryRow[] }) {
   const s = status as StatusValue;
   const header = (
-    <SectionHeader
-      label={STATUS_LABELS[s] ?? status}
-      color="var(--color-ink-2)"
-      count={items.length}
-      icon={<StatusIcon status={s} size={12} />}
-    />
+    <SectionHeading end={items.length} className="mb-2">
+      {STATUS_LABELS[s] ?? status}
+    </SectionHeading>
   );
   // Archived titles are kept but out of the way: the section opens when asked.
   if (s === "archived") {

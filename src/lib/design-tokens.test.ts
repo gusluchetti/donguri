@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -36,9 +36,33 @@ describe("design tokens", () => {
     expect(hexes(read("public/offline.html")).filter((hex) => !known.has(hex))).toEqual([]);
   });
 
-  it("names no raw color in the stylesheet", () => {
-    const css = read("src/app.css");
-    expect(hexes(css)).toEqual([]);
-    expect(css).not.toMatch(/\b(rgba?|hsla?)\(/);
+  it("names no raw color or typeface anywhere in src/", () => {
+    // What may write a color out, and why. Add to this list only with a reason.
+    const allowed: Record<string, RegExp> = {
+      // The browser bar's color is a meta tag; the test above holds it to the bg token.
+      "src/routes/__root.tsx": /<meta name="theme-color" content="#[0-9a-f]{6}" \/>/,
+      // The old rating color, computed. It goes when the rating knob is rebuilt on the grade tokens.
+      "src/features/entries/entries.tracking.ts": /return `hsl\(.*`;/,
+    };
+    // The poster generator draws with colors it computes: that is its job.
+    const skipped = /\.test\.tsx?$|\/poster(\.ts|-glyphs\.json)$|^src\/fonts\.css$|\.gen\.ts$/;
+    const rawColor =
+      /#[0-9a-f]{6}(?:[0-9a-f]{2})?\b|#(?=\d*[a-f])[0-9a-f]{3,4}\b|["'`]#\d{3}\b|\b(?:rgba?|hsla?|oklch|oklab)\(/i;
+    const rawFont = /fontFamily|font-family:\s*(?!\s|var\(|inherit)|\bfont-\[/;
+
+    const files = (readdirSync("src", { recursive: true }) as string[])
+      .map((name) => `src/${name.replaceAll("\\", "/")}`)
+      .filter((path) => /\.(tsx?|css)$/.test(path) && !skipped.test(path));
+    expect(files.length).toBeGreaterThan(50);
+
+    const found = files.flatMap((path) => {
+      const text = allowed[path] ? read(path).replace(allowed[path], "") : read(path);
+      return text
+        .split("\n")
+        .flatMap((line, i) =>
+          rawColor.test(line) || rawFont.test(line) ? [`${path}:${i + 1}: ${line.trim()}`] : [],
+        );
+    });
+    expect(found).toEqual([]);
   });
 });

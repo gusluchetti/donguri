@@ -145,14 +145,10 @@ function AppSection() {
     <section className="flex flex-col gap-3">
       <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-ink-3 m-0">app</h2>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={check} disabled={state === "checking"}>
+        <Button onClick={check} disabled={state === "checking"}>
           {state === "checking" ? "checking" : "check for update"}
         </Button>
-        {state === "current" && (
-          <Button variant="secondary" onClick={reloadApp}>
-            reload anyway
-          </Button>
-        )}
+        {state === "current" && <Button onClick={reloadApp}>reload anyway</Button>}
       </div>
       {state === "current" && (
         <p className="text-[0.75rem] text-ink-3 m-0">This is the latest version.</p>
@@ -172,8 +168,8 @@ function InstallEntry() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-ink-3 m-0">app</h2>
-      <Button variant="secondary" onClick={showInstall} className="self-start">
-        add to home screen
+      <Button onClick={showInstall} className="self-start">
+        Add to home screen
       </Button>
     </section>
   );
