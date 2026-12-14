@@ -82,7 +82,8 @@ export const POSTER = {
   rows: 8,
   /**
    * How much a row that ends inside a word costs. 1 is the design: a short title may split a
-   * word to set bigger letters. Higher keeps words whole and lets the letters be smaller.
+   * word to set bigger letters. Higher keeps words whole, and lets a row be as much shorter
+   * than `rowShort` so that a long word shrinks to fit instead of running off the sides.
    */
   wholeWords: 1,
   /** How short and how tall a row may be beside its neighbors, and how far it may stretch. */
@@ -221,6 +222,7 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
   const H = ph - 2 * inset;
   const gap = Math.max(1, pw * POSTER.gap);
   const { bleedSide, bleedTall } = POSTER;
+  const shortest = POSTER.rowShort / Math.max(1, POSTER.wholeWords);
   const aspects = GLYPH_SETS.map((set) => [...letters].map((c) => set[c].w / set[c].h));
 
   const side = L + 1;
@@ -276,7 +278,7 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
         }
       }
       const h =
-        h0 * Math.min(POSTER.rowTall, Math.max(POSTER.rowShort, (1.03 * W - gaps) / (h0 * aspect)));
+        h0 * Math.min(POSTER.rowTall, Math.max(shortest, (1.03 * W - gaps) / (h0 * aspect)));
       rows.push({ from: cuts[k], to: cuts[k + 1], set, aspect, gaps, h, stretch: 1, w: 0 });
       total += h;
     }
