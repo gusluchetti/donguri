@@ -22,6 +22,8 @@ function stampVariable(mediaType: string | undefined): string {
 type Drawn = PosterSpec & { native: NativeText[] };
 const specs = new Map<string, Drawn | null>();
 const MAX_SPECS = 2000;
+/** For the poster bench (routes/dev/posters.tsx): draw every poster afresh. */
+export const forgetPosters = () => specs.clear();
 
 function specFor(
   title: string,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitTitle, growDots, hash, oklch, posterSpec } from "./poster";
+import { fitTitle, growDots, hash, oklch, POSTER, posterSpec } from "./poster";
 
 const MOVIE = "#d4662a";
 
@@ -62,6 +62,31 @@ describe("fitTitle", () => {
     expect(outlines(fitTitle("Pokémon", 80, 120, 6))).toBe(
       outlines(fitTitle("Pokemon", 80, 120, 6)),
     );
+  });
+
+  it("keeps a title's punctuation", () => {
+    const outlines = (path: string) => path.split("M").length - 1;
+    const plain = outlines(fitTitle("Go Dog Go", 80, 120, 6));
+    // A comma, a period and an exclamation mark: one outline, one, and two.
+    expect(outlines(fitTitle("Go, Dog. Go!", 80, 120, 6))).toBe(plain + 4);
+    // Curly quotes and long dashes are set as the plain marks.
+    expect(outlines(fitTitle("Go’s – Dog", 80, 120, 6))).toBe(
+      outlines(fitTitle("Go's - Dog", 80, 120, 6)),
+    );
+    // A mark the face is not cut for is left out.
+    expect(outlines(fitTitle("Go·Dog·Go", 80, 120, 6))).toBe(plain);
+  });
+
+  it("leaves the punctuation out when that is turned off", () => {
+    POSTER.marks = false;
+    try {
+      expect(fitTitle("Go, Dog. Go!", 80, 120, 0)).not.toBe("");
+      expect(fitTitle("Go, Dog. Go!", 80, 120, 0).split("M").length).toBe(
+        fitTitle("Go Dog Go", 80, 120, 0).split("M").length,
+      );
+    } finally {
+      POSTER.marks = true;
+    }
   });
 
   it("returns nothing for a title with no Latin letters or digits", () => {

@@ -1,6 +1,6 @@
 /**
  * The drawn poster a title wears until the catalog has images (design/README.md, "Posters"):
- * its whole title in heavy letters on a ground tinted with the color of its kind, and one
+ * its whole title, punctuation and all, in heavy letters on a ground tinted with the color of its kind, and one
  * halftone screen in two colors, quiet over the ground and running the other way inside the
  * letters. Genre moves the hue, age fades it. Everything is a pure function of the inputs;
  * nothing is stored.
@@ -59,13 +59,39 @@ const GENRE: Record<string, [number, number, number, number]> = {
   thriller: [-0.8, 0.7, -0.04, 25],
 };
 
-/** Degrees of hue a genre may move the stamp color. Movie and anime stamps sit close. */
-const SPREAD = 12;
-/** How much of its color a 50-year-old title has lost, in percent of the full effect. */
-const FADE = 60;
-const SOFT = 10;
-/** Degrees a letter may lean. */
-const WOBBLE = 6;
+/** Every number a poster can be tuned by. A change here changes every poster. */
+export const POSTER = {
+  /** Degrees of hue a genre may move the stamp color. Movie and anime stamps sit close. */
+  spread: 12,
+  /** How much of its color a 50-year-old title has lost, in percent of the full effect. */
+  fade: 60,
+  /** The light from above: how strong the sheen at the top and the shade at the foot are. */
+  soft: 10,
+  /** Degrees a letter may lean. */
+  wobble: 6,
+  /** Keep a title's punctuation: "Go, Dog. Go!" and not "GO DOG GO". */
+  marks: true,
+  /** The space between letters and between rows, as a share of the sheet's width. */
+  gap: 0.035,
+  /** Clear space kept around the title, as a share of the sheet. 0 runs it to the edges. */
+  margin: 0,
+  /** How far a row may run off the sides, and the title off the top and foot, as a share. */
+  bleedSide: 0.06,
+  bleedTall: 0.05,
+  /** The most rows a title is broken into. */
+  rows: 8,
+  /** How short and how tall a row may be beside its neighbors, and how far it may stretch. */
+  rowShort: 0.75,
+  rowTall: 1.35,
+  stretch: 1.22,
+  /** How big the dots of the screen in the letters and over the ground grow. 0 is no screen. */
+  lettersScreen: 1,
+  groundScreen: 1,
+  /** The screen's coarseness. */
+  pitch: 1,
+  /** Pushes the letters lighter and the ground darker by this much lightness. */
+  contrast: 0,
+};
 /** The hue old paper yellows toward. */
 const PAPER_HUE = 88;
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
@@ -114,7 +140,8 @@ function srgb([L, C, H]: Oklch): number[] {
   });
 }
 
-export function growDots(pw: number, ph: number, pitch: number, h: number): string {
+export function growDots(pw: number, ph: number, pitch: number, h: number, size = 1): string {
+  if (size <= 0) return "";
   const angle = (((h >>> 17) % 8) * Math.PI) / 4 + 0.5;
   const nx = Math.cos(angle);
   const ny = Math.sin(angle);
@@ -126,7 +153,8 @@ export function growDots(pw: number, ph: number, pitch: number, h: number): stri
   for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
     for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
       const t = (x * nx + y * ny - lo) / (hi - lo) + shift;
-      const r = Math.round(58 * pitch * Math.min(1, Math.max(0, (t - 0.04) / 0.84)) ** 1.25) / 100;
+      const r =
+        Math.round(58 * size * pitch * Math.min(1, Math.max(0, (t - 0.04) / 0.84)) ** 1.25) / 100;
       if (r < 0.28) continue;
       // A dot that lies wholly off the sheet is never seen: leave it out of the path.
       if (x + r <= 0 || x - r >= pw || y + r <= 0 || y - r >= ph) continue;
@@ -149,11 +177,15 @@ type Row = {
   w: number;
 };
 
+const NOT_LETTERS = /[^A-Z0-9 ]/g;
+/** Everything the face is not cut for here: letters, digits and the common marks are. */
+const NOT_SET = /[^A-Z0-9 :'\-.!,&?()/+";#*]/g;
+
 /**
  * The whole title at natural letter proportions, as one path. Tries 1 to 8 rows, breaks on
  * word boundaries where it can, gives each row the font width that fits, lets rows overflow
- * by a sliver and slide, then leans each letter. Empty when the title has no Latin letters
- * or digits.
+ * by a sliver and slide, then leans each letter. A punctuation mark is a letter of the word it
+ * stands with. Empty when the title has no Latin letters or digits.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one layout search, kept in step with the design reference
 export function fitTitle(title: string, pw: number, ph: number, wobble: number): string {
@@ -162,7 +194,11 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
   const words = plain
     .replace(/\p{M}/gu, "")
     .toUpperCase()
-    .replace(/[^A-Z0-9 ]/g, " ")
+    .replace(/[‘’`´]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[‐‑‒–—]/g, "-")
+    .replace(/…/g, "...")
+    .replace(POSTER.marks ? NOT_SET : NOT_LETTERS, " ")
     .split(/\s+/)
     .filter(Boolean);
   const letters = words.join("");
@@ -175,16 +211,18 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
     wordEnd[seen] = 1;
   }
   const titleHash = hash(title);
-  const W = pw;
-  const H = ph;
-  const gap = Math.max(1, pw * 0.035);
+  const inset = pw * POSTER.margin;
+  const W = pw - 2 * inset;
+  const H = ph - 2 * inset;
+  const gap = Math.max(1, pw * POSTER.gap);
+  const { bleedSide, bleedTall } = POSTER;
   const aspects = GLYPH_SETS.map((set) => [...letters].map((c) => set[c].w / set[c].h));
 
   const side = L + 1;
   const dp = new Float64Array(9 * side);
   const from = new Uint16Array(9 * side);
   let best: { cost: number; rows: Row[]; vy: number } | null = null;
-  for (let R = 1; R <= Math.min(8, L); R++) {
+  for (let R = 1; R <= Math.min(POSTER.rows, L); R++) {
     // Split into R rows of similar length, preferring word boundaries.
     // Row r can only end after at least r letters, and must leave one for each row below
     // it: nothing else is worth working out.
@@ -232,7 +270,8 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
           break;
         }
       }
-      const h = h0 * Math.min(1.35, Math.max(0.75, (1.03 * W - gaps) / (h0 * aspect)));
+      const h =
+        h0 * Math.min(POSTER.rowTall, Math.max(POSTER.rowShort, (1.03 * W - gaps) / (h0 * aspect)));
       rows.push({ from: cuts[k], to: cuts[k + 1], set, aspect, gaps, h, stretch: 1, w: 0 });
       total += h;
     }
@@ -241,9 +280,9 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
     // Grow to fill the height, but never so far that a row loses more than a sliver off the sides.
     const scale =
       total < 1.01 * H
-        ? Math.min((1.01 * H) / total, Math.max(1, (1.06 * W) / widest))
-        : total > 1.05 * H
-          ? (1.05 * H) / total
+        ? Math.min((1.01 * H) / total, Math.max(1, ((1 + bleedSide) * W) / widest))
+        : total > (1 + bleedTall) * H
+          ? ((1 + bleedTall) * H) / total
           : 1;
     let cost = 0.02 * R + (0.5 * breaks) / R;
     const vy = total * scale < H ? Math.min(1.15, H / (total * scale)) : 1;
@@ -252,10 +291,11 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
       row.h *= scale;
       total += row.h;
       const w = row.h * row.aspect + row.gaps;
-      row.stretch = w < 1.01 * W ? Math.min(1.22, (1.01 * W - row.gaps) / (row.h * row.aspect)) : 1;
+      row.stretch =
+        w < 1.01 * W ? Math.min(POSTER.stretch, (1.01 * W - row.gaps) / (row.h * row.aspect)) : 1;
       row.w = row.h * row.aspect * row.stretch + row.gaps;
       cost +=
-        (2 * Math.max(0, row.w / W - 1.05) +
+        (2 * Math.max(0, row.w / W - (bleedSide + 0.99)) +
           6 * (row.stretch - 1) +
           (row.w < W - 0.5 ? 30 : 0) +
           (row.h < 0.1 * H ? 2 : 0)) /
@@ -269,10 +309,10 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
   const { rows, vy } = best;
   let tall = gap * (rows.length - 1);
   for (const row of rows) tall += row.h * vy;
-  let y = tall < H ? (H - tall) / 2 : (-(tall - H) * ((titleHash >>> 9) % 3)) / 2;
+  let y = inset + (tall < H ? (H - tall) / 2 : (-(tall - H) * ((titleHash >>> 9) % 3)) / 2);
   let out = "";
   rows.forEach((row, rowNumber) => {
-    let x = (-(row.w - W) * ((titleHash >>> (rowNumber * 2 + 11)) % 3)) / 2;
+    let x = inset - ((row.w - W) * ((titleHash >>> (rowNumber * 2 + 11)) % 3)) / 2;
     for (let m = row.from; m < row.to; m++) {
       const glyph = GLYPH_SETS[row.set][letters[m]];
       const sx = (row.h / glyph.h) * row.stretch;
@@ -345,16 +385,19 @@ export function posterSpec(
   const stamp = oklch(stampHex);
   const genre = (work.genre && GENRE[work.genre]) || [0, 1, 0, stamp[2]];
   const age = work.year ? Math.min(1, Math.max(0, (new Date().getFullYear() - work.year) / 50)) : 0;
-  const hue = Math.round(stamp[2] + genre[0] * SPREAD + (h % 7) - 3);
-  const chroma = Math.max(stamp[1], 0.11) * genre[1] * (1 - (0.5 * age * FADE) / 100);
+  const hue = Math.round(stamp[2] + genre[0] * POSTER.spread + (h % 7) - 3);
+  const chroma = Math.max(stamp[1], 0.11) * genre[1] * (1 - (0.5 * age * POSTER.fade) / 100);
   const dark = theme === "dark";
   const ok = (l: number, c: number, hh: number) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${hh})`;
   // Old titles get a coarser screen.
   const pitch =
-    (width > 60 ? Math.max(5.5, 0.069 * width) : 3.6) * (1 + (0.7 * age * FADE) / 100) * 1.5;
+    (width > 60 ? Math.max(5.5, 0.069 * width) : 3.6) *
+    (1 + (0.7 * age * POSTER.fade) / 100) *
+    1.5 *
+    POSTER.pitch;
   // Titles from before about 1960 sit on slightly yellowed paper.
   const yellow = work.year ? Math.min(1, Math.max(0, (1962 - work.year) / 35)) : 0;
-  const groundL = (dark ? 0.29 : 0.81) + genre[2];
+  const groundL = (dark ? 0.29 - POSTER.contrast : 0.81 + POSTER.contrast) + genre[2];
   const groundC = chroma * 0.42;
   let ground: Oklch = [groundL, groundC, hue];
   if (yellow > 0) {
@@ -377,14 +420,14 @@ export function posterSpec(
     width,
     height,
     ground: ok(...ground),
-    ink: ok((dark ? 0.73 : 0.4) + genre[2], chroma * 0.66, hue),
-    letters: fitTitle(work.title, width, height, WOBBLE),
-    lettersDots: growDots(width, height, pitch, h),
+    ink: ok((dark ? 0.73 + POSTER.contrast : 0.4 - POSTER.contrast) + genre[2], chroma * 0.66, hue),
+    letters: fitTitle(work.title, width, height, POSTER.wobble),
+    lettersDots: growDots(width, height, pitch, h, POSTER.lettersScreen),
     // A darker neighbor of the letter ink, so the title reads as two tones of one color.
     lettersDotsFill: ok(dark ? 0.52 : 0.6, Math.max(chroma * 0.9, 0.12), (hue + 35) % 360),
     // The same screen from another corner: quiet, in the genre's dot hue.
-    groundDots: growDots(width, height, pitch, h ^ (1 << 19)),
+    groundDots: growDots(width, height, pitch, h ^ (1 << 19), POSTER.groundScreen),
     groundDotsFill: `rgb(${laid.join(" ")})`,
-    gradient: `linear-gradient(180deg, rgba(255,255,255,${(SOFT * 0.007).toFixed(3)}) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,${(SOFT * 0.01).toFixed(3)}) 100%)`,
+    gradient: `linear-gradient(180deg, rgba(255,255,255,${(POSTER.soft * 0.007).toFixed(3)}) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,${(POSTER.soft * 0.01).toFixed(3)}) 100%)`,
   };
 }
