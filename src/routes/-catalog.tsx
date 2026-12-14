@@ -1,4 +1,3 @@
-import { Star } from "@phosphor-icons/react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { Button } from "~/components/Button";
@@ -7,8 +6,15 @@ import { ProgressBar } from "~/components/ProgressBar";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
+import {
+  EntryTitleCell,
+  EntryWall,
+  entryLink,
+  entryTitle,
+  entryType,
+} from "~/features/entries/components/EntryTitleCell";
 import { RatingChart } from "~/features/entries/components/RatingChart";
-import type { getMyEntries } from "~/features/entries/entries.functions";
+import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { useLogNextEpisode } from "~/features/entries/entries.mutations";
 import { averageRating, doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
 import {
@@ -24,15 +30,12 @@ import {
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { KindBars } from "~/features/works/components/KindWord";
-import { PosterTile } from "~/features/works/components/PosterTile";
-import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
+import { mediaTypeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
 import { howLong } from "~/lib/relative-day";
 import { SoundEngine } from "~/lib/sound";
 
 const route = getRouteApi("/");
-
-export type CatalogEntry = Awaited<ReturnType<typeof getMyEntries>>[number];
 
 const VIEW_OPTIONS = [
   { value: "table", label: "Table" },
@@ -45,11 +48,6 @@ const ON_ALL: readonly StatusValue[] = ["started", "planned", "done"];
 const ROWS_ON_ALL = 10;
 const TILES_ON_ALL = 24;
 const WAITING_SHOWN = 4;
-
-const typeOf = (item: CatalogEntry) => displayMediaType(item.mediaType ?? "", item.animationOrigin);
-const titleOf = (item: CatalogEntry) => item.workTitle ?? item.workWikidataId;
-const linkTo = (item: CatalogEntry) =>
-  ({ to: "/title/$wikidataId", params: { wikidataId: item.workWikidataId } }) as const;
 
 /** Where you are in a series: the furthest episode watched, and how many of all. */
 function progressOf(item: CatalogEntry) {
@@ -146,20 +144,10 @@ function Section({
     ) : view === "table" ? (
       <EntriesTable items={whole ? items : items.slice(0, ROWS_ON_ALL)} />
     ) : (
-      <div className={cn("wall dense mt-2", !whole && "clip")}>
-        {(whole ? items : items.slice(0, TILES_ON_ALL)).map((item) => (
-          <PosterTile
-            key={item.id}
-            wikidataId={item.workWikidataId}
-            title={titleOf(item)}
-            type={typeOf(item)}
-            year={item.startYear}
-            posterUrl={item.posterUrl}
-            seen
-            end={item.rating}
-          />
-        ))}
-      </div>
+      <EntryWall
+        items={whole ? items : items.slice(0, TILES_ON_ALL)}
+        className={cn("wall dense mt-2", !whole && "clip")}
+      />
     );
   if (whole) return <section className="mt-2">{body}</section>;
   return (
@@ -178,12 +166,6 @@ function Section({
       {body}
     </section>
   );
-}
-
-/** A favorite's mark, after its name. */
-function FavoriteMark({ item }: { item: CatalogEntry }) {
-  if (!item.isFavorite) return null;
-  return <Star size={12} className="ml-1 inline-block text-ink-3" aria-label="Favorite" />;
 }
 
 /**
@@ -231,9 +213,9 @@ function Going({ items }: { items: CatalogEntry[] }) {
           {rows.map(({ item, progress, button }) => (
             <tr key={item.id}>
               <td>
-                <TitleCell item={item} />
+                <EntryTitleCell item={item} />
               </td>
-              <td>{mediaTypeLabel(typeOf(item))}</td>
+              <td>{mediaTypeLabel(entryType(item))}</td>
               <td>{progress?.at ?? "–"}</td>
               <td className="wbar">
                 {progress ? (
@@ -261,18 +243,18 @@ function Going({ items }: { items: CatalogEntry[] }) {
       <ul className="rows sm:hidden">
         {rows.map(({ item, progress, button }) => (
           <li key={item.id} className="row">
-            <Link {...linkTo(item)} className="seen" onClick={() => SoundEngine.navForward()}>
+            <Link {...entryLink(item)} className="seen" onClick={() => SoundEngine.navForward()}>
               <span className="row-poster">
                 <CoverThumb
-                  title={titleOf(item)}
-                  mediaType={typeOf(item)}
+                  title={entryTitle(item)}
+                  mediaType={entryType(item)}
                   year={item.startYear}
                   size={80}
                   posterUrl={item.posterUrl ?? undefined}
                 />
               </span>
               <span className="rb">
-                <span className="rt1">{titleOf(item)}</span>
+                <span className="rt1">{entryTitle(item)}</span>
                 <span className="rm">
                   {progress?.at && `${progress.at} · `}
                   {progress && `${progress.watched} of ${progress.total} · `}
@@ -286,27 +268,6 @@ function Going({ items }: { items: CatalogEntry[] }) {
         ))}
       </ul>
     </>
-  );
-}
-
-/** A title in a table cell: a small poster, then its name. */
-function TitleCell({ item }: { item: CatalogEntry }) {
-  return (
-    <span className="tc">
-      <CoverThumb
-        title={titleOf(item)}
-        mediaType={typeOf(item)}
-        year={item.startYear}
-        size={16}
-        posterUrl={item.posterUrl ?? undefined}
-      />
-      <span className="min-w-0">
-        <Link {...linkTo(item)} className="seen" onClick={() => SoundEngine.navForward()}>
-          {titleOf(item)}
-        </Link>
-        <FavoriteMark item={item} />
-      </span>
-    </span>
   );
 }
 
@@ -328,9 +289,9 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
         {items.map((item) => (
           <tr key={item.id}>
             <td>
-              <TitleCell item={item} />
+              <EntryTitleCell item={item} />
             </td>
-            <td>{mediaTypeLabel(typeOf(item))}</td>
+            <td>{mediaTypeLabel(entryType(item))}</td>
             <td className="num">{item.startYear}</td>
             <td className="max-sm:hidden">{marksOf(item)}</td>
             <td className="when max-sm:hidden">
@@ -390,8 +351,8 @@ function Rail({ entries, waiting }: { entries: CatalogEntry[]; waiting: CatalogE
           <ul className="mini">
             {longest.map((item) => (
               <li key={item.id}>
-                <Link {...linkTo(item)} className="seen">
-                  {titleOf(item)}
+                <Link {...entryLink(item)} className="seen">
+                  {entryTitle(item)}
                 </Link>
                 <span className="n">
                   <RelativeDay date={item.createdAt} words={howLong} />
