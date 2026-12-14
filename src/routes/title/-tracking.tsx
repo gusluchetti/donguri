@@ -45,6 +45,8 @@ export type TrackingPanelProps = {
   isMovie?: boolean;
   totalEpisodes?: number;
   seasons?: Season[];
+  /** Off where the page has its own use for the keys (search): no P, W, D, A, =, S. */
+  shortcuts?: boolean;
   /** For a title with episodes: where you are, and how to log the next one (none when all are). */
   progress?: { label: string; watched: number; total: number; onLogNext?: () => void };
 };
@@ -226,6 +228,7 @@ export function TrackingPanel({
   totalEpisodes = 0,
   seasons = [],
   progress,
+  shortcuts = true,
 }: TrackingPanelProps) {
   const knob = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -417,6 +420,16 @@ export function TrackingPanel({
 
   handleSaveRef.current = handleSave;
 
+  // Leaving before the pause is over (another page, another row of the search) saves what is unsaved.
+  const unsaved = useRef(false);
+  unsaved.current = isDirty && !!localStatus;
+  useEffect(
+    () => () => {
+      if (unsaved.current) handleSaveRef.current?.();
+    },
+    [],
+  );
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: unified auto-save watches all dirty fields, and looks again when a save settles
   useEffect(() => {
     if (!localStatus || !isDirty) return;
@@ -440,7 +453,10 @@ export function TrackingPanel({
   async function handleRemove() {
     await action.run(async () => {
       await removeEntry.mutateAsync({ wikidataId });
-      router.navigate({ to: "/" });
+      // The title's page stays; its log is empty again.
+      setEntry(null);
+      serverEntry.current = null;
+      syncFromEntry(null);
     });
   }
 
@@ -539,7 +555,7 @@ export function TrackingPanel({
   }, [pendingCompletedStatus, setLocalStatus]);
 
   useTrackingShortcuts({
-    loaded,
+    loaded: loaded && shortcuts,
     notBusy,
     isDirty,
     hasServerEntry: !!serverEntry.current?.status,
@@ -553,7 +569,7 @@ export function TrackingPanel({
 
   if (!loaded) {
     return (
-      <div className="logband">
+      <div className="log">
         <Spinner size={12} />
       </div>
     );
@@ -567,7 +583,7 @@ export function TrackingPanel({
   };
 
   return (
-    <>
+    <div className="log">
       <section className="logband" aria-label="Your log">
         <Choice
           label="Status"
@@ -643,6 +659,6 @@ export function TrackingPanel({
           onRemove={handleRemove}
         />
       )}
-    </>
+    </div>
   );
 }

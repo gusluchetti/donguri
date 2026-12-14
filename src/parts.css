@@ -310,6 +310,53 @@
     color: var(--color-ink-3);
   }
 
+  .seg-small > [role="radio"] {
+    height: var(--control-h-small);
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  /* ─── Poster tile: a poster with one line of title and one of facts under it ─── */
+
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 12px 8px;
+  }
+  .tile {
+    display: block;
+    min-width: 0;
+    /* A long wall is only drawn where it is on screen. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 104px auto 200px;
+  }
+  .tile-poster {
+    display: block;
+    aspect-ratio: 2 / 3;
+    transition:
+      transform 80ms ease-out,
+      box-shadow 80ms ease-out;
+  }
+  .tt {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tk {
+    display: block;
+    font-size: 12px;
+    line-height: 15px;
+    color: var(--color-ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* ─── Tabs: one list seen several ways, the chosen one underlined ─── */
 
   .tabs {
@@ -352,9 +399,10 @@
   }
   .plabel {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 8px;
+    gap: 0 8px;
     margin: 0;
   }
   .plabel > b {
@@ -566,6 +614,10 @@
 
   /* Hover is instant, and only where a pointer can hover. */
   @media (hover: hover) {
+    .tile:hover > .tile-poster {
+      transform: translateY(-2px);
+      box-shadow: 0 2px 0 var(--color-line-strong);
+    }
     .rt tbody tr:hover > td:not(.open) {
       background: var(--color-surface);
     }
