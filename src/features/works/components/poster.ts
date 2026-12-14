@@ -267,19 +267,18 @@ const screens = new Map<string, string>();
 
 /**
  * A screen: marks on a grid that grow along one of eight directions until they merge into a
- * solid field. `turn` is the direction, 0 to 7; `shift` moves where the growth starts, -1 to 1.
+ * solid field. `turn` is the direction, 0 to 7.
  */
 export function growScreen(
   pw: number,
   ph: number,
   pitch: number,
   turn: number,
-  shift: number,
   size = 1,
   shape: Shape = "dots",
 ): string {
   if (size <= 0) return "";
-  const key = `${shape}|${pw}|${ph}|${pitch}|${turn}|${shift}|${size}`;
+  const key = `${shape}|${pw}|${ph}|${pitch}|${turn}|${size}`;
   let screen = screens.get(key);
   if (screen === undefined) {
     const angle = (turn * Math.PI) / 4 + 0.5;
@@ -287,13 +286,12 @@ export function growScreen(
     const ny = Math.sin(angle);
     const lo = Math.min(0, pw * nx) + Math.min(0, ph * ny);
     const span = Math.max(0, pw * nx) + Math.max(0, ph * ny) - lo;
-    const start = 0.06 * shift - 0.04;
     screen = MARKS[shape](
       pw,
       ph,
       pitch,
       (x, y) =>
-        size * Math.min(1, Math.max(0, ((x * nx + y * ny - lo) / span + start) / 0.84)) ** 1.25,
+        size * Math.min(1, Math.max(0, ((x * nx + y * ny - lo) / span - 0.04) / 0.84)) ** 1.25,
     );
     if (screens.size >= 400) screens.clear();
     screens.set(key, screen);
@@ -529,7 +527,7 @@ export function posterSpec(
   const stamp = oklch(stampHex);
   const [first, second] = (work.genre ?? "").split(" ");
   const genre = GENRE[first] ?? [0, 1, 0, stamp[2], 1, 1];
-  // A series shares its tint and the start of its screen; a title on its own has its own.
+  // A series shares its tint; a title on its own has its own.
   const look = hash(POSTER.tint ? seriesOf(work.title) : work.title);
   const tint = POSTER.tint ? Math.round((((look % 21) - 10) / 10) * POSTER.tint) : (look % 7) - 3;
   const hue = Math.round(stamp[2] + genre[0] * POSTER.spread + tint + 360) % 360;
@@ -541,7 +539,6 @@ export function posterSpec(
     POSTER.decadeTurns && work.year
       ? Math.min(7, Math.max(0, Math.floor((work.year - 1950) / 10)))
       : (look >>> 17) % 8;
-  const shift = ((look >>> 20) % 3) - 1;
   const shape = POSTER.shapes ? SHAPE[work.kind ?? "movie"] : "dots";
   const size = POSTER.lettersScreen;
   // Only a large poster has room for a line of data, and only when there is some.
@@ -557,8 +554,8 @@ export function posterSpec(
     ),
     ink: ok((dark ? 0.73 + POSTER.contrast : 0.4 - POSTER.contrast) + genre[2], chroma * 0.66, hue),
     letters: fitTitle(work.title, width, height - foot, POSTER.wobble * temper[4], temper[5]),
-    screen: growScreen(width, height, pitch, turn, shift, size, shape),
-    screenId: `screen-${shape}-${width}-${Math.round(pitch * 10)}-${turn}${shift + 1}-${Math.round(size * 100)}`,
+    screen: growScreen(width, height, pitch, turn, size, shape),
+    screenId: `screen-${shape}-${width}-${Math.round(pitch * 10)}-${turn}-${Math.round(size * 100)}`,
     // The second genre's color; with none, the kind's own, so the kind is never lost.
     screenFill: ok(
       dark ? 0.52 : 0.6,

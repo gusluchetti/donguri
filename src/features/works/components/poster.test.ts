@@ -205,18 +205,16 @@ describe("the small parts", () => {
   });
 
   it("grows a screen from nothing to a solid field, in each shape", () => {
-    const radii = [...growScreen(80, 120, 8, 0, 0).matchAll(/a([\d.]+) /g)].map((m) =>
-      Number(m[1]),
-    );
+    const radii = [...growScreen(80, 120, 8, 0).matchAll(/a([\d.]+) /g)].map((m) => Number(m[1]));
     expect(Math.min(...radii)).toBeGreaterThanOrEqual(0.28);
     // At half the pitch neighbors touch.
     expect(Math.max(...radii)).toBeGreaterThan(4);
     const shapes = (["dots", "lines", "slashes", "squares"] as const).map((shape) =>
-      growScreen(80, 120, 8, 0, 0, 1, shape),
+      growScreen(80, 120, 8, 0, 1, shape),
     );
     expect(new Set(shapes).size).toBe(4);
     for (const screen of shapes) expect(screen).not.toContain("NaN");
-    expect(growScreen(80, 120, 8, 0, 0, 0)).toBe("");
+    expect(growScreen(80, 120, 8, 0, 0)).toBe("");
   });
 
   it("finds the part of a title its sequels share", () => {

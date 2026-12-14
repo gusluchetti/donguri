@@ -38,8 +38,10 @@ function share(id: string, outline: string) {
   shared.append(path);
 }
 
-/** A genre as stored, as a word to print: "sci-fi" is "Sci-fi". */
-const genreWord = (slug: string) => slug[0].toUpperCase() + slug.slice(1).replaceAll("-", " ");
+/** A genre as stored, as words to print: "slice-of-life" is "Slice of life". */
+const ODD_WORDS: Record<string, string> = { "sci-fi": "Sci-fi", rpg: "RPG", mmo: "MMO" };
+const genreWord = (slug: string) =>
+  ODD_WORDS[slug] ?? slug[0].toUpperCase() + slug.slice(1).replaceAll("-", " ");
 
 // Posters are pure functions of their inputs, so each is worked out once. A long scroll
 // through the catalog would grow this without end; past the cap it starts over.
