@@ -399,7 +399,7 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
         )}
 
         <SearchField className="max-sm:hidden" />
-        <button type="button" className="linklike text-cell max-lg:hidden" onClick={randomTitle}>
+        <button type="button" className="linklike text-cell max-lg:hidden" {...randomTitle}>
           Shuffle
         </button>
 
