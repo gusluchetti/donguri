@@ -2,10 +2,8 @@ import {
   Bookmark,
   ChatTeardropDots,
   MagnifyingGlass,
-  Moon,
   SpeakerHigh,
   SpeakerNone,
-  Sun,
   UserCircle,
 } from "@phosphor-icons/react";
 import type { QueryClient } from "@tanstack/react-query";
@@ -23,12 +21,11 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { SessionData } from "~/features/auth/auth.functions";
 import "../app.css";
 import { AcornIcon } from "~/components/AcornIcon";
-import { BackgroundLayers } from "~/components/BackgroundLayers";
 import { Button } from "~/components/Button";
 import { IconButton } from "~/components/IconButton";
 import { LinkButton } from "~/components/LinkButton";
 import { logout } from "~/features/auth/auth.functions";
-import { authOptions, themeOptions } from "~/features/auth/auth.queries";
+import { authOptions } from "~/features/auth/auth.queries";
 import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
@@ -39,10 +36,6 @@ import { ogTags, pageTitle } from "~/lib/og";
 import { checkCatalogFreshness } from "~/lib/query";
 import { countSwitchTap, switchSite } from "~/lib/site-switch";
 import { SoundEngine } from "~/lib/sound";
-import { ThemeProvider, useTheme } from "~/lib/theme";
-
-// Sets data-theme before first paint. Also syncs the cookie for SSR on next visit.
-const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem('dg-theme-pref')||'system';var t=p==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):p;document.documentElement.setAttribute('data-theme',t);document.cookie='dg-theme='+t+';path=/;max-age=34560000;samesite=lax'}catch(e){document.documentElement.setAttribute('data-theme','dark')}})()`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -71,110 +64,62 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: import.meta.env.DEV ? "/favicon-dev.ico" : "/favicon.ico" },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "apple-touch-icon", href: "/icon-180.png" },
-      // Splash screens — light + dark per device
+      // Splash screens, one per device
       // iPhone X/XS/11 Pro: 1125×2436
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1125-2436.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1125-2436.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPhone 12/13/14/15: 1170×2532
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1170-2532.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1170-2532.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPhone 14/15 Plus: 1284×2778
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1284-2778.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1284-2778.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPhone 14/15 Pro: 1179×2556
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1179-2556.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1179-2556.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPhone 14/15 Pro Max: 1290×2796
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1290-2796.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1290-2796.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)",
+          "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)",
       },
       // iPad mini/Air: 1536×2048
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1536-2048.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1536-2048.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)",
+          "(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2)",
       },
       // iPad Pro 11": 1668×2388
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-1668-2388.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-1668-2388.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)",
+          "(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)",
       },
       // iPad Pro 12.9": 2048×2732
       {
         rel: "apple-touch-startup-image",
         href: "/apple-splash-dark-2048-2732.png",
         media:
-          "(prefers-color-scheme: dark) and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        rel: "apple-touch-startup-image",
-        href: "/apple-splash-light-2048-2732.png",
-        media:
-          "(prefers-color-scheme: light) and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)",
+          "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)",
       },
       { rel: "preconnect", href: "https://image.tmdb.org", crossOrigin: "anonymous" },
       { rel: "preconnect", href: "https://s4.anilist.co", crossOrigin: "anonymous" },
@@ -182,11 +127,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
   }),
   beforeLoad: async ({ context }) => {
-    const [auth, theme] = await Promise.all([
-      context.queryClient.ensureQueryData(authOptions()),
-      context.queryClient.ensureQueryData(themeOptions()),
-    ]);
-    return { auth: auth as SessionData | null, theme };
+    const auth = await context.queryClient.ensureQueryData(authOptions());
+    return { auth: auth as SessionData | null };
   },
   loader: async ({ context }) => {
     let trackedIds: Record<string, string | null> = {};
@@ -210,18 +152,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFound,
 });
 
-function RootDocument({ children, theme }: { children: ReactNode; theme: string }) {
+function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
+    <html lang="en">
       <head>
-        {/* The browser bar takes the page's own background (--color-dg-bg) in the theme shown. */}
-        <meta name="theme-color" content={theme === "light" ? "#ece8de" : "#060e13"} />
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script for theme init before paint */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* The browser bar takes the page's own background (--color-dg-bg). */}
+        <meta name="theme-color" content="#060e13" />
         <HeadContent />
       </head>
       <body className="font-body bg-dg-bg m-0 p-0">
-        <BackgroundLayers />
         {children}
         <Scripts />
       </body>
@@ -230,7 +169,7 @@ function RootDocument({ children, theme }: { children: ReactNode; theme: string 
 }
 
 function RootComponent() {
-  const { auth, theme, queryClient } = Route.useRouteContext();
+  const { auth, queryClient } = Route.useRouteContext();
 
   const handleLogout = useCallback(async () => {
     await logout();
@@ -301,135 +240,132 @@ function RootComponent() {
   const [showFeedback, setShowFeedback] = useState(false);
 
   return (
-    <RootDocument theme={theme}>
-      <ThemeProvider initialTheme={theme} queryClient={queryClient}>
-        <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
-        <div
-          className="h-dvh overflow-hidden flex flex-col relative z-[2]"
-          style={{ paddingTop: "env(safe-area-inset-top)" }}
+    <RootDocument>
+      <GlobalShortcuts showHelp={showHelp} setShowHelp={setShowHelp} />
+      <div
+        className="h-dvh overflow-hidden flex flex-col relative z-[2]"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
+        <nav
+          className={`font-body shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
+          style={{
+            background: "var(--nav-bg)",
+            backdropFilter: "blur(16px) saturate(1.3)",
+            WebkitBackdropFilter: "blur(16px) saturate(1.3)",
+            borderBottom: "1px solid var(--color-dg-border-subtle)",
+          }}
         >
-          <nav
-            className={`font-body shrink-0 sticky top-0 z-30 ${auth ? "hidden sm:block" : ""}`}
-            style={{
-              background: "var(--nav-bg)",
-              backdropFilter: "blur(16px) saturate(1.3)",
-              WebkitBackdropFilter: "blur(16px) saturate(1.3)",
-              borderBottom: "1px solid var(--color-dg-border-subtle)",
-            }}
-          >
-            <div className="max-w-[1100px] mx-auto px-g2 sm:px-g3 flex items-center justify-between h-12">
-              <div className="flex items-center gap-1 sm:gap-g1">
-                <Link
-                  to="/"
-                  className="flex items-center no-underline cursor-pointer text-dg-accent"
-                  onClick={() => {
-                    SoundEngine.click();
-                    countSwitchTap();
-                  }}
-                >
-                  <AcornIcon size={24} />
-                </Link>
-                {import.meta.env.DEV && (
-                  <button
-                    type="button"
-                    onClick={switchSite}
-                    title="Go to the live site"
-                    className="dg-press text-[0.65rem] font-bold font-mono text-dg-movie tracking-wider bg-dg-movie/10 border border-dg-movie/30 rounded-sm px-1.5 py-0.5"
-                  >
-                    DEV
-                  </button>
-                )}
-
-                <div className="hidden sm:flex items-center gap-1">
-                  {auth && (
-                    <NavButton to="/" exact>
-                      catalog
-                    </NavButton>
-                  )}
-                  <NavButton to="/search" exact={false}>
-                    search
-                  </NavButton>
-                  {auth && (
-                    <NavButton to="/profile" exact>
-                      profile
-                    </NavButton>
-                  )}
-                  {auth && (
-                    <button
-                      type="button"
-                      onClick={() => setShowFeedback(true)}
-                      className="dg-press no-underline font-body text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border bg-transparent border-transparent text-dg-text-secondary"
-                    >
-                      feedback
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1">
-                {auth ? (
-                  <>
-                    <Link
-                      to="/profile"
-                      className="text-xs text-dg-accent mr-2 no-underline hover:text-dg-accent"
-                      onClick={() => SoundEngine.click()}
-                    >
-                      {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
-                    </Link>
-                    <div className="mx-1 w-px h-4 bg-dg-border" />
-                    <Button variant="ghost" size="compact" onClick={handleLogout}>
-                      sign out
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <SoundToggle />
-                    <ThemeToggle />
-                    <LinkButton
-                      to="/login"
-                      variant="accent"
-                      size="compact"
-                      className="hidden! sm:inline-flex!"
-                      onClick={() => SoundEngine.click()}
-                    >
-                      sign in
-                    </LinkButton>
-                  </>
-                )}
-              </div>
-            </div>
-          </nav>
-          <Outlet />
-          <footer className="hidden sm:block border-t border-dg-border-subtle px-g3 py-g1 font-body shrink-0">
-            <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-dg-text-tertiary">
-              <span className="flex items-center gap-2">
+          <div className="max-w-[1100px] mx-auto px-g2 sm:px-g3 flex items-center justify-between h-12">
+            <div className="flex items-center gap-1 sm:gap-g1">
+              <Link
+                to="/"
+                className="flex items-center no-underline cursor-pointer text-dg-accent"
+                onClick={() => {
+                  SoundEngine.click();
+                  countSwitchTap();
+                }}
+              >
+                <AcornIcon size={24} />
+              </Link>
+              {import.meta.env.DEV && (
                 <button
                   type="button"
-                  onClick={() => setShowHelp(true)}
-                  className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none font-body p-0 text-[0.7rem]"
+                  onClick={switchSite}
+                  title="Go to the live site"
+                  className="dg-press text-[0.65rem] font-bold font-mono text-dg-movie tracking-wider bg-dg-movie/10 border border-dg-movie/30 rounded-sm px-1.5 py-0.5"
                 >
-                  shortcuts (?)
+                  DEV
                 </button>
-              </span>
-              <span>
-                data from{" "}
-                <a
-                  href="https://www.wikidata.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
-                >
-                  Wikidata
-                </a>
-              </span>
-            </div>
-          </footer>
-          <BottomNav onFeedback={() => setShowFeedback(true)} />
-        </div>
+              )}
 
-        {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
-        {auth && <InstallDialog />}
-      </ThemeProvider>
+              <div className="hidden sm:flex items-center gap-1">
+                {auth && (
+                  <NavButton to="/" exact>
+                    catalog
+                  </NavButton>
+                )}
+                <NavButton to="/search" exact={false}>
+                  search
+                </NavButton>
+                {auth && (
+                  <NavButton to="/profile" exact>
+                    profile
+                  </NavButton>
+                )}
+                {auth && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFeedback(true)}
+                    className="dg-press no-underline font-body text-xs tracking-[0.06em] uppercase rounded-sm py-[5px] px-2 sm:px-3 border bg-transparent border-transparent text-dg-text-secondary"
+                  >
+                    feedback
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1">
+              {auth ? (
+                <>
+                  <Link
+                    to="/profile"
+                    className="text-xs text-dg-accent mr-2 no-underline hover:text-dg-accent"
+                    onClick={() => SoundEngine.click()}
+                  >
+                    {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
+                  </Link>
+                  <div className="mx-1 w-px h-4 bg-dg-border" />
+                  <Button variant="ghost" size="compact" onClick={handleLogout}>
+                    sign out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <SoundToggle />
+                  <LinkButton
+                    to="/login"
+                    variant="accent"
+                    size="compact"
+                    className="hidden! sm:inline-flex!"
+                    onClick={() => SoundEngine.click()}
+                  >
+                    sign in
+                  </LinkButton>
+                </>
+              )}
+            </div>
+          </div>
+        </nav>
+        <Outlet />
+        <footer className="hidden sm:block border-t border-dg-border-subtle px-g3 py-g1 font-body shrink-0">
+          <div className="max-w-[1100px] mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[0.7rem] text-dg-text-tertiary">
+            <span className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowHelp(true)}
+                className="dg-press text-dg-text-tertiary hover:text-dg-text-secondary bg-transparent border-none font-body p-0 text-[0.7rem]"
+              >
+                shortcuts (?)
+              </button>
+            </span>
+            <span>
+              data from{" "}
+              <a
+                href="https://www.wikidata.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-dg-text-tertiary underline decoration-dg-border hover:text-dg-text-secondary"
+              >
+                Wikidata
+              </a>
+            </span>
+          </div>
+        </footer>
+        <BottomNav onFeedback={() => setShowFeedback(true)} />
+      </div>
+
+      {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
+      {auth && <InstallDialog />}
     </RootDocument>
   );
 }
@@ -442,10 +378,8 @@ function GlobalShortcuts({
   setShowHelp: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   const navigate = useNavigate();
-  const { toggleTheme } = useTheme();
 
   useHotkey("?", () => setShowHelp((v) => !v));
-  useHotkey(".", toggleTheme);
 
   useHotkeySequence(["G", "C"], () => navigate({ to: "/" }));
   useHotkeySequence(["G", "S"], () => navigate({ to: "/search" }));
@@ -465,8 +399,6 @@ function RootError({ error, reset }: ErrorComponentProps) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Something went wrong · donguri</title>
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script for theme init before paint */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
       <body className="bg-dg-bg m-0 p-0">
@@ -531,22 +463,6 @@ function NavButton({
     >
       {children}
     </Link>
-  );
-}
-
-function ThemeToggle() {
-  const { theme, toggleTheme } = useTheme();
-
-  return (
-    <IconButton
-      size="nav"
-      variant="ghost"
-      onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-      title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-    >
-      {theme === "dark" ? <Sun size={13} weight="bold" /> : <Moon size={13} weight="bold" />}
-    </IconButton>
   );
 }
 

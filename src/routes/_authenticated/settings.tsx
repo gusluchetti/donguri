@@ -1,15 +1,13 @@
-import { ArrowLeft, Monitor, Moon, SpeakerHigh, SpeakerNone, Sun } from "@phosphor-icons/react";
+import { ArrowLeft, SpeakerHigh, SpeakerNone } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/Button";
-import { NavToggle } from "~/components/NavToggle";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
 import { countSwitchTap } from "~/lib/site-switch";
 import { SoundEngine } from "~/lib/sound";
-import { type ThemePreference, useTheme } from "~/lib/theme";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: pageTitle("Settings") }] }),
@@ -39,7 +37,6 @@ function SettingsPage() {
         </div>
 
         <SoundSection />
-        <ThemeSection />
         <ConnectedSignIns />
         <AppSection />
       </div>
@@ -186,32 +183,6 @@ function InstallEntry() {
       <Button variant="secondary" onClick={showInstall} className="self-start">
         add to home screen
       </Button>
-    </section>
-  );
-}
-
-const THEME_OPTIONS: { value: ThemePreference; label: string; icon: React.ReactNode }[] = [
-  { value: "system", label: "System", icon: <Monitor size={14} weight="bold" /> },
-  { value: "dark", label: "Dark", icon: <Moon size={14} weight="bold" /> },
-  { value: "light", label: "Light", icon: <Sun size={14} weight="bold" /> },
-];
-
-function ThemeSection() {
-  const { preference, setThemePreference } = useTheme();
-
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-[0.7rem] font-bold tracking-[0.12em] uppercase text-dg-text-tertiary m-0">
-        theme
-      </h2>
-      <NavToggle
-        options={THEME_OPTIONS}
-        value={preference}
-        onChange={(v) => {
-          setThemePreference(v);
-          SoundEngine.click();
-        }}
-      />
     </section>
   );
 }

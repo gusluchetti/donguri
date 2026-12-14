@@ -8,10 +8,6 @@ body {
   overflow-x: hidden;
 }
 
-img {
-  filter: var(--img-filter);
-}
-
 button,
 input,
 select,
@@ -42,7 +38,7 @@ textarea {
   --spacing-g6: 48px;
   --spacing-g8: 64px;
 
-  /* Dark theme (default) — OLED dark base, hsl(194) teal-blue tint, +2% blue */
+  /* OLED dark base, hsl(194) teal-blue tint, +2% blue */
   --color-dg-bg: #060e13;
   --color-dg-surface: #0b171e;
   --color-dg-elevated: #101e26;
@@ -61,17 +57,11 @@ textarea {
   --color-dg-accent-soft: rgba(232, 112, 46, 0.07);
   --color-dg-accent-glow: rgba(232, 112, 46, 0.13);
 
-  /* Stamp colors (type badges) — dark theme: vivid enough to read on dark bg */
+  /* Stamp colors (type badges): vivid enough to read on dark bg */
   --color-dg-movie: #d4662a;
   --color-dg-tv: #2aaba0;
   --color-dg-anime: #e06868;
   --color-dg-game: #2ea862;
-
-  /* Rating color lightness offset — positive = brighter (dark bg needs this) */
-  --rating-l-offset: 12%;
-
-  /* Image filter — soften brightness in dark mode, neutral in light */
-  --img-filter: brightness(0.85) contrast(1.05);
 
   /* Status colors */
   --color-dg-charted: hsl(50, 42%, 59%);
@@ -80,133 +70,13 @@ textarea {
   --color-dg-stamped: hsl(148, 40%, 58%);
   --color-dg-sealed: hsl(20, 78%, 54%);
   --color-dg-dropped: hsl(170, 10%, 53%);
-
-  /* Seal tier colors */
-  --color-dg-seal-common: #687a78;
-  --color-dg-seal-rare: #5db8a0;
-  --color-dg-seal-legendary: #e8702e;
-
-  /* Onboarding active card backgrounds - dark theme */
-  --dg-onboarding-active-bg-movie: linear-gradient(
-    135deg,
-    hsl(20, 18%, 14%) 0%,
-    hsl(20, 12%, 10%) 100%
-  );
-  --dg-onboarding-active-bg-tv: linear-gradient(
-    135deg,
-    hsl(194, 18%, 14%) 0%,
-    hsl(194, 12%, 10%) 100%
-  );
-  --dg-onboarding-active-bg-anime: linear-gradient(
-    135deg,
-    hsl(0, 18%, 14%) 0%,
-    hsl(0, 12%, 10%) 100%
-  );
-  --dg-onboarding-active-bg-game: linear-gradient(
-    135deg,
-    hsl(148, 18%, 14%) 0%,
-    hsl(148, 12%, 10%) 100%
-  );
-
-  /* Selected cover overlay - dark theme */
-  --dg-onboarding-selected-overlay: rgba(0, 0, 0, 0.4);
-
-  /* Upsell banner background - dark theme */
-  --dg-upsell-banner-bg: linear-gradient(135deg, #1a1208 0%, #2a1a0a 40%, #1a1208 100%);
 }
 
-/* Light theme overrides — must be in @layer base to beat @layer theme */
-/* Atmosphere defaults are also here so light overrides can win (unlayered :root would beat @layer base) */
 @layer base {
   :root {
     color-scheme: dark;
-    --topo-color: rgba(40, 185, 242, 0.07);
-    --grid-color: rgba(40, 185, 242, 0.042);
-    --noise-opacity: 0.2;
-    --grain-blend: soft-light;
     --nav-bg: rgba(6, 14, 19, 0.94);
     --stamp-bg: rgba(255, 255, 255, 0.02);
-    --vignette: radial-gradient(circle at 50% 50%, transparent 35%, var(--color-dg-bg) 90%);
-  }
-
-  [data-theme="light"] {
-    color-scheme: light;
-    --color-dg-bg: #ece8de;
-    --color-dg-surface: #e3ded3;
-    --color-dg-elevated: #d9d3c6;
-    --color-dg-row-hover: #e8e3d8;
-    --color-dg-border-subtle: #ddd7cc;
-    --color-dg-border: #ccc4b5;
-    --color-dg-border-strong: #b8af9e;
-
-    --color-dg-text: #1a1714;
-    --color-dg-text-secondary: #3d3730;
-    --color-dg-text-tertiary: #6b6359;
-    --color-dg-text-muted: #958c80;
-
-    --color-dg-accent: #b84e18;
-    --color-dg-accent-soft: rgba(184, 78, 24, 0.07);
-    --color-dg-accent-glow: rgba(184, 78, 24, 0.13);
-
-    /* Stamp colors — light theme: dark enough to read on light bg */
-    --color-dg-movie: #8b3010;
-    --color-dg-tv: #0f5e55;
-    --color-dg-anime: #6b2222;
-    --color-dg-game: #1a5e38;
-
-    --rating-l-offset: -3%;
-    --img-filter: none;
-
-    --color-dg-charted: hsl(50, 50%, 32%);
-    --color-dg-enroute: hsl(170, 65%, 29%);
-    --color-dg-paused: hsl(33, 10%, 38%);
-    --color-dg-stamped: hsl(148, 50%, 32%);
-    --color-dg-sealed: hsl(20, 78%, 41%);
-    --color-dg-dropped: hsl(33, 8%, 54%);
-
-    --color-dg-seal-common: #6b6359;
-    --color-dg-seal-rare: #1a7a6d;
-    --color-dg-seal-legendary: #b84e18;
-
-    --topo-color: rgba(184, 78, 24, 0.05);
-    --grid-color: rgba(184, 78, 24, 0.035);
-    --noise-opacity: 0.28;
-    --grain-blend: multiply;
-    --nav-bg: rgba(236, 232, 222, 0.92);
-    --stamp-bg: rgba(0, 0, 0, 0.02);
-    --vignette: radial-gradient(
-      ellipse 80% 70% at 50% 45%,
-      transparent 30%,
-      var(--color-dg-bg) 100%
-    );
-
-    /* Onboarding active card backgrounds - light theme */
-    --dg-onboarding-active-bg-movie: linear-gradient(
-      135deg,
-      hsl(20, 25%, 35%) 0%,
-      hsl(20, 18%, 28%) 100%
-    );
-    --dg-onboarding-active-bg-tv: linear-gradient(
-      135deg,
-      hsl(194, 25%, 35%) 0%,
-      hsl(194, 18%, 28%) 100%
-    );
-    --dg-onboarding-active-bg-anime: linear-gradient(
-      135deg,
-      hsl(0, 25%, 35%) 0%,
-      hsl(0, 18%, 28%) 100%
-    );
-    --dg-onboarding-active-bg-game: linear-gradient(
-      135deg,
-      hsl(148, 25%, 35%) 0%,
-      hsl(148, 18%, 28%) 100%
-    );
-
-    /* Selected cover overlay - light theme */
-    --dg-onboarding-selected-overlay: rgba(184, 78, 24, 0.2);
-
-    /* Upsell banner background - light theme */
-    --dg-upsell-banner-bg: linear-gradient(135deg, #f5f0e6 0%, #e8e0d0 40%, #f5f0e6 100%);
   }
 
   .dg-press {
@@ -221,8 +91,6 @@ textarea {
     }
   }
 }
-
-/* ─── Keyframes ─────────────────────────────────────────────────── */
 
 /* ─── Episode grid ─────────────────────────────────────────────── */
 
@@ -256,54 +124,6 @@ textarea {
   mix-blend-mode: multiply;
   pointer-events: none;
   border-radius: inherit;
-}
-
-/* ─── Background atmosphere layers ──────────────────────────────── */
-
-.bg-grid {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image:
-    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px),
-    linear-gradient(0deg, var(--grid-color) 1px, transparent 1px);
-  background-size: 64px 64px;
-  /* Radial mask centered on content area — fades toward edges */
-  mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 85%);
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 85%);
-  filter: blur(0.4px);
-}
-
-.bg-topo {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse 120% 80% at 25% 45%, var(--topo-color), transparent 60%),
-    radial-gradient(ellipse 100% 120% at 75% 60%, var(--topo-color), transparent 55%),
-    radial-gradient(ellipse 140% 80% at 50% 50%, var(--topo-color), transparent 70%);
-  filter: blur(40px);
-}
-
-.bg-vig {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  background: var(--vignette);
-}
-
-.noise {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: var(--noise-opacity);
-  mix-blend-mode: var(--grain-blend);
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 200px;
 }
 
 /* ─── Ink grain effect on stamps ────────────────────────────────── */

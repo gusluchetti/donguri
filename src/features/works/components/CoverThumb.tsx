@@ -4,18 +4,11 @@ import { type PosterSpec, posterSpec } from "./poster";
 /** Image URLs already loaded in this session: a cover that mounts again shows at once. */
 const loadedUrls = new Set<string>();
 
-type Theme = "dark" | "light";
-
-// The theme as the page shows it, read from <html data-theme>. Null on the server and while
-// hydrating, so both render the same markup; the poster is drawn in the next render.
-function subscribeTheme(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-  return () => observer.disconnect();
-}
-const pageTheme = (): Theme =>
-  document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-const noTheme = () => null;
+// False on the server and while hydrating, so both render the same markup; the poster needs
+// the page's colors and is drawn in the next render.
+const subscribeNothing = () => () => {};
+const inBrowser = () => true;
+const onServer = () => false;
 
 /** The CSS variable holding a kind's stamp color; every poster color starts from it. */
 function stampVariable(mediaType: string | undefined): string {
@@ -32,14 +25,13 @@ function specFor(
   title: string,
   year: number | null | undefined,
   variable: string,
-  theme: Theme,
   width: number,
 ): PosterSpec | null {
-  const key = `${theme}|${variable}|${width}|${year ?? ""}|${title}`;
+  const key = `${variable}|${width}|${year ?? ""}|${title}`;
   let spec = specs.get(key);
   if (spec === undefined) {
     const stamp = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
-    spec = /^#[0-9a-f]{6}$/i.test(stamp) ? posterSpec({ title, year }, theme, stamp, width) : null;
+    spec = /^#[0-9a-f]{6}$/i.test(stamp) ? posterSpec({ title, year }, "dark", stamp, width) : null;
     if (specs.size >= MAX_SPECS) specs.clear();
     specs.set(key, spec);
   }
@@ -69,13 +61,13 @@ export function CoverThumb({
   loading = "lazy",
 }: CoverThumbProps) {
   const isLarge = size > 60;
-  const theme = useSyncExternalStore(subscribeTheme, pageTheme, noTheme);
+  const canDraw = useSyncExternalStore(subscribeNothing, inBrowser, onServer);
   // A cover that came from the server starts as a flat color; its poster fades in over it.
   // A cover created in the browser has its poster from the start and needs no fade.
-  const fadeIn = useRef(theme === null).current;
+  const fadeIn = useRef(!canDraw).current;
   const variable = stampVariable(mediaType);
   // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
-  const spec = theme ? specFor(title, year, variable, theme, isLarge ? 80 : size) : null;
+  const spec = canDraw ? specFor(title, year, variable, isLarge ? 80 : size) : null;
 
   const alreadyCached = posterUrl ? loadedUrls.has(posterUrl) : false;
   const [loaded, setLoaded] = useState(alreadyCached || loading === "eager");
