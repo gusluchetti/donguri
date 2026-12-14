@@ -20,6 +20,7 @@ import {
 } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { PageScroll } from "~/components/PageScroll";
 import type { SessionData } from "~/features/auth/auth.functions";
 import "../app.css";
 import { AcornIcon } from "~/components/AcornIcon";
@@ -36,6 +37,7 @@ import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { checkCatalogFreshness } from "~/lib/query";
+import { topIfHere } from "~/lib/scroll";
 import { countSwitchTap, switchSite } from "~/lib/site-switch";
 import { SoundEngine } from "~/lib/sound";
 
@@ -273,6 +275,7 @@ function RootComponent() {
                 onClick={() => {
                   SoundEngine.click();
                   countSwitchTap();
+                  topIfHere("/");
                 }}
               >
                 <AcornIcon size={24} />
@@ -437,7 +440,7 @@ function RootError({ error, reset }: ErrorComponentProps) {
 
 function NotFound() {
   return (
-    <div className="text-ink flex-1 overflow-y-auto flex items-center justify-center">
+    <PageScroll className="flex items-center justify-center">
       <div className="text-center px-4 py-16">
         <p className="font-serif text-[2rem] font-normal text-accent mb-2">404</p>
         <p className="text-[0.9rem] text-ink-2 mb-6">Page not found.</p>
@@ -445,7 +448,7 @@ function NotFound() {
           Go home
         </LinkButton>
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
@@ -469,7 +472,10 @@ function NavButton({
       inactiveProps={{
         className: "bg-transparent border-transparent text-ink-2",
       }}
-      onClick={() => SoundEngine.click()}
+      onClick={() => {
+        SoundEngine.click();
+        topIfHere(to);
+      }}
     >
       {children}
     </Link>
@@ -499,7 +505,10 @@ function BottomNav({ onFeedback }: { onFeedback: () => void }) {
           activeOptions={{ exact: true }}
           activeProps={active}
           inactiveProps={inactive}
-          onClick={() => SoundEngine.click()}
+          onClick={() => {
+            SoundEngine.click();
+            topIfHere("/");
+          }}
         >
           <Bookmark size={22} weight="bold" />
           <span className="text-[0.625rem] uppercase tracking-wider">catalog</span>
@@ -521,7 +530,10 @@ function BottomNav({ onFeedback }: { onFeedback: () => void }) {
           activeOptions={{ exact: true }}
           activeProps={active}
           inactiveProps={inactive}
-          onClick={() => SoundEngine.click()}
+          onClick={() => {
+            SoundEngine.click();
+            topIfHere("/profile");
+          }}
         >
           <UserCircle size={22} weight="bold" />
           <span className="text-[0.625rem] uppercase tracking-wider">profile</span>

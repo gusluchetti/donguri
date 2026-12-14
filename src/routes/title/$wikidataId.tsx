@@ -12,6 +12,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { IconButton } from "~/components/IconButton";
 import { InfoCard } from "~/components/InfoCard";
 import { LinkButton } from "~/components/LinkButton";
+import { PageScroll } from "~/components/PageScroll";
 import { Spinner } from "~/components/Spinner";
 import { entryOptions, trackedIdsOptions } from "~/features/entries/entries.queries";
 import {
@@ -227,7 +228,7 @@ function TitleActions() {
 
 function WorkSkeleton() {
   return (
-    <div className="text-ink flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+    <PageScroll className="overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
       <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
         <InfoCard
           actions={<TitleActions />}
@@ -238,7 +239,7 @@ function WorkSkeleton() {
           </div>
         </InfoCard>
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
@@ -256,7 +257,7 @@ function WorkStubPage({
   const displayType = displayMediaType(stub.mediaType ?? "movie", stub.animationOrigin ?? null);
 
   return (
-    <div className="text-ink flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+    <PageScroll className="overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
       <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
         <InfoCard
           actions={<TitleActions />}
@@ -295,7 +296,7 @@ function WorkStubPage({
           <TrackingPanel wikidataId={stub.wikidataId} mediaType={stub.mediaType ?? undefined} />
         )}
       </div>
-    </div>
+    </PageScroll>
   );
 }
 
@@ -566,7 +567,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
   const summary = data.summary && <Summary {...data.summary} />;
 
   return (
-    <div className="text-ink flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
+    <PageScroll className="overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
       <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
         <InfoCard
           actions={<TitleActions />}
@@ -713,6 +714,6 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
           </div>
         )}
       </div>
-    </div>
+    </PageScroll>
   );
 }
