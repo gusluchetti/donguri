@@ -136,6 +136,30 @@ export function markThroughEpisode(
   return result;
 }
 
+/**
+ * The episode to watch next: the one after the furthest watched, in season order. Null when
+ * every listed episode is watched. Specials (season 0) come after the numbered seasons.
+ */
+export function nextEpisode(
+  seasons: readonly { seasonNumber: number; episodeCount: number | null }[],
+  watched: WatchedEpisodes | null | undefined,
+): { season: number; episode: number } | null {
+  const order = (n: number) => (n === 0 ? Number.POSITIVE_INFINITY : n);
+  const all = [...seasons]
+    .sort((a, b) => order(a.seasonNumber) - order(b.seasonNumber))
+    .flatMap((s) =>
+      Array.from({ length: s.episodeCount ?? 0 }, (_, i) => ({
+        season: s.seasonNumber,
+        episode: i + 1,
+      })),
+    );
+  const seen = (e: { season: number; episode: number }) =>
+    !!watched?.[String(e.season)]?.[String(e.episode)];
+  // After the last episode of all, the next one is whatever was skipped on the way.
+  const last = all.map(seen).lastIndexOf(true);
+  return all[last + 1] ?? all.find((e) => !seen(e)) ?? null;
+}
+
 /** Returns highest N where episodes 1..N are all watched for the given season. */
 export function highestConsecutiveEpisode(
   watched: WatchedEpisodes | null | undefined,

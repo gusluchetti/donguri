@@ -19,8 +19,10 @@ import {
   countWatchedEpisodes,
   currentRunWatched,
   flattenForSave,
+  nextEpisode,
   normalizeRuns,
   type RunWatchedEpisodes,
+  todayISO,
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
@@ -430,6 +432,29 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
     }
   }, [localStatus, currentRunWatchedEps, totalEps]);
 
+  const next = useMemo(
+    () => (hasSeasons ? nextEpisode(data.seasons, currentRunWatchedEps) : null),
+    [hasSeasons, data.seasons, currentRunWatchedEps],
+  );
+  const logNext = () => {
+    if (!next) return;
+    const season = String(next.season);
+    SoundEngine.stamp();
+    handleWatchedEpisodesChange({
+      ...currentRunWatchedEps,
+      [season]: { ...currentRunWatchedEps[season], [String(next.episode)]: todayISO() },
+    });
+  };
+  const progress =
+    totalEps > 0
+      ? {
+          label: next ? `Season ${next.season}, episode ${next.episode}` : "All watched",
+          watched: countWatchedEpisodes(currentRunWatchedEps),
+          total: totalEps,
+          onLogNext: next ? logNext : undefined,
+        }
+      : undefined;
+
   const mediaDisplayType = displayMediaType(data.mediaType, data.animationOrigin);
   const externalLinks = useMemo(() => buildExternalLinks(data), [data]);
   const metaParts = useMemo(() => buildMetaParts(data), [data]);
@@ -541,16 +566,24 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
               isMovie={data.mediaType === "movie"}
               totalEpisodes={totalEps}
               seasons={hasSeasons ? data.seasons : []}
+              progress={progress}
             >
-              {hasSeasons && data.seasons ? (
-                <EpisodeTracker
-                  seasons={data.seasons}
-                  watchedEpisodes={currentRunWatchedEps}
-                  onWatchedChange={handleWatchedEpisodesChange}
-                />
-              ) : isTv ? (
-                <p className="meta m-0 py-2">No episode list yet.</p>
-              ) : null}
+              {isTv && (
+                <section className="mt-4">
+                  {hasSeasons ? (
+                    <EpisodeTracker
+                      seasons={data.seasons}
+                      watchedEpisodes={currentRunWatchedEps}
+                      onWatchedChange={handleWatchedEpisodesChange}
+                    />
+                  ) : (
+                    <>
+                      <SectionHeading>Episodes</SectionHeading>
+                      <p className="meta m-0 py-2">No episode list yet.</p>
+                    </>
+                  )}
+                </section>
+              )}
             </TrackingPanel>
           )}
 

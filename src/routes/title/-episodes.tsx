@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
+import { SectionHeading } from "~/components/SectionHeading";
 import {
   clearSeasonFrom,
   countSeasonWatched,
@@ -512,18 +513,19 @@ export function EpisodeTracker({
   if (!interactive) {
     return (
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs text-ink-3 uppercase tracking-wider m-0">Episodes</h3>
-          {totalEps > 0 && (
-            <span className="text-[0.7rem] text-ink-3 tabular-nums">
-              {totalWatched}/{totalEps}
-            </span>
-          )}
-        </div>
+        <SectionHeading
+          end={
+            totalEps > 0 && (
+              <span className="meta tabular-nums">
+                {totalWatched} of {totalEps}
+              </span>
+            )
+          }
+        >
+          Episodes
+        </SectionHeading>
 
-        {hasIncompleteData && (
-          <div className="text-[0.65rem] text-ink-3 mb-2">some seasons are missing episodes</div>
-        )}
+        {hasIncompleteData && <p className="meta m-0 mb-2">Some seasons are missing episodes.</p>}
 
         {isMultiSeason && (
           <SeriesBar seasons={seasons} watched={watchedEpisodes} activeSeason={activeSeason} />
@@ -562,21 +564,17 @@ export function EpisodeTracker({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs text-ink-3 uppercase tracking-wider m-0">Episodes</h3>
-        <span className="text-xs text-ink-2 tabular-nums">
-          {seasonWatched}/{seasonEpCount}
-          {isMultiSeason && (
-            <span className="text-ink-3 ml-1.5">
-              ({totalWatched}/{totalEps})
-            </span>
-          )}
-        </span>
-      </div>
+      <SectionHeading
+        end={
+          <span className="meta tabular-nums">
+            {seasonWatched} of {seasonEpCount} this season
+          </span>
+        }
+      >
+        Episodes
+      </SectionHeading>
 
-      {hasIncompleteData && (
-        <div className="text-[0.65rem] text-ink-3 mb-2">some seasons are missing episodes</div>
-      )}
+      {hasIncompleteData && <p className="meta m-0 mb-2">Some seasons are missing episodes.</p>}
 
       {isMultiSeason && (
         <div className="mb-3">
