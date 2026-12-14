@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  ChatTeardropDots,
   MagnifyingGlass,
   Moon,
   SpeakerHigh,
@@ -342,12 +343,17 @@ function RootComponent() {
                 )}
 
                 <div className="hidden sm:flex items-center gap-1">
+                  {auth && (
+                    <NavButton to="/" exact>
+                      catalog
+                    </NavButton>
+                  )}
                   <NavButton to="/search" exact={false}>
                     search
                   </NavButton>
                   {auth && (
-                    <NavButton to="/" exact>
-                      catalog
+                    <NavButton to="/profile" exact>
+                      profile
                     </NavButton>
                   )}
                   {auth && (
@@ -420,7 +426,7 @@ function RootComponent() {
               </span>
             </div>
           </footer>
-          <BottomNav />
+          <BottomNav onFeedback={() => setShowFeedback(true)} />
         </div>
 
         {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
@@ -552,7 +558,7 @@ function ThemeToggle() {
   );
 }
 
-function BottomNav() {
+function BottomNav({ onFeedback }: { onFeedback: () => void }) {
   const { auth } = Route.useRouteContext();
   const base =
     "flex-1 flex flex-col items-center justify-center gap-0.5 no-underline py-2 active:scale-95 active:opacity-80";
@@ -573,17 +579,6 @@ function BottomNav() {
     >
       <div className="flex items-stretch h-14">
         <Link
-          to="/search"
-          activeOptions={{ exact: false }}
-          activeProps={active}
-          inactiveProps={inactive}
-          onClick={() => SoundEngine.click()}
-        >
-          <MagnifyingGlass size={22} weight="bold" />
-          <span className="text-[0.625rem] uppercase tracking-wider">search</span>
-        </Link>
-
-        <Link
           to="/"
           activeOptions={{ exact: true }}
           activeProps={active}
@@ -592,6 +587,17 @@ function BottomNav() {
         >
           <Bookmark size={22} weight="bold" />
           <span className="text-[0.625rem] uppercase tracking-wider">catalog</span>
+        </Link>
+
+        <Link
+          to="/search"
+          activeOptions={{ exact: false }}
+          activeProps={active}
+          inactiveProps={inactive}
+          onClick={() => SoundEngine.click()}
+        >
+          <MagnifyingGlass size={22} weight="bold" />
+          <span className="text-[0.625rem] uppercase tracking-wider">search</span>
         </Link>
 
         <Link
@@ -604,6 +610,18 @@ function BottomNav() {
           <UserCircle size={22} weight="bold" />
           <span className="text-[0.625rem] uppercase tracking-wider">profile</span>
         </Link>
+
+        <button
+          type="button"
+          className={`${base} bg-transparent border-0 font-body text-dg-text-tertiary`}
+          onClick={() => {
+            SoundEngine.click();
+            onFeedback();
+          }}
+        >
+          <ChatTeardropDots size={22} weight="bold" />
+          <span className="text-[0.625rem] uppercase tracking-wider">feedback</span>
+        </button>
       </div>
     </nav>
   );

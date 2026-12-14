@@ -1,16 +1,14 @@
-import { ChatText, ClockCounterClockwise, Gear, SignOut } from "@phosphor-icons/react";
+import { ClockCounterClockwise, Gear, SignOut } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { SectionHeader } from "~/components/SectionHeader";
 import { logout } from "~/features/auth/auth.functions";
 import { StatusBadge } from "~/features/entries/components/StatusBadge";
 import { StatusIcon } from "~/features/entries/components/StatusIcon";
 import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
-import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import type { ProfileData } from "~/features/profile/profile.functions";
 import { profileDataOptions } from "~/features/profile/profile.queries";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
@@ -41,7 +39,6 @@ export const Route = createFileRoute("/_authenticated/profile")({
 function ProfilePage() {
   const { data } = useSuspenseQuery(profileDataOptions());
   const { stats, recent, user, daysActive } = data;
-  const [showFeedback, setShowFeedback] = useState(false);
   const handleLogout = useCallback(async () => {
     await logout();
     clear();
@@ -73,16 +70,7 @@ function ProfilePage() {
             <RecentTrail entries={recent} />
           </>
         )}
-        {/* On wider screens feedback is in the top navigation. */}
-        <Button
-          variant="secondary"
-          onClick={() => setShowFeedback(true)}
-          className="sm:hidden self-center"
-        >
-          <ChatText size={16} weight="bold" /> send feedback
-        </Button>
       </div>
-      {showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
     </div>
   );
 }
