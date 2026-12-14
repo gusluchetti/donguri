@@ -57,6 +57,7 @@ export function Landing() {
                   title={item.title}
                   type={displayMediaType(item.mediaType, item.animationOrigin)}
                   year={item.startYear}
+                  genre={item.genres[0]?.id}
                   posterUrl={item.posterUrl}
                 />
               ))}

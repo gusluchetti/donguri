@@ -63,7 +63,13 @@ function TitlesTable({
           const current = work.wikidataId === currentId;
           const cell = (
             <>
-              <CoverThumb title={work.title} year={work.year} mediaType={type} size={16} />
+              <CoverThumb
+                title={work.title}
+                year={work.year}
+                genre={work.genre}
+                mediaType={type}
+                size={16}
+              />
               <span>{work.title}</span>
             </>
           );

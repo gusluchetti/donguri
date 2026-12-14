@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { type PosterSpec, posterSpec } from "./poster";
+import { type NativeText, nativeLetters } from "./poster-native";
 
 /** Image URLs already loaded in this session: a cover that mounts again shows at once. */
 const loadedUrls = new Set<string>();
@@ -18,16 +19,18 @@ function stampVariable(mediaType: string | undefined): string {
 
 // Posters are pure functions of their inputs, so each is worked out once. A long scroll
 // through the catalog would grow this without end; past the cap it starts over.
-const specs = new Map<string, PosterSpec | null>();
+type Drawn = PosterSpec & { native: NativeText[] };
+const specs = new Map<string, Drawn | null>();
 const MAX_SPECS = 2000;
 
 function specFor(
   title: string,
   year: number | null | undefined,
+  genre: string | null | undefined,
   variable: string,
   width: number,
-): PosterSpec | null {
-  const key = `${variable}|${width}|${year ?? ""}|${title}`;
+): Drawn | null {
+  const key = `${variable}|${width}|${year ?? ""}|${genre ?? ""}|${title}`;
   let spec = specs.get(key);
   if (spec === undefined) {
     // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
@@ -35,7 +38,14 @@ function specFor(
       .getPropertyValue(variable)
       .trim()
       .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
-    spec = /^#[0-9a-f]{6}$/i.test(stamp) ? posterSpec({ title, year }, "dark", stamp, width) : null;
+    const drawn = /^#[0-9a-f]{6}$/i.test(stamp)
+      ? posterSpec({ title, year, genre }, "dark", stamp, width)
+      : null;
+    // A title with no Latin letters is set in its own script.
+    spec = drawn && {
+      ...drawn,
+      native: drawn.letters ? [] : nativeLetters(title, drawn.width, drawn.height),
+    };
     if (specs.size >= MAX_SPECS) specs.clear();
     specs.set(key, spec);
   }
@@ -46,6 +56,8 @@ type CoverThumbProps = {
   title: string;
   mediaType?: string;
   year?: number | null;
+  /** The title's first genre, as stored ("sci-fi"): it moves the poster's hue. */
+  genre?: string | null;
   /** Up to 60: a fixed thumbnail for list rows. Above: fills its container. */
   size?: number;
   posterUrl?: string;
@@ -60,6 +72,7 @@ export function CoverThumb({
   title,
   mediaType,
   year,
+  genre,
   size = 36,
   posterUrl,
   loading = "lazy",
@@ -71,7 +84,9 @@ export function CoverThumb({
   const fadeIn = useRef(!canDraw).current;
   const variable = stampVariable(mediaType);
   // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
-  const spec = canDraw ? specFor(title, year, variable, isLarge ? 80 : size) : null;
+  const spec = canDraw ? specFor(title, year, genre, variable, isLarge ? 80 : size) : null;
+  // One poster's letters clip its own ink: the clip needs a name no other poster has.
+  const clip = `poster-${useId().replace(/\W/g, "")}`;
 
   const alreadyCached = posterUrl ? loadedUrls.has(posterUrl) : false;
   const [loaded, setLoaded] = useState(alreadyCached || loading === "eager");
@@ -114,8 +129,35 @@ export function CoverThumb({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <path d={spec.letters} fill={spec.ink} />
-            <path d={spec.dots} fill={spec.dotsFill} style={{ mixBlendMode: spec.dotsBlend }} />
+            <path d={spec.groundDots} fill={spec.groundDotsFill} />
+            <clipPath id={clip} className="font-sans font-black">
+              {spec.letters ? (
+                <path d={spec.letters} />
+              ) : (
+                spec.native.map((part) => (
+                  <text
+                    key={part.transform}
+                    fontSize={part.size.toFixed(1)}
+                    transform={part.transform}
+                    {...(part.centered
+                      ? { textAnchor: "middle", dominantBaseline: "central" }
+                      : {
+                          x: part.x?.toFixed(1),
+                          y: 0,
+                          textLength: part.textLength?.toFixed(1),
+                          lengthAdjust: "spacingAndGlyphs",
+                          rotate: part.rotate,
+                        })}
+                  >
+                    {part.text}
+                  </text>
+                ))
+              )}
+            </clipPath>
+            <g clipPath={`url(#${clip})`}>
+              <rect width={spec.width} height={spec.height} fill={spec.ink} />
+              <path d={spec.lettersDots} fill={spec.lettersDotsFill} />
+            </g>
           </svg>
           <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
         </div>
