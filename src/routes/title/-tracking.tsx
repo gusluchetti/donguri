@@ -559,8 +559,12 @@ export function TrackingPanel({
     );
   }
 
-  // A rating is for something you have started: a planned or archived title carries none.
-  const canRate = localStatus === "started" || localStatus === "done";
+  // Turning the knob on a title with no status puts it in the catalog: a movie as done (you
+  // rate a movie after watching it), anything else as started.
+  const rate = (rating: number | null) => {
+    setLocalRating(rating);
+    if (rating != null && !localStatus) setLocalStatus(isMovie ? "done" : "started");
+  };
 
   return (
     <>
@@ -605,7 +609,7 @@ export function TrackingPanel({
         </div>
         <div className="log-rating">
           <span>Your rating</span>
-          <Knob ref={knob} value={localRating} onChange={setLocalRating} disabled={!canRate} />
+          <Knob ref={knob} value={localRating} onChange={rate} />
         </div>
         {progress?.onLogNext && (
           <Button variant="primary" className="log-action" onClick={progress.onLogNext}>
