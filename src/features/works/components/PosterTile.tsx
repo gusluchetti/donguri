@@ -16,6 +16,7 @@ export const PosterTile = memo(function PosterTile({
   genre,
   posterUrl,
   seen,
+  picked,
   end,
 }: {
   wikidataId: string;
@@ -28,6 +29,8 @@ export const PosterTile = memo(function PosterTile({
   posterUrl?: string | null;
   /** In your catalog: the name is in the seen color. */
   seen?: boolean;
+  /** The tile the keyboard is on, or the one open beside the wall. */
+  picked?: boolean;
   end?: React.ReactNode;
 }) {
   return (
@@ -35,7 +38,7 @@ export const PosterTile = memo(function PosterTile({
       to="/title/$wikidataId"
       params={{ wikidataId }}
       preload="intent"
-      className={cn("tile", seen && "seen")}
+      className={cn("tile", seen && "seen", picked && "picked")}
     >
       <span className="tile-poster">
         <CoverThumb

@@ -1,32 +1,38 @@
 /**
- * How a person likes each list shown: as a table or as posters. The choice is kept in a cookie
+ * How a person likes each list shown: as a table or as posters, and with or without the picked
+ * title opened beside the search results. The choices are kept in a cookie
  * on the device, so the server draws the page that way from the first byte and nothing flips
  * after it loads, and so a choice made with no connection still holds.
  */
 export type ListView = "table" | "posters";
-export type Display = { catalog: ListView; search: ListView };
+export type Display = { catalog: ListView; search: ListView; preview: "shown" | "hidden" };
 
-export const DEFAULT_DISPLAY: Display = { catalog: "posters", search: "table" };
+export const DEFAULT_DISPLAY: Display = { catalog: "posters", search: "table", preview: "shown" };
 export const DISPLAY_COOKIE = "donguri-display";
 /** As long as a browser will keep a cookie. */
 export const DISPLAY_MAX_AGE = 400 * 24 * 60 * 60;
 
-const VIEWS = ["table", "posters"];
+/** What each choice can be. */
+const CHOICES: { [K in keyof Display]: readonly Display[K][] } = {
+  catalog: ["table", "posters"],
+  search: ["table", "posters"],
+  preview: ["shown", "hidden"],
+};
+const NAMES = Object.keys(CHOICES) as (keyof Display)[];
 
-/** Reads the cookie's value; anything it does not know is left at the usual view. */
+/** Reads the cookie's value; anything it does not know is left as it usually is. */
 export function parseDisplay(raw: string | null | undefined): Display {
-  const display = { ...DEFAULT_DISPLAY };
+  const display: Record<string, string> = { ...DEFAULT_DISPLAY };
   for (const part of (raw ?? "").split(".")) {
-    const [list, view] = part.split("-");
-    if ((list === "catalog" || list === "search") && VIEWS.includes(view)) {
-      display[list] = view as ListView;
-    }
+    const [name, value] = part.split("-");
+    const allowed: readonly string[] | undefined = CHOICES[name as keyof Display];
+    if (allowed?.includes(value)) display[name] = value;
   }
-  return display;
+  return display as Display;
 }
 
 export function serializeDisplay(display: Display): string {
-  return `catalog-${display.catalog}.search-${display.search}`;
+  return NAMES.map((name) => `${name}-${display[name]}`).join(".");
 }
 
 /** The cookie's value out of `document.cookie`. */

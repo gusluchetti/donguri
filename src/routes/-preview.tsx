@@ -22,7 +22,7 @@ function PreviewLog({ work }: { work: FullWork }) {
 }
 
 /**
- * The row picked in the search table, opened before it: what the row already knows at once,
+ * The title picked in the search results, opened beside them: what the result already knows at once,
  * then the title's log and facts when they arrive. The title, and "More…" under the facts, open its page.
  */
 export function Preview({
