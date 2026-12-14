@@ -38,6 +38,7 @@ const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] 
     knobs: [
       ["wobble", "Lean of each letter, degrees", 0, 14, 1],
       ["rows", "Most rows", 1, 8, 1],
+      ["wholeWords", "Keep words whole", 0, 20, 0.5],
       ["rowShort", "Shortest a row may be", 0.4, 1, 0.05],
       ["rowTall", "Tallest a row may be", 1, 2, 0.05],
       ["stretch", "Most a row may stretch sideways", 1, 1.6, 0.02],

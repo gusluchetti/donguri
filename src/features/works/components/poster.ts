@@ -80,6 +80,11 @@ export const POSTER = {
   bleedTall: 0.05,
   /** The most rows a title is broken into. */
   rows: 8,
+  /**
+   * How much a row that ends inside a word costs. 1 is the design: a short title may split a
+   * word to set bigger letters. Higher keeps words whole and lets the letters be smaller.
+   */
+  wholeWords: 1,
   /** How short and how tall a row may be beside its neighbors, and how far it may stretch. */
   rowShort: 0.75,
   rowTall: 1.35,
@@ -232,7 +237,7 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
     for (let r = 1; r <= R; r++) {
       const last = r === R ? L : L - (R - r);
       for (let j = r === R ? L : r; j <= last; j++) {
-        const broken = j < L && !wordEnd[j] ? 2.5 : 0;
+        const broken = j < L && !wordEnd[j] ? 2.5 * POSTER.wholeWords : 0;
         let least = 1e9;
         let at = 0;
         for (let i = r - 1; i < j; i++) {
@@ -284,7 +289,7 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
         : total > (1 + bleedTall) * H
           ? ((1 + bleedTall) * H) / total
           : 1;
-    let cost = 0.02 * R + (0.5 * breaks) / R;
+    let cost = 0.02 * R + (0.5 * breaks * POSTER.wholeWords) / R;
     const vy = total * scale < H ? Math.min(1.15, H / (total * scale)) : 1;
     total = gap * (R - 1);
     for (const row of rows) {
