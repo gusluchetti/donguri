@@ -1,8 +1,17 @@
 /**
  * The drawn poster a title wears until the catalog has images (design/README.md, "Posters"):
  * its whole title, punctuation and all, in heavy letters on a ground tinted with the color of its kind, and one
- * halftone screen inside the letters. Genre moves the hue, and the decade turns the screen.
- * Everything is a pure function of the inputs; nothing is stored.
+ * screen inside the letters. What the sheet says about the title:
+ *
+ * - its kind: the color, and the shape of the screen (dots, lines, slashes, squares);
+ * - its first genre: how far the color moves from the kind's, and the letters' temperament;
+ * - its second genre: the color of the screen. With none, the screen is the kind's own color;
+ * - its decade: the side the screen grows from;
+ * - its series: titles that start alike ("Star Wars: …", "Toy Story 2") share a tint and the
+ *   wash across the ground (its color and its corner, on a film and a show alike).
+ *
+ * Everything is a pure function of the inputs; nothing is stored, and nothing is looked up.
+ * A screen does not depend on the title, so each is worked out once and shared.
  *
  * Ported from design/reference/poster. The numbers in `POSTER` are Gustavo's, tuned on the
  * poster bench on 2026-12-14; where they differ from the design's, the designed value is noted.
@@ -45,18 +54,73 @@ const GLYPH_SETS = [0.72, 0.86, 1, 1.2].map((k) => {
 /** One decimal is a tenth of a pixel: finer than a poster is ever drawn. */
 const tenth = (v: number) => Math.round(v * 10) / 10;
 
-/** Per genre: hue offset (-1..1), chroma multiplier, lightness offset, hue of the dot ink. */
-const GENRE: Record<string, [number, number, number, number]> = {
-  comedy: [0.8, 1.15, 0.02, 95],
-  family: [0.5, 1.1, 0.03, 135],
-  sandbox: [0.3, 1, 0.01, 150],
-  adventure: [0.6, 1.1, 0, 70],
-  western: [-0.4, 0.85, -0.01, 55],
-  drama: [-0.3, 0.8, -0.01, 255],
-  romance: [-0.7, 1.05, 0.02, 5],
-  fantasy: [-1, 1, -0.01, 305],
-  "sci-fi": [1, 0.95, -0.02, 215],
-  thriller: [-0.8, 0.7, -0.04, 25],
+/**
+ * Per genre: hue offset (-1..1), chroma multiplier, lightness offset, hue of its screen, how
+ * much the letters lean (times the usual), how tight they sit (times the usual gap).
+ * Every slug of catalog/genres.ts has a row; a test holds the two lists together.
+ */
+const GENRE: Record<string, [number, number, number, number, number, number]> = {
+  drama: [-0.3, 0.8, -0.01, 255, 0.5, 1],
+  comedy: [0.8, 1.15, 0.02, 95, 2.5, 1.1],
+  action: [0.4, 1.15, 0, 30, 1.5, 0.8],
+  adventure: [0.6, 1.1, 0, 70, 1.3, 1],
+  thriller: [-0.8, 0.7, -0.04, 25, 0, 0.6],
+  fantasy: [-1, 1, -0.01, 305, 1.5, 1],
+  "sci-fi": [1, 0.95, -0.02, 215, 0, 1.4],
+  crime: [-0.6, 0.65, -0.04, 50, 0.3, 0.7],
+  romance: [-0.7, 1.05, 0.02, 5, 1.2, 1.1],
+  horror: [-0.9, 0.75, -0.06, 20, 2, 0.6],
+  mystery: [-0.5, 0.7, -0.03, 280, 0.5, 0.9],
+  musical: [0.7, 1.2, 0.02, 330, 2, 1.2],
+  documentary: [0.1, 0.6, 0, 200, 0, 1.2],
+  biography: [-0.1, 0.7, 0, 60, 0.3, 1.1],
+  history: [-0.2, 0.7, -0.01, 45, 0.3, 1],
+  war: [-0.4, 0.6, -0.03, 120, 0.5, 0.8],
+  western: [-0.4, 0.85, -0.01, 55, 1, 1],
+  family: [0.5, 1.1, 0.03, 135, 1.8, 1.1],
+  superhero: [0.9, 1.25, 0.01, 10, 1.5, 0.9],
+  sport: [0.3, 1.1, 0.01, 145, 1, 0.9],
+  "slice-of-life": [0.2, 0.9, 0.03, 160, 0.8, 1.3],
+  mecha: [0.9, 0.9, -0.02, 230, 0, 0.8],
+  soap: [-0.6, 0.95, 0.02, 340, 0.8, 1.1],
+  reality: [0.5, 1.1, 0.02, 40, 1.2, 1],
+  "game-show": [0.8, 1.2, 0.02, 60, 2, 1],
+  "talk-show": [0.2, 0.9, 0.01, 210, 0.5, 1.2],
+  variety: [0.7, 1.15, 0.02, 300, 1.8, 1.1],
+  news: [0, 0.6, 0, 220, 0, 1.2],
+  music: [0.6, 1.15, 0.01, 320, 1.5, 1.1],
+  educational: [0.2, 0.8, 0.02, 180, 0.3, 1.2],
+  rpg: [-0.9, 1, -0.01, 290, 1, 1],
+  strategy: [-0.2, 0.75, -0.01, 190, 0, 1.2],
+  simulation: [0.2, 0.85, 0.01, 170, 0.2, 1.3],
+  shooter: [0.5, 1, -0.03, 15, 0.5, 0.7],
+  platformer: [0.8, 1.2, 0.02, 100, 2.2, 1],
+  racing: [0.7, 1.15, 0, 0, 1.5, 0.7],
+  puzzle: [0.3, 1, 0.02, 265, 0.8, 1.3],
+  fighting: [0.6, 1.2, -0.01, 20, 2, 0.7],
+  stealth: [-0.8, 0.6, -0.05, 240, 0, 0.9],
+  survival: [-0.6, 0.7, -0.04, 110, 1, 0.8],
+  sandbox: [0.3, 1, 0.01, 150, 1, 1],
+  casual: [0.5, 1.1, 0.03, 130, 1.5, 1.2],
+  rhythm: [0.8, 1.25, 0.02, 315, 2.2, 1],
+  party: [0.9, 1.25, 0.03, 80, 2.5, 1.1],
+  "visual-novel": [-0.5, 0.9, 0.02, 350, 0.5, 1.3],
+  mmo: [-0.3, 0.95, 0, 250, 0.8, 1],
+  roguelike: [-0.7, 0.85, -0.03, 300, 1.5, 0.8],
+  lifestyle: [0.3, 0.95, 0.03, 25, 0.8, 1.2],
+  tabletop: [-0.2, 0.8, 0, 35, 0.6, 1.1],
+};
+/** The genres a poster knows, for the test that holds this list to the catalog's. */
+export const POSTER_GENRES = Object.keys(GENRE);
+
+/** The shape of the screen says the kind, as the color does. */
+export type PosterKind = "movie" | "tv" | "anime" | "game";
+type Shape = "dots" | "lines" | "slashes" | "squares";
+const SHAPE: Record<PosterKind, Shape> = {
+  movie: "dots",
+  tv: "lines",
+  anime: "slashes",
+  game: "squares",
 };
 
 /** Every number a poster can be tuned by. A change here changes every poster. */
@@ -71,6 +135,8 @@ export const POSTER = {
   marks: true,
   /** The space between letters and between rows, as a share of the sheet's width. */
   gap: 0.03,
+  /** The space where the title has one, between two words that share a row, as a share. */
+  wordGap: 0.05,
   /** Clear space kept around the title, as a share of the sheet. 0 runs it to the edges. */
   margin: 0.03,
   /** How far a row may run off the sides, and the title off the top and foot, as a share. */
@@ -88,15 +154,21 @@ export const POSTER = {
   rowShort: 0.45,
   rowTall: 1.05,
   stretch: 1.3,
-  /**
-   * How big the dots of the screen in the letters and over the ground grow. 0 is no screen. The
-   * design has both at 1; on one grid and in near colors they read as one layer over the whole
-   * sheet, so the ground has none.
-   */
+  /** How big the marks of the screen inside the letters grow. 0 is no screen. */
   lettersScreen: 0.8,
-  groundScreen: 0,
+  /** The kind picks the screen's shape. Off, every screen is dots. */
+  shapes: true,
+  /** The first genre sets how much the letters lean and how tight they sit. */
+  temperament: true,
+  /** Degrees of hue a series may tint its titles, so they read as a set. 0 is none. */
+  tint: 10,
   /**
-   * The decade turns the screen: the dots grow from another side for each, an eighth of a turn
+   * A soft wash of color across the ground from one corner, the same on every title of a
+   * series: how much lighter than a ground it starts. 0 leaves the ground plain.
+   */
+  wash: 0.14,
+  /**
+   * The decade turns the screen: its marks grow from another side for each, an eighth of a turn
    * a decade from the 1950s and before to the 2020s. Off, or with no year, the title picks.
    */
   decadeTurns: true,
@@ -107,7 +179,7 @@ export const POSTER = {
   /** Pushes the letters lighter and the ground darker by this much lightness. */
   contrast: 0,
 };
-const rad = (degrees: number) => (degrees * Math.PI) / 180;
+const _rad = (degrees: number) => (degrees * Math.PI) / 180;
 
 export function hash(text: string): number {
   let h = 2_166_136_261;
@@ -133,49 +205,115 @@ export function oklch(hex: string): [number, number, number] {
   return [L, Math.sqrt(A * A + B * B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
 }
 
-/** A staggered grid of dots that grow along one direction until they merge into a solid field. */
-type Oklch = [lightness: number, chroma: number, hue: number];
+/** How grown the mark at a place is, 0 to 1. */
+type Grown = (x: number, y: number) => number;
 
-/** OKLCH to sRGB, each channel from 0 to 1, as a browser paints it. */
-function srgb([L, C, H]: Oklch): number[] {
-  const a = C * Math.cos(rad(H));
-  const b = C * Math.sin(rad(H));
-  const l = (L + 0.396_337_777_4 * a + 0.215_803_757_3 * b) ** 3;
-  const m = (L - 0.105_561_345_8 * a - 0.063_854_172_8 * b) ** 3;
-  const s = (L - 0.089_484_177_5 * a - 1.291_485_548 * b) ** 3;
-  return [
-    4.076_741_662_1 * l - 3.307_711_591_3 * m + 0.230_969_929_2 * s,
-    -1.268_438_004_6 * l + 2.609_757_401_1 * m - 0.341_319_396_5 * s,
-    -0.004_196_086_3 * l - 0.703_418_614_7 * m + 1.707_614_701 * s,
-  ].map((linear) => {
-    const v = Math.min(1, Math.max(0, linear));
-    return v <= 0.003_130_8 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
-  });
+/** Each shape's marks for a sheet, as one path. */
+const MARKS: Record<Shape, (pw: number, ph: number, pitch: number, grown: Grown) => string> = {
+  // A staggered grid of dots; at half the pitch neighbors touch.
+  dots(pw, ph, pitch, grown) {
+    let out = "";
+    let row = 0;
+    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
+      for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
+        const r = Math.round(58 * pitch * grown(x, y)) / 100;
+        // A dot too small to see, or wholly off the sheet, is left out of the path.
+        if (r < 0.28 || x + r <= 0 || x - r >= pw || y + r <= 0 || y - r >= ph) continue;
+        const across = Math.round(r * 200) / 100;
+        out += `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 1 0 ${across} 0a${r} ${r} 0 1 0 ${-across} 0`;
+      }
+    }
+    return out;
+  },
+  // The same grid; each slash runs half a pitch along the diagonal and meets the next.
+  slashes(pw, ph, pitch, grown) {
+    const reach = tenth(pitch / 2);
+    let out = "";
+    let row = 0;
+    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
+      for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
+        const d = tenth((pitch / 4) * grown(x, y));
+        if (d < 0.2) continue;
+        out += `M${tenth(x - pitch / 4 - d)} ${tenth(y - pitch / 4 + d)}l${2 * d} ${-2 * d}l${reach} ${reach}l${-2 * d} ${2 * d}z`;
+      }
+    }
+    return out;
+  },
+  // A straight grid with as many marks to the sheet as the dots have.
+  squares(pw, ph, pitch, grown) {
+    const step = pitch / Math.SQRT2;
+    let out = "";
+    for (let y = step / 2; y < ph + step; y += step) {
+      for (let x = step / 2; x < pw + step; x += step) {
+        const half = tenth((step / 2) * grown(x, y));
+        if (half < 0.3) continue;
+        out += `M${tenth(x - half)} ${tenth(y - half)}h${2 * half}v${2 * half}h${-2 * half}z`;
+      }
+    }
+    return out;
+  },
+  // Rows of cells a pitch wide; the thickness steps from cell to cell.
+  lines(pw, ph, pitch, grown) {
+    const step = pitch * 0.62;
+    const wide = tenth(pitch);
+    let out = "";
+    for (let y = step / 2; y < ph + step; y += step) {
+      for (let x = 0; x < pw; x += pitch) {
+        const thick = tenth(step * grown(x + pitch / 2, y));
+        if (thick < 0.4) continue;
+        out += `M${tenth(x)} ${tenth(y - thick / 2)}h${wide}v${thick}h${-wide}z`;
+      }
+    }
+    return out;
+  },
+};
+
+/** Screens already worked out, by everything they depend on. None depends on a title. */
+const screens = new Map<string, string>();
+
+/**
+ * A screen: marks on a grid that grow along one of eight directions until they merge into a
+ * solid field. `turn` is the direction, 0 to 7.
+ */
+export function growScreen(
+  pw: number,
+  ph: number,
+  pitch: number,
+  turn: number,
+  size = 1,
+  shape: Shape = "dots",
+): string {
+  if (size <= 0) return "";
+  const key = `${shape}|${pw}|${ph}|${pitch}|${turn}|${size}`;
+  let screen = screens.get(key);
+  if (screen === undefined) {
+    const angle = (turn * Math.PI) / 4 + 0.5;
+    const nx = Math.cos(angle);
+    const ny = Math.sin(angle);
+    const lo = Math.min(0, pw * nx) + Math.min(0, ph * ny);
+    const span = Math.max(0, pw * nx) + Math.max(0, ph * ny) - lo;
+    screen = MARKS[shape](
+      pw,
+      ph,
+      pitch,
+      (x, y) =>
+        size * Math.min(1, Math.max(0, ((x * nx + y * ny - lo) / span - 0.04) / 0.84)) ** 1.25,
+    );
+    if (screens.size >= 400) screens.clear();
+    screens.set(key, screen);
+  }
+  return screen;
 }
 
-export function growDots(pw: number, ph: number, pitch: number, h: number, size = 1): string {
-  if (size <= 0) return "";
-  const angle = (((h >>> 17) % 8) * Math.PI) / 4 + 0.5;
-  const nx = Math.cos(angle);
-  const ny = Math.sin(angle);
-  const lo = Math.min(0, pw * nx) + Math.min(0, ph * ny);
-  const hi = Math.max(0, pw * nx) + Math.max(0, ph * ny);
-  const shift = 0.06 * (((h >>> 20) % 3) - 1);
-  let out = "";
-  let row = 0;
-  for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
-    for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
-      const t = (x * nx + y * ny - lo) / (hi - lo) + shift;
-      const r =
-        Math.round(58 * size * pitch * Math.min(1, Math.max(0, (t - 0.04) / 0.84)) ** 1.25) / 100;
-      if (r < 0.28) continue;
-      // A dot that lies wholly off the sheet is never seen: leave it out of the path.
-      if (x + r <= 0 || x - r >= pw || y + r <= 0 || y - r >= ph) continue;
-      const across = Math.round(r * 200) / 100;
-      out += `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 1 0 ${across} 0a${r} ${r} 0 1 0 ${-across} 0`;
-    }
-  }
-  return out;
+/**
+ * The part of a title its sequels share: "Star Wars: Episode IV", "Toy Story 2" and "Harry
+ * Potter and the Goblet of Fire" give "star wars", "toy story" and "harry potter". Read from
+ * the title alone, so it costs nothing; it misses a sequel with a name of its own.
+ */
+export function seriesOf(title: string): string {
+  const head = title.split(/:| [-–—] | and the /i)[0];
+  const bare = head.replace(/\s+(?:\d+|[IVX]+|part \w+)$/i, "").trim();
+  return (bare || title).toLowerCase();
 }
 
 type Row = {
@@ -201,7 +339,7 @@ const NOT_SET = /[^A-Z0-9 :'\-.!,&?()/+";#*]/g;
  * stands with. Empty when the title has no Latin letters or digits.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one layout search, kept in step with the design reference
-export function fitTitle(title: string, pw: number, ph: number, wobble: number): string {
+export function fitTitle(title: string, pw: number, ph: number, wobble: number, tight = 1): string {
   const plain = title.normalize("NFD");
   if (!/[A-Za-z0-9]/.test(plain)) return "";
   const words = plain
@@ -218,6 +356,8 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
   const L = letters.length;
   // 1 where a word ends after that many letters.
   const wordEnd = new Uint8Array(L + 1);
+  // How many words have ended by each letter: a row's spaces are one subtraction.
+  const ended = new Uint16Array(L + 1);
   let seen = 0;
   for (const word of words) {
     seen += word.length;
@@ -227,7 +367,9 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
   const inset = pw * POSTER.margin;
   const W = pw - 2 * inset;
   const H = ph - 2 * inset;
-  const gap = Math.max(1, pw * POSTER.gap);
+  const gap = Math.max(1, pw * POSTER.gap * tight);
+  const space = pw * POSTER.wordGap;
+  for (let j = 1; j <= L; j++) ended[j] = ended[j - 1] + wordEnd[j];
   const { bleedSide, bleedTall } = POSTER;
   const shortest = POSTER.rowShort / Math.max(1, POSTER.wholeWords);
   const aspects = GLYPH_SETS.map((set) => [...letters].map((c) => set[c].w / set[c].h));
@@ -272,7 +414,8 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
     const rows: Row[] = [];
     let total = gap * (R - 1);
     for (let k = 0; k < R; k++) {
-      const gaps = gap * (cuts[k + 1] - cuts[k] - 1);
+      const gaps =
+        gap * (cuts[k + 1] - cuts[k] - 1) + space * (ended[cuts[k + 1] - 1] - ended[cuts[k]]);
       let set = 3;
       let aspect = 0;
       for (let v = 0; v < 4; v++) {
@@ -349,7 +492,7 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
         out += `${tenth(cx + px * cos - py * sin)} ${tenth(cy + px * sin + py * cos)}${glyph.between[p + 1]}`;
       }
       out += " ";
-      x += glyph.w * sx + gap;
+      x += glyph.w * sx + gap + (wordEnd[m + 1] && m + 1 < row.to ? space : 0);
     }
     y += row.h * vy + gap;
   });
@@ -359,8 +502,9 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number):
 export type PosterWork = {
   title: string;
   year?: number | null;
-  /** A key of the genre table; anything else leaves the stamp color as it is. */
+  /** The first genre as stored, or the first two with a space between: "sci-fi thriller". */
   genre?: string | null;
+  kind?: PosterKind;
 };
 
 export type PosterSpec = {
@@ -370,16 +514,12 @@ export type PosterSpec = {
   ink: string;
   /** The title's outlines; empty when it has no Latin letters or digits. */
   letters: string;
-  /** The screen inside the letters, and its color. */
-  lettersDots: string;
-  lettersDotsFill: string;
-  /**
-   * The screen over the ground, growing the other way. Its color is its ink already laid on
-   * the ground (screened in the dark theme, multiplied in the light), so drawing it needs no
-   * blend mode.
-   */
-  groundDots: string;
-  groundDotsFill: string;
+  /** The wash across the ground, as a CSS background; empty when the ground is plain. */
+  wash: string;
+  /** The screen inside the letters, a name that every poster with the same screen shares, and its color. */
+  screen: string;
+  screenId: string;
+  screenFill: string;
   gradient: string;
 };
 
@@ -395,41 +535,48 @@ export function posterSpec(
   width: number,
 ): PosterSpec {
   const height = Math.round(width * 1.5);
-  const h = hash(work.title);
   const stamp = oklch(stampHex);
-  const genre = (work.genre && GENRE[work.genre]) || [0, 1, 0, stamp[2]];
-  const hue = Math.round(stamp[2] + genre[0] * POSTER.spread + (h % 7) - 3);
+  const [first, second] = (work.genre ?? "").split(" ");
+  const genre = GENRE[first] ?? [0, 1, 0, stamp[2], 1, 1];
+  // What a series shares comes from this; a title on its own is a series of one.
+  const look = hash(seriesOf(work.title));
+  const tint = Math.round((((look % 21) - 10) / 10) * POSTER.tint);
+  const hue = Math.round(stamp[2] + genre[0] * POSTER.spread + tint + 360) % 360;
   const chroma = Math.max(stamp[1], 0.11) * genre[1] * POSTER.vivid;
   const dark = theme === "dark";
   const ok = (l: number, c: number, hh: number) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${hh})`;
-  const pitch = (width > 60 ? Math.max(5.5, 0.069 * width) : 3.6) * 1.5 * POSTER.pitch;
-  // growDots reads its direction from three bits of the hash: the decade writes them.
-  const decade = Math.min(7, Math.max(0, Math.floor(((work.year ?? 0) - 1950) / 10)));
-  const screen = POSTER.decadeTurns && work.year ? ((h & ~(7 << 17)) | (decade << 17)) >>> 0 : h;
+  const pitch = tenth((width > 60 ? Math.max(5.5, 0.069 * width) : 3.6) * 1.5 * POSTER.pitch);
+  const turn =
+    POSTER.decadeTurns && work.year
+      ? Math.min(7, Math.max(0, Math.floor((work.year - 1950) / 10)))
+      : (look >>> 17) % 8;
+  const shape = POSTER.shapes ? SHAPE[work.kind ?? "movie"] : "dots";
+  const size = POSTER.lettersScreen;
+  const temper = POSTER.temperament ? genre : [0, 0, 0, 0, 1, 1];
   const groundL = (dark ? 0.29 - POSTER.contrast : 0.81 + POSTER.contrast) + genre[2];
-  const groundC = chroma * 0.42;
-  const ground: Oklch = [groundL, groundC, hue];
-  const paper = srgb(ground);
-  const quiet = srgb([dark ? 0.36 : 0.84, 0.09, genre[3]]);
-  const laid = paper.map((under, i) =>
-    Math.round(255 * (dark ? 1 - (1 - under) * (1 - quiet[i]) : under * quiet[i])),
-  );
   return {
     width,
     height,
-    ground: ok(...ground),
+    ground: ok(groundL, chroma * 0.42, hue),
+    // Nothing of the kind or the genre in it: a film and a show of one series match. It fades
+    // to nothing, so the kind's own ground is what the far corner shows.
+    wash: POSTER.wash
+      ? `linear-gradient(${25 + 45 * ((look >>> 3) & 7)}deg, ${ok(
+          dark ? 0.29 + POSTER.wash : 0.81 - POSTER.wash,
+          0.12 * POSTER.vivid,
+          look % 360,
+        )}, transparent 85%)`
+      : "",
     ink: ok((dark ? 0.73 + POSTER.contrast : 0.4 - POSTER.contrast) + genre[2], chroma * 0.66, hue),
-    letters: fitTitle(work.title, width, height, POSTER.wobble),
-    lettersDots: growDots(width, height, pitch, screen, POSTER.lettersScreen),
-    // A darker neighbor of the letter ink, so the title reads as two tones of one color.
-    lettersDotsFill: ok(
+    letters: fitTitle(work.title, width, height, POSTER.wobble * temper[4], temper[5]),
+    screen: growScreen(width, height, pitch, turn, size, shape),
+    screenId: `screen-${shape}-${width}-${Math.round(pitch * 10)}-${turn}-${Math.round(size * 100)}`,
+    // The second genre's color; with none, the kind's own, so the kind is never lost.
+    screenFill: ok(
       dark ? 0.52 : 0.6,
-      Math.max(chroma * 0.9, 0.12 * POSTER.vivid),
-      (hue + 35) % 360,
+      Math.max(stamp[1], 0.12) * POSTER.vivid,
+      Math.round(GENRE[second]?.[3] ?? stamp[2]),
     ),
-    // The same screen from another corner: quiet, in the genre's dot hue.
-    groundDots: growDots(width, height, pitch, screen ^ (1 << 19), POSTER.groundScreen),
-    groundDotsFill: `rgb(${laid.join(" ")})`,
     gradient: `linear-gradient(180deg, rgba(255,255,255,${(POSTER.soft * 0.007).toFixed(3)}) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,${(POSTER.soft * 0.01).toFixed(3)}) 100%)`,
   };
 }

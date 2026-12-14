@@ -4,7 +4,7 @@ import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { PosterTile } from "~/features/works/components/PosterTile";
-import { displayMediaType } from "~/features/works/works.format";
+import { displayMediaType, genrePair } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 
 /** What the catalog holds, by kind. Round figures, updated by hand when they are far off. */
@@ -57,7 +57,7 @@ export function Landing() {
                   title={item.title}
                   type={displayMediaType(item.mediaType, item.animationOrigin)}
                   year={item.startYear}
-                  genre={item.genres[0]?.id}
+                  genre={genrePair(item.genres)}
                   posterUrl={item.posterUrl}
                 />
               ))}
