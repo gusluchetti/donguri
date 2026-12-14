@@ -132,7 +132,7 @@ export function CoverThumb({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <path d={spec.groundDots} fill={spec.groundDotsFill} />
+            {spec.groundDots && <path d={spec.groundDots} fill={spec.groundDotsFill} />}
             <clipPath id={clip} className="font-sans font-black">
               {spec.letters ? (
                 <path d={spec.letters} />
