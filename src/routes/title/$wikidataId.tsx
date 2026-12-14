@@ -19,6 +19,7 @@ import {
   countWatchedEpisodes,
   currentRunWatched,
   flattenForSave,
+  markEpisode,
   nextEpisode,
   normalizeRuns,
   type RunWatchedEpisodes,
@@ -38,7 +39,7 @@ import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
 import { SoundEngine } from "~/lib/sound";
-import { EpisodeTracker } from "./-episodes";
+import { Seasons } from "./-episodes";
 import { TrackingPanel } from "./-tracking";
 
 const rootRoute = getRouteApi("__root__");
@@ -438,12 +439,10 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
   );
   const logNext = () => {
     if (!next) return;
-    const season = String(next.season);
     SoundEngine.stamp();
-    handleWatchedEpisodesChange({
-      ...currentRunWatchedEps,
-      [season]: { ...currentRunWatchedEps[season], [String(next.episode)]: todayISO() },
-    });
+    handleWatchedEpisodesChange(
+      markEpisode(currentRunWatchedEps, next.season, next.episode, todayISO()),
+    );
   };
   const progress =
     totalEps > 0
@@ -550,7 +549,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
         {data.summary && <Lead {...data.summary} />}
 
         <div className="title-body">
-          {auth && (
+          {auth ? (
             <TrackingPanel
               wikidataId={data.wikidataId}
               mediaType={data.mediaType}
@@ -567,41 +566,8 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
               totalEpisodes={totalEps}
               seasons={hasSeasons ? data.seasons : []}
               progress={progress}
-            >
-              {isTv && (
-                <section className="mt-4">
-                  {hasSeasons ? (
-                    <EpisodeTracker
-                      seasons={data.seasons}
-                      watchedEpisodes={currentRunWatchedEps}
-                      onWatchedChange={handleWatchedEpisodesChange}
-                    />
-                  ) : (
-                    <>
-                      <SectionHeading>Episodes</SectionHeading>
-                      <p className="meta m-0 py-2">No episode list yet.</p>
-                    </>
-                  )}
-                </section>
-              )}
-            </TrackingPanel>
-          )}
-
-          {auth && localStatus && (
-            <ActivityTimeline
-              entry={entryQuery.data ?? {}}
-              watchedEpisodes={currentRunWatchedEps}
-              seasons={hasSeasons ? data.seasons : undefined}
             />
-          )}
-
-          <RelatedSections
-            related={data.related}
-            currentId={data.wikidataId}
-            tracked={trackedIds}
-          />
-
-          {!auth && (
+          ) : (
             <p className="m-0 py-2 border-y border-line-strong">
               <LinkButton
                 to="/login"
@@ -615,6 +581,38 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
               to track and rate this title.
             </p>
           )}
+
+          <div className="split">
+            <div>
+              {hasSeasons && (
+                <Seasons
+                  seasons={data.seasons}
+                  watched={auth ? currentRunWatchedEps : undefined}
+                  onWatchedChange={auth ? handleWatchedEpisodesChange : undefined}
+                />
+              )}
+              {isTv && !hasSeasons && (
+                <section className="mt-6">
+                  <SectionHeading>Seasons</SectionHeading>
+                  <p className="meta m-0 py-2">No episode list yet.</p>
+                </section>
+              )}
+              {auth && localStatus && (
+                <ActivityTimeline
+                  entry={entryQuery.data ?? {}}
+                  watchedEpisodes={currentRunWatchedEps}
+                  seasons={hasSeasons ? data.seasons : undefined}
+                />
+              )}
+            </div>
+            <div>
+              <RelatedSections
+                related={data.related}
+                currentId={data.wikidataId}
+                tracked={trackedIds}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </PageScroll>

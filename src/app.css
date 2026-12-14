@@ -51,38 +51,6 @@
 
 /* ─── Episode grid ─────────────────────────────────────────────── */
 
-.ep-grid {
-  display: grid;
-  gap: 0.375rem;
-  grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
-}
-@media (min-width: 640px) {
-  .ep-grid {
-    gap: 0.5rem;
-    grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
-  }
-}
-
-.ep-cell:hover {
-  filter: brightness(1.25);
-}
-.ep-cell:active {
-  filter: brightness(0.85);
-}
-
-.ep-stamped {
-  position: relative;
-}
-.ep-stamped::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
-  pointer-events: none;
-  border-radius: inherit;
-}
-
 /* ─── Ink grain effect on stamps ────────────────────────────────── */
 
 [data-stamp-idx] {
@@ -107,14 +75,6 @@
 }
 
 /* ─── Rating knob ──────────────────────────────────────────────── */
-
-.knob-drag {
-  user-select: none;
-  -webkit-user-select: none;
-}
-.knob-drag:active {
-  cursor: grabbing;
-}
 
 /* Cursor highlight for keyboard navigation */
 .dg-cursor-active {

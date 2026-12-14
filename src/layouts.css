@@ -98,6 +98,16 @@
     height: 44px;
     font-size: 16px;
   }
+  /* Under the log: sections side by side where there is room for two columns of tables. */
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
+  .split > :empty {
+    display: none;
+  }
   /* Under the band: the smaller marks on the left, saving and removing on the right. */
   .logfoot {
     display: flex;
