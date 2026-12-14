@@ -388,7 +388,7 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
 
         <SearchField className="max-sm:hidden" />
         <button type="button" className="linklike text-cell max-lg:hidden" onClick={randomTitle}>
-          Random title
+          Shuffle
         </button>
 
         <nav className="nav ml-auto" aria-label="Main">

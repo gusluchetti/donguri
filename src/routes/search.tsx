@@ -276,7 +276,7 @@ function SearchPage() {
             className="flex-1 max-sm:basis-full"
           />
           <button type="button" className="linklike text-meta sm:hidden" onClick={randomTitle}>
-            Random title
+            Shuffle
           </button>
           <Choice
             label="View"
@@ -298,7 +298,9 @@ function SearchPage() {
         {previewed && (
           <Preview
             item={previewed}
-            meta={factsOf(previewed)}
+            meta={[yearsOf(previewed), previewed.countries[0], lengthOf(previewed)]
+              .filter(Boolean)
+              .join(" \u00b7 ")}
             seen={!!trackedIds[previewed.wikidataId]}
             signedIn={!!auth}
           />
@@ -310,7 +312,6 @@ function SearchPage() {
               <span>Type</span>
               <span className="num">Year</span>
               <span className="c-genre">Genre</span>
-              <span className="c-country">Country</span>
               <span className="num">Length</span>
               <span>{auth ? "Status" : null}</span>
             </div>
@@ -384,15 +385,10 @@ function yearsOf(item: WorkView): string | null {
     : String(item.startYear);
 }
 
-/** The facts that fit on one line under a title: "1989 \u00b7 814 ep". */
-function factsOf(item: WorkView): string {
-  return [yearsOf(item), lengthOf(item)].filter(Boolean).join(" \u00b7 ");
-}
-
 const nameOf = (named: { name: string }) => named.name;
 
 /**
- * One result. From 640 wide it is a table row: poster chip, title, type, year, genre, country, length, status.
+ * One result. From 640 wide it is a table row: poster chip, title, type, year, genre, length, status.
  * Under that it is a taller row: the poster, the title over one line of facts, its status at the end.
  * The title's link covers the whole row either way.
  */
@@ -455,7 +451,6 @@ const Hit = memo(function Hit({
       <span className="max-sm:hidden">{mediaTypeLabel(type)}</span>
       <span className="num max-sm:hidden">{year}</span>
       <span className="c-genre">{item.genres.slice(0, 2).map(nameOf).join(", ")}</span>
-      <span className="c-country">{item.countries[0]}</span>
       <span className="num max-sm:hidden">{length ?? "–"}</span>
       <span className="hit-yours">
         {status

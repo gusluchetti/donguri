@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { EntityRole } from "~/features/works/works.entities";
 import type { FullWork } from "~/features/works/works.functions";
 
@@ -20,8 +20,11 @@ const DETAIL_ROLES: ReadonlySet<EntityRole> = new Set(["subject", "location"]);
 
 const names = (items: { name: string }[]) => items.map((item) => item.name).join(", ");
 
-/** The facts about one title, a row each: who made it, where it ran, its platforms and tags. */
-export function Facts({ work }: { work: FullWork }) {
+/**
+ * The facts about one title, a row each: who made it, where it ran, its platforms and tags.
+ * The long lists open in place, unless `more` says where the rest is to be read.
+ */
+export function Facts({ work, more }: { work: FullWork; more?: ReactNode }) {
   const [showDetails, setShowDetails] = useState(false);
   const hasDetails = work.entities.some((group) => DETAIL_ROLES.has(group.role));
   const entities = showDetails
@@ -49,15 +52,16 @@ export function Facts({ work }: { work: FullWork }) {
           </div>
         )}
       </dl>
-      {hasDetails && (
-        <button
-          type="button"
-          className="linklike text-meta mt-1"
-          onClick={() => setShowDetails(!showDetails)}
-        >
-          {showDetails ? "Fewer facts" : "More facts"}
-        </button>
-      )}
+      {more ??
+        (hasDetails && (
+          <button
+            type="button"
+            className="linklike text-meta mt-1"
+            onClick={() => setShowDetails(!showDetails)}
+          >
+            {showDetails ? "Fewer facts" : "More facts"}
+          </button>
+        ))}
     </>
   );
 }
