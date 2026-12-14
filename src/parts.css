@@ -229,6 +229,79 @@
     opacity: 1;
   }
 
+  /* ─── Kind: the word beside a title, in the kind's color. Never a pill. ─── */
+
+  .kind {
+    font-weight: 700;
+  }
+  .kind[data-kind="movie"] {
+    color: var(--color-movie);
+  }
+  .kind[data-kind="tv"] {
+    color: var(--color-tv);
+  }
+  .kind[data-kind="anime"] {
+    color: var(--color-anime);
+  }
+  .kind[data-kind="game"] {
+    color: var(--color-game);
+  }
+  /* The quiet line under a title: kind, year, length. */
+  .meta {
+    font-size: var(--text-meta);
+    line-height: 17px;
+    color: var(--color-ink-3);
+  }
+
+  /* ─── Infobox: the facts about one title, poster on top ─── */
+
+  .infobox {
+    padding: 8px;
+    background: linear-gradient(to bottom, var(--color-raised-top), var(--color-surface) 96px);
+    border: 1px solid var(--color-line);
+  }
+  .cap {
+    display: block;
+    padding: 0 0 8px;
+    text-align: center;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .facts {
+    margin: 0;
+  }
+  .facts > div {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 8px;
+    padding: 4px 2px;
+    border-top: 1px solid var(--color-line);
+    font-size: 13px;
+    line-height: 17px;
+  }
+  .facts dt {
+    color: var(--color-ink-3);
+  }
+  .facts dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Where the facts come from: the Wikidata id, then the title on other sites. */
+  .src {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    align-items: baseline;
+    margin: 8px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-line);
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+    color: var(--color-ink-3);
+  }
+
   /* ─── Section heading: a serif heading on a rule, its link at the far end ─── */
 
   .mh {

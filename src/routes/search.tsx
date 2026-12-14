@@ -417,7 +417,7 @@ function CatalogPage() {
 
   return (
     <div className="text-ink flex-1 flex flex-col overflow-hidden">
-      <div className="max-w-[1100px] mx-auto w-full px-2 sm:px-6 pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
+      <div className="page pt-2 sm:pt-3 pb-2 flex flex-col gap-2">
         <div className="relative" ref={filterDropdownRef}>
           <SearchBar
             ref={searchRef}
@@ -459,7 +459,7 @@ function CatalogPage() {
       </div>
 
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        <div className="max-w-[1100px] mx-auto w-full px-2 sm:px-6 pb-4 flex-1 flex flex-col min-h-0">
+        <div className="page pb-4 flex-1 flex flex-col min-h-0">
           <div
             className="relative flex-1 min-h-0 border border-line rounded-md overflow-hidden flex flex-col bg-surface"
             style={{ opacity: isSearching ? 0.6 : 1 }}

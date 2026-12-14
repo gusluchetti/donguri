@@ -8,11 +8,11 @@ import {
   useNavigate,
   useRouterState,
 } from "@tanstack/react-router";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "~/components/Button";
-import { InfoCard } from "~/components/InfoCard";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
+import { SectionHeading } from "~/components/SectionHeading";
 import { Spinner } from "~/components/Spinner";
 import { entryOptions, trackedIdsOptions } from "~/features/entries/entries.queries";
 import {
@@ -23,16 +23,15 @@ import {
   type RunWatchedEpisodes,
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
-import { Chips, More } from "~/features/works/components/Chips";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { KindWord } from "~/features/works/components/KindWord";
+import { More } from "~/features/works/components/More";
 import { RelatedSections } from "~/features/works/components/RelatedWorks";
-import { StampBadge } from "~/features/works/components/StampBadge";
 import type { EntityRole } from "~/features/works/works.entities";
 import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
 import type { getWork } from "~/features/works/works.functions";
 import { getRandomWorkId } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
-import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -42,25 +41,10 @@ import { TrackingPanel } from "./-tracking";
 
 const rootRoute = getRouteApi("__root__");
 
-type FullLoaderData = {
-  kind: "full";
-  work: NonNullable<Awaited<ReturnType<typeof getWork>>>;
-};
-
-type StubLoaderData = {
-  kind: "stub";
-  stub: {
-    wikidataId: string;
-    title: string;
-    mediaType: string | null;
-    animationOrigin?: string | null;
-  };
-};
-
-type LoaderData = FullLoaderData | StubLoaderData;
+type Work = NonNullable<Awaited<ReturnType<typeof getWork>>>;
 
 export const Route = createFileRoute("/title/$wikidataId")({
-  loader: async ({ params, context }): Promise<LoaderData> => {
+  loader: async ({ params, context }) => {
     if (context.auth) {
       context.queryClient.ensureQueryData(trackedIdsOptions()).then(
         () => {
@@ -85,48 +69,28 @@ export const Route = createFileRoute("/title/$wikidataId")({
       prefetchImage(work.posterUrl);
     }
 
-    if (work) {
-      return { kind: "full", work };
-    }
-
-    throw new Error("Title not found");
+    if (!work) throw new Error("Title not found");
+    return { work };
   },
   pendingComponent: WorkSkeleton,
   head: ({ loaderData }) => {
-    const title =
-      loaderData?.kind === "full"
-        ? loaderData.work.title
-        : loaderData?.kind === "stub"
-          ? loaderData.stub.title
-          : "WorkView";
+    const work = loaderData?.work;
+    const title = work?.title ?? "Title";
 
     // The year tells a remake from the original, as film sites do.
-    const year = loaderData?.kind === "full" ? loaderData.work.startYear : null;
-    const tab = pageTitle(year ? `${title} (${year})` : title);
-    let description = "";
+    const tab = pageTitle(work?.startYear ? `${title} (${work.startYear})` : title);
+    let description = work?.description ?? "";
     let ogType = "website";
-    let wikidataId = "";
 
-    if (loaderData?.kind === "full") {
-      const m = loaderData.work;
-      wikidataId = m.wikidataId;
-      description = m.description ?? "";
-
-      if (!description) {
-        const parts: string[] = [];
-        if (m.startYear) parts.push(String(m.startYear));
-        parts.push(mediaTypeLabel(m.mediaType));
-        if (m.genres?.length > 0)
-          parts.push(m.genres.map((g: { name: string }) => g.name).join(", "));
-        description = `${parts.join(" \u00b7 ")} \u2014 Track on donguri`;
-      }
-
-      if (m.mediaType === "movie") ogType = "video.movie";
-      else if (m.mediaType === "tv_series") ogType = "video.tv_show";
-    } else if (loaderData?.kind === "stub") {
-      wikidataId = loaderData.stub.wikidataId;
-      description = "Track on donguri";
+    if (work && !description) {
+      const parts: string[] = [];
+      if (work.startYear) parts.push(String(work.startYear));
+      parts.push(mediaTypeLabel(work.mediaType));
+      if (work.genres.length > 0) parts.push(work.genres.map((g) => g.name).join(", "));
+      description = `${parts.join(" \u00b7 ")} \u2014 Track on donguri`;
     }
+    if (work?.mediaType === "movie") ogType = "video.movie";
+    else if (work?.mediaType === "tv_series") ogType = "video.tv_show";
 
     return {
       meta: [
@@ -135,7 +99,7 @@ export const Route = createFileRoute("/title/$wikidataId")({
         ...ogTags({
           title: tab,
           description,
-          path: wikidataId ? `/title/${wikidataId}` : "/search",
+          path: work ? `/title/${work.wikidataId}` : "/search",
           type: ogType,
         }),
       ],
@@ -163,138 +127,58 @@ function useShuffleNav() {
 }
 
 function WorkRoute() {
-  const loaderData = Route.useLoaderData();
-  if (loaderData.kind === "stub") return <WorkStubPage stub={loaderData.stub} />;
-  return <WorkPage wikidataId={loaderData.work.wikidataId} />;
+  const { work } = Route.useLoaderData();
+  return <WorkPage wikidataId={work.wikidataId} />;
 }
 
-const INFO_CARD_CLASS = "rounded border border-line bg-surface mb-6 sm:mb-8";
-const INFO_CARD_PAD = "clamp(8px, 2%, 16px)";
-
-// Same size as the shuffle button on the search page; the card pins them to its corner.
-const ACTION_CLASS = "-ml-px";
-
-/**
- * The opening of the Wikipedia article, with the link and license notice its license asks for.
- * In the card's column on a wide screen it is one justified block, cut with an ellipsis at the
- * number of lines that fit beside the poster, so it never makes the card taller.
- */
-function Summary({ text, article }: { text: string; article: string }) {
-  const source = (
-    <a
-      href={`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      title="Text from Wikipedia, under the CC BY-SA 4.0 license"
-      className="text-xs text-ink-3 hover:text-accent no-underline whitespace-nowrap"
-    >
-      wikipedia, cc by-sa {"\u2197"}
-    </a>
-  );
+/** The opening of the Wikipedia article, with the link and license notice its license asks for. */
+function Lead({ text, article }: { text: string; article: string }) {
   return (
-    <div className="text-[0.8rem] text-ink-2 leading-relaxed">
-      <p className="m-0 lg:text-justify lg:hyphens-auto lg:line-clamp-14">
-        {text} <span className="lg:hidden">{source}</span>
-      </p>
-      <div className="hidden lg:block text-right">{source}</div>
-    </div>
+    <p className="title-lead">
+      {text}{" "}
+      <a
+        href={`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Text from Wikipedia, under the CC BY-SA 4.0 license"
+        className="text-meta whitespace-nowrap"
+      >
+        Wikipedia, CC BY-SA
+      </a>
+    </p>
   );
 }
 
 /**
- * Top right of the title card: shuffle, and "back" once this title was reached from another
- * one (a shuffle or a related title). Search is in the navigation, so it is not repeated here.
+ * Beside the title: shuffle, and "back" once this title was reached from another one (a shuffle
+ * or a related title).
  */
 function TitleActions() {
   const back = useNavBack();
   const shuffle = useShuffleNav();
   const cameFromTitle = useRouterState({ select: (state) => state.location.state.back === true });
   return (
-    <>
+    <div className="flex flex-none gap-1.5">
       {/* History state only exists in the browser, so the server never draws this one. */}
       <ClientOnly>
         {cameFromTitle && (
-          <Button icon title="Back to the previous title" onClick={back} className={ACTION_CLASS}>
-            <ArrowLeft size={17} weight="bold" />
+          <Button icon size="small" title="Back to the previous title" onClick={back}>
+            <ArrowLeft size={14} />
           </Button>
         )}
       </ClientOnly>
-      <Button icon title="Random title" onClick={shuffle} className={ACTION_CLASS}>
-        <Shuffle size={17} weight="bold" />
+      <Button icon size="small" title="Random title" onClick={shuffle}>
+        <Shuffle size={14} />
       </Button>
-    </>
+    </div>
   );
 }
 
 function WorkSkeleton() {
   return (
-    <PageScroll className="overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
-      <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
-        <InfoCard
-          actions={<TitleActions />}
-          posterSlot={<div className="w-full h-full bg-surface" />}
-        >
-          <div className="flex items-center justify-center h-full">
-            <Spinner />
-          </div>
-        </InfoCard>
-      </div>
-    </PageScroll>
-  );
-}
-
-function WorkStubPage({
-  stub,
-}: {
-  stub: {
-    wikidataId: string;
-    title: string;
-    mediaType: string | null;
-    animationOrigin?: string | null;
-  };
-}) {
-  const { auth } = rootRoute.useRouteContext();
-  const displayType = displayMediaType(stub.mediaType ?? "movie", stub.animationOrigin ?? null);
-
-  return (
-    <PageScroll className="overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
-      <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
-        <InfoCard
-          actions={<TitleActions />}
-          posterSlot={
-            <CoverThumb title={stub.title} mediaType={displayType} size={160} loading="eager" />
-          }
-        >
-          {stub.mediaType && (
-            <div>
-              <StampBadge type={displayType} />
-            </div>
-          )}
-          <h1
-            className="font-serif font-normal m-0 leading-[1.15] tracking-[-0.03em]"
-            style={{ fontSize: "clamp(1.4rem, 4vw, 2.25rem)" }}
-          >
-            {stub.title}
-          </h1>
-          <p className="text-[0.8rem] text-ink-3 m-0">
-            This title is not in donguri yet. Its details will appear after the next update from
-            Wikidata.
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            <a
-              href={`https://www.wikidata.org/wiki/${stub.wikidataId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-accent/70 no-underline py-1 px-2 border border-accent/15 rounded-sm lowercase"
-            >
-              Wikidata {"\u2197"}
-            </a>
-          </div>
-        </InfoCard>
-
-        {auth && (
-          <TrackingPanel wikidataId={stub.wikidataId} mediaType={stub.mediaType ?? undefined} />
-        )}
+    <PageScroll>
+      <div className="page py-16 flex justify-center">
+        <Spinner />
       </div>
     </PageScroll>
   );
@@ -302,25 +186,23 @@ function WorkStubPage({
 
 /** What each kind of link from a work is called on its page. */
 const ENTITY_LABELS: Record<EntityRole, string> = {
-  director: "director",
-  creator: "creator",
-  composer: "music",
-  developer: "developer",
-  publisher: "publisher",
-  company: "studio",
-  broadcaster: "network",
-  subject: "about",
-  location: "set in",
+  director: "Director",
+  creator: "Creator",
+  composer: "Music",
+  developer: "Developer",
+  publisher: "Publisher",
+  company: "Studio",
+  broadcaster: "Network",
+  subject: "About",
+  location: "Set in",
 };
 
 /** Long lists few readers want at a glance: shown once asked for. */
 const DETAIL_ROLES: ReadonlySet<EntityRole> = new Set(["subject", "location"]);
 
-type Fact = { text: string; more?: string[]; bold?: boolean; hint?: string };
+type Fact = { text: string; more?: string[]; hint?: string };
 
-function buildExternalLinks(
-  data: NonNullable<Awaited<ReturnType<typeof getWork>>>,
-): { label: string; url: string }[] {
+function buildExternalLinks(data: Work): { label: string; url: string }[] {
   const links: { label: string; url: string }[] = [];
   const isAnime = data.animationOrigin === "anime";
   const isGame = data.mediaType === "game";
@@ -364,7 +246,7 @@ function buildExternalLinks(
   return links;
 }
 
-function buildMetaParts(data: NonNullable<Awaited<ReturnType<typeof getWork>>>): Fact[] {
+function buildMetaParts(data: Work): Fact[] {
   const parts: Fact[] = [];
   if (data.startYear) {
     parts.push({
@@ -372,7 +254,6 @@ function buildMetaParts(data: NonNullable<Awaited<ReturnType<typeof getWork>>>):
         data.endYear && data.endYear !== data.startYear
           ? `${data.startYear}\u2013${data.endYear}`
           : String(data.startYear),
-      bold: true,
       // The full dates, as far as Wikidata knows them, on hover.
       hint: [data.released, data.ended].filter(Boolean).join(" \u2013 ") || undefined,
     });
@@ -456,25 +337,20 @@ function ActivityTimeline({
   if (visible.length === 0) return null;
 
   return (
-    <div className={INFO_CARD_CLASS} style={{ padding: INFO_CARD_PAD }}>
-      <h3 className="text-[0.7rem] text-ink-3 uppercase tracking-wider m-0 mb-3">Activity</h3>
-      <div className="space-y-1.5">
-        {visible.map((item) => {
-          return (
-            <div
-              key={`${item.label}-${item.date}`}
-              className="flex items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-line-strong" />
-                <span className="text-[0.75rem] text-ink-2">{item.label}</span>
-              </div>
-              <span className="text-[0.65rem] text-ink-3 tabular-nums shrink-0">{item.date}</span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <section className="mt-6">
+      <SectionHeading>Activity</SectionHeading>
+      <ul className="m-0 p-0 list-none text-cell">
+        {visible.map((item) => (
+          <li
+            key={`${item.label}-${item.date}`}
+            className="flex justify-between gap-2 py-1 border-b border-line text-ink-2"
+          >
+            {item.label}
+            <span className="text-meta text-ink-3 tabular-nums whitespace-nowrap">{item.date}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -562,17 +438,19 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
   const entities = showDetails
     ? data.entities
     : data.entities.filter((group) => !DETAIL_ROLES.has(group.role));
-
-  // Beside the facts on a wide screen, among them on a narrow one.
-  const summary = data.summary && <Summary {...data.summary} />;
+  const names = (items: { name: string }[]) => items.map((item) => item.name).join(", ");
+  // What the title is, in a line: its genres, after Wikidata's own description when there is
+  // no opening from Wikipedia to say the same at length.
+  const about = [data.summary ? null : data.description, names(data.genres)]
+    .filter(Boolean)
+    .join(". ");
 
   return (
-    <PageScroll className="overflow-x-hidden [scrollbar-gutter:stable_both-edges]">
-      <div className="max-w-[1100px] mx-auto px-2 sm:px-6 pt-2 sm:pt-3 pb-6 sm:pb-8">
-        <InfoCard
-          actions={<TitleActions />}
-          aside={summary}
-          posterSlot={
+    <PageScroll>
+      <div className="page title-page">
+        <aside className="infobox">
+          <b className="cap">{data.title}</b>
+          <div className="title-poster aspect-[2/3]">
             <CoverThumb
               title={data.title}
               year={data.startYear}
@@ -581,138 +459,130 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
               size={160}
               loading="eager"
             />
-          }
-        >
-          <StampBadge type={mediaDisplayType} />
-          <h1
-            className="font-serif font-normal m-0 leading-[1.15] tracking-[-0.03em]"
-            style={{ fontSize: "clamp(1.4rem, 4vw, 2.25rem)" }}
-          >
-            {data.title}
-          </h1>
-          {data.originalTitle && (
-            <p className="text-[0.85rem] text-ink-2 m-0">{data.originalTitle}</p>
-          )}
-          {metaParts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.9rem] text-ink-3">
-              {metaParts.map((part, i) => (
-                <span
-                  key={part.text}
-                  title={part.hint}
-                  className={cn("flex items-center gap-2", part.bold && "font-bold text-ink-2")}
-                >
-                  {i > 0 && (
-                    <span className="hidden sm:inline" aria-hidden>
-                      &middot;
-                    </span>
-                  )}
-                  {part.text}
-                  {part.more && <More names={part.more} />}
-                </span>
-              ))}
-            </div>
-          )}
-          {data.platforms.length > 0 && <Chips items={data.platforms} max={1} />}
-          {data.genres.length > 0 && <Chips items={data.genres} />}
-          {data.tags.length > 0 && <Chips items={data.tags} quiet />}
-          {summary && <div className="lg:hidden">{summary}</div>}
-          {entities.length > 0 && (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 m-0 text-xs">
-              {entities.map((group) => (
-                <Fragment key={group.role}>
-                  <dt className="text-ink-3">{ENTITY_LABELS[group.role]}</dt>
-                  <dd className="m-0 text-ink-2">
-                    {group.items.map((item) => item.name).join(", ")}
-                  </dd>
-                </Fragment>
-              ))}
-            </dl>
-          )}
-          {hasDetails && (
-            <button
-              type="button"
-              onClick={() => setShowDetails(!showDetails)}
-              className="self-start p-0 bg-transparent border-0 cursor-pointer text-xs text-ink-3 hover:text-accent"
-            >
-              {showDetails ? "less" : "more"}
-            </button>
-          )}
-          <div className="flex flex-wrap gap-1.5 sm:mt-auto">
-            {externalLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-accent/70 no-underline py-1 px-2 border border-accent/15 rounded-sm lowercase"
-              >
-                {link.label} {"\u2197"}
-              </a>
-            ))}
           </div>
-        </InfoCard>
+          <div className="title-about">
+            <SectionHeading>About</SectionHeading>
+            <dl className="facts">
+              {entities.map((group) => (
+                <div key={group.role}>
+                  <dt>{ENTITY_LABELS[group.role]}</dt>
+                  <dd>{names(group.items)}</dd>
+                </div>
+              ))}
+              {data.platforms.length > 0 && (
+                <div>
+                  <dt>Platforms</dt>
+                  <dd>{names(data.platforms)}</dd>
+                </div>
+              )}
+              {data.tags.length > 0 && (
+                <div>
+                  <dt>Tags</dt>
+                  <dd>{names(data.tags)}</dd>
+                </div>
+              )}
+            </dl>
+            {hasDetails && (
+              <button
+                type="button"
+                className="linklike text-meta mt-1"
+                onClick={() => setShowDetails(!showDetails)}
+              >
+                {showDetails ? "Fewer facts" : "More facts"}
+              </button>
+            )}
+            <p className="src">
+              <span className="font-mono text-[11.5px]">{data.wikidataId}</span>
+              {externalLinks.map((link) => (
+                <a key={link.label} href={link.url} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                </a>
+              ))}
+            </p>
+          </div>
+        </aside>
 
-        {auth && (
-          <TrackingPanel
-            wikidataId={data.wikidataId}
-            mediaType={data.mediaType}
-            statusState={{ value: localStatus, set: setLocalStatus }}
-            favoriteState={{ value: localIsFavorite, set: setLocalIsFavorite }}
-            replayCountState={{ value: localReplayCount, set: setLocalReplayCount }}
-            watchedEpisodesState={{
-              value: flattenedForSave as WatchedEpisodes,
-              set: handleWatchedEpisodesSet,
-            }}
-            watchedAtState={{ value: localWatchedAt, set: setLocalWatchedAt }}
-            onRewatch={handleRewatch}
-            isMovie={data.mediaType === "movie"}
-            totalEpisodes={totalEps}
-            seasons={hasSeasons ? data.seasons : []}
-          >
-            {hasSeasons && data.seasons ? (
-              <EpisodeTracker
-                seasons={data.seasons}
-                watchedEpisodes={currentRunWatchedEps}
-                onWatchedChange={handleWatchedEpisodesChange}
-              />
-            ) : isTv ? (
-              <div className="text-[0.7rem] text-ink-3 py-2">no episode list yet</div>
-            ) : null}
-          </TrackingPanel>
-        )}
+        <header className="title-head">
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="m-0 font-serif text-[24px] leading-[28px] font-medium sm:text-title">
+              {data.title}
+            </h1>
+            <TitleActions />
+          </div>
+          {data.originalTitle && <p className="m-0 text-ink-2">{data.originalTitle}</p>}
+          <p className="meta m-0 mt-0.5">
+            <KindWord type={mediaDisplayType} />
+            {metaParts.map((part) => (
+              <span key={part.text} title={part.hint}>
+                {" \u00b7 "}
+                {part.text}
+                {part.more && <More names={part.more} className="ml-1" />}
+              </span>
+            ))}
+          </p>
+          {about && <p className="m-0 mt-1">{about}</p>}
+        </header>
+        {data.summary && <Lead {...data.summary} />}
 
-        {auth && localStatus && (
-          <ActivityTimeline
-            entry={entryQuery.data ?? {}}
-            watchedEpisodes={currentRunWatchedEps}
-            seasons={hasSeasons ? data.seasons : undefined}
+        <div className="title-body">
+          {auth && (
+            <TrackingPanel
+              wikidataId={data.wikidataId}
+              mediaType={data.mediaType}
+              statusState={{ value: localStatus, set: setLocalStatus }}
+              favoriteState={{ value: localIsFavorite, set: setLocalIsFavorite }}
+              replayCountState={{ value: localReplayCount, set: setLocalReplayCount }}
+              watchedEpisodesState={{
+                value: flattenedForSave as WatchedEpisodes,
+                set: handleWatchedEpisodesSet,
+              }}
+              watchedAtState={{ value: localWatchedAt, set: setLocalWatchedAt }}
+              onRewatch={handleRewatch}
+              isMovie={data.mediaType === "movie"}
+              totalEpisodes={totalEps}
+              seasons={hasSeasons ? data.seasons : []}
+            >
+              {hasSeasons && data.seasons ? (
+                <EpisodeTracker
+                  seasons={data.seasons}
+                  watchedEpisodes={currentRunWatchedEps}
+                  onWatchedChange={handleWatchedEpisodesChange}
+                />
+              ) : isTv ? (
+                <p className="meta m-0 py-2">No episode list yet.</p>
+              ) : null}
+            </TrackingPanel>
+          )}
+
+          {auth && localStatus && (
+            <ActivityTimeline
+              entry={entryQuery.data ?? {}}
+              watchedEpisodes={currentRunWatchedEps}
+              seasons={hasSeasons ? data.seasons : undefined}
+            />
+          )}
+
+          <RelatedSections
+            related={data.related}
+            currentId={data.wikidataId}
+            tracked={trackedIds}
           />
-        )}
 
-        <RelatedSections related={data.related} currentId={data.wikidataId} tracked={trackedIds} />
-
-        {!auth && (
-          <div
-            className="rounded mb-6 sm:mb-8 px-4 sm:px-6 py-4 sm:py-6"
-            style={{
-              background: "var(--color-surface)",
-              border: "1px solid color-mix(in srgb, var(--color-accent) 20%, transparent)",
-            }}
-          >
-            <p className="text-[0.85rem] sm:text-[0.9rem] text-ink-2 m-0">
+          {!auth && (
+            <p className="m-0 py-2 border-y border-line-strong">
               <LinkButton
                 to="/login"
                 variant="primary"
                 size="small"
                 onClick={() => SoundEngine.click()}
-                className="mr-1.5"
+                className="mr-2"
               >
                 Sign in
-              </LinkButton>{" "}
+              </LinkButton>
               to track and rate this title.
             </p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </PageScroll>
   );

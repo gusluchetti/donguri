@@ -257,9 +257,7 @@ function RootComponent() {
         <TopBar onFeedback={() => setShowFeedback(true)} />
         <Outlet />
         <footer className="max-sm:hidden shrink-0 border-t border-line">
-          <div
-            className={`${PAGE_WIDTH} h-8 flex items-center justify-between text-meta text-ink-3`}
-          >
+          <div className="page h-8 flex items-center justify-between text-meta text-ink-3">
             <button type="button" className="linklike" onClick={() => setShowHelp(true)}>
               Shortcuts (?)
             </button>
@@ -346,9 +344,6 @@ function NotFound() {
   );
 }
 
-/** The bar and footer are as wide as the pages under them, so their edges line up. */
-const PAGE_WIDTH = "max-w-[1100px] mx-auto w-full px-4 sm:px-6";
-
 /** The pages the phone's bottom bar leads to. Anywhere else, a phone offers "back" instead. */
 const TAB_PATHS = ["/", "/search", "/profile"];
 
@@ -370,7 +365,7 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
 
   return (
     <header className="bar">
-      <div className={`${PAGE_WIDTH} h-full flex items-stretch gap-4 sm:gap-6`}>
+      <div className="page h-full flex items-stretch gap-4 sm:gap-6">
         {offersBack && (
           <button
             type="button"
