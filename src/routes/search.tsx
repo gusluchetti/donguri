@@ -299,7 +299,7 @@ function SearchPage() {
             onChange={(kind) => handleTypeChange(kind === "all" ? undefined : kind)}
             className="flex-1 max-sm:basis-full"
           />
-          <button type="button" className="linklike text-meta sm:hidden" onClick={randomTitle}>
+          <button type="button" className="linklike text-meta sm:hidden" {...randomTitle}>
             Shuffle
           </button>
           <span className="ml-auto flex items-center gap-4 max-sm:my-2">
