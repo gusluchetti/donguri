@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -107,7 +108,7 @@ export const works = pgTable(
     /** File name of the logo on Wikimedia Commons, where Wikidata names one. */
     logo: text("logo"),
 
-    /** Number of Wikipedia editions with an article; the stand-in ordering until scores exist. */
+    /** Number of Wikimedia sites with a page about the work; a signal of the popularity score. */
     sitelinks: integer("sitelinks").notNull().default(0),
     wikidataRevision: bigint("wikidata_revision", { mode: "number" }),
     /** Hash of what the importer last wrote, so a re-run can skip works that did not change. */
@@ -117,9 +118,7 @@ export const works = pgTable(
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => [
-    // Both serve listWorkRows, which must order by "sitelinks desc nulls last" to use them:
-    // that is how Postgres stores a descending index column unless told otherwise.
-    index("idx_works_kind_sitelinks").on(table.kind, table.sitelinks.desc(), table.id),
+    // The importer reads works best known first (refresh, summaries).
     index("idx_works_sitelinks").on(table.sitelinks.desc(), table.id),
     partialDate("works_release_date_precision", "release_date", "release_precision"),
     partialDate("works_end_date_precision", "end_date", "end_precision"),
@@ -325,9 +324,34 @@ export const workSummaries = pgTable("work_summaries", {
 });
 
 /**
+ * How well known a work is (see catalog/popularity.ts). One column per outside signal, as the
+ * source gives it, and the one `score` made from all of them: 0 to 1, the share of its kind a
+ * work outranks. A new signal is a new column here and a line in SIGNALS there.
+ *
+ * Apart from `works` because these numbers change every week for most works, and a row here is
+ * a few bytes where a row there is a page of text. `sitelinks` stays on `works`: it arrives
+ * with the rest of the Wikidata item.
+ */
+export const workPopularity = pgTable(
+  "work_popularity",
+  {
+    workId: text("work_id")
+      .primaryKey()
+      .references(() => works.id, { onDelete: "cascade" }),
+    /** QRank: page views of the work's Wikimedia pages over the past 52 weeks. */
+    views: bigint("views", { mode: "number" }).notNull().default(0),
+    /** Null until the work is first scored, minutes after it arrives. */
+    score: doublePrecision("score"),
+  },
+  // Serves listWorkRows, which must order by "score desc nulls last" to use it.
+  (table) => [index("idx_work_popularity_score").on(table.score.desc(), table.workId)],
+);
+
+/**
  * One row per searchable title of a work, already normalized (see `searchKey`). Narrow on
  * purpose: type-ahead reads only this table, then joins the handful of hits back to `works`.
- * `rank` is a copy of the work's ordering value so results sort without touching `works`.
+ * `rank` is the work's popularity score as a whole number (see `searchRank`), copied here so
+ * results sort without touching another table.
  *
  * `shorthand` rows are not titles: abbreviations ("lotr") and the names of the collections a
  * work is in (see works.shorthand.ts). They match only when typed in full, so they are left

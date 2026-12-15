@@ -10,12 +10,15 @@
  * names (names of the people, places, subjects and companies works point at),
  * summaries (the opening of each work's English Wikipedia article),
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
- * Wikidata's episode items; also run by update and reconcile).
+ * Wikidata's episode items; also run by update and reconcile),
+ * popularity (page views from QRank when it has a newer file, then every work scored again;
+ * --force reads the file again).
  * status prints the last run of each stage.
  */
 import { dumpStage } from "./dump";
 import { paths } from "./files";
 import { loadStage } from "./load";
+import { popularityStage } from "./popularity";
 import { lastRuns, recordRun } from "./runs";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
 import { summariesStage } from "./summaries";
@@ -47,10 +50,11 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   names: namesStage,
   summaries: summariesStage,
   episodes: (options) => episodesStage(options),
+  popularity: popularityStage,
 };
 const CHAINS: Record<string, string[]> = {
-  all: ["fetch", "classify", "load", "episodes", "names", "summaries"],
-  bootstrap: ["dump", "classify", "load", "episodes", "names", "summaries"],
+  all: ["fetch", "classify", "load", "popularity", "episodes", "names", "summaries"],
+  bootstrap: ["dump", "classify", "load", "popularity", "episodes", "names", "summaries"],
 };
 
 function parseArgs(argv: string[]) {

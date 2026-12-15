@@ -1,0 +1,311 @@
+/**
+ * How well known each work is: one score from several signals, kept current without anyone
+ * running anything by hand.
+ *
+ *   popularity   daily from cron: ask QRank whether it has a newer file (it publishes one a
+ *                week); if so, take the page views of our works from it; then score again
+ *   rescore      at the end of every stage that writes works (see `finish` in load.ts), so a
+ *                new work, or one whose sitelinks changed, is scored within the same run
+ *
+ * The score is 0 to 1: the share of its kind a work outranks. Each signal is put on a log
+ * scale from 0 to 1 within the kind (a work with ten times the views is a step up, not ten
+ * times as far up), the signals are added by their shares, and works are ranked by the sum.
+ * Works the sum cannot tell apart are ordered by how many outside catalogs list them.
+ *
+ * To add a signal: a column on `work_popularity`, a line in SIGNALS, and a stage that fills the
+ * column and ends with `rescore()`.
+ *
+ * Search and the browse lists read stored numbers through indexes, so nothing here runs when a
+ * person searches.
+ */
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, rmSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
+import { createInterface } from "node:readline";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { createGunzip } from "node:zlib";
+import { and, desc, eq, type SQL, sql } from "drizzle-orm";
+import { getDb } from "~/db";
+import { importRuns, WORK_KINDS, type WorkKind, works } from "~/db/schema";
+import { paths } from "./files";
+import type { Counts, StageOptions } from "./stages";
+
+interface Signal {
+  /** A number per work, larger for better known. `w` is works, `p` is work_popularity. */
+  value: SQL;
+  /** Its share of the score for each kind. The shares of a kind add up to 1. */
+  share: Record<WorkKind, number>;
+}
+
+/**
+ * Views say what people look up now, so they lift this year's releases; sitelinks say how
+ * widely a work has been written about, so they hold the classics up. At 60:40 the top of
+ * each kind is a mix of both (measured on the full catalog, 2026-12-15).
+ */
+export const SIGNALS: Record<string, Signal> = {
+  views: { value: sql`coalesce(p.views, 0)`, share: { movie: 0.6, tv: 0.6, game: 0.6 } },
+  sitelinks: { value: sql`w.sitelinks`, share: { movie: 0.4, tv: 0.4, game: 0.4 } },
+};
+
+/**
+ * A stored score is replaced when the work's share-above (1 - score) has changed by more than
+ * this fraction: one place for a work near 50th, twenty places near 1,000th. Most scores drift
+ * by a hair every week as others move around them; writing each of those would rewrite 1.7 of
+ * the 2.2 million search rows weekly, where this writes some 26,000 (measured between the
+ * QRank files of 2026-12-06 and 2026-12-13).
+ */
+export const MOVED = 0.02;
+
+/** `work_search.rank` is a whole number; this many steps tell apart every place in a kind. */
+const RANK_STEPS = 1_000_000_000;
+/** A score as search stores it. A work not scored yet sorts last. */
+export const searchRank = (score: number | null | undefined): number =>
+  Math.round((score ?? 0) * RANK_STEPS);
+const searchRankSql = sql`round(coalesce(p.score, 0) * ${sql.raw(String(RANK_STEPS))})::integer`;
+
+function blend(): SQL {
+  const terms = Object.values(SIGNALS).map(({ value, share }) => {
+    const shares = sql.join(
+      WORK_KINDS.map((kind) => sql`when ${kind} then ${sql.raw(String(share[kind]))}`),
+      sql` `,
+    );
+    return sql`(case w.kind ${shares} else 0 end)
+      * coalesce(ln(1 + ${value}) / nullif(ln(1 + max(${value}) over (partition by w.kind)), 0), 0)`;
+  });
+  return sql.join(terms, sql` + `);
+}
+
+/**
+ * Score every work from the signals as they stand, store the scores that moved, and give
+ * search the new numbers. Every search row is compared with its work's score, whichever scores
+ * moved, so the two cannot stay out of step whatever wrote them last.
+ */
+export async function rescore(): Promise<Counts> {
+  return getDb().transaction(async (tx) => {
+    await tx.execute(sql`
+      create temporary table scored on commit drop as
+      select id as work_id,
+             percent_rank() over (partition by kind order by blend, outside_ids, id) as score
+      from (
+        select w.id, w.kind, ${blend()} as blend,
+               (select count(*) from work_external_ids e where e.work_id = w.id) as outside_ids
+        from works w
+        left join work_popularity p on p.work_id = w.id
+      ) signals`);
+    const moved = await tx.execute(sql`
+      with stored as (
+        insert into work_popularity as p (work_id, score)
+        select s.work_id, s.score from scored s
+        where not exists (select 1 from work_popularity p where p.work_id = s.work_id)
+        returning 1
+      ), replaced as (
+        update work_popularity p set score = s.score
+        from scored s
+        where s.work_id = p.work_id
+          and (p.score is null
+            or abs(s.score - p.score) > ${sql.raw(String(MOVED))} * (1 - greatest(s.score, p.score)))
+        returning 1
+      )
+      select 1 from stored union all select 1 from replaced`);
+    const [{ searchRows }] = await tx.execute<{ searchRows: number }>(sql`
+      with written as (
+        update work_search s set rank = ${searchRankSql}
+        from work_popularity p
+        where p.work_id = s.work_id and s.rank <> ${searchRankSql}
+        returning 1
+      )
+      select count(*)::int as "searchRows" from written`);
+    const [{ total }] = await tx.select({ total: sql<number>`count(*)::int` }).from(works);
+    return { scored: total, scoresMoved: moved.length, searchRows };
+  });
+}
+
+// ── QRank ───────────────────────────────────────────────────────────────────
+
+/**
+ * QRank (https://qrank.toolforge.org, CC0): for every Wikidata item, the page views of its
+ * pages on all Wikimedia projects over the 52 most recent complete weeks. A new file comes
+ * out once a week; `datapackage.json` names it, with its checksum.
+ */
+const QRANK = "https://qrank.toolforge.org/download/";
+const USER_AGENT = "donguri-import-bot/2.0 (https://donguri.app)";
+/** A file that knows this much fewer of our works than the last one did is a bad file. */
+export const MIN_VIEWS_SHARE = 0.5;
+
+export interface QrankFile {
+  version: string;
+  url: string;
+  sha256: string;
+}
+
+export async function latestQrank(): Promise<QrankFile> {
+  const response = await fetch(`${QRANK}datapackage.json`, {
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`QRank answered ${response.status} for datapackage.json`);
+  const described = (await response.json()) as {
+    version?: string;
+    resources?: { name: string; path: string; hash?: string }[];
+  };
+  const file = described.resources?.find((resource) => resource.name === "qrank");
+  const sha256 = file?.hash?.match(/^sha256:([0-9a-f]{64})$/)?.[1];
+  if (!described.version || !file || !sha256) {
+    throw new Error("QRank's datapackage.json does not name a ranking file with a checksum");
+  }
+  return { version: described.version, url: new URL(file.path, QRANK).href, sha256 };
+}
+
+/** Download to `path`, and refuse a file that is not the one QRank described. */
+async function download(file: QrankFile, path: string): Promise<void> {
+  const response = await fetch(file.url, { headers: { "User-Agent": USER_AGENT } });
+  if (!response.ok || !response.body) throw new Error(`QRank answered ${response.status}`);
+  await mkdir(dirname(path), { recursive: true });
+  const hash = createHash("sha256");
+  await pipeline(
+    Readable.fromWeb(response.body as never),
+    async function* (chunks: AsyncIterable<Buffer>) {
+      for await (const chunk of chunks) {
+        hash.update(chunk);
+        yield chunk;
+      }
+    },
+    createWriteStream(path),
+  );
+  if (hash.digest("hex") !== file.sha256) {
+    rmSync(path, { force: true });
+    throw new Error("the QRank file does not match its checksum");
+  }
+}
+
+/**
+ * The views of the wanted items, read from a gzipped "Entity,QRank" file a line at a time: the
+ * file lists 34 million items and never has to fit in memory.
+ */
+export async function readViews(
+  path: string,
+  wanted: ReadonlySet<string>,
+): Promise<{ views: Map<string, number>; items: number }> {
+  const lines = createInterface({
+    input: createReadStream(path).pipe(createGunzip()),
+    crlfDelay: Infinity,
+  });
+  const views = new Map<string, number>();
+  let items = 0;
+  let first = true;
+  for await (const line of lines) {
+    if (first) {
+      first = false;
+      if (line.trim() !== "Entity,QRank") {
+        throw new Error(`not a QRank file: it starts with "${line.slice(0, 40)}"`);
+      }
+      continue;
+    }
+    items++;
+    const comma = line.indexOf(",");
+    const id = line.slice(0, comma);
+    if (!wanted.has(id)) continue;
+    const count = Number(line.slice(comma + 1));
+    if (Number.isSafeInteger(count) && count > 0) views.set(id, count);
+  }
+  return { views, items };
+}
+
+/**
+ * Store the views of every work: those in `views` get their number, the rest get 0. Returns
+ * how many rows changed.
+ */
+export async function storeViews(views: ReadonlyMap<string, number>): Promise<number> {
+  const entries = [...views];
+  return getDb().transaction(async (tx) => {
+    await tx.execute(
+      sql`create temporary table qrank (wikidata_id text primary key, views bigint not null) on commit drop`,
+    );
+    for (let i = 0; i < entries.length; i += 20_000) {
+      const batch = entries.slice(i, i + 20_000);
+      await tx.execute(sql`
+        insert into qrank
+        select * from unnest(
+          ${sql.param(batch.map(([id]) => id))}::text[],
+          ${sql.param(batch.map(([, count]) => count))}::bigint[]
+        )`);
+    }
+    const changed = await tx.execute(sql`
+      with known as (
+        select w.id as work_id, coalesce(q.views, 0) as views
+        from works w left join qrank q on q.wikidata_id = w.wikidata_id
+      ), added as (
+        insert into work_popularity as p (work_id, views)
+        select k.work_id, k.views from known k
+        where not exists (select 1 from work_popularity p where p.work_id = k.work_id)
+        returning 1
+      ), replaced as (
+        update work_popularity p set views = k.views
+        from known k
+        where k.work_id = p.work_id and p.views <> k.views
+        returning 1
+      )
+      select 1 from added union all select 1 from replaced`);
+    return changed.length;
+  });
+}
+
+/** The version of the QRank file whose views are stored, or null when none has been loaded. */
+async function storedQrankVersion(): Promise<string | null> {
+  const [run] = await getDb()
+    .select({ counts: importRuns.counts })
+    .from(importRuns)
+    .where(
+      and(
+        eq(importRuns.stage, "popularity"),
+        eq(importRuns.ok, true),
+        sql`jsonb_exists(${importRuns.counts}, 'qrankLoaded')`,
+      ),
+    )
+    .orderBy(desc(importRuns.startedAt))
+    .limit(1);
+  const version = run?.counts?.qrankLoaded;
+  return typeof version === "string" ? version : null;
+}
+
+export async function popularityStage(options: StageOptions): Promise<Counts> {
+  const db = getDb();
+  const latest = await latestQrank();
+  const stored = await storedQrankVersion();
+  let loaded: Counts = {};
+  if (latest.version === stored && !options.force) {
+    options.log(`QRank ${latest.version} is already loaded`);
+  } else {
+    options.log(`QRank ${latest.version} (stored: ${stored ?? "none"}); downloading`);
+    await download(latest, paths.qrank);
+    try {
+      const stored = await db.select({ wikidataId: works.wikidataId }).from(works);
+      const { views, items } = await readViews(
+        paths.qrank,
+        new Set(stored.map((work) => work.wikidataId)),
+      );
+      const [{ before }] = await db.execute<{ before: number }>(
+        sql`select count(*)::int as before from work_popularity where views > 0`,
+      );
+      if (views.size < before * MIN_VIEWS_SHARE) {
+        throw new Error(
+          `the QRank file knows ${views.size} of our works, where ${before} have views now; left as it was`,
+        );
+      }
+      const viewsChanged = await storeViews(views);
+      // Recorded under its own key, so a run that only scored again does not hide it.
+      loaded = {
+        qrankLoaded: latest.version,
+        qrankItems: items,
+        withViews: views.size,
+        viewsChanged,
+      };
+    } finally {
+      rmSync(paths.qrank, { force: true });
+    }
+  }
+  const scored = await rescore();
+  await db.execute(sql`analyze work_popularity, work_search`);
+  return { qrank: latest.version, ...loaded, ...scored };
+}

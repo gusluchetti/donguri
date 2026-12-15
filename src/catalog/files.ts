@@ -32,6 +32,8 @@ export const paths = {
   works: join(dataDir, "works.jsonl"),
   rejects: join(dataDir, "rejects.jsonl"),
   dumpPatterns: join(dataDir, "dump-patterns.txt"),
+  /** Downloaded by the popularity stage and deleted once read. */
+  qrank: join(dataDir, "qrank.csv.gz"),
 };
 
 export function readLines(path: string): string[] {
