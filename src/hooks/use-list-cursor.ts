@@ -18,17 +18,19 @@ export function useListCursor({
   const [selectedIndex, setSelectedIndex] = useState(-1);
 
   // Reset when item count drops (new search/filter)
-  const prevCount = useRef(itemCount);
+  const count = useRef(itemCount);
   useEffect(() => {
-    if (itemCount < prevCount.current) setSelectedIndex(-1);
-    prevCount.current = itemCount;
+    if (itemCount < count.current) setSelectedIndex(-1);
+    count.current = itemCount;
   }, [itemCount]);
 
+  // The picked row is brought on screen when the pick moves, and only then: more rows arriving
+  // under a row picked long ago must not pull the list back up to it.
   useEffect(() => {
-    if (selectedIndex >= 0 && selectedIndex < itemCount) {
+    if (selectedIndex >= 0 && selectedIndex < count.current) {
       virtualizer.scrollToIndex(selectedIndex, { align: "auto" });
     }
-  }, [selectedIndex, itemCount, virtualizer]);
+  }, [selectedIndex, virtualizer]);
 
   useEffect(() => {
     if (selectedIndex >= 0 && selectedIndex >= itemCount - 5 && hasNextPage) {

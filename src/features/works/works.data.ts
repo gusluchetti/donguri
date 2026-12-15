@@ -23,7 +23,8 @@ export interface WorkPage {
   nextCursor: string | null;
 }
 
-const CURSOR = /^([01](?:\.\d+)?(?:e-\d+)?):([0-9A-Z]{26})$/;
+// A score as JavaScript writes it: "1", "0.25", and "5.5e-7" for the very smallest.
+const CURSOR = /^(\d(?:\.\d+)?(?:e-\d+)?):([0-9A-Z]{26})$/;
 
 /**
  * Keyset-paged list, best known first. The cursor is "<score>:<id>" of the last row; works not
