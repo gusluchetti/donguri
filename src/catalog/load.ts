@@ -23,6 +23,7 @@ import {
   wikidataRedirects,
   workEntities,
   workExternalIds,
+  workPopularity,
   workRelations,
   workSearch,
   workSummaries,
@@ -41,6 +42,7 @@ import {
   isWork,
 } from "./classify";
 import { inBatches, paths, readJsonl, requireFile, streamJsonl } from "./files";
+import { rescore, searchRank } from "./popularity";
 import type { Counts, Reject, StageOptions } from "./stages";
 
 const BATCH = 500;
@@ -89,7 +91,8 @@ interface SearchedWork {
   title: string;
   kind: ClassifiedWork["kind"];
   isAnime: boolean;
-  sitelinks: number;
+  /** Its popularity score as search stores it (see `searchRank`). */
+  rank: number;
 }
 
 /**
@@ -128,7 +131,7 @@ async function writeShorthand(db: Writer, searched: SearchedWork[]): Promise<num
       term,
       kind: w.kind,
       isAnime: w.isAnime,
-      rank: w.sitelinks,
+      rank: w.rank,
       shorthand: true,
     })),
   );
@@ -158,13 +161,15 @@ async function refreshMembers(collectionIds: string[], tally: Tally): Promise<vo
       title: works.title,
       kind: works.kind,
       isAnime: works.isAnime,
-      sitelinks: works.sitelinks,
+      score: workPopularity.score,
     })
     .from(collectionMembers)
     .innerJoin(works, sql`${works.wikidataId} = ${collectionMembers.workWikidataId}`)
+    .leftJoin(workPopularity, sql`${workPopularity.workId} = ${works.id}`)
     .where(inArray(collectionMembers.collectionWikidataId, collectionIds));
-  for (let i = 0; i < members.length; i += BATCH) {
-    tally.searchTerms += await writeShorthand(db, members.slice(i, i + BATCH));
+  const searched = members.map((work) => ({ ...work, rank: searchRank(work.score) }));
+  for (let i = 0; i < searched.length; i += BATCH) {
+    tally.searchTerms += await writeShorthand(db, searched.slice(i, i + BATCH));
   }
 }
 
@@ -356,6 +361,18 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     await tx.delete(workTitles).where(inArray(workTitles.workId, workIds));
     await tx.delete(workExternalIds).where(inArray(workExternalIds.workId, workIds));
     await tx.delete(workSearch).where(inArray(workSearch.workId, workIds));
+    // A work keeps its place in search while its rows are rewritten; a new one is last until
+    // `finish` scores it, and has its row here from the start so the browse lists show it.
+    await tx
+      .insert(workPopularity)
+      .values(workIds.map((workId) => ({ workId })))
+      .onConflictDoNothing();
+    const scores = await tx
+      .select({ workId: workPopularity.workId, score: workPopularity.score })
+      .from(workPopularity)
+      .where(inArray(workPopularity.workId, workIds));
+    const rankById = new Map(scores.map((row) => [row.workId, searchRank(row.score)]));
+    const rankOf = (wikidataId: string) => rankById.get(idByQid.get(wikidataId) as string) ?? 0;
 
     const titleRows = batch.flatMap((w) =>
       w.titles.map((t) => ({ workId: idByQid.get(w.wikidataId) as string, ...t })),
@@ -374,7 +391,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
         term,
         kind: w.kind,
         isAnime: w.isAnime,
-        rank: w.sitelinks,
+        rank: rankOf(w.wikidataId),
       })),
     );
     // Postgres caps a statement at 65,535 parameters; these rows have 3–5 columns each.
@@ -430,7 +447,11 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     // After the memberships, which decide what a work inherits from its collections.
     const shorthand = await writeShorthand(
       tx,
-      batch.map((w) => ({ ...w, id: idByQid.get(w.wikidataId) as string })),
+      batch.map((w) => ({
+        ...w,
+        id: idByQid.get(w.wikidataId) as string,
+        rank: rankOf(w.wikidataId),
+      })),
     );
     tally.relations += memberRows.length + relationRows.length + entityRows.length;
     tally.upserted += rows.length;
@@ -525,12 +546,14 @@ export async function applyRedirects(
 
 export async function finish(tally: Tally): Promise<Counts> {
   const db = getDb();
+  // New works get their score, and works whose sitelinks changed a new one.
+  const { scoresMoved } = await rescore();
   // Fresh statistics, or the planner keeps treating a just-filled table as empty.
   await db.execute(
-    sql`analyze works, work_titles, work_external_ids, work_search, seasons, episodes, collections, collection_members, work_relations, work_entities`,
+    sql`analyze works, work_titles, work_external_ids, work_search, work_popularity, seasons, episodes, collections, collection_members, work_relations, work_entities`,
   );
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
-  return { ...tally, worksInDatabase: total };
+  return { ...tally, scoresMoved, worksInDatabase: total };
 }
 
 /** Load works held in memory: the seed catalog, fixtures, tests. */

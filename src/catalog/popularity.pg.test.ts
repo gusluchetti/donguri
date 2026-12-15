@@ -1,0 +1,137 @@
+import { eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { getDb } from "~/db";
+import { workPopularity, workSearch, works } from "~/db/schema";
+import { listWorkRows } from "~/features/works/works.data";
+import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
+import entitiesJson from "./fixtures/entities.json";
+import refsJson from "./fixtures/refs.json";
+import { loadWorks } from "./load";
+import { MOVED, rescore, searchRank, storeViews } from "./popularity";
+import type { WikidataEntity } from "./wikidata";
+
+// Made-up ids, so a catalog already in the database is left alone. Scores are places among
+// every work of the kind, so the tests compare these three with each other, not with numbers.
+const CLASSIC = "Q990000000071";
+const NEW_HIT = "Q990000000072";
+const OBSCURE = "Q990000000073";
+const IDS = [CLASSIC, NEW_HIT, OBSCURE];
+
+function fixture(wikidataId: string, title: string, sitelinks: number): ClassifiedWork {
+  const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
+  const result = classify(entities.Q25188, refsJson as Refs);
+  if (!result.ok || !isWork(result.item)) throw new Error("fixture rejected");
+  return {
+    ...result.item,
+    wikidataId,
+    kind: "game",
+    isAnime: false,
+    title,
+    originalTitle: null,
+    titles: [],
+    externalIds: [],
+    collections: [],
+    sitelinks,
+  };
+}
+
+const cleanup = () => getDb().delete(works).where(inArray(works.wikidataId, IDS));
+
+async function stored(wikidataId: string) {
+  const [row] = await getDb()
+    .select({ id: works.id, views: workPopularity.views, score: workPopularity.score })
+    .from(works)
+    .innerJoin(workPopularity, eq(workPopularity.workId, works.id))
+    .where(eq(works.wikidataId, wikidataId));
+  return row;
+}
+
+describe("popularity scores", () => {
+  beforeAll(cleanup);
+  afterAll(cleanup);
+
+  it("scores a work as soon as it is loaded, from sitelinks alone when nothing else is known", async () => {
+    await loadWorks([
+      fixture(CLASSIC, "Zzpop Classic", 120),
+      fixture(NEW_HIT, "Zzpop New Hit", 40),
+      fixture(OBSCURE, "Zzpop Obscure", 1),
+    ]);
+    const [classic, hit, obscure] = await Promise.all(IDS.map(stored));
+    expect(classic.score).toBeGreaterThan(hit.score as number);
+    expect(hit.score).toBeGreaterThan(obscure.score as number);
+  });
+
+  it("lets this year's views lift a work past one that is only widely written about", async () => {
+    const changed = await storeViews(
+      new Map([
+        [CLASSIC, 30_000],
+        [NEW_HIT, 40_000_000],
+      ]),
+    );
+    expect(changed).toBe(2);
+    await rescore();
+    const [classic, hit, obscure] = await Promise.all(IDS.map(stored));
+    expect(hit.views).toBe(40_000_000);
+    expect(hit.score).toBeGreaterThan(classic.score as number);
+    expect(classic.score).toBeGreaterThan(obscure.score as number);
+  });
+
+  it("gives search the same numbers, and the lists the same order", async () => {
+    const db = getDb();
+    const hit = await stored(NEW_HIT);
+    const rows = await db.select().from(workSearch).where(eq(workSearch.workId, hit.id));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(new Set(rows.map((row) => row.rank))).toEqual(new Set([searchRank(hit.score)]));
+
+    // Page by page, two at a time, to the end of the kind.
+    const listed: string[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 200; page++) {
+      const { items, nextCursor } = await listWorkRows({ kind: "game" }, { limit: 2, cursor });
+      listed.push(...items.map((work) => work.wikidataId));
+      if (!nextCursor) break;
+      cursor = nextCursor;
+    }
+    expect(new Set(listed).size).toBe(listed.length);
+    expect(listed.filter((id) => IDS.includes(id))).toEqual([NEW_HIT, CLASSIC, OBSCURE]);
+  });
+
+  it("keeps a work's place in search when its rows are written again", async () => {
+    const db = getDb();
+    await loadWorks([{ ...fixture(NEW_HIT, "Zzpop New Hit Renamed", 40), runtimeMinutes: 5 }]);
+    const hit = await stored(NEW_HIT);
+    const rows = await db.select().from(workSearch).where(eq(workSearch.workId, hit.id));
+    expect(rows.some((row) => row.term.includes("renamed"))).toBe(true);
+    expect(new Set(rows.map((row) => row.rank))).toEqual(new Set([searchRank(hit.score)]));
+  });
+
+  it("leaves a stored score alone until the work has really moved", async () => {
+    const db = getDb();
+    const classic = await stored(CLASSIC);
+    const score = classic.score as number;
+    const set = (score: number) =>
+      db.update(workPopularity).set({ score }).where(eq(workPopularity.workId, classic.id));
+    // A hair off (half of what counts as moving): not worth a write.
+    const drifted = score - (MOVED / 2) * (1 - score);
+    await set(drifted);
+    expect((await rescore()).scoresMoved).toBe(0);
+    expect((await stored(CLASSIC)).score).toBe(drifted);
+    // Well off: written again, and search follows.
+    await set(score - 3 * MOVED * (1 - score));
+    const counts = await rescore();
+    expect(counts.scoresMoved).toBe(1);
+    expect((await stored(CLASSIC)).score).toBe(score);
+    const rows = await db.select().from(workSearch).where(eq(workSearch.workId, classic.id));
+    expect(new Set(rows.map((row) => row.rank))).toEqual(new Set([searchRank(score)]));
+  });
+
+  it("clears the views of a work the next file no longer lists", async () => {
+    expect(await storeViews(new Map([[NEW_HIT, 40_000_000]]))).toBe(1);
+    expect((await stored(CLASSIC)).views).toBe(0);
+    const [{ unscored }] = await getDb().execute<{ unscored: number }>(
+      sql`select count(*)::int as unscored from works w
+          where not exists (select 1 from work_popularity p where p.work_id = w.id and p.score is not null)`,
+    );
+    expect(unscored).toBe(0);
+  });
+});
