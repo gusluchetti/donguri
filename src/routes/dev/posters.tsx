@@ -31,6 +31,7 @@ const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] 
       ["margin", "Clear space around the title", 0, 0.15, 0.005],
       ["bleedSide", "Bleed off the sides", 0, 0.3, 0.01],
       ["bleedTall", "Bleed off the top and foot", 0, 0.3, 0.01],
+      ["bleedRow", "Most of the first and last row that may run off", 0, 0.4, 0.01],
       ["gap", "Space between letters and rows", 0, 0.08, 0.005],
       ["wordGap", "Space between words", 0, 0.2, 0.005],
       ["markSize", "Size of punctuation", 0.4, 1, 0.05],
