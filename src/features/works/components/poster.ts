@@ -158,6 +158,11 @@ export const POSTER = {
   /** How far a row may run off the sides, and the title off the top and foot, as a share. */
   bleedSide: 0.05,
   bleedTall: 0.3,
+  /**
+   * The most of its own height the first row may lose off the top and the last off the foot.
+   * Past it the rows are pressed flatter, so a short last row is never cut in half.
+   */
+  bleedRow: 0.1,
   /** The most rows a title is broken into. */
   rows: 8,
   /**
@@ -510,7 +515,7 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
           ? ((1 + bleedTall) * H) / total
           : 1;
     let cost = 0.02 * R + (0.5 * breaks * POSTER.wholeWords) / R;
-    const vy = total * scale < H ? Math.min(1.15, H / (total * scale)) : 1;
+    let vy = total * scale < H ? Math.min(1.15, H / (total * scale)) : 1;
     total = gap * (R - 1);
     for (const row of rows) {
       row.h *= scale;
@@ -526,7 +531,16 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
           (row.h < 0.1 * H ? 2 : 0)) /
         R;
     }
-    cost += 3 * (vy - 1) + 4 * Math.max(0, 1 - (total * vy) / H);
+    // What may run off the sheet is a share of the first and last rows, not of the sheet.
+    const gaps = gap * (R - 1);
+    const edge = POSTER.bleedRow * (rows[0].h + rows[R - 1].h);
+    if (total > ph + edge) {
+      vy = Math.max(1 / POSTER.stretch, (ph - gaps) / (total - gaps - edge));
+    }
+    cost +=
+      3 * Math.max(0, vy - 1) +
+      6 * (1 / Math.min(1, vy) - 1) +
+      4 * Math.max(0, 1 - (total * vy) / H);
     if (!best || cost < best.cost) best = { cost, rows, vy };
   }
   if (!best) return "";
@@ -534,9 +548,12 @@ export function fitTitle(title: string, pw: number, ph: number, wobble: number, 
   const { rows, vy } = best;
   let tall = gap * (rows.length - 1);
   for (const row of rows) tall += row.h * vy;
-  // Centered both ways: what runs off the sheet is cut the same at the top as at the foot,
-  // and the same on the left as on the right.
-  let y = inset + (H - tall) / 2;
+  // Centered both ways, and a row that runs off the sides is cut the same left and right. What
+  // runs off the top and foot is shared by the heights of the first row and the last, so each
+  // loses the same share of itself: equal cuts would take far more of a short row.
+  const over = tall - ph;
+  const first = rows[0].h;
+  let y = over > 0 ? (-over * first) / (first + rows[rows.length - 1].h) : inset + (H - tall) / 2;
   let out = "";
   for (const row of rows) {
     let x = inset + (W - row.w) / 2;

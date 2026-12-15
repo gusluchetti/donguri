@@ -244,9 +244,25 @@ describe("fitTitle", () => {
     expect(fitTitle("Up", 80, 120, 0)).toBe(oneRow);
   });
 
-  it("cuts what runs off the sheet the same on both sides", () => {
+  it("cuts the sides alike, and the same small share of the first row as of the last", () => {
     const points = (path: string) =>
       [...path.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    // The rows, top to foot, as [top, foot]: outlines whose heights overlap share a row.
+    const rowsOf = (path: string) => {
+      const spans = path
+        .split("M")
+        .map((outline) => points(outline).map((p) => p[1]))
+        .filter((ys) => ys.length > 1)
+        .map((ys) => [Math.min(...ys), Math.max(...ys)])
+        .sort((a, b) => a[0] - b[0]);
+      const rows: number[][] = [];
+      for (const span of spans) {
+        const last = rows[rows.length - 1];
+        if (last && span[0] < last[1] - 0.3) last[1] = Math.max(last[1], span[1]);
+        else rows.push([...span]);
+      }
+      return rows;
+    };
     for (const title of [
       "The Fast and the Furious",
       "Night at the Museum",
@@ -258,13 +274,20 @@ describe("fitTitle", () => {
         [80, 120],
         [36, 54],
       ]) {
-        const all = points(fitTitle(title, pw, ph, 0));
-        const xs = all.map((p) => p[0]);
-        const ys = all.map((p) => p[1]);
-        // Off the left by as much as off the right, and off the top as off the foot. A round
-        // letter reaches a hair past its row, so the two sides may differ by that hair.
+        const path = fitTitle(title, pw, ph, 0);
+        const xs = points(path).map((p) => p[0]);
+        // Off the left by as much as off the right. A round letter reaches a hair past its
+        // row, so the two sides may differ by that hair.
         expect(Math.abs(Math.min(...xs) + Math.max(...xs) - pw)).toBeLessThan(0.03 * pw);
-        expect(Math.abs(Math.min(...ys) + Math.max(...ys) - ph)).toBeLessThan(0.03 * ph);
+        // Off the top and the foot, each row loses the same share of itself and no more than
+        // the setting: a short last row is not cut in half beside a tall first one.
+        const rows = rowsOf(path);
+        const [top, topEnd] = rows[0];
+        const [foot, footEnd] = rows[rows.length - 1];
+        const lostTop = Math.max(0, -top) / (topEnd - top);
+        const lostFoot = Math.max(0, footEnd - ph) / (footEnd - foot);
+        expect(Math.abs(lostTop - lostFoot)).toBeLessThan(0.04);
+        expect(Math.max(lostTop, lostFoot)).toBeLessThan(POSTER.bleedRow + 0.04);
       }
     }
   });
