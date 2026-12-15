@@ -83,11 +83,11 @@ describe("popularity scores", () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(new Set(rows.map((row) => row.rank))).toEqual(new Set([searchRank(hit.score)]));
 
-    // Page by page, two at a time, to the end of the kind.
+    // Page by page to the end of the kind, however many games the database already holds.
     const listed: string[] = [];
     let cursor: string | undefined;
-    for (let page = 0; page < 200; page++) {
-      const { items, nextCursor } = await listWorkRows({ kind: "game" }, { limit: 2, cursor });
+    for (let page = 0; page < 2000; page++) {
+      const { items, nextCursor } = await listWorkRows({ kind: "game" }, { limit: 7, cursor });
       listed.push(...items.map((work) => work.wikidataId));
       if (!nextCursor) break;
       cursor = nextCursor;
