@@ -1,5 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
-import { logged, note, requestLine } from "./request-log";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  crawling,
+  forgetNetworks,
+  logged,
+  networkOf,
+  note,
+  PAGES_AN_HOUR,
+  requestLine,
+} from "./request-log";
 
 describe("requestLine", () => {
   it("names a server function instead of its hash", () => {
@@ -32,7 +40,80 @@ describe("requestLine", () => {
   });
 });
 
+describe("crawling", () => {
+  beforeEach(forgetNetworks);
+  const t0 = 1_800_000_000_000;
+  const minute = 60_000;
+
+  it("cuts an address to its network", () => {
+    expect(networkOf(" 203.0.113.77")).toBe("203.0.113");
+    expect(networkOf("2001:db8:12:34::1")).toBe("2001:db8:12");
+    expect(networkOf("")).toBe("");
+  });
+
+  it("is a crawler from the page after the hour's allowance, and only that network", () => {
+    for (let n = 0; n < PAGES_AN_HOUR; n++) expect(crawling("203.0.113", true, t0 + n)).toBe(false);
+    expect(crawling("203.0.113", true, t0 + minute)).toBe(true);
+    // What it asks for besides pages is a crawler's too.
+    expect(crawling("203.0.113", false, t0 + minute)).toBe(true);
+    expect(crawling("198.51.100", true, t0 + minute)).toBe(false);
+  });
+
+  it("does not count what is not a whole page, or a request with no network", () => {
+    for (let n = 0; n < 500; n++) expect(crawling("203.0.113", false, t0)).toBe(false);
+    for (let n = 0; n < 500; n++) expect(crawling("", true, t0)).toBe(false);
+  });
+
+  it("stays a crawler into the next hour, and is forgiven after a quiet one", () => {
+    for (let n = 0; n <= PAGES_AN_HOUR; n++) crawling("203.0.113", true, t0);
+    expect(crawling("203.0.113", true, t0 + 61 * minute)).toBe(true);
+    // That second hour had one page: the third starts clean.
+    expect(crawling("203.0.113", true, t0 + 125 * minute)).toBe(false);
+  });
+
+  it("starts clean after a long silence", () => {
+    for (let n = 0; n <= PAGES_AN_HOUR; n++) crawling("203.0.113", true, t0);
+    expect(crawling("203.0.113", true, t0 + 3 * 60 * minute)).toBe(false);
+  });
+});
+
 describe("logged", () => {
+  beforeEach(forgetNetworks);
+
+  it("marks a signed-out network past its allowance, in the line and for Caddy", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const ask = (address: string, user?: string) =>
+      logged(
+        new Request("https://x.test/title/Q1", {
+          headers: {
+            "User-Agent": "Mozilla/5.0 Chrome/152.0.0.0 Safari/537.36",
+            Accept: "text/html,application/xhtml+xml",
+            "X-Forwarded-For": `10.9.9.9, ${address}`,
+          },
+        }),
+        async () => {
+          if (user) note({ user });
+          return new Response("page", { headers: { "Content-Type": "text/html" } });
+        },
+      );
+    for (let n = 0; n < PAGES_AN_HOUR; n++) await ask("203.0.113.5");
+    const person = await ask("198.51.100.7");
+    const crawler = await ask("203.0.113.200");
+    expect(person.headers.get("X-Crawler")).toBeNull();
+    expect(crawler.headers.get("X-Crawler")).toBe("1");
+    expect(await crawler.text()).toBe("page");
+    expect(crawler.headers.get("Content-Type")).toBe("text/html");
+    const lines = out.mock.calls.map(([text]) => JSON.parse(String(text)));
+    expect(lines.filter((line) => line.bot)).toHaveLength(1);
+    expect(lines.at(-1)).toMatchObject({ bot: true, path: "/title/Q1" });
+
+    // An account on a busy network is a person, and its pages are not counted.
+    for (let n = 0; n < PAGES_AN_HOUR * 2; n++) await ask("192.0.2.1", "01U");
+    expect((await ask("192.0.2.1", "01U")).headers.get("X-Crawler")).toBeNull();
+    expect((await ask("192.0.2.2")).headers.get("X-Crawler")).toBeNull();
+    out.mockRestore();
+  });
+
   it("prints one line carrying what the handler noted", async () => {
     const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     const request = new Request("https://x.test/profile", {
