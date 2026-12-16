@@ -267,6 +267,13 @@
       "when": 1797310430314,
       "tag": "0037_work_popularity",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797397070775,
+      "tag": "0038_work_popularity_year",
+      "breakpoints": true
     }
   ]
 }

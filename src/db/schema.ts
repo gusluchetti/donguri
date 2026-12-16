@@ -10,6 +10,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -342,9 +343,19 @@ export const workPopularity = pgTable(
     views: bigint("views", { mode: "number" }).notNull().default(0),
     /** Null until the work is first scored, minutes after it arrives. */
     score: doublePrecision("score"),
+    /**
+     * The year of the work's release date, copied here by `rescore` so the lists by year can be
+     * read from one index, best known first within a year. Null for a work with no date.
+     */
+    year: smallint("year"),
   },
-  // Serves listWorkRows, which must order by "score desc nulls last" to use it.
-  (table) => [index("idx_work_popularity_score").on(table.score.desc(), table.workId)],
+  // These serve listWorkRows, one for each order it offers; its "order by" must name the
+  // columns as the index does ("desc nulls last") to use them.
+  (table) => [
+    index("idx_work_popularity_score").on(table.score.desc(), table.workId),
+    index("idx_work_popularity_newest").on(table.year.desc(), table.score.desc(), table.workId),
+    index("idx_work_popularity_oldest").on(table.year, table.score.desc(), table.workId),
+  ],
 );
 
 /**

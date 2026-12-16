@@ -27,7 +27,7 @@ import {
   mediaTypeLabel,
 } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
-import type { WorkView } from "~/features/works/works.view";
+import type { WorkSort, WorkView } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
 import { useMedia } from "~/hooks/use-media";
 import { cn } from "~/lib/cn";
@@ -41,6 +41,8 @@ const rootRoute = getRouteApi("__root__");
 const catalogSearchSchema = z.object({
   q: z.catch(z.optional(z.string()), undefined),
   type: z.catch(z.optional(z.enum(["movie", "tv_series", "anime", "game"])), undefined),
+  // The usual order is not written in the address.
+  sort: z.catch(z.optional(z.enum(["newest", "oldest"])), undefined),
 });
 
 const KIND_TABS = [
@@ -73,11 +75,11 @@ const ROW_HEIGHT = { table: 32, list: 72 };
 
 export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,
-  loaderDeps: ({ search }) => ({ mediaType: search.type }),
+  loaderDeps: ({ search }) => ({ mediaType: search.type, sort: search.sort }),
   loader: async ({ deps, context }) => {
-    const { mediaType } = deps;
+    const { mediaType, sort } = deps;
 
-    await context.queryClient.prefetchInfiniteQuery(workListOptions(mediaType, undefined));
+    await context.queryClient.prefetchInfiniteQuery(workListOptions(mediaType, undefined, sort));
     return {};
   },
   staleTime: 5 * 60 * 1000,
@@ -142,7 +144,7 @@ function useLingering(on: boolean, ms: number): boolean {
 function SearchPage() {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
-  const { q, type: mediaType } = Route.useSearch();
+  const { q, type: mediaType, sort = "popular" } = Route.useSearch();
   const [display, setDisplay] = useDisplay();
   const posters = display.search === "posters";
   const navigate = useNavigate({ from: "/search" });
@@ -150,7 +152,7 @@ function SearchPage() {
 
   const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isPlaceholderData } =
     useInfiniteQuery({
-      ...workListOptions(mediaType, q || undefined),
+      ...workListOptions(mediaType, q || undefined, sort),
       placeholderData: keepPreviousData,
     });
   // Most searches answer faster than the eye; only a slow one dims the list and says so.
@@ -206,15 +208,15 @@ function SearchPage() {
     hasNextPage,
   });
 
-  const prevQ = useRef(q);
-  const prevType = useRef(mediaType);
+  // A different list: nothing in it is picked yet.
+  const listed = `${q} ${mediaType} ${sort}`;
+  const prevListed = useRef(listed);
   useEffect(() => {
-    if (q !== prevQ.current || mediaType !== prevType.current) {
+    if (listed !== prevListed.current) {
       setSelectedIndex(-1);
-      prevQ.current = q;
-      prevType.current = mediaType;
+      prevListed.current = listed;
     }
-  }, [q, mediaType, setSelectedIndex]);
+  }, [listed, setSelectedIndex]);
 
   const openSelected = useCallback(() => {
     const item = allItems[selectedIndex];
@@ -297,12 +299,12 @@ function SearchPage() {
             tabs={KIND_TABS}
             value={mediaType ?? "all"}
             onChange={(kind) => handleTypeChange(kind === "all" ? undefined : kind)}
-            className="flex-1 max-sm:basis-full"
+            className="flex-1"
           />
           <button type="button" className="linklike text-meta sm:hidden" {...randomTitle}>
             Shuffle
           </button>
-          <span className="ml-auto flex items-center gap-4 max-sm:my-2">
+          <span className="ml-auto flex items-center gap-4 max-sm:my-2 max-sm:w-full max-sm:justify-between">
             <button
               type="button"
               className="linklike text-meta max-lg:hidden"
@@ -310,6 +312,22 @@ function SearchPage() {
             >
               {hasPreview ? "Hide preview" : "Show preview"}
             </button>
+            <Choice
+              label="Order"
+              size="small"
+              options={[
+                // With words typed, the usual order is how well a title matches them.
+                { value: "popular", label: q ? "Best match" : "Popular" },
+                { value: "newest", label: "Newest" },
+                { value: "oldest", label: "Oldest" },
+              ]}
+              value={sort}
+              onChange={(next: WorkSort) =>
+                navigate({
+                  search: (prev) => ({ ...prev, sort: next === "popular" ? undefined : next }),
+                })
+              }
+            />
             <Choice
               label="View"
               size="small"

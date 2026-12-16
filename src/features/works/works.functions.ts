@@ -13,7 +13,12 @@ import {
 import { type EntityGroup, entitiesOf } from "~/features/works/works.entities";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
 import { summaryOf } from "~/features/works/works.summary";
-import { filterForMediaType, toWorkView, type WorkView } from "~/features/works/works.view";
+import {
+  filterForMediaType,
+  toWorkView,
+  WORK_SORTS,
+  type WorkView,
+} from "~/features/works/works.view";
 
 export type PosterSize = "small" | "detail";
 
@@ -68,6 +73,7 @@ const ListWorksInput = z.object({
   limit: z._default(z.number().check(z.minimum(1), z.maximum(100)), 50),
   mediaType: z.optional(z.enum(["movie", "tv_series", "anime", "game"])),
   search: z.optional(z.string()),
+  sort: z.optional(z.enum(WORK_SORTS)),
 });
 
 const GetWorkInput = z.object({
@@ -76,7 +82,7 @@ const GetWorkInput = z.object({
 
 /**
  * List works with cursor-based pagination, optional type filter and search.
- * Browse mode: keyset pagination, best known first.
+ * Browse mode: keyset pagination, best known first or by year.
  * Search mode: one capped page from the two-step search in works.search.ts.
  */
 /** A title with everything its page shows: its facts, seasons and related titles. */
@@ -85,12 +91,12 @@ export type FullWork = NonNullable<Awaited<ReturnType<typeof getWork>>>;
 export const listWorks = createServerFn({ method: "GET" })
   .validator(ListWorksInput)
   .handler(async ({ data }) => {
-    const { cursor, limit, mediaType, search } = data;
+    const { cursor, limit, mediaType, search, sort } = data;
     const trimmedSearch = search?.trim();
     const filter = filterForMediaType(mediaType);
     const page = trimmedSearch
-      ? await searchWorkRows(trimmedSearch, filter, limit)
-      : await listWorkRows(filter, { cursor, limit });
+      ? await searchWorkRows(trimmedSearch, filter, limit, sort)
+      : await listWorkRows(filter, { cursor, limit, sort });
     return { items: page.items.map((work) => toWorkView(work)), nextCursor: page.nextCursor };
   });
 
