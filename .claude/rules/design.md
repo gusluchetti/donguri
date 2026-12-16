@@ -11,7 +11,7 @@ Before you change anything a user sees, read `design/README.md`. It is the brand
 
 - `design/tokens.json` is the source of every colour, radius, shadow, font and type style. `design/tokens.css` is the same list as a Tailwind v4 `@theme` block, and `src/app.css` imports it: the app has no second copy.
 - `design/reference/parts.css` and `parts.js` hold every shared part as it was designed: button, choice (segment), field, tabs, table, progress bar, infobox, poster tile, grade knob, grade chart, the four sounds, and each part's hover, pressed, focus and disabled states.
-- `design/reference/desktop.*` and `phone.*` are the page layouts. `states.*` is the states sheet and the page change.
+- `design/reference/desktop.*` and `phone.*` are the page layouts. `states.*` is the states sheet and the poster's trip between pages.
 - `design/reference/poster/` is the poster generator as designed: `poster.ts` is a changed copy of `src/features/works/components/poster.ts`, `draw.js` draws with it, and the JSON is the Big Shoulders letter outlines.
 - `design/screens/` is every page as a finished picture. Open `design/screens/index.html` in a browser to look at them. Do not read those HTML files: they are large and generated.
 
@@ -30,6 +30,6 @@ Before you change anything a user sees, read `design/README.md`. It is the brand
 - `radius-0` for posters, tables, the infobox and bars; `radius-1` for buttons, fields and segments; round for the knob alone.
 - Serif for the page title, section headings and the name; sans for everything else. No upper-case labels. Monospace only for a Wikidata ID.
 - Desktop spends the width in two or three columns of information. A phone is one column with the bottom bar.
-- Hover is instant and only where a pointer can hover. Only posters, the knob and the page change move.
+- Hover is instant and only where a pointer can hover. Only posters and the knob move. A page appears at once; the one trip between pages is a picked poster's, to its title and back.
 - Icons are Phosphor, regular weight, and only where they help. No emoji.
 - Copy is plain and literal, in sentence case.

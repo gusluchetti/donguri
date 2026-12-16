@@ -1,10 +1,10 @@
 /**
- * A poster's trip: picked from a list it grows into its place on the title's page, and on the
- * way back it returns to its place in the list, while the page fades across under it. Every
- * other change of page happens at once. (The brand book's "Motion" fades every page change;
- * the app keeps the fade for the trip alone.) The browser does the moving, as a view
- * transition whose rules are in layouts.css. This says when one runs, names the poster that
- * travels, and remembers where each page was reached from, so "back" can say where it leads.
+ * A poster's trip (design/README.md, "Motion"): picked from a list it grows into its place on
+ * the title's page, and on the way back it returns to its place in the list, while the page
+ * fades across under it. Every other change of page happens at once. The browser does the
+ * moving, as a view transition whose rules are in layouts.css. This says when one runs, names
+ * the poster that travels, and remembers where each page was reached from, so "back" can say
+ * where it leads.
  */
 import type { AnyRouter, ParsedLocation } from "@tanstack/react-router";
 
