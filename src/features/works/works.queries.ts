@@ -6,6 +6,7 @@ import {
   getWork,
   listWorks,
 } from "~/features/works/works.functions";
+import type { WorkSort } from "~/features/works/works.view";
 import { DATA_VERSION, persister } from "~/lib/query";
 
 export function workOptions(wikidataId: string) {
@@ -62,11 +63,12 @@ export function workSuggestOptions(search: string) {
 export function workListOptions(
   mediaType?: "movie" | "tv_series" | "anime" | "game",
   search?: string,
+  sort: WorkSort = "popular",
 ) {
   return infiniteQueryOptions({
-    queryKey: ["works", "browse", DATA_VERSION, mediaType ?? "all", search ?? ""],
+    queryKey: ["works", "browse", DATA_VERSION, mediaType ?? "all", search ?? "", sort],
     queryFn: ({ pageParam }) =>
-      listWorks({ data: { cursor: pageParam, limit: 50, mediaType, search } }),
+      listWorks({ data: { cursor: pageParam, limit: 50, mediaType, search, sort } }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     // The catalog changes when the importer runs, every 8 hours; a new build changes the key.

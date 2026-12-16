@@ -1,5 +1,5 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
-import { and, asc, eq, inArray, isNotNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNotNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import {
   episodes,
@@ -12,6 +12,7 @@ import {
   works,
 } from "~/db/schema";
 import { searchWorkIds } from "./works.search";
+import type { WorkSort } from "./works.view";
 
 export interface WorkFilter {
   kind?: WorkKind;
@@ -23,67 +24,90 @@ export interface WorkPage {
   nextCursor: string | null;
 }
 
-// A score as JavaScript writes it: "1", "0.25", and "5.5e-7" for the very smallest.
-const CURSOR = /^(\d(?:\.\d+)?(?:e-\d+)?):([0-9A-Z]{26})$/;
+// "<score>:<id>" of the last row, with its year in front in the lists by year. A score is as
+// JavaScript writes it: "1", "0.25", and "5.5e-7" for the very smallest.
+const CURSOR = /^(?:(\d{1,4}):)?(\d(?:\.\d+)?(?:e-\d+)?):([0-9A-Z]{26})$/;
 
 /**
- * Keyset-paged list, best known first. The cursor is "<score>:<id>" of the last row; works not
- * scored yet (minutes, after they arrive) come at the very end and end the list.
+ * Keyset-paged list: best known first, or by year with the best known of each year first.
+ * Works not scored yet (minutes, after they arrive) end the list by popularity and are left
+ * out of the lists by year, as are works with no release date.
  */
 export async function listWorkRows(
   filter: WorkFilter,
-  { cursor, limit }: { cursor?: string; limit: number },
+  { cursor, limit, sort = "popular" }: { cursor?: string; limit: number; sort?: WorkSort },
 ): Promise<WorkPage> {
+  const { year, score, workId } = workPopularity;
   const conditions: (SQL | undefined)[] = [];
   if (filter.kind) conditions.push(eq(works.kind, filter.kind));
   if (filter.anime !== undefined) conditions.push(eq(works.isAnime, filter.anime));
+  if (sort === "newest") conditions.push(lte(year, new Date().getUTCFullYear()));
+  if (sort === "oldest") conditions.push(isNotNull(year));
+  if (sort !== "popular") conditions.push(isNotNull(score));
+
   const match = cursor?.match(CURSOR);
-  if (match) {
-    const score = Number.parseFloat(match[1]);
-    conditions.push(
-      // The first line is implied by the second; it is what lets the index start at the
-      // cursor instead of walking every row before it.
-      lte(workPopularity.score, score),
-      or(
-        lt(workPopularity.score, score),
-        and(eq(workPopularity.score, score), sql`${workPopularity.workId} > ${match[2]}`),
-      ),
-    );
+  if (match && (match[1] !== undefined) === (sort !== "popular")) {
+    const [lastYear, lastScore] = [Number(match[1]), Number.parseFloat(match[2])];
+    // Within one year, or in the list by popularity: what comes after the last row.
+    const after = or(lt(score, lastScore), and(eq(score, lastScore), gt(workId, match[3])));
+    // The first condition of each is implied by the second; it is what lets the index start
+    // at the cursor instead of walking every row before it.
+    if (sort === "popular") conditions.push(lte(score, lastScore), after);
+    if (sort === "newest") conditions.push(lte(year, lastYear), or(lt(year, lastYear), after));
+    if (sort === "oldest") conditions.push(gte(year, lastYear), or(gt(year, lastYear), after));
   }
 
+  // Each order is written as its index is built ("desc nulls last"); without that the index
+  // goes unused and every page sorts the whole table.
+  const byScore = [sql`${score} desc nulls last`, workId];
+  const order = {
+    popular: byScore,
+    newest: [sql`${year} desc nulls last`, ...byScore],
+    oldest: [year, ...byScore],
+  }[sort];
   const rows = await getDb()
-    .select({ work: works, score: workPopularity.score })
+    .select({ work: works, score, year })
     .from(workPopularity)
-    .innerJoin(works, eq(works.id, workPopularity.workId))
+    .innerJoin(works, eq(works.id, workId))
     .where(and(...conditions))
-    // "nulls last" is what the index on the score is built with; without it the index goes
-    // unused and every page sorts the whole table.
-    .orderBy(sql`${workPopularity.score} desc nulls last`, workPopularity.workId)
+    .orderBy(...order)
     .limit(limit + 1);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
+  const more = rows.length > limit && last && last.score !== null;
   return {
     items: page.map((row) => row.work),
-    nextCursor:
-      rows.length > limit && last && last.score !== null ? `${last.score}:${last.work.id}` : null,
+    nextCursor: more
+      ? `${sort === "popular" ? "" : `${last.year}:`}${last.score}:${last.work.id}`
+      : null,
   };
 }
 
-/** Search results, best match first. One page only: search is capped, not paged. */
+/**
+ * Search results, best match first. One page only: search is capped, not paged. By year, the
+ * same results are put in order of their years, best match first within a year.
+ */
 export async function searchWorkRows(
   query: string,
   filter: WorkFilter,
   limit: number,
+  sort: WorkSort = "popular",
 ): Promise<WorkPage> {
   const db = getDb();
   const ids = await searchWorkIds(db, query, { ...filter, limit });
   if (ids.length === 0) return { items: [], nextCursor: null };
   const rows = await db.select().from(works).where(inArray(works.id, ids));
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return {
-    items: ids.map((id) => byId.get(id)).filter((row) => row !== undefined),
-    nextCursor: null,
-  };
+  const items = ids.map((id) => byId.get(id)).filter((row) => row !== undefined);
+  if (sort !== "popular") {
+    // "2008-07-18" and "2008-01-01" are the same year; undated works go last either way.
+    const yearOf = (work: Work) => work.releaseDate?.slice(0, 4);
+    const dated = items.filter((work) => yearOf(work));
+    const way = sort === "newest" ? -1 : 1;
+    dated.sort((x, y) => way * Number(yearOf(x)) - way * Number(yearOf(y)));
+    return { items: [...dated, ...items.filter((work) => !yearOf(work))], nextCursor: null };
+  }
+  return { items, nextCursor: null };
 }
 
 export async function getWorkWithIds(

@@ -12,6 +12,13 @@ import type { Work, WorkKind } from "~/db/schema";
 import { formatPartialDate, yearOf } from "~/lib/partial-date";
 import { countryName } from "./works.format";
 
+/**
+ * The orders a list of works is offered in. By year, the best known of each year come first;
+ * "newest" starts at this year, so it does not open with whatever is announced for 2034.
+ */
+export const WORK_SORTS = ["popular", "newest", "oldest"] as const;
+export type WorkSort = (typeof WORK_SORTS)[number];
+
 export type WorkView = {
   id: string;
   wikidataId: string;
