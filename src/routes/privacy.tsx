@@ -67,9 +67,10 @@ function PrivacyPage() {
 
           <Section title="Who can see it">
             <Item name="Signed in with Bluesky">
-              Every entry is also written to your own AT Protocol account, and what is written there
-              is public: anyone can read it with your handle. That is how the protocol works today.
-              Keeping these records private is planned.
+              Every entry is also written to your own AT Protocol account: the title, your status,
+              marks, rating, dates and watched episodes. Like your posts there, it is public: anyone
+              can read it with your handle. It stays there when you disconnect Bluesky. If you would
+              rather keep your catalog to yourself, sign in with Google or GitHub.
             </Item>
             <Item name="Signed in with Google or GitHub">
               Your catalog is only on donguri. Nobody else can see it.
