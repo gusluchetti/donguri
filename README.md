@@ -175,6 +175,7 @@ budget. Both run in CI.
 bun run validate       # Biome lint + format, typecheck, dependency check, unit tests
 bun run check:deps     # Fails on a package nothing uses, or one imported without being declared
 bun run check:size     # After a build: fails when scripts, styles or the server bundle outgrow their budget
+bun run check:browser  # After a build, with a seeded database and Playwright's Chromium: the title page in a real browser
 ```
 
 ## License
