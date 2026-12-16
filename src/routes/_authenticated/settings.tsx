@@ -5,6 +5,7 @@ import { Choice } from "~/components/Choice";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
+import { DeleteAccountSection } from "~/features/auth/components/DeleteAccount";
 import type { ExportFormat } from "~/features/entries/entries.export";
 import { exportMyEntries } from "~/features/entries/entries.functions";
 import { showInstall, useInstallOffer } from "~/features/install/install";
@@ -27,6 +28,7 @@ function SettingsPage() {
           <ConnectedSignIns />
           <YourDataSection />
           <AppSection />
+          <DeleteAccountSection />
         </div>
       </div>
     </PageScroll>

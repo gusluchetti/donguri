@@ -1,6 +1,14 @@
+import type { Agent } from "@atproto/api";
 import { describe, expect, it } from "vitest";
 import type { Entry, Work } from "~/db/schema";
-import { type EntryRecord, fromRecord, syncAction, toRecord } from "./entries.pds";
+import {
+  COLLECTION,
+  deleteAllEntryRecords,
+  type EntryRecord,
+  fromRecord,
+  syncAction,
+  toRecord,
+} from "./entries.pds";
 
 const at = (iso: string) => new Date(iso);
 const entry = (over: Partial<Entry> = {}): Entry => ({
@@ -176,5 +184,51 @@ describe("fromRecord", () => {
     expect(fromRecord(remote({ status: "binged" }))).toBeNull();
     expect(fromRecord(remote({ mediaRef: "tt0068646" }))).toBeNull();
     expect(fromRecord(remote({ rating: 900 }))?.rating).toBeNull();
+  });
+});
+
+describe("deleteAllEntryRecords", () => {
+  /** A repository holding `count` entry records, behind the two calls the delete uses. */
+  const repository = (count: number, deletes = true) => {
+    const kept = new Set(Array.from({ length: count }, (_, i) => `Q${i + 1}`));
+    const requests: { collection: string; rkeys: string[] }[] = [];
+    const repo = {
+      listRecords: async ({ limit }: { limit: number }) => ({
+        data: {
+          records: [...kept].slice(0, limit).map((rkey) => ({
+            uri: `at://did:plc:ann/${COLLECTION}/${rkey}`,
+          })),
+        },
+      }),
+      applyWrites: async ({
+        writes,
+      }: {
+        writes: { $type: string; collection: string; rkey: string }[];
+      }) => {
+        requests.push({ collection: writes[0].collection, rkeys: writes.map((w) => w.rkey) });
+        expect(writes.every((w) => w.$type === "com.atproto.repo.applyWrites#delete")).toBe(true);
+        if (deletes) for (const write of writes) kept.delete(write.rkey);
+      },
+    };
+    return { agent: { com: { atproto: { repo } } } as unknown as Agent, kept, requests };
+  };
+
+  it("removes every record, a hundred at a time, and only from our collection", async () => {
+    const { agent, kept, requests } = repository(250);
+    expect(await deleteAllEntryRecords(agent, "did:plc:ann")).toBe(250);
+    expect(kept.size).toBe(0);
+    expect(requests.map((r) => r.rkeys.length)).toEqual([100, 100, 50]);
+    expect(new Set(requests.map((r) => r.collection))).toEqual(new Set([COLLECTION]));
+  });
+
+  it("does nothing where there is nothing", async () => {
+    const { agent, requests } = repository(0);
+    expect(await deleteAllEntryRecords(agent, "did:plc:ann")).toBe(0);
+    expect(requests).toEqual([]);
+  });
+
+  it("stops, and says so, if the server keeps the records", async () => {
+    const { agent } = repository(3, false);
+    await expect(deleteAllEntryRecords(agent, "did:plc:ann")).rejects.toThrow();
   });
 });

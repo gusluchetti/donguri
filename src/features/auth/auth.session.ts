@@ -106,6 +106,11 @@ export function rememberSignIn(provider: IdentityProvider): void {
   });
 }
 
+/** For an account that was deleted: nothing of it stays on the device. */
+export function forgetSignIn(): void {
+  deleteCookie(LAST_USED_COOKIE, { path: "/" });
+}
+
 export function lastSignIn(): IdentityProvider | null {
   const value = getCookie(LAST_USED_COOKIE);
   return IDENTITY_PROVIDERS.find((p) => p === value) ?? null;
