@@ -214,20 +214,39 @@ export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
 }
 
 /**
- * A random work's QID. Shuffling the whole catalog took half a second in production, so this
- * shuffles a random thousandth of the table's pages: some 600 titles, in a millisecond. A table
- * of a few pages is seldom sampled at all; then the whole of it is shuffled, which is as quick.
+ * How many times likelier Shuffle is to land on the best-known title of a kind than on the
+ * least known. At 4 the best-known tenth comes up in 19 shuffles of 100 where an even pick
+ * gives it 10, and the lesser-known half in 31 where it had 50: most shuffles are still
+ * titles few have heard of. 1 is an even pick.
+ */
+export const SHUFFLE_LEAN = 4;
+
+/**
+ * Ordering by this and taking the first row picks one row at random, each with a chance in
+ * proportion to its weight: 1 for a score of 0, rising with the square of the score to
+ * SHUFFLE_LEAN for a score of 1. (The smallest of several exponential waits belongs to a row
+ * as often as its rate is of the sum of the rates.)
+ */
+export const shuffleKey = (score: SQL): SQL =>
+  sql`-ln(1 - random()) / (1 + ${sql.raw(String(SHUFFLE_LEAN - 1))} * power(coalesce(${score}, 0), 2))`;
+
+/**
+ * A random work's QID, leaning toward known titles (see SHUFFLE_LEAN). Shuffling the whole
+ * catalog took half a second in production, so this picks from a random thousandth of the
+ * table's pages: some 600 titles, in a few milliseconds. A table of a few pages is seldom
+ * sampled at all; then the pick is from the whole of it, which is as quick.
  */
 export async function randomWorkId(): Promise<string | null> {
   const db = getDb();
-  const [sampled] = await db.execute<{ id: string }>(
-    sql`select ${works.wikidataId} as id from ${works} tablesample system (0.1) order by random() limit 1`,
-  );
+  const pick = (from: SQL) =>
+    db.execute<{ id: string }>(sql`
+      select w.wikidata_id as id
+      from ${from}
+      left join ${workPopularity} p on p.work_id = w.id
+      order by ${shuffleKey(sql`p.score`)}
+      limit 1`);
+  const [sampled] = await pick(sql`${works} w tablesample system (0.1)`);
   if (sampled) return sampled.id;
-  const [row] = await db
-    .select({ wikidataId: works.wikidataId })
-    .from(works)
-    .orderBy(sql`random()`)
-    .limit(1);
-  return row?.wikidataId ?? null;
+  const [row] = await pick(sql`${works} w`);
+  return row?.id ?? null;
 }
