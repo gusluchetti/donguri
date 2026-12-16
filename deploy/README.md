@@ -65,6 +65,17 @@ deploy/deploy.sh --build    # or builds from the checkout, e.g. for a branch
 The script waits for the app's health check and prints recent logs if it fails. The images are public on GHCR once the packages
 are marked public in the repository's package settings; until then use `--build`.
 
+## Which version is running
+
+Every build has a version such as `v2026-12-16_0`: the day of the newest merge to main it has, and how many merges to main
+came before that one on the same day, so the second of a day ends in `_1`. `scripts/version.sh` prints it for a checkout.
+
+- In the app: the last line of Settings.
+- Over HTTP: `/api/health`, on the live site and on the dev site alike.
+
+The dev site runs a branch, so it says which version of main it holds and what is on top:
+`v2026-12-16_0+dev-all.3f2a1bc`.
+
 ## Looking at the database
 
 Postgres listens on the machine's own loopback only, so connect through an SSH tunnel. In

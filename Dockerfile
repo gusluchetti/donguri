@@ -14,7 +14,10 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 COPY . .
-RUN bun run build
+# The version the build carries (scripts/version.sh). Worked out before the build, because
+# the git history it is read from is not copied in.
+ARG VERSION=""
+RUN VERSION="$VERSION" bun run build
 
 FROM oven/bun:1-alpine AS runtime
 WORKDIR /app

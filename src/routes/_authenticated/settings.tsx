@@ -12,13 +12,16 @@ import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
 import { setSound, soundIsOn } from "~/lib/sound";
+import { getVersion } from "~/lib/version";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+  loader: async () => ({ version: await getVersion() }),
   head: () => ({ meta: [{ title: pageTitle("Settings") }] }),
   component: SettingsPage,
 });
 
 function SettingsPage() {
+  const { version } = Route.useLoaderData();
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
@@ -30,6 +33,7 @@ function SettingsPage() {
           <AppSection />
           <DeleteAccountSection />
         </div>
+        <p className="meta m-0 mt-6">donguri {version}</p>
       </div>
     </PageScroll>
   );

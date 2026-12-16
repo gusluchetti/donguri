@@ -1,25 +1,43 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type UserConfig } from "vite";
 
 // One id per build, shared by the browser and server bundles: it is part of every query key, so
 // if the two disagreed the browser would throw away what the server rendered and fetch it again.
 // Kept in the environment because the two bundles may be built from separate config loads.
 process.env.BUILD_ID ||= Date.now().toString(36);
 
+// The version a build carries, such as v2026-12-16_0 (scripts/version.sh). The image is built
+// without the git history, so CI works it out first and hands it in as VERSION.
+function versionFromGit() {
+  try {
+    return execFileSync("bash", ["scripts/version.sh"], { encoding: "utf8", stdio: "pipe" }).trim();
+  } catch {
+    return "unversioned";
+  }
+}
+
 const publicUrl = process.env.PUBLIC_URL || "https://dev.donguri.app";
 const publicHost = new URL(publicUrl).hostname;
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command }) => {
+  // The dev server asks git on every request instead (src/lib/version.ts).
+  if (command === "build") process.env.VERSION ||= versionFromGit();
+  return config(command);
+});
+
+const config = (command: "build" | "serve"): UserConfig => ({
   resolve: {
     dedupe: ["react", "react-dom", "react-dom/server"],
     tsconfigPaths: true,
   },
   define: {
     __BUILD_ID__: JSON.stringify(process.env.BUILD_ID),
+    __VERSION__: JSON.stringify(process.env.VERSION || "unversioned"),
   },
   server: {
     port: 3000,
@@ -63,4 +81,4 @@ export default defineConfig(({ command }) => ({
       },
     },
   ],
-}));
+});
