@@ -133,6 +133,11 @@ export async function rescore(): Promise<Counts> {
         returning 1
       )
       select 1 from stored union all select 1 from replaced`);
+    // The lists by year read the year from beside the score.
+    await tx.execute(sql`
+      update work_popularity p set year = extract(year from w.release_date)
+      from works w
+      where w.id = p.work_id and p.year is distinct from extract(year from w.release_date)`);
     const [{ searchRows }] = await tx.execute<{ searchRows: number }>(sql`
       with written as (
         update work_search s set rank = ${searchRankSql}

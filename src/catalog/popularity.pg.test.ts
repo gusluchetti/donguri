@@ -17,7 +17,12 @@ const NEW_HIT = "Q990000000072";
 const OBSCURE = "Q990000000073";
 const IDS = [CLASSIC, NEW_HIT, OBSCURE];
 
-function fixture(wikidataId: string, title: string, sitelinks: number): ClassifiedWork {
+function fixture(
+  wikidataId: string,
+  title: string,
+  sitelinks: number,
+  year?: number,
+): ClassifiedWork {
   const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
   const result = classify(entities.Q25188, refsJson as Refs);
   if (!result.ok || !isWork(result.item)) throw new Error("fixture rejected");
@@ -32,6 +37,7 @@ function fixture(wikidataId: string, title: string, sitelinks: number): Classifi
     externalIds: [],
     collections: [],
     sitelinks,
+    ...(year && { releaseDate: `${year}-01-01`, releasePrecision: "year" }),
   };
 }
 
@@ -158,5 +164,43 @@ describe("popularity scores", () => {
     );
     expect(top.works).toBeGreaterThan(0);
     expect(top.scores).toBe(top.works);
+  });
+
+  it("lists by year, the best known of a year first", async () => {
+    // Years before any real work, so these three open the list from the oldest.
+    await loadWorks([
+      fixture(CLASSIC, "Zzpop Classic", 60, 1802),
+      fixture(NEW_HIT, "Zzpop New Hit", 90, 1801),
+      fixture(OBSCURE, "Zzpop Obscure", 1, 1801),
+    ]);
+    const first = await listWorkRows({ kind: "game" }, { limit: 2, sort: "oldest" });
+    const second = await listWorkRows(
+      { kind: "game" },
+      { limit: 2, sort: "oldest", cursor: first.nextCursor ?? undefined },
+    );
+    const listed = [...first.items, ...second.items].map((work) => work.wikidataId);
+    expect(listed.slice(0, 3)).toEqual([NEW_HIT, OBSCURE, CLASSIC]);
+  });
+
+  it("opens the newest with this year, not with what is announced for later", async () => {
+    const thisYear = new Date().getUTCFullYear();
+    await loadWorks([
+      fixture(CLASSIC, "Zzpop Classic", 60, thisYear + 900),
+      fixture(NEW_HIT, "Zzpop New Hit", 90, thisYear),
+      fixture(OBSCURE, "Zzpop Obscure", 1, thisYear),
+    ]);
+    const listed: string[] = [];
+    let cursor: string | undefined;
+    for (let page = 0; page < 2000 && !listed.includes(OBSCURE); page++) {
+      const { items, nextCursor } = await listWorkRows(
+        { kind: "game" },
+        { limit: 7, sort: "newest", cursor },
+      );
+      expect(items.every((work) => Number(work.releaseDate?.slice(0, 4)) <= thisYear)).toBe(true);
+      listed.push(...items.map((work) => work.wikidataId));
+      if (!nextCursor) break;
+      cursor = nextCursor;
+    }
+    expect(listed.filter((id) => IDS.includes(id))).toEqual([NEW_HIT, OBSCURE]);
   });
 });
