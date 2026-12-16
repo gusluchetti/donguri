@@ -162,6 +162,52 @@ describe("logged", () => {
     out.mockRestore();
   });
 
+  it("does not call a browser hanging up a server error", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const closed = () => new DOMException("The connection was closed.", "AbortError");
+    const leaving = () => {
+      const browser = new AbortController();
+      const request = new Request("https://x.test/_serverFn/abc", { signal: browser.signal });
+      return { browser, request };
+    };
+
+    // A server function: its failure is noted and answered with 500, not thrown.
+    const answered = leaving();
+    await logged(answered.request, async () => {
+      note({ fn: "getWork" });
+      answered.browser.abort(closed());
+      note({ error: "The connection was closed." });
+      return new Response(null, { status: 500 });
+    });
+    // Anything else: the failure is thrown.
+    const thrown = leaving();
+    await expect(
+      logged(thrown.request, async () => {
+        thrown.browser.abort(closed());
+        throw closed();
+      }),
+    ).rejects.toThrow("The connection was closed.");
+    // A real failure while the browser is still there stays an error.
+    await logged(leaving().request, async () => {
+      note({ error: "no rows" });
+      return new Response(null, { status: 500 });
+    });
+    // An answer that was ready when the browser left is still that answer.
+    const late = leaving();
+    await logged(late.request, async () => {
+      late.browser.abort(closed());
+      return new Response("ok");
+    });
+
+    const lines = out.mock.calls.map(([text]) => JSON.parse(String(text)));
+    expect(lines[0]).toMatchObject({ status: 499, level: "info", fn: "getWork" });
+    expect(lines[1]).toMatchObject({ status: 499, level: "info" });
+    expect("error" in lines[0] || "error" in lines[1]).toBe(false);
+    expect(lines[2]).toMatchObject({ status: 500, level: "error", error: "no rows" });
+    expect(lines[3].status).toBe(200);
+    out.mockRestore();
+  });
+
   it("keeps two requests at once apart", async () => {
     const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     const one = (user: string, wait: number) =>
