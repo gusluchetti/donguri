@@ -30,7 +30,7 @@ import { acceptedTypes, RULES } from "./rules";
 import type { WikidataEntity } from "./wikidata";
 
 export interface StageOptions {
-  /** Trace only these QIDs through the stage. */
+  /** Trace only these QIDs through the stage. For refresh: read only these again, and write. */
   only?: string[];
   limit?: number;
   /** fetch: continue an interrupted run instead of starting over. */
