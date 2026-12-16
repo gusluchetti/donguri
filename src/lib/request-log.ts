@@ -14,6 +14,22 @@ export function note(patch: Notes): void {
   if (current) Object.assign(current, patch);
 }
 
+/** What was thrown, as the line's `error`: a message, or whatever else it was, cut short. */
+export function messageOf(error: unknown): string {
+  const text = error instanceof Error ? error.message || error.name : String(error);
+  return text.slice(0, 500);
+}
+
+/**
+ * A page whose loader fails is not thrown to the server: the router keeps the error on the
+ * route and the error page is answered with 500. Called before that page is drawn, so the
+ * line for the 500 says what failed.
+ */
+export function noteFailedRoute(matches: readonly { status: string; error?: unknown }[]): void {
+  const failed = matches.find((match) => match.status === "error");
+  if (failed) note({ error: messageOf(failed.error) });
+}
+
 // Asked every few seconds by Caddy and the collector; logging them would bury everything else.
 const QUIET = new Set(["/api/health", "/api/metrics"]);
 
@@ -122,7 +138,7 @@ export async function logged(
     marked.headers.set("X-Crawler", "1");
     return marked;
   } catch (error) {
-    if (error instanceof Error) noted.error = error.message;
+    noted.error = messageOf(error);
     line(500);
     throw error;
   }

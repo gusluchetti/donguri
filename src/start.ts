@@ -1,6 +1,6 @@
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 import { getPublicUrl } from "~/lib/env";
-import { note } from "~/lib/request-log";
+import { messageOf, note } from "~/lib/request-log";
 
 // Every server function tells the request log its name, and its error if it fails.
 const named = createMiddleware({ type: "function" }).server(async ({ next, serverFnMeta }) => {
@@ -8,7 +8,7 @@ const named = createMiddleware({ type: "function" }).server(async ({ next, serve
   try {
     return await next();
   } catch (error) {
-    if (error instanceof Error) note({ error: error.message });
+    note({ error: messageOf(error) });
     throw error;
   }
 });
