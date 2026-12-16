@@ -40,17 +40,24 @@ const table = (csv: string) =>
     .map((line) => line.split(","));
 
 describe("export", () => {
-  it("writes JSON records the same as the ones in the person's own repository", () => {
+  it("writes JSON records the same as the ones in the person's own repository, plus when each became done", () => {
     const rows = [
       { entry: entry(), work: work() },
-      { entry: entry({ wikidataId: "Q1", rating: null }), work: null },
+      {
+        entry: entry({ wikidataId: "Q1", status: "planned", rating: null, completedAt: null }),
+        work: null,
+      },
     ];
     const file = JSON.parse(exportJson(rows, at("2026-12-16T12:00:00Z")));
     expect(file.exportedAt).toBe("2026-12-16T12:00:00.000Z");
     expect(file.collection).toBe("app.donguri.catalog.entry");
-    expect(file.records).toEqual(
+    const { completedAt, ...asInTheRepository } = file.records[0];
+    expect(completedAt).toBe("2024-03-02T20:00:00.000Z");
+    expect([asInTheRepository, file.records[1]]).toEqual(
       rows.map((row) => JSON.parse(JSON.stringify(toRecord(row.entry, row.work)))),
     );
+    // Never done: no such field, not a null.
+    expect(file.records[1]).not.toHaveProperty("completedAt");
     expect(file.records[0]).toMatchObject({ mediaRef: "Q47703", title: "The Godfather" });
     // An entry whose title is not in the catalog is still theirs, and still in the file.
     expect(file.records[1].mediaRef).toBe("Q1");
@@ -69,6 +76,7 @@ describe("export", () => {
             isFavorite: false,
             replayCount: 0,
             watchedOn: null,
+            completedAt: null,
             watchedEpisodes: {
               runs: [{ "1": { "1": "2024-01-01" } }, { "1": { "1": "x", "2": "y" } }],
             },
@@ -90,6 +98,7 @@ describe("export", () => {
       "Watched on",
       "Episodes watched",
       "Added (UTC)",
+      "First done (UTC)",
       "Changed (UTC)",
     ]);
     expect(first).toEqual([
@@ -105,6 +114,7 @@ describe("export", () => {
       "2024-03-02",
       "",
       "2024-03-01 10:00:00",
+      "2024-03-02 20:00:00",
       "2024-03-02 20:00:00",
     ]);
     // The second time through is the one under way: two episodes in.

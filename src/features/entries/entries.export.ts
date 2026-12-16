@@ -2,7 +2,8 @@
  * A person's entries as a file to keep (Settings, "Your data").
  *
  *   JSON  every entry as the record the AT Protocol side holds (`toRecord` in entries.pds.ts),
- *         so the file reads the same as what is in the person's own repository
+ *         so the file reads the same as what is in the person's own repository, plus
+ *         `completedAt`, which is kept here and is not in that record
  *   CSV   one row per entry, for a spreadsheet
  *
  * Both hold the same things. An entry whose title is not in the catalog (yet) is in the file
@@ -30,7 +31,10 @@ export function exportJson(rows: ExportRow[], at: Date): string {
   const file = {
     exportedAt: at.toISOString(),
     collection: COLLECTION,
-    records: rows.map(({ entry, work }) => toRecord(entry, work)),
+    records: rows.map(({ entry, work }) => ({
+      ...toRecord(entry, work),
+      ...(entry.completedAt && { completedAt: entry.completedAt.toISOString() }),
+    })),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -71,6 +75,7 @@ const COLUMNS: [string, (row: ExportRow) => string | number | null][] = [
   ["Watched on", ({ entry }) => entry.watchedOn],
   ["Episodes watched", episodesWatched],
   ["Added (UTC)", ({ entry }) => moment(entry.createdAt)],
+  ["First done (UTC)", ({ entry }) => (entry.completedAt ? moment(entry.completedAt) : null)],
   ["Changed (UTC)", ({ entry }) => moment(entry.updatedAt)],
 ];
 
