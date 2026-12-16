@@ -1,4 +1,4 @@
-/* every part in every state standing still, the knob across its grades, what moves, what sounds, and the page change to try by hand */
+/* every part in every state standing still, the knob across its grades, what moves, what sounds, and the poster's trip to try by hand */
 .lab { display: grid; grid-template-columns: 836px 376px; column-gap: var(--space-6); width: 1280px; padding: var(--space-4) var(--space-4) var(--space-6); align-items: start; }
 .lab h1 { grid-column: 1 / -1; font-size: 22px; line-height: 28px; margin-bottom: var(--space-3); }
 .lab h2 { margin: var(--space-4) 0 var(--space-2); }
@@ -34,7 +34,7 @@
 .dial figure { display: grid; justify-items: center; gap: 2px; }
 .dial figcaption { font-size: 12px; line-height: 15px; color: var(--ink-3); white-space: nowrap; }
 
-/* the page change: the small screen fades across in 180 ms while the picked poster travels over the fade. The rest of this sheet stands still. */
+/* the poster's trip: the picked poster travels to the title's page and back while the small screen fades across under it. No other page change moves. The rest of this sheet stands still. */
 ::view-transition-old(root) { display: none; }
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--vt, 180ms); animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--vt, 120ms); animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
