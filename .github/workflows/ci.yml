@@ -145,7 +145,11 @@ jobs:
         run: |
           version="$(scripts/version.sh)"
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+      # The build tool comes from Google's mirror: Docker Hub turns shared runners away with
+      # "429 Too Many Requests" often enough to stop a deploy.
       - uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -179,7 +183,11 @@ jobs:
         run: |
           version="$(scripts/version.sh)"
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+      # The build tool comes from Google's mirror: Docker Hub turns shared runners away with
+      # "429 Too Many Requests" often enough to stop a deploy.
       - uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
       - uses: docker/build-push-action@v7
         with:
           context: .
