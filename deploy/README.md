@@ -128,6 +128,7 @@ by `deploy/logrotate`):
 | 01:15, 09:15, 17:15 | `deploy/catalog.sh update` | Items edited or created since the last run |
 | 04:45 | `deploy/catalog.sh reconcile` | Items deleted, merged, or no longer of an accepted type |
 | 13:30 | `deploy/catalog.sh popularity` | Page views from QRank when it has a newer file (one a week), then every title scored again |
+| 14:30 | `deploy/catalog.sh igdb` | For games, how many lists on IGDB.com each is on, then every title scored again. Does nothing until `prod.env` has an IGDB key |
 
 `catalog.sh` runs one importer command at a time: a run that starts while another is going
 exits at once. `update` continues from where the last one stopped (after a bootstrap, from the
@@ -140,6 +141,13 @@ views from QRank and sitelinks from Wikidata, blended per kind. `update` and `re
 again at their end, so a new title has its place within the run that brought it. `popularity`
 downloads QRank's file (126 MB, deleted once read) only when its version has changed;
 `--force` reads it again. If QRank cannot be reached the run fails and the stored numbers stay.
+
+Three games in four have no Wikipedia page, so neither number says anything about them. `igdb`
+(`src/catalog/igdb.ts`) reads how many people on IGDB.com have a game on a list and lets that
+raise a game, never lower it. It needs `IGDB_CLIENT_ID` and `IGDB_CLIENT_SECRET` in `prod.env`
+(a Twitch application, see `prod.env.example`); IGDB asks for a credit people can find, which
+the footer and the landing page give. About 1,600 requests and seven minutes a day. Its terms,
+and how to take it out again, are in `docs/outside-services.md`.
 
 To hear about trouble, set `CATALOG_PING_URL` in `prod.env` to a check URL from healthchecks.io
 (or any service with the same convention): each scheduled run reports success or failure there,

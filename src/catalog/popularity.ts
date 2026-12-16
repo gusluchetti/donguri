@@ -16,8 +16,14 @@
  * different kinds at the same place in their kinds (the first of each, above all) are told
  * apart by views, so the list of every kind does not open with whichever has the lowest id.
  *
- * To add a signal: a column on `work_popularity`, a line in SIGNALS, and a stage that fills the
- * column and ends with `rescore()`.
+ * A lift is a signal from a narrower crowd (see LIFTS): it can raise a work toward what that
+ * crowd says and never lowers it. Works the lifted sum still cannot tell apart are ordered by
+ * each lift's tie-breaker, then by outside catalogs as above.
+ *
+ * To add a signal of our own: a column on `work_popularity`, a line in SIGNALS, and a stage that
+ * fills the column and ends with `rescore()`. A signal from an outside service is a lift with a
+ * table of its own, so the service can be taken out by deleting its line here and dropping its
+ * table (docs/outside-services.md).
  *
  * Search and the browse lists read stored numbers through indexes, so nothing here runs when a
  * person searches.
@@ -39,7 +45,10 @@ import type { Counts, StageOptions } from "./stages";
 interface Signal {
   /** A number per work, larger for better known. `w` is works, `p` is work_popularity. */
   value: SQL;
-  /** Its share of the score for each kind. The shares of a kind add up to 1. */
+  /**
+   * Its share for each kind. The shares of a kind add up to 1 across SIGNALS; a lift's share is
+   * how far it may move a work, from 0 (not at all) to 1 (all the way to its own scale).
+   */
   share: Record<WorkKind, number>;
 }
 
@@ -58,11 +67,39 @@ export const SITELINKS_FULL = 100;
  */
 const everyKind = (share: number) =>
   Object.fromEntries(WORK_KINDS.map((kind) => [kind, share])) as Record<WorkKind, number>;
+
+/**
+ * A signal kept in a table of its own, one row per work, joined under the lift's name. With no
+ * lifts at all the score is the sum of SIGNALS.
+ */
+interface Lift extends Signal {
+  table: string;
+  /** Orders works the lifted sum cannot tell apart, larger first. */
+  tieBreak: SQL;
+}
+
 export const SIGNALS: Record<string, Signal> = {
   views: { value: sql`coalesce(p.views, 0)`, share: everyKind(0.6) },
   sitelinks: {
     value: sql`least(w.sitelinks, ${sql.raw(String(SITELINKS_FULL))})`,
     share: everyKind(0.4),
+  },
+};
+
+/**
+ * IGDB's lists are kept by people who play on PC and consoles. Added in as a third signal they
+ * pulled down every game that crowd passes by: at a 40% share Wordle went from 6th to 407th and
+ * Pong from 75th to 599th. As a lift they move a game `share` of the way from its sum above to
+ * its place on IGDB's scale, and only upward: Wordle is 10th, Hollow Knight goes from 86th to
+ * 21st, and the games with no Wikipedia page, three in four, get an order at all (BioShock
+ * Remastered from about 44,000th to 6,400th). Measured on the dev copy, 2026-12-16.
+ */
+export const LIFTS: Record<string, Lift> = {
+  igdb: {
+    table: "igdb_games",
+    value: sql`coalesce(igdb.lists, 0)`,
+    tieBreak: sql`coalesce(igdb.visits, 0)`,
+    share: { ...everyKind(0), game: 0.75 },
   },
 };
 
@@ -88,16 +125,50 @@ export const searchRank = (score: number | null | undefined): number =>
   Math.round((score ?? 0) * RANK_STEPS);
 const searchRankSql = sql`round(coalesce(p.score, 0) * ${sql.raw(String(RANK_STEPS))})::integer`;
 
+const shareOf = (share: Record<WorkKind, number>, kind: SQL = sql`kind`): SQL =>
+  sql`(case ${kind} ${sql.join(
+    WORK_KINDS.map((kind) => sql`when ${kind} then ${sql.raw(String(share[kind]))}`),
+    sql` `,
+  )} else 0 end)`;
+
+/** A value on a log scale from 0 to 1 within the kind. */
+const scaled = (value: SQL): SQL =>
+  sql`coalesce(ln(1 + ${value}) / nullif(ln(1 + max(${value}) over (partition by w.kind)), 0), 0)`;
+
+/** The signals of every work: the sum of SIGNALS as `base`, and each lift on its own scale. */
+function signals(): SQL {
+  const base = sql.join(
+    Object.values(SIGNALS).map(
+      ({ value, share }) => sql`${shareOf(share, sql`w.kind`)} * ${scaled(value)}`,
+    ),
+    sql` + `,
+  );
+  const lifts = Object.entries(LIFTS).flatMap(([name, { value, tieBreak }]) => [
+    sql`${scaled(value)} as ${sql.raw(`lift_${name}`)}`,
+    sql`${tieBreak} as ${sql.raw(`tie_${name}`)}`,
+  ]);
+  const joins = Object.entries(LIFTS).map(
+    ([name, { table }]) =>
+      sql`left join ${sql.raw(table)} ${sql.raw(name)} on ${sql.raw(name)}.work_id = w.id`,
+  );
+  return sql`
+    select w.id, w.kind, coalesce(p.views, 0) as views,
+           (select count(*) from work_external_ids e where e.work_id = w.id) as outside_ids,
+           ${sql.join([sql`${base} as base`, ...lifts], sql`, `)}
+    from works w
+    left join work_popularity p on p.work_id = w.id
+    ${sql.join(joins, sql` `)}`;
+}
+
+/** The lifts' tie-breakers as a list of columns, each followed by a comma. */
+const ties = (): SQL => sql.raw(Object.keys(LIFTS).map((name) => `tie_${name}, `).join(""));
+
+/** `base`, raised by each lift its share of the way to where the lift puts the work. */
 function blend(): SQL {
-  const terms = Object.values(SIGNALS).map(({ value, share }) => {
-    const shares = sql.join(
-      WORK_KINDS.map((kind) => sql`when ${kind} then ${sql.raw(String(share[kind]))}`),
-      sql` `,
-    );
-    return sql`(case w.kind ${shares} else 0 end)
-      * coalesce(ln(1 + ${value}) / nullif(ln(1 + max(${value}) over (partition by w.kind)), 0), 0)`;
-  });
-  return sql.join(terms, sql` + `);
+  const raised = Object.entries(LIFTS).map(
+    ([name, { share }]) => sql`${shareOf(share)} * greatest(0, ${sql.raw(`lift_${name}`)} - base)`,
+  );
+  return sql.join([sql`base`, ...raised], sql` + `);
 }
 
 /**
@@ -114,13 +185,13 @@ export async function rescore(): Promise<Counts> {
                * (row_number() over (partition by placed order by views desc, work_id) - 1)) as score
       from (
         select id as work_id, views,
-               percent_rank() over (partition by kind order by blend, outside_ids, id) as placed
+               percent_rank() over (
+                 partition by kind order by blend, ${ties()} outside_ids, id
+               ) as placed
         from (
-          select w.id, w.kind, coalesce(p.views, 0) as views, ${blend()} as blend,
-                 (select count(*) from work_external_ids e where e.work_id = w.id) as outside_ids
-          from works w
-          left join work_popularity p on p.work_id = w.id
-        ) signals
+          select id, kind, views, ${ties()} outside_ids, ${blend()} as blend
+          from (${signals()}) signals
+        ) blended
       ) ranked`);
     const moved = await tx.execute(sql`
       with stored as (

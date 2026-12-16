@@ -15,6 +15,8 @@
  * popularity (page views from QRank when it has a newer file, then every work scored again;
  * --force reads the file again),
  * words (every work's search words written again, after search starts reading something new).
+ * igdb (for games, how many lists on IGDB.com each is on, then every work scored again; does
+ * nothing without IGDB_CLIENT_ID and IGDB_CLIENT_SECRET).
  * status prints the last run of each stage.
  */
 import { sql } from "drizzle-orm";
@@ -58,6 +60,7 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   episodes: (options) => episodesStage(options),
   popularity: popularityStage,
   feeds: feedsStage,
+  igdb: igdbStage,
   words: async () => {
     await refreshSearchWords(getDb(), "all");
     await getDb().execute(sql`analyze work_search_words`);
@@ -65,8 +68,8 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   },
 };
 const CHAINS: Record<string, string[]> = {
-  all: ["fetch", "classify", "load", "popularity", "episodes", "names", "summaries"],
-  bootstrap: ["dump", "classify", "load", "popularity", "episodes", "names", "summaries"],
+  all: ["fetch", "classify", "load", "popularity", "igdb", "episodes", "names", "summaries"],
+  bootstrap: ["dump", "classify", "load", "popularity", "igdb", "episodes", "names", "summaries"],
 };
 
 function parseArgs(argv: string[]) {
