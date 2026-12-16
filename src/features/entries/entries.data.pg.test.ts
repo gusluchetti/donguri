@@ -81,6 +81,51 @@ describe("entries", () => {
     expect(archived.completedAt).toBeNull();
   });
 
+  it("keeps the moments an entry read from elsewhere knows: added and first done", async () => {
+    const title = "Q990000000003";
+    const added = new Date("2019-05-01T10:00:00Z");
+    const firstDone = new Date("2019-05-03T21:00:00Z");
+    const changed = new Date("2024-01-10T08:00:00Z");
+    const known = { createdAt: added, completedAt: firstDone };
+
+    const pulled = await saveEntry(
+      db,
+      userId,
+      { wikidataId: title, status: "done" },
+      changed,
+      known,
+    );
+    expect([pulled.createdAt, pulled.completedAt, pulled.updatedAt]).toEqual([
+      added,
+      firstDone,
+      changed,
+    ]);
+
+    // Read again later, an entry already here keeps what it has.
+    const again = await saveEntry(
+      db,
+      userId,
+      { wikidataId: title, status: "done", rating: 80 },
+      new Date("2024-02-01T08:00:00Z"),
+      {
+        createdAt: new Date("2021-01-01T00:00:00Z"),
+        completedAt: new Date("2021-01-02T00:00:00Z"),
+      },
+    );
+    expect([again.createdAt, again.completedAt]).toEqual([added, firstDone]);
+
+    // Never done where it came from: no first-done moment is made up from one that was passed.
+    const planned = await saveEntry(
+      db,
+      userId,
+      { wikidataId: title, status: "planned" },
+      changed,
+      known,
+    );
+    expect(planned.completedAt).toBeNull();
+    await db.delete(entries).where(eq(entries.wikidataId, title));
+  });
+
   it("keeps tags only while a title is done, and only the ones it knows", async () => {
     const done = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,

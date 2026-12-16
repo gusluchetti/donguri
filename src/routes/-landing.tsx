@@ -73,7 +73,8 @@ export function Landing() {
               <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">
                 AT Protocol
               </a>{" "}
-              format. Other apps can read it, and you can leave with it.
+              format. It is public there, like your posts: other apps can read it, and you can leave
+              with it.
             </p>
           </section>
           <section className="mt-4">

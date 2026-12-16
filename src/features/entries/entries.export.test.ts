@@ -40,7 +40,7 @@ const table = (csv: string) =>
     .map((line) => line.split(","));
 
 describe("export", () => {
-  it("writes JSON records the same as the ones in the person's own repository, plus when each became done", () => {
+  it("writes JSON records the same as the ones in the person's own repository", () => {
     const rows = [
       { entry: entry(), work: work() },
       {
@@ -51,11 +51,10 @@ describe("export", () => {
     const file = JSON.parse(exportJson(rows, at("2026-12-16T12:00:00Z")));
     expect(file.exportedAt).toBe("2026-12-16T12:00:00.000Z");
     expect(file.collection).toBe("app.donguri.catalog.entry");
-    const { completedAt, ...asInTheRepository } = file.records[0];
-    expect(completedAt).toBe("2024-03-02T20:00:00.000Z");
-    expect([asInTheRepository, file.records[1]]).toEqual(
+    expect(file.records).toEqual(
       rows.map((row) => JSON.parse(JSON.stringify(toRecord(row.entry, row.work)))),
     );
+    expect(file.records[0].completedAt).toBe("2024-03-02T20:00:00.000Z");
     // Never done: no such field, not a null.
     expect(file.records[1]).not.toHaveProperty("completedAt");
     expect(file.records[0]).toMatchObject({ mediaRef: "Q47703", title: "The Godfather" });

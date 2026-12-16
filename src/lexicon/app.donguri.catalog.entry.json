@@ -1,19 +1,19 @@
 {
   "lexicon": 1,
   "id": "app.donguri.catalog.entry",
-  "description": "A user's record for a media item — status, rating, and progress.",
+  "description": "One title in a person's catalog: where it stands for them, their rating, and what they have watched or played of it.",
   "defs": {
     "main": {
       "type": "record",
-      "key": "tid",
-      "description": "A catalog entry linking a user to a media item.",
+      "key": "any",
+      "description": "A catalog entry. Its record key is the title's Wikidata id, the same as mediaRef, so a person has at most one entry per title.",
       "record": {
         "type": "object",
         "required": ["mediaRef", "status", "createdAt"],
         "properties": {
           "mediaRef": {
             "type": "string",
-            "description": "Wikidata ID of the media item (e.g. Q12345).",
+            "description": "Wikidata id of the title (for example Q47703). The same as the record key.",
             "maxLength": 32
           },
           "status": {
@@ -25,57 +25,73 @@
           "tags": {
             "type": "array",
             "description": "Marks on a title that is done. For a game: finished (reached the ending) and mastered (did all of it).",
-            "items": { "type": "string", "knownValues": ["finished", "mastered"], "maxLength": 32 },
+            "items": {
+              "type": "string",
+              "knownValues": ["finished", "mastered"],
+              "maxLength": 32
+            },
             "maxLength": 8
           },
           "rating": {
             "type": "integer",
-            "description": "User rating from 1 to 10.",
-            "minimum": 1,
-            "maximum": 10
+            "description": "The person's rating, from 0 to 100.",
+            "minimum": 0,
+            "maximum": 100
           },
           "episodeProgress": {
             "type": "integer",
-            "description": "Number of episodes watched (for series/anime).",
+            "description": "How many episodes in, for a series with no list of episodes.",
             "minimum": 0
           },
           "isFavorite": {
             "type": "boolean",
-            "description": "Whether this entry is marked as a favorite."
+            "description": "Whether this is a favorite."
           },
           "replayCount": {
             "type": "integer",
-            "description": "Number of times re-watched/replayed.",
+            "description": "How many times it was done again after the first.",
             "minimum": 0
           },
           "watchedEpisodes": {
-            "type": "object",
-            "description": "Map of season number to map of episode number to ISO date watched (YYYY-MM-DD)."
+            "type": "unknown",
+            "description": "Episodes watched and the day each was watched. Either a map of season number to a map of episode number to a day (YYYY-MM-DD), or, for a series started again, an object with one such map per time through: { runs: [map, map] }. This shape will change when each time through becomes a list of its own."
           },
           "watchedAt": {
             "type": "string",
-            "description": "User-editable ISO date for when the media was watched/played (YYYY-MM-DD).",
+            "description": "The day the person says they watched or played it (YYYY-MM-DD).",
             "maxLength": 10
           },
           "title": {
             "type": "string",
-            "description": "Media title (for self-describing records).",
+            "description": "The title's name when the record was written, so the record can be read without the catalog.",
             "maxLength": 512
           },
           "mediaType": {
             "type": "string",
-            "description": "Media type (movie, tv_series, anime, game).",
+            "description": "The kind of media. Records written before 2026-12 may hold anime, which is now a tv_series or movie with animationOrigin.",
+            "knownValues": ["movie", "tv_series", "game"],
+            "maxLength": 32
+          },
+          "animationOrigin": {
+            "type": "string",
+            "description": "Set to anime for an anime series or film. Absent otherwise.",
+            "knownValues": ["anime"],
             "maxLength": 32
           },
           "createdAt": {
             "type": "string",
             "format": "datetime",
-            "description": "Timestamp of record creation."
+            "description": "When the title was added to the catalog."
           },
           "updatedAt": {
             "type": "string",
             "format": "datetime",
-            "description": "Timestamp of last update."
+            "description": "When the entry last changed. The newer of this record and donguri's own copy wins."
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the entry first became done. Absent while it is not done, and from records written before 2026-12-16."
           }
         }
       }

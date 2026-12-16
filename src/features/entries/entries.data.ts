@@ -112,13 +112,16 @@ export async function saveEntry(
   userId: string,
   input: EntryInput,
   at: Date = new Date(),
+  /** For an entry read from elsewhere that knows these moments; otherwise both are `at`. */
+  known: { createdAt?: Date; completedAt?: Date } = {},
 ): Promise<Entry> {
   const existing = await getEntry(db, userId, input.wikidataId);
+  const firstDone = known.completedAt ?? at;
   const completedAt =
     input.status === "done"
       ? existing?.status === "done"
-        ? (existing.completedAt ?? at)
-        : at
+        ? (existing.completedAt ?? firstDone)
+        : firstDone
       : null;
   const values = {
     status: input.status,
@@ -134,7 +137,7 @@ export async function saveEntry(
   };
   const [row] = await db
     .insert(entries)
-    .values({ userId, wikidataId: input.wikidataId, createdAt: at, ...values })
+    .values({ userId, wikidataId: input.wikidataId, createdAt: known.createdAt ?? at, ...values })
     .onConflictDoUpdate({ target: [entries.userId, entries.wikidataId], set: values })
     .returning();
   return row;

@@ -6,6 +6,8 @@ import {
   deleteAllEntryRecords,
   type EntryRecord,
   fromRecord,
+  hasOldNames,
+  recordDates,
   syncAction,
   toRecord,
 } from "./entries.pds";
@@ -230,5 +232,37 @@ describe("deleteAllEntryRecords", () => {
   it("stops, and says so, if the server keeps the records", async () => {
     const { agent } = repository(3, false);
     await expect(deleteAllEntryRecords(agent, "did:plc:ann")).rejects.toThrow();
+  });
+});
+
+describe("the moments a record carries", () => {
+  it("writes when an entry first became done, and leaves it out of one that is not", () => {
+    expect(toRecord(entry(), null).completedAt).toBe("2024-03-02T20:00:00.000Z");
+    const planned = entry({ status: "planned", completedAt: null });
+    // Not done any more: what an earlier write left in the record goes too.
+    expect(
+      toRecord(planned, null, { ...toRecord(entry(), null), completedAt: "2024-03-02T20:00:00Z" }),
+    ).not.toHaveProperty("completedAt");
+  });
+
+  it("reads added and first done back, and nothing from what is not a moment", () => {
+    expect(recordDates(toRecord(entry(), null))).toEqual({
+      createdAt: at("2024-03-01T10:00:00Z"),
+      completedAt: at("2024-03-02T20:00:00Z"),
+    });
+    const odd = { mediaRef: "Q1", status: "done", createdAt: "last week", completedAt: 5 };
+    expect(recordDates(odd as unknown as EntryRecord)).toEqual({
+      createdAt: undefined,
+      completedAt: undefined,
+    });
+  });
+
+  it("knows a record under a status name from before the four statuses", () => {
+    const record = toRecord(entry(), null);
+    expect(hasOldNames(record)).toBe(false);
+    expect(hasOldNames({ ...record, status: "completed" })).toBe(true);
+    expect(hasOldNames({ ...record, status: "in_progress" })).toBe(true);
+    // Not ours to rename: a status this app has never written.
+    expect(hasOldNames({ ...record, status: "someday" })).toBe(false);
   });
 });
