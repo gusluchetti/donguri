@@ -100,7 +100,10 @@ function useNavBack() {
 
 function WorkRoute() {
   const { work } = Route.useLoaderData();
-  return <WorkPage wikidataId={work.wikidataId} />;
+  // One page per title. Going from one title straight to another (Shuffle, a related title)
+  // starts the page again, so the log on screen is never the last title's, and what was unsaved
+  // there is saved to the title it was made on.
+  return <WorkPage key={work.wikidataId} wikidataId={work.wikidataId} />;
 }
 
 /** The opening of the Wikipedia article, with the link and license notice its license asks for. */
