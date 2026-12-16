@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
@@ -104,6 +104,9 @@ function YourDataSection() {
       <p className="meta m-0 mt-2">
         Every title in your catalog, with its status, rating, dates and watched episodes. CSV opens
         in a spreadsheet. JSON is for other apps.
+      </p>
+      <p className="meta m-0 mt-2">
+        <Link to="/privacy">What donguri keeps about you</Link>
       </p>
       {failed && <p className="meta m-0 mt-2">Could not make the file. Try again.</p>}
     </section>

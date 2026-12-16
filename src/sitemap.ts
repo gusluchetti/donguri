@@ -9,7 +9,7 @@ import { works } from "~/db/schema";
 
 export const PAGE_SIZE = 50_000;
 /** Pages that are not titles; they lead the first page. */
-const FIXED_PATHS = ["/", "/search"];
+const FIXED_PATHS = ["/", "/search", "/privacy"];
 
 const XML = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';

@@ -256,6 +256,8 @@ function RootComponent() {
               Shortcuts (?)
             </button>
             <p className="m-0">
+              <Link to="/privacy">Privacy</Link>
+              {" \u00b7 "}
               Data from{" "}
               <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
                 Wikidata

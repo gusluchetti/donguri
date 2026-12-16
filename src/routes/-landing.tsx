@@ -89,7 +89,8 @@ export function Landing() {
           <section className="mt-4">
             <SectionHeading>Free and open source</SectionHeading>
             <p className="m-0 mt-2 text-ink-2">
-              No ad networks, no tracking. Tracking your titles stays free.
+              No ad networks, no tracking. Tracking your titles stays free.{" "}
+              <Link to="/privacy">What donguri keeps about you</Link>.
             </p>
           </section>
         </div>

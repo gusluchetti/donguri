@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { PageScroll } from "~/components/PageScroll";
 import { SignInSection } from "~/features/auth/components/SignInSection";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -28,6 +28,9 @@ function LoginPage() {
         <div className="max-w-[420px]">
           <h1 className="page-title">Sign in</h1>
           <SignInSection />
+          <p className="meta m-0 mt-4">
+            <Link to="/privacy">What donguri keeps about you</Link>
+          </p>
         </div>
       </div>
     </PageScroll>
