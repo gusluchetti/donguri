@@ -14,7 +14,7 @@ export function DeleteAccountSection() {
   const [asking, setAsking] = useState(false);
   return (
     <section className="mt-4">
-      <SectionHeading>Delete account</SectionHeading>
+      <SectionHeading>Danger zone</SectionHeading>
       <Button onClick={() => setAsking(true)} className="mt-3">
         Delete account
       </Button>
