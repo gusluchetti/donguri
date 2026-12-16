@@ -164,6 +164,15 @@ describe("movies: traps", () => {
     expect(accepted("Q155653", (e) => set(e, P.INSTANCE_OF, [item("Q11424")])).isAnime).toBe(true);
   });
 
+  it("an Anime News Network id alone does not: that site lists live-action and western films too", () => {
+    const film = accepted("Q155653", (e) => {
+      set(e, P.INSTANCE_OF, [item("Q11424")]);
+      for (const property of ["P4086", "P8729", "P5646"]) set(e, property, []);
+    });
+    expect(film.isAnime).toBe(false);
+    expect(film.externalIds.map((id) => id.source)).toContain("ann");
+  });
+
   it("rejects works with no title and works nothing else knows about", () => {
     expect(
       rejectedBy("Q25188", (e) => {

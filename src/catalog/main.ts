@@ -6,7 +6,8 @@
  * Filling a catalog: select, fetch, dump, classify, load, seed (load the checked-in fixture
  * catalog). Chains: all (fetch → classify → load) and bootstrap (dump → classify → load).
  * Keeping it current: update (changes since the last run), reconcile (deletions and merges),
- * refresh (read every stored work again, after the importer starts keeping something new),
+ * refresh (read every stored work again, after the importer starts keeping something new;
+ * with --only, just those works, after a rule changes for a few),
  * names (names of the people, places, subjects and companies works point at),
  * summaries (the opening of each work's English Wikipedia article),
  * episodes (per-season episode counts, and episode names, numbers and air dates, from

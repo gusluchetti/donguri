@@ -31,7 +31,12 @@ export interface KindRule {
 }
 
 const ANIME_IDS = { mal: "P4086", anilist: "P8729", anidb: "P5646", ann: "P1985" };
-const ANIME_SOURCES = Object.keys(ANIME_IDS);
+/**
+ * The sites that list only animation from Japan and its neighbors. Anime News Network is not
+ * one of them: its encyclopedia also lists live-action adaptations and western films (Sonic
+ * the Hedgehog, The Ring, Battle Royale), so its id is kept but says nothing by itself.
+ */
+const ANIME_SOURCES = ["mal", "anilist", "anidb"];
 
 export const MOVIE: KindRule = {
   kind: "movie",
