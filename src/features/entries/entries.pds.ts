@@ -39,6 +39,8 @@ export interface EntryRecord {
   animationOrigin?: string;
   createdAt: string;
   updatedAt?: string;
+  /** When the entry first became done. Records written before 2026-12-16 do not have it. */
+  completedAt?: string;
   [other: string]: unknown;
 }
 
@@ -96,6 +98,8 @@ export function toRecord(entry: Entry, work: Work | null, previous?: EntryRecord
     else record.watchedEpisodes = entry.watchedEpisodes;
   }
   if (entry.episodeProgress !== null) record.episodeProgress = entry.episodeProgress;
+  if (entry.completedAt === null) delete record.completedAt;
+  else record.completedAt = entry.completedAt.toISOString();
   if (work) {
     record.title = work.title;
     record.mediaType = mediaTypeOf(work.kind);
@@ -128,6 +132,24 @@ export function fromRecord(record: EntryRecord) {
         ? Math.round(record.episodeProgress)
         : null,
   };
+}
+
+/**
+ * The moments a record carries that are not its last change: when the entry was added and when
+ * it first became done. Read when a record is pulled, so an entry that comes back from the PDS
+ * (a new device, an account made again) keeps them. Anything that is not a moment is left out.
+ */
+export function recordDates(record: EntryRecord): { createdAt?: Date; completedAt?: Date } {
+  const moment = (value: unknown) => {
+    const date = typeof value === "string" ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? date : undefined;
+  };
+  return { createdAt: moment(record.createdAt), completedAt: moment(record.completedAt) };
+}
+
+/** A record still under a status name from before the four statuses: see LEGACY_STATUS. */
+export function hasOldNames(record: EntryRecord): boolean {
+  return record.status in LEGACY_STATUS;
 }
 
 /** When a record last changed, according to itself. */
@@ -197,6 +219,38 @@ export async function deleteEntryRecord(agent: Agent, did: string, wikidataId: s
   });
 }
 
+/** How many records a PDS lists, and takes changes to, in one request. */
+const PDS_BATCH = 100;
+/** Far more requests than any catalog needs; past this something is wrong and the loop stops. */
+const MAX_BATCHES = 1000;
+
+/**
+ * Remove every entry record from the user's repository: for someone who deletes their account
+ * and does not want their catalog left behind there. Returns how many were removed.
+ */
+export async function deleteAllEntryRecords(agent: Agent, did: string): Promise<number> {
+  let removed = 0;
+  for (let batch = 0; batch < MAX_BATCHES; batch++) {
+    const page = await agent.com.atproto.repo.listRecords({
+      repo: did,
+      collection: COLLECTION,
+      limit: PDS_BATCH,
+    });
+    const rkeys = page.data.records.flatMap((item) => item.uri.split("/").pop() ?? []);
+    if (!rkeys.length) return removed;
+    await agent.com.atproto.repo.applyWrites({
+      repo: did,
+      writes: rkeys.map((rkey) => ({
+        $type: "com.atproto.repo.applyWrites#delete",
+        collection: COLLECTION,
+        rkey,
+      })),
+    });
+    removed += rkeys.length;
+  }
+  throw new Error("the PDS kept listing records after they were deleted");
+}
+
 /**
  * Bring Postgres and the PDS in line, at sign-in: take changes made elsewhere, send what the
  * PDS missed. Local entries are only removed when the full record list was read.
@@ -226,7 +280,7 @@ export async function syncEntriesWithPds(agent: Agent, userId: string, did: stri
       e,
     ]),
   );
-  const counts = { pulled: 0, pushed: 0, removed: 0, skipped: 0 };
+  const counts = { pulled: 0, pushed: 0, removed: 0, skipped: 0, renamed: 0 };
 
   for (const wikidataId of new Set([...remote.keys(), ...local.keys()])) {
     const mine = local.get(wikidataId);
@@ -238,8 +292,10 @@ export async function syncEntriesWithPds(agent: Agent, userId: string, did: stri
         counts.skipped++;
         continue;
       }
-      const saved = await saveEntry(db, userId, input, recordTime(theirs));
-      await markSynced(db, saved.id);
+      const saved = await saveEntry(db, userId, input, recordTime(theirs), recordDates(theirs));
+      // A record under old names is written back under today's, so other apps read one set.
+      if (hasOldNames(theirs)) await pushEntry(agent, did, saved, theirs);
+      else await markSynced(db, saved.id);
       counts.pulled++;
     } else if (action === "push" && mine) {
       await pushEntry(agent, did, mine, theirs);
@@ -247,6 +303,9 @@ export async function syncEntriesWithPds(agent: Agent, userId: string, did: stri
     } else if (action === "delete-local" && mine) {
       await db.delete(entries).where(eq(entries.id, mine.id));
       counts.removed++;
+    } else if (action === "none" && mine && theirs && hasOldNames(theirs)) {
+      await pushEntry(agent, did, mine, theirs);
+      counts.renamed++;
     }
   }
   return counts;

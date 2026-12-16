@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   type Classified,
@@ -14,7 +14,7 @@ import { applyRedirects, loadWorks, newTally, removeWorks } from "~/catalog/load
 import type { WikidataEntity } from "~/catalog/wikidata";
 import { getDb } from "~/db";
 import { collectionMembers, collections, workRelations, works } from "~/db/schema";
-import { getWorkWithIds, randomWorkId } from "./works.data";
+import { getWorkWithIds, randomWorkId, SHUFFLE_LEAN, shuffleKey } from "./works.data";
 import { getCollection, relatedTo } from "./works.related";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
@@ -142,6 +142,22 @@ describe("related works", () => {
     expect(found.length).toBe(picked.size);
     // Six made-up titles at least: twelve picks do not all land on one.
     expect(picked.size).toBeGreaterThan(1);
+  });
+
+  it("leans toward the known title: of the best known and the least known, it picks the first four times in five", async () => {
+    // 4,000 picks between a score of 1 and a score of 0, each its own draw.
+    const [{ known }] = await getDb().execute<{ known: number }>(sql`
+      select (count(*) filter (where picked = 1))::float8 / count(*) as known
+      from (
+        select (
+          select score from (values (0::float8), (1::float8)) v (score)
+          order by ${shuffleKey(sql`score`)}, draw limit 1
+        ) as picked
+        from generate_series(1, 4000) draw
+      ) picks`);
+    const expected = SHUFFLE_LEAN / (SHUFFLE_LEAN + 1);
+    expect(known).toBeGreaterThan(expected - 0.05);
+    expect(known).toBeLessThan(expected + 0.05);
   });
 
   it("reads a sequel link from either end", async () => {

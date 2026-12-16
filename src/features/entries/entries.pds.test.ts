@@ -1,6 +1,16 @@
+import type { Agent } from "@atproto/api";
 import { describe, expect, it } from "vitest";
 import type { Entry, Work } from "~/db/schema";
-import { type EntryRecord, fromRecord, syncAction, toRecord } from "./entries.pds";
+import {
+  COLLECTION,
+  deleteAllEntryRecords,
+  type EntryRecord,
+  fromRecord,
+  hasOldNames,
+  recordDates,
+  syncAction,
+  toRecord,
+} from "./entries.pds";
 
 const at = (iso: string) => new Date(iso);
 const entry = (over: Partial<Entry> = {}): Entry => ({
@@ -176,5 +186,83 @@ describe("fromRecord", () => {
     expect(fromRecord(remote({ status: "binged" }))).toBeNull();
     expect(fromRecord(remote({ mediaRef: "tt0068646" }))).toBeNull();
     expect(fromRecord(remote({ rating: 900 }))?.rating).toBeNull();
+  });
+});
+
+describe("deleteAllEntryRecords", () => {
+  /** A repository holding `count` entry records, behind the two calls the delete uses. */
+  const repository = (count: number, deletes = true) => {
+    const kept = new Set(Array.from({ length: count }, (_, i) => `Q${i + 1}`));
+    const requests: { collection: string; rkeys: string[] }[] = [];
+    const repo = {
+      listRecords: async ({ limit }: { limit: number }) => ({
+        data: {
+          records: [...kept].slice(0, limit).map((rkey) => ({
+            uri: `at://did:plc:ann/${COLLECTION}/${rkey}`,
+          })),
+        },
+      }),
+      applyWrites: async ({
+        writes,
+      }: {
+        writes: { $type: string; collection: string; rkey: string }[];
+      }) => {
+        requests.push({ collection: writes[0].collection, rkeys: writes.map((w) => w.rkey) });
+        expect(writes.every((w) => w.$type === "com.atproto.repo.applyWrites#delete")).toBe(true);
+        if (deletes) for (const write of writes) kept.delete(write.rkey);
+      },
+    };
+    return { agent: { com: { atproto: { repo } } } as unknown as Agent, kept, requests };
+  };
+
+  it("removes every record, a hundred at a time, and only from our collection", async () => {
+    const { agent, kept, requests } = repository(250);
+    expect(await deleteAllEntryRecords(agent, "did:plc:ann")).toBe(250);
+    expect(kept.size).toBe(0);
+    expect(requests.map((r) => r.rkeys.length)).toEqual([100, 100, 50]);
+    expect(new Set(requests.map((r) => r.collection))).toEqual(new Set([COLLECTION]));
+  });
+
+  it("does nothing where there is nothing", async () => {
+    const { agent, requests } = repository(0);
+    expect(await deleteAllEntryRecords(agent, "did:plc:ann")).toBe(0);
+    expect(requests).toEqual([]);
+  });
+
+  it("stops, and says so, if the server keeps the records", async () => {
+    const { agent } = repository(3, false);
+    await expect(deleteAllEntryRecords(agent, "did:plc:ann")).rejects.toThrow();
+  });
+});
+
+describe("the moments a record carries", () => {
+  it("writes when an entry first became done, and leaves it out of one that is not", () => {
+    expect(toRecord(entry(), null).completedAt).toBe("2024-03-02T20:00:00.000Z");
+    const planned = entry({ status: "planned", completedAt: null });
+    // Not done any more: what an earlier write left in the record goes too.
+    expect(
+      toRecord(planned, null, { ...toRecord(entry(), null), completedAt: "2024-03-02T20:00:00Z" }),
+    ).not.toHaveProperty("completedAt");
+  });
+
+  it("reads added and first done back, and nothing from what is not a moment", () => {
+    expect(recordDates(toRecord(entry(), null))).toEqual({
+      createdAt: at("2024-03-01T10:00:00Z"),
+      completedAt: at("2024-03-02T20:00:00Z"),
+    });
+    const odd = { mediaRef: "Q1", status: "done", createdAt: "last week", completedAt: 5 };
+    expect(recordDates(odd as unknown as EntryRecord)).toEqual({
+      createdAt: undefined,
+      completedAt: undefined,
+    });
+  });
+
+  it("knows a record under a status name from before the four statuses", () => {
+    const record = toRecord(entry(), null);
+    expect(hasOldNames(record)).toBe(false);
+    expect(hasOldNames({ ...record, status: "completed" })).toBe(true);
+    expect(hasOldNames({ ...record, status: "in_progress" })).toBe(true);
+    // Not ours to rename: a status this app has never written.
+    expect(hasOldNames({ ...record, status: "someday" })).toBe(false);
   });
 });

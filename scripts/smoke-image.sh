@@ -6,6 +6,7 @@
 #   scripts/smoke-image.sh <image>      # e.g. donguri:local
 #
 # Everything it starts is removed when it exits. SMOKE_PORT picks the host port (default 3900).
+# EXPECT_VERSION is the version the image was built with; when set, the health endpoint must say it.
 # IMAGE_MAX_MB is the size budget for the files inside the image (default 150; it was 124 when the budget was set).
 set -Eeuo pipefail
 
@@ -71,6 +72,9 @@ done
 
 echo "over HTTP:"
 check "health endpoint answers" test "$(status /api/health)" = 200
+if [ -n "${EXPECT_VERSION:-}" ]; then
+  check "health endpoint says the version ($EXPECT_VERSION)" sh -c "curl -s --max-time 15 '$BASE/api/health' | grep -qF '\"version\":\"$EXPECT_VERSION\"'"
+fi
 check "home page renders" sh -c "curl -s --max-time 15 '$BASE/' | grep -q donguri"
 check "sign-in page renders" test "$(status /login)" = 200
 check "film page reads the database" sh -c "curl -s --max-time 15 '$BASE/title/Q47703' | grep -q Godfather"

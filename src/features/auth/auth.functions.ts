@@ -3,6 +3,7 @@ import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { resolveHandle } from "~/features/auth/auth.did";
+import { PgSessionStore } from "~/features/auth/auth.kv-stores";
 import { getOAuthClient } from "~/features/auth/auth.oauth";
 import {
   exchangeCode,
@@ -14,6 +15,7 @@ import {
 import {
   BRIEF,
   endSession,
+  forgetSignIn,
   getSessionData,
   lastSignIn,
   readBrief,
@@ -25,6 +27,7 @@ import {
 } from "~/features/auth/auth.session";
 import {
   connectIdentity,
+  deleteUser,
   disconnectIdentity,
   type IdentityProfile,
   issueMergeTicket,
@@ -34,7 +37,7 @@ import {
   readMergeTicket,
   signInWithIdentity,
 } from "~/features/auth/auth.store";
-import { syncEntriesWithPds } from "~/features/entries/entries.pds";
+import { deleteAllEntryRecords, syncEntriesWithPds } from "~/features/entries/entries.pds";
 import { cleanEnv } from "~/lib/env";
 import { log } from "~/lib/logger";
 
@@ -275,6 +278,55 @@ export const answerMerge = createServerFn({ method: "POST" })
     const counts = await mergeUsers(getDb(), other.userId, session.userId);
     log.debug("[merge] accounts merged", counts);
     return { merged: true };
+  });
+
+/** What the person types to confirm. The server checks it too, so a stray request deletes nothing. */
+export const DELETE_PHRASE = "delete my account";
+
+/**
+ * Delete the account of whoever is signed in: sign-ins, sessions and entries, in one step that
+ * either happens or does not. What is in the person's own AT Protocol account is theirs, and
+ * stays unless they ask for it to go; that is done first, while there is still an account to
+ * come back to if their server says no.
+ */
+export const deleteAccount = createServerFn({ method: "POST" })
+  .validator(z.object({ confirm: z.literal(DELETE_PHRASE), removeRecords: z.boolean() }))
+  .handler(async ({ data }) => {
+    const session = await requireAuth();
+    if (data.removeRecords) {
+      if (!session.did) throw new Error("Sign in with Bluesky to remove your catalog there too.");
+      let agent: Awaited<ReturnType<typeof getAuthenticatedAgent>>;
+      try {
+        agent = await getAuthenticatedAgent(session.did);
+        await deleteAllEntryRecords(agent, session.did);
+      } catch (err) {
+        if (err instanceof Error && err.message === "SESSION_EXPIRED") throw err;
+        console.error("[delete-account] removing the AT Protocol records failed:", err);
+        throw new Error(
+          "Could not remove your catalog from Bluesky, so nothing was deleted. Try again, or keep it there.",
+        );
+      }
+    }
+
+    const removed = await deleteUser(getDb(), session.userId);
+    // Give up our access to the person's data server. The account is gone either way, and so
+    // are the keys we held, whether or not their server answers.
+    for (const did of removed?.dids ?? []) {
+      try {
+        await (await getOAuthClient()).revoke(did);
+      } catch (err) {
+        console.error("[delete-account] AT Protocol revocation failed:", err);
+      }
+      await new PgSessionStore().del(did);
+    }
+    await endSession();
+    forgetSignIn();
+    if (removed) {
+      log.info(
+        `[delete-account] an account was deleted: ${removed.entries} entries, ${removed.signIns} sign-ins`,
+      );
+    }
+    return { ok: true };
   });
 
 export const logout = createServerFn({ method: "POST" }).handler(async () => {

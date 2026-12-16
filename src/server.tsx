@@ -4,6 +4,7 @@ import { catalogStatus } from "~/catalog/runs";
 import { cleanEnv, getPublicUrl } from "./lib/env";
 import { movedTo } from "./lib/moved";
 import { logged, messageOf, note, noteFailedRoute } from "./lib/request-log";
+import { serverVersion } from "./lib/version";
 import { formatSamples, productSamples } from "./metrics";
 import { sitemapResponse } from "./sitemap";
 
@@ -39,7 +40,11 @@ const respond = async (request: Request) => {
   }
 
   if (url.pathname === "/api/health") {
-    return Response.json({ status: "ok", timestamp: new Date().toISOString() });
+    return Response.json({
+      status: "ok",
+      version: await serverVersion(),
+      timestamp: new Date().toISOString(),
+    });
   }
 
   // For an outside monitor: answers 503 once scheduled catalog updates have stopped arriving.
