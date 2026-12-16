@@ -10,7 +10,9 @@
  * The score is 0 to 1: the share of its kind a work outranks. Each signal is put on a log
  * scale from 0 to 1 within the kind (a work with ten times the views is a step up, not ten
  * times as far up), the signals are added by their shares, and works are ranked by the sum.
- * Works the sum cannot tell apart are ordered by how many outside catalogs list them.
+ * Works the sum cannot tell apart are ordered by how many outside catalogs list them. Works of
+ * different kinds at the same place in their kinds (the first of each, above all) are told
+ * apart by views, so the list of every kind does not open with whichever has the lowest id.
  *
  * To add a signal: a column on `work_popularity`, a line in SIGNALS, and a stage that fills the
  * column and ends with `rescore()`.
@@ -40,13 +42,24 @@ interface Signal {
 }
 
 /**
+ * Sitelinks stop counting here. Past this many language editions a work is known everywhere,
+ * and the count beyond it no longer follows how well known the work is: uncapped, Madagascar
+ * (170 editions, 891st film by views) stood 17th among films, and The Simpsons above Stranger
+ * Things (measured on dev, 2026-12-16).
+ */
+export const SITELINKS_FULL = 100;
+
+/**
  * Views say what people look up now, so they lift this year's releases; sitelinks say how
  * widely a work has been written about, so they hold the classics up. At 60:40 the top of
  * each kind is a mix of both (measured on the full catalog, 2026-12-15).
  */
 export const SIGNALS: Record<string, Signal> = {
   views: { value: sql`coalesce(p.views, 0)`, share: { movie: 0.6, tv: 0.6, game: 0.6 } },
-  sitelinks: { value: sql`w.sitelinks`, share: { movie: 0.4, tv: 0.4, game: 0.4 } },
+  sitelinks: {
+    value: sql`least(w.sitelinks, ${sql.raw(String(SITELINKS_FULL))})`,
+    share: { movie: 0.4, tv: 0.4, game: 0.4 },
+  },
 };
 
 /**
@@ -57,6 +70,12 @@ export const SIGNALS: Record<string, Signal> = {
  * QRank files of 2026-12-06 and 2026-12-13).
  */
 export const MOVED = 0.02;
+
+/**
+ * What sets apart works of different kinds whose scores are equal: far less than one place in
+ * the largest kind, and nothing once search has rounded it.
+ */
+const TIE_STEP = 1e-12;
 
 /** `work_search.rank` is a whole number; this many steps tell apart every place in a kind. */
 const RANK_STEPS = 1_000_000_000;
@@ -86,14 +105,19 @@ export async function rescore(): Promise<Counts> {
   return getDb().transaction(async (tx) => {
     await tx.execute(sql`
       create temporary table scored on commit drop as
-      select id as work_id,
-             percent_rank() over (partition by kind order by blend, outside_ids, id) as score
+      select work_id,
+             greatest(0, placed - ${sql.raw(String(TIE_STEP))}
+               * (row_number() over (partition by placed order by views desc, work_id) - 1)) as score
       from (
-        select w.id, w.kind, ${blend()} as blend,
-               (select count(*) from work_external_ids e where e.work_id = w.id) as outside_ids
-        from works w
-        left join work_popularity p on p.work_id = w.id
-      ) signals`);
+        select id as work_id, views,
+               percent_rank() over (partition by kind order by blend, outside_ids, id) as placed
+        from (
+          select w.id, w.kind, coalesce(p.views, 0) as views, ${blend()} as blend,
+                 (select count(*) from work_external_ids e where e.work_id = w.id) as outside_ids
+          from works w
+          left join work_popularity p on p.work_id = w.id
+        ) signals
+      ) ranked`);
     const moved = await tx.execute(sql`
       with stored as (
         insert into work_popularity as p (work_id, score)

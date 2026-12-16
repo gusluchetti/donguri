@@ -7,7 +7,7 @@ import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
 import { loadWorks } from "./load";
-import { MOVED, rescore, searchRank, storeViews } from "./popularity";
+import { MOVED, rescore, SITELINKS_FULL, searchRank, storeViews } from "./popularity";
 import type { WikidataEntity } from "./wikidata";
 
 // Made-up ids, so a catalog already in the database is left alone. Scores are places among
@@ -133,5 +133,30 @@ describe("popularity scores", () => {
           where not exists (select 1 from work_popularity p where p.work_id = w.id and p.score is not null)`,
     );
     expect(unscored).toBe(0);
+  });
+
+  it("stops counting sitelinks at the cap, so views decide between two works known everywhere", async () => {
+    await loadWorks([
+      fixture(CLASSIC, "Zzpop Classic", SITELINKS_FULL + 80),
+      fixture(NEW_HIT, "Zzpop New Hit", SITELINKS_FULL),
+    ]);
+    await storeViews(
+      new Map([
+        [CLASSIC, 1000],
+        [NEW_HIT, 2000],
+      ]),
+    );
+    await rescore();
+    const [classic, hit] = await Promise.all([CLASSIC, NEW_HIT].map(stored));
+    expect(hit.score).toBeGreaterThan(classic.score as number);
+  });
+
+  it("tells apart the first of each kind, so the list of every kind has one opening title", async () => {
+    const [top] = await getDb().execute<{ works: number; scores: number }>(
+      sql`select count(*)::int as works, count(distinct score)::int as scores
+          from work_popularity where score > 1 - 1e-9`,
+    );
+    expect(top.works).toBeGreaterThan(0);
+    expect(top.scores).toBe(top.works);
   });
 });
