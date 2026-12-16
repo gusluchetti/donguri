@@ -8,7 +8,6 @@ import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
-import { countSwitchTap } from "~/lib/site-switch";
 import { setSound, soundIsOn } from "~/lib/sound";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -20,11 +19,7 @@ function SettingsPage() {
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
-        {/* Five quick taps: the hidden switch to the other site (see site-switch.ts). */}
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: a hidden shortcut, not a control */}
-        <h1 className="page-title" onClick={() => countSwitchTap()}>
-          Settings
-        </h1>
+        <h1 className="page-title">Settings</h1>
         <div className="split">
           <SoundSection />
           <ConnectedSignIns />

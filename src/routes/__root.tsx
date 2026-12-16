@@ -42,7 +42,6 @@ import { ogTags, pageTitle } from "~/lib/og";
 import { cameFromPath } from "~/lib/page-change";
 import { checkCatalogFreshness } from "~/lib/query";
 import { topIfHere } from "~/lib/scroll";
-import { countSwitchTap, switchSite } from "~/lib/site-switch";
 import { listenForSounds, setSound, soundIsOn } from "~/lib/sound";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -364,14 +363,7 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
     <header className="bar">
       <div className="page h-full flex items-stretch gap-4 sm:gap-6">
         <div className="bar-start">
-          <Link
-            to="/"
-            className={cn("brand", offersBack && "max-sm:hidden")}
-            onClick={() => {
-              countSwitchTap();
-              press("/")();
-            }}
-          >
+          <Link to="/" className={cn("brand", offersBack && "max-sm:hidden")} onClick={press("/")}>
             <AcornMark />
             <span className="wm">donguri</span>
           </Link>
@@ -387,16 +379,6 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
             </button>
           )}
         </div>
-        {import.meta.env.DEV && (
-          <Button
-            size="small"
-            className="self-center"
-            onClick={switchSite}
-            title="Go to the live site"
-          >
-            Dev
-          </Button>
-        )}
 
         <SearchField className="max-sm:hidden" />
         <button type="button" className="linklike text-cell max-lg:hidden" {...randomTitle}>
