@@ -10,6 +10,7 @@ import type { Entry, Work } from "~/db/schema";
 import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
 import { endSession, getSessionData, requireAuth } from "~/features/auth/auth.session";
 import {
+  allEntries,
   getEntry,
   libraryFingerprint,
   listEntries,
@@ -19,6 +20,7 @@ import {
   trackedStatuses,
   workFor,
 } from "~/features/entries/entries.data";
+import { EXPORT_FORMATS, type ExportFile, exportFile } from "~/features/entries/entries.export";
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
 import { logNextEpisode, STATUS_ORDER, TAG_ORDER } from "~/features/entries/entries.tracking";
 import { seasonsOf } from "~/features/works/works.data";
@@ -220,6 +222,14 @@ export const removeMyEntry = createServerFn({ method: "POST" })
       deleteEntryRecord(await getAuthenticatedAgent(d), d, data.wikidataId),
     );
     return { ok: true };
+  });
+
+/** Every entry the person has, as one file: see entries.export.ts. */
+export const exportMyEntries = createServerFn({ method: "GET" })
+  .validator(z.object({ format: z.enum(EXPORT_FORMATS) }))
+  .handler(async ({ data }): Promise<ExportFile> => {
+    const { userId } = await requireAuth();
+    return exportFile(data.format, await allEntries(getDb(), userId), new Date());
   });
 
 /** Lightweight fingerprint for cache invalidation: count + latest change. */

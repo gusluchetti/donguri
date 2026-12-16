@@ -5,6 +5,8 @@ import { Choice } from "~/components/Choice";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
+import type { ExportFormat } from "~/features/entries/entries.export";
+import { exportMyEntries } from "~/features/entries/entries.functions";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
@@ -23,6 +25,7 @@ function SettingsPage() {
         <div className="split">
           <SoundSection />
           <ConnectedSignIns />
+          <YourDataSection />
           <AppSection />
         </div>
       </div>
@@ -53,6 +56,56 @@ function SoundSection() {
         className="mt-3 max-w-[320px]"
       />
       <p className="meta m-0 mt-2">Short, quiet sounds on buttons, choices and the rating knob.</p>
+    </section>
+  );
+}
+
+/** Hand a file made here to the browser, which saves it as a download. */
+function saveFile({ name, type, text }: { name: string; type: string; text: string }) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function YourDataSection() {
+  const [making, setMaking] = useState<ExportFormat | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const download = async (format: ExportFormat) => {
+    setMaking(format);
+    setFailed(false);
+    try {
+      saveFile(await exportMyEntries({ data: { format } }));
+    } catch {
+      setFailed(true);
+    } finally {
+      setMaking(null);
+    }
+  };
+
+  return (
+    <section className="mt-4">
+      <SectionHeading>Your data</SectionHeading>
+      <div className="flex flex-wrap items-center gap-2 mt-3">
+        <Button onClick={() => download("csv")} disabled={making !== null}>
+          {making === "csv" ? <span className="dg-ellipsis">Making the file</span> : "Download CSV"}
+        </Button>
+        <Button onClick={() => download("json")} disabled={making !== null}>
+          {making === "json" ? (
+            <span className="dg-ellipsis">Making the file</span>
+          ) : (
+            "Download JSON"
+          )}
+        </Button>
+      </div>
+      <p className="meta m-0 mt-2">
+        Every title in your catalog, with its status, rating, dates and watched episodes. CSV opens
+        in a spreadsheet. JSON is for other apps.
+      </p>
+      {failed && <p className="meta m-0 mt-2">Could not make the file. Try again.</p>}
     </section>
   );
 }
