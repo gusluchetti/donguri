@@ -5,6 +5,7 @@
 #   deploy/catalog.sh update        # changes since the last run (cron, every 8 hours)
 #   deploy/catalog.sh reconcile     # deletions and merges (cron, nightly)
 #   deploy/catalog.sh popularity    # page views from QRank, then every score (cron, daily)
+#   deploy/catalog.sh igdb          # games' list counts from IGDB, then every score (cron, daily)
 #   deploy/catalog.sh status        # last run of each stage
 #
 # A second run that starts while one is still going exits at once, so a long bootstrap and a

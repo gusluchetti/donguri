@@ -13,11 +13,14 @@
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
  * Wikidata's episode items; also run by update and reconcile),
  * popularity (page views from QRank when it has a newer file, then every work scored again;
- * --force reads the file again).
+ * --force reads the file again),
+ * igdb (for games, how many lists on IGDB.com each is on, then every work scored again; does
+ * nothing without IGDB_CLIENT_ID and IGDB_CLIENT_SECRET).
  * status prints the last run of each stage.
  */
 import { dumpStage } from "./dump";
 import { paths } from "./files";
+import { igdbStage } from "./igdb";
 import { loadStage } from "./load";
 import { popularityStage } from "./popularity";
 import { lastRuns, recordRun } from "./runs";
@@ -52,10 +55,11 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   summaries: summariesStage,
   episodes: (options) => episodesStage(options),
   popularity: popularityStage,
+  igdb: igdbStage,
 };
 const CHAINS: Record<string, string[]> = {
-  all: ["fetch", "classify", "load", "popularity", "episodes", "names", "summaries"],
-  bootstrap: ["dump", "classify", "load", "popularity", "episodes", "names", "summaries"],
+  all: ["fetch", "classify", "load", "popularity", "igdb", "episodes", "names", "summaries"],
+  bootstrap: ["dump", "classify", "load", "popularity", "igdb", "episodes", "names", "summaries"],
 };
 
 function parseArgs(argv: string[]) {
