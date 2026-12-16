@@ -18,7 +18,7 @@ compose() {
 }
 
 if [ "${1:-}" = "--build" ]; then
-  compose build app migrate
+  VERSION="$(scripts/version.sh)" compose build app migrate
 else
   compose pull app migrate
 fi

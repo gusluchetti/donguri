@@ -20,6 +20,8 @@ services:
     build:
       context: .
       target: runtime
+      args:
+        VERSION: ${VERSION:-}
     restart: unless-stopped
     env_file: deploy/prod.env
     environment:
@@ -53,6 +55,8 @@ services:
     build:
       context: .
       target: runtime
+      args:
+        VERSION: ${VERSION:-}
     restart: "no"
     environment:
       DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD}@db:5432/donguri
@@ -121,6 +125,8 @@ services:
     build:
       context: .
       target: runtime
+      args:
+        VERSION: ${VERSION:-}
     restart: "no"
     # Root, so it can write to the host folder mounted at /data whoever owns it.
     user: "0:0"
