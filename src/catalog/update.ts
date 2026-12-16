@@ -6,7 +6,8 @@
  *   reconcile  nightly: works that are gone from Wikidata (deleted, merged away, or no longer
  *              of an accepted type), which an "edited since" query cannot see
  *   refresh    by hand, when the importer starts keeping something new: every stored work
- *              read again, best known first (--limit N for only the first N)
+ *              read again, best known first (--limit N for only the first N), or after a
+ *              rule changes for a few works: --only Q1,Q2 reads just those again
  *   names      with each update and refresh: the names of the people, places, subjects and
  *              companies that works point at, for those not named yet
  *   episodes   with each update: how many episode items point at each season (for the seasons
@@ -173,11 +174,13 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
 const SUMMARIES_PER_UPDATE = 5000;
 
 export async function refreshStage(options: StageOptions): Promise<Counts> {
-  const stored = await getDb()
-    .select({ wikidataId: works.wikidataId })
-    .from(works)
-    .orderBy(desc(works.sitelinks), works.id)
-    .limit(options.limit ?? 10_000_000);
+  const stored =
+    options.only?.map((wikidataId) => ({ wikidataId })) ??
+    (await getDb()
+      .select({ wikidataId: works.wikidataId })
+      .from(works)
+      .orderBy(desc(works.sitelinks), works.id)
+      .limit(options.limit ?? 10_000_000));
   options.log(`${stored.length} works to read again`);
   const applied = await applyChanges(
     stored.map((work) => work.wikidataId),
