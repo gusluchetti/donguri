@@ -114,6 +114,20 @@ export function requestLine(
   });
 }
 
+/** The status for a request whose browser left before the answer: nginx's, which logs know. */
+const CLIENT_CLOSED = 499;
+
+/**
+ * A browser that cancels a request (a reload, a second click, leaving the page) makes whatever
+ * was waiting on it fail with "The connection was closed.". Nothing went wrong on the server
+ * and nobody saw an error, so the line says the browser left and carries no error.
+ */
+function hungUp(request: Request, noted: Notes): boolean {
+  if (!request.signal.aborted) return false;
+  noted.error = undefined;
+  return true;
+}
+
 export async function logged(
   request: Request,
   handle: (request: Request) => Promise<Response>,
@@ -141,7 +155,7 @@ export async function logged(
     const response = await notes.run(noted, () => handle(request));
     // Counted after the answer, when it is known whether an account asked: those are people.
     asked.crawler = !noted.user && crawling(network, page);
-    line(response.status);
+    line(response.status >= 500 && hungUp(request, noted) ? CLIENT_CLOSED : response.status);
     if (!asked.crawler) return response;
     // Caddy writes its own line for the request; this header tells it what the app found.
     const marked = new Response(response.body, response);
@@ -149,7 +163,7 @@ export async function logged(
     return marked;
   } catch (error) {
     noted.error = messageOf(error);
-    line(500);
+    line(hungUp(request, noted) ? CLIENT_CLOSED : 500);
     throw error;
   }
 }
