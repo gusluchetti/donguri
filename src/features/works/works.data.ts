@@ -8,6 +8,7 @@ import {
   type WorkKind,
   wikidataRedirects,
   workExternalIds,
+  workPopularity,
   works,
 } from "~/db/schema";
 import { searchWorkIds } from "./works.search";
@@ -22,9 +23,13 @@ export interface WorkPage {
   nextCursor: string | null;
 }
 
-const CURSOR = /^(\d+):([0-9A-Z]{26})$/;
+// A score as JavaScript writes it: "1", "0.25", and "5.5e-7" for the very smallest.
+const CURSOR = /^(\d(?:\.\d+)?(?:e-\d+)?):([0-9A-Z]{26})$/;
 
-/** Keyset-paged list, best known first. The cursor is "<sitelinks>:<id>" of the last row. */
+/**
+ * Keyset-paged list, best known first. The cursor is "<score>:<id>" of the last row; works not
+ * scored yet (minutes, after they arrive) come at the very end and end the list.
+ */
 export async function listWorkRows(
   filter: WorkFilter,
   { cursor, limit }: { cursor?: string; limit: number },
@@ -34,31 +39,33 @@ export async function listWorkRows(
   if (filter.anime !== undefined) conditions.push(eq(works.isAnime, filter.anime));
   const match = cursor?.match(CURSOR);
   if (match) {
-    const sitelinks = Number.parseInt(match[1], 10);
+    const score = Number.parseFloat(match[1]);
     conditions.push(
       // The first line is implied by the second; it is what lets the index start at the
       // cursor instead of walking every row before it.
-      lte(works.sitelinks, sitelinks),
+      lte(workPopularity.score, score),
       or(
-        lt(works.sitelinks, sitelinks),
-        and(eq(works.sitelinks, sitelinks), sql`${works.id} > ${match[2]}`),
+        lt(workPopularity.score, score),
+        and(eq(workPopularity.score, score), sql`${workPopularity.workId} > ${match[2]}`),
       ),
     );
   }
 
   const rows = await getDb()
-    .select()
-    .from(works)
+    .select({ work: works, score: workPopularity.score })
+    .from(workPopularity)
+    .innerJoin(works, eq(works.id, workPopularity.workId))
     .where(and(...conditions))
-    // "nulls last" is what the indexes on works are built with; without it they go unused
-    // and every page sorts the whole table.
-    .orderBy(sql`${works.sitelinks} desc nulls last`, works.id)
+    // "nulls last" is what the index on the score is built with; without it the index goes
+    // unused and every page sorts the whole table.
+    .orderBy(sql`${workPopularity.score} desc nulls last`, workPopularity.workId)
     .limit(limit + 1);
-  const items = rows.slice(0, limit);
-  const last = items.at(-1);
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
   return {
-    items,
-    nextCursor: rows.length > limit && last ? `${last.sitelinks}:${last.id}` : null,
+    items: page.map((row) => row.work),
+    nextCursor:
+      rows.length > limit && last && last.score !== null ? `${last.score}:${last.work.id}` : null,
   };
 }
 

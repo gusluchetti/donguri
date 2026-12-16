@@ -74,7 +74,9 @@ check "health endpoint answers" test "$(status /api/health)" = 200
 check "home page renders" sh -c "curl -s --max-time 15 '$BASE/' | grep -q donguri"
 check "sign-in page renders" test "$(status /login)" = 200
 check "film page reads the database" sh -c "curl -s --max-time 15 '$BASE/title/Q47703' | grep -q Godfather"
-check "search finds a film" sh -c "curl -s --max-time 15 '$BASE/search?q=godfather' | grep -q Godfather"
+# The list's first title, asked of the database: which one it is depends on the scores.
+top="$(docker exec "$NAME-db" psql -U postgres -d donguri -tAc "select w.wikidata_id from work_popularity p join works w on w.id = p.work_id order by p.score desc nulls last, p.work_id limit 1")"
+check "search page lists the best known title" sh -c "curl -s --max-time 15 '$BASE/search' | grep -qF '\"$top\"'"
 check "product numbers are served" sh -c "curl -s --max-time 15 '$BASE/api/metrics' | grep -q '^donguri_accounts '"
 check "profile sends a visitor to sign in" test "$(status /profile)" = 307
 check "unknown page is a 404" test "$(status /no-such-page)" = 404

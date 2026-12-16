@@ -179,4 +179,14 @@ bun run check:size     # After a build: fails when scripts, styles or the server
 
 ## License
 
-[AGPL-3.0](LICENSE)
+The code is under the [AGPL-3.0](LICENSE). You may copy, change and run it. What you change
+stays under the same license, and if you run a changed copy as a website, the people who use
+it must be able to get your source.
+
+### The name and the acorn
+
+The license covers the code, not the name. "donguri" and the acorn mark identify this project
+and the service at [donguri.app](https://donguri.app); the AGPL gives no right to use them.
+
+- A fork or a hosted copy needs its own name and its own mark.
+- Saying that something is based on donguri, or works with donguri, is fine.

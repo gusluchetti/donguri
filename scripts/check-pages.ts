@@ -11,9 +11,10 @@
 //     is loose: it catches a page that became several times slower, not a few milliseconds.
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "~/db";
 import { collectionMembers, works } from "~/db/schema";
+import { listWorkRows } from "~/features/works/works.data";
 
 const RENDER_BUDGET_MS = Number.parseInt(process.env.PAGE_BUDGET_MS || "100", 10);
 const HTML_BUDGET_KB = 20;
@@ -24,15 +25,11 @@ const handler: { fetch: (request: Request) => Promise<Response> } = (
 ).default;
 
 const db = getDb();
+// The first of each kind as the lists order them, so it is on the first page of its list.
 const best = async (kind: "movie" | "tv" | "game") => {
-  const [row] = await db
-    .select({ id: works.wikidataId, title: works.title })
-    .from(works)
-    .where(eq(works.kind, kind))
-    .orderBy(desc(works.sitelinks), works.id)
-    .limit(1);
+  const [row] = (await listWorkRows({ kind }, { limit: 1 })).items;
   if (!row) throw new Error(`no ${kind} in the database: seed it first (bun run db:seed)`);
-  return row;
+  return { id: row.wikidataId, title: row.title };
 };
 const [movie, series, game] = await Promise.all([best("movie"), best("tv"), best("game")]);
 const [member] = await db

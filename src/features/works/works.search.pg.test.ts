@@ -148,19 +148,19 @@ describe("abbreviation search", () => {
     await clear();
     await loadWorks([
       // The collection comes after its members here, and before them for the second one.
-      film(RINGS, "The Lord of the Rings: The Fellowship of the Ring", { sitelinks: 900 }),
+      film(RINGS, "The Lord of the Rings: The Fellowship of the Ring", { sitelinks: 90 }),
       film(TOWERS, "The Lord of the Rings: The Two Towers", {
-        sitelinks: 800,
+        sitelinks: 80,
         collections: [{ id: SAGA, ordinal: 2 }],
       }),
       film(HOBBIT, "An Unexpected Journey", {
-        sitelinks: 700,
+        sitelinks: 70,
         collections: [{ id: SAGA, ordinal: 3 }],
       }),
-      film(IT, "It", { sitelinks: 100 }),
-      film(IN_TIME, "In Time", { sitelinks: 900 }),
-      film(LOTTERY, "Lottery Ticket", { sitelinks: 950 }),
-      film(ANDREAS, "Grand Theft Auto: San Andreas", { sitelinks: 900 }),
+      film(IT, "It", { sitelinks: 10 }),
+      film(IN_TIME, "In Time", { sitelinks: 90 }),
+      film(LOTTERY, "Lottery Ticket", { sitelinks: 95 }),
+      film(ANDREAS, "Grand Theft Auto: San Andreas", { sitelinks: 90 }),
       saga(SAGA, "Middle-earth films", ["Saga de Tolkien", "TKS"]),
     ]);
   });

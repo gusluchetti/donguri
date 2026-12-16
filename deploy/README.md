@@ -109,12 +109,19 @@ by `deploy/logrotate`):
 |---|---|---|
 | 01:15, 09:15, 17:15 | `deploy/catalog.sh update` | Items edited or created since the last run |
 | 04:45 | `deploy/catalog.sh reconcile` | Items deleted, merged, or no longer of an accepted type |
+| 13:30 | `deploy/catalog.sh popularity` | Page views from QRank when it has a newer file (one a week), then every title scored again |
 
 `catalog.sh` runs one importer command at a time: a run that starts while another is going
 exits at once. `update` continues from where the last one stopped (after a bootstrap, from the
 date of the dump), so a missed run is caught up by the next. `reconcile` refuses to act when
 the answer from Wikidata looks incomplete or would remove more than 2% of the catalog;
 `--force` overrides the second check.
+
+Search and the lists order titles by a popularity score (`src/catalog/popularity.ts`): page
+views from QRank and sitelinks from Wikidata, blended per kind. `update` and `reconcile` score
+again at their end, so a new title has its place within the run that brought it. `popularity`
+downloads QRank's file (126 MB, deleted once read) only when its version has changed;
+`--force` reads it again. If QRank cannot be reached the run fails and the stored numbers stay.
 
 To hear about trouble, set `CATALOG_PING_URL` in `prod.env` to a check URL from healthchecks.io
 (or any service with the same convention): each scheduled run reports success or failure there,
