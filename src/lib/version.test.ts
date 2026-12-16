@@ -112,7 +112,8 @@ describe("scripts/version.sh", () => {
 });
 
 describe("serverVersion", () => {
-  it("asks git while developing", async () => {
-    expect(await serverVersion()).toMatch(/^v\d{4}-\d{2}-\d{2}_\d+(\+.+)?$/);
+  // CI's test job has a shallow clone, where the script refuses and the answer is "unversioned".
+  it("asks git while developing, and says so when git cannot tell", async () => {
+    expect(await serverVersion()).toMatch(/^(v\d{4}-\d{2}-\d{2}_\d+(\+.+)?|unversioned)$/);
   });
 });
