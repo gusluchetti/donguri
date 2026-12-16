@@ -7,7 +7,14 @@ import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
 import { loadWorks } from "./load";
-import { MOVED, rescore, SITELINKS_FULL, searchRank, storeViews } from "./popularity";
+import {
+  MOVED,
+  rescore,
+  SITELINKS_FULL,
+  searchRank,
+  storeViews,
+  worksAddedSince,
+} from "./popularity";
 import type { WikidataEntity } from "./wikidata";
 
 // Made-up ids, so a catalog already in the database is left alone. Scores are places among
@@ -202,5 +209,16 @@ describe("popularity scores", () => {
       cursor = nextCursor;
     }
     expect(listed.filter((id) => IDS.includes(id))).toEqual([NEW_HIT, OBSCURE]);
+  });
+
+  it("counts the works added since a moment, which is what sends the job back to the views file", async () => {
+    const [{ at }] = await getDb().execute<{ at: string }>(
+      sql`select to_char(min(created_at), 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at
+          from works where wikidata_id = any(${sql.param(IDS)}::text[])`,
+    );
+    const first = new Date(at);
+    // The three of this file, at least; none after now.
+    expect(await worksAddedSince(new Date(first.getTime() - 1000))).toBeGreaterThanOrEqual(3);
+    expect(await worksAddedSince(new Date(Date.now() + 60_000))).toBe(0);
   });
 });

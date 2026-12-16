@@ -3,7 +3,9 @@
  * running anything by hand.
  *
  *   popularity   daily from cron: ask QRank whether it has a newer file (it publishes one a
- *                week); if so, take the page views of our works from it; then score again
+ *                week); if so, take the page views of our works from it; then score again.
+ *                Works added since the file was read have no views yet, so on a day with new
+ *                works the kept file is read again: nothing is downloaded twice
  *   rescore      at the end of every stage that writes works (see `finish` in load.ts), so a
  *                new work, or one whose sitelinks changed, is scored within the same run
  *
@@ -21,7 +23,7 @@
  * person searches.
  */
 import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream, rmSync } from "node:fs";
+import { createReadStream, createWriteStream, existsSync, rmSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { createInterface } from "node:readline";
@@ -208,6 +210,14 @@ async function download(file: QrankFile, path: string): Promise<void> {
   }
 }
 
+/** Whether the file kept at `path` is the one QRank describes. */
+async function holds(path: string, sha256: string): Promise<boolean> {
+  if (!existsSync(path)) return false;
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+  return hash.digest("hex") === sha256;
+}
+
 /**
  * The views of the wanted items, read from a gzipped "Entity,QRank" file a line at a time: the
  * file lists 34 million items and never has to fit in memory.
@@ -280,10 +290,22 @@ export async function storeViews(views: ReadonlyMap<string, number>): Promise<nu
   });
 }
 
-/** The version of the QRank file whose views are stored, or null when none has been loaded. */
-async function storedQrankVersion(): Promise<string | null> {
+/**
+ * How many works were added after `at`. A work added since the views were read has none, however
+ * well known it is: Teamfight Tactics entered with 0 where the file said 134,295, and stood
+ * under a game with 5,992 for its own abbreviation (2026-12-16).
+ */
+export async function worksAddedSince(at: Date): Promise<number> {
+  const [{ added }] = await getDb().execute<{ added: number }>(
+    sql`select count(*)::int as added from works where created_at > ${at.toISOString()}::timestamp`,
+  );
+  return added;
+}
+
+/** The QRank file whose views are stored and when it was read, or null when none has been. */
+async function storedQrank(): Promise<{ version: string; at: Date } | null> {
   const [run] = await getDb()
-    .select({ counts: importRuns.counts })
+    .select({ counts: importRuns.counts, at: importRuns.startedAt })
     .from(importRuns)
     .where(
       and(
@@ -295,44 +317,50 @@ async function storedQrankVersion(): Promise<string | null> {
     .orderBy(desc(importRuns.startedAt))
     .limit(1);
   const version = run?.counts?.qrankLoaded;
-  return typeof version === "string" ? version : null;
+  return run && typeof version === "string" ? { version, at: run.at } : null;
 }
 
 export async function popularityStage(options: StageOptions): Promise<Counts> {
   const db = getDb();
   const latest = await latestQrank();
-  const stored = await storedQrankVersion();
+  const stored = await storedQrank();
+  const current = stored?.version === latest.version;
+  const added = stored && current ? await worksAddedSince(stored.at) : 0;
   let loaded: Counts = {};
-  if (latest.version === stored && !options.force) {
+  if (current && added === 0 && !options.force) {
     options.log(`QRank ${latest.version} is already loaded`);
   } else {
-    options.log(`QRank ${latest.version} (stored: ${stored ?? "none"}); downloading`);
-    await download(latest, paths.qrank);
-    try {
-      const stored = await db.select({ wikidataId: works.wikidataId }).from(works);
-      const { views, items } = await readViews(
-        paths.qrank,
-        new Set(stored.map((work) => work.wikidataId)),
+    // The file is kept after it is read (126 MB), for the days that only bring new works.
+    if (await holds(paths.qrank, latest.sha256)) {
+      options.log(
+        `QRank ${latest.version}: works added since it was read: ${added}; reading it again`,
       );
-      const [{ before }] = await db.execute<{ before: number }>(
-        sql`select count(*)::int as before from work_popularity where views > 0`,
-      );
-      if (views.size < before * MIN_VIEWS_SHARE) {
-        throw new Error(
-          `the QRank file knows ${views.size} of our works, where ${before} have views now; left as it was`,
-        );
-      }
-      const viewsChanged = await storeViews(views);
-      // Recorded under its own key, so a run that only scored again does not hide it.
-      loaded = {
-        qrankLoaded: latest.version,
-        qrankItems: items,
-        withViews: views.size,
-        viewsChanged,
-      };
-    } finally {
-      rmSync(paths.qrank, { force: true });
+    } else {
+      options.log(`QRank ${latest.version} (stored: ${stored?.version ?? "none"}); downloading`);
+      await download(latest, paths.qrank);
     }
+    const known = await db.select({ wikidataId: works.wikidataId }).from(works);
+    const { views, items } = await readViews(
+      paths.qrank,
+      new Set(known.map((work) => work.wikidataId)),
+    );
+    const [{ before }] = await db.execute<{ before: number }>(
+      sql`select count(*)::int as before from work_popularity where views > 0`,
+    );
+    if (views.size < before * MIN_VIEWS_SHARE) {
+      throw new Error(
+        `the QRank file knows ${views.size} of our works, where ${before} have views now; left as it was`,
+      );
+    }
+    const viewsChanged = await storeViews(views);
+    // Recorded under its own key, so a run that only scored again does not hide it.
+    loaded = {
+      qrankLoaded: latest.version,
+      qrankItems: items,
+      withViews: views.size,
+      viewsChanged,
+      worksAdded: added,
+    };
   }
   const scored = await rescore();
   await db.execute(sql`analyze work_popularity, work_search`);
