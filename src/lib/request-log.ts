@@ -1,7 +1,8 @@
 // One line per request on the app's output, for the machine's log collector: what was asked,
-// how it went, how long it took, which account asked, and the name the browser or bot gave
-// itself. The account is its internal id, never a handle or an email. Lines are JSON with
-// kind "app", which the collector turns into fields to search and chart.
+// how it went, how long it took, which account asked, the name the browser or bot gave itself,
+// and the network it came from. The account is its internal id, never a handle or an email; the
+// network is the address cut short, never the address. Lines are JSON with kind "app", which
+// the collector turns into fields to search and chart.
 import { AsyncLocalStorage } from "node:async_hooks";
 
 type Notes = { user?: string; fn?: string; error?: string };
@@ -46,7 +47,7 @@ const NETWORKS_KEPT = 5000;
 
 type Count = { since: number; pages: number; crawler: boolean };
 
-// Kept in memory only and never written to the log. The key is a network, not an address.
+// Kept in memory only. The key is a network, not an address.
 const networks = new Map<string, Count>();
 
 /** An address cut to its network, the way Caddy's log cuts it: IPv4 to /24, IPv6 to /48. */
@@ -82,7 +83,13 @@ export function forgetNetworks(): void {
 }
 
 export function requestLine(
-  request: { method: string; pathname: string; agent?: string; crawler?: boolean },
+  request: {
+    method: string;
+    pathname: string;
+    agent?: string;
+    crawler?: boolean;
+    network?: string;
+  },
   status: number,
   ms: number,
   noted: Notes,
@@ -99,6 +106,8 @@ export function requestLine(
     ms: Math.round(ms),
     user: noted.user,
     agent: request.agent,
+    // Many lines from one network are one visitor, whatever name each gives.
+    net: request.network || undefined,
     // Only when true: the collector then counts the request with the bots, whatever its name.
     bot: request.crawler || undefined,
     error: noted.error,
@@ -114,15 +123,16 @@ export async function logged(
 
   const noted: Notes = {};
   const started = performance.now();
+  // Caddy puts the address it saw last, whatever the request claimed before it.
+  const network = networkOf(request.headers.get("x-forwarded-for")?.split(",").pop() ?? "");
   const asked = {
     method: request.method,
     pathname,
     // Some scanners send names thousands of characters long.
     agent: request.headers.get("user-agent")?.slice(0, 200) ?? "",
     crawler: false,
+    network,
   };
-  // Caddy puts the address it saw last, whatever the request claimed before it.
-  const network = networkOf(request.headers.get("x-forwarded-for")?.split(",").pop() ?? "");
   const page =
     request.method === "GET" && (request.headers.get("accept") ?? "").includes("text/html");
   const line = (status: number) =>

@@ -106,7 +106,9 @@ describe("logged", () => {
     expect(crawler.headers.get("Content-Type")).toBe("text/html");
     const lines = out.mock.calls.map(([text]) => JSON.parse(String(text)));
     expect(lines.filter((line) => line.bot)).toHaveLength(1);
-    expect(lines.at(-1)).toMatchObject({ bot: true, path: "/title/Q1" });
+    expect(lines.at(-1)).toMatchObject({ bot: true, path: "/title/Q1", net: "203.0.113" });
+    // The network, never the address.
+    expect(out.mock.calls.join("")).not.toContain("203.0.113.200");
 
     // An account on a busy network is a person, and its pages are not counted.
     for (let n = 0; n < PAGES_AN_HOUR * 2; n++) await ask("192.0.2.1", "01U");
@@ -131,6 +133,8 @@ describe("logged", () => {
     expect(line).toMatchObject({ path: "/profile", status: 201, user: "01U" });
     expect(line.agent).toMatch(/^Firefox\/162\.0 x+$/);
     expect(line.agent).toHaveLength(200);
+    // Nothing said where it came from: no network on the line.
+    expect("net" in line).toBe(false);
     out.mockRestore();
   });
 
