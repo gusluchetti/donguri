@@ -81,9 +81,10 @@
   }
 
   /*
-   * The page change: the page fades across quickly while the picked poster goes to its place
-   * on the new page, and comes back to its place in the list on the way back
-   * (lib/page-change.ts names it and times its trip by how far it goes). The bars stand still.
+   * A poster's trip: the page fades across quickly while the picked poster goes to its place
+   * on the title's page, and comes back to its place in the list on the way back
+   * (lib/page-change.ts names it, times its trip by how far it goes, and runs no change
+   * without one: every other page appears at once). The bars stand still.
    */
   :root {
     --page-fade: 90ms;

@@ -1,9 +1,10 @@
 /**
- * Going from page to page (design/README.md, "Motion"): the page fades across, and a poster
- * that is on both pages travels to its new place over the fade. The browser does the
- * moving, as a view transition whose rules are in layouts.css. This says when one runs, names
- * the poster that travels, and remembers where each page was reached from, so "back" can say
- * where it leads.
+ * A poster's trip: picked from a list it grows into its place on the title's page, and on the
+ * way back it returns to its place in the list, while the page fades across under it. Every
+ * other change of page happens at once. (The brand book's "Motion" fades every page change;
+ * the app keeps the fade for the trip alone.) The browser does the moving, as a view
+ * transition whose rules are in layouts.css. This says when one runs, names the poster that
+ * travels, and remembers where each page was reached from, so "back" can say where it leads.
  */
 import type { AnyRouter, ParsedLocation } from "@tanstack/react-router";
 
@@ -62,10 +63,11 @@ function coverOf(id: string): HTMLElement | null {
   );
   if (own) return own;
   const href = `/title/${id}`;
+  // The pressed link's own poster first; a link with none (the name beside the list) sends
+  // the poster of the same title's row.
+  const every = document.querySelectorAll(`main a[href="${CSS.escape(href)}"]`);
   const links =
-    pressed?.isConnected && pressed.getAttribute("href") === href
-      ? [pressed]
-      : document.querySelectorAll(`main a[href="${CSS.escape(href)}"]`);
+    pressed?.isConnected && pressed.getAttribute("href") === href ? [pressed, ...every] : every;
   for (const link of links) {
     // The poster is inside the link (a tile) or beside it in the same row.
     let box: Element | null = link;
@@ -97,14 +99,14 @@ export function setUpPageChange(router: AnyRouter) {
     if (fromLocation && key && toLocation.state.__TSR_index > fromLocation.state.__TSR_index) {
       cameFrom.set(key, fromLocation.pathname);
     }
-    // A new page fades across. The same page with another search or filter changes at once.
-    const moves =
+    const able =
       pathChanged && !!fromLocation && !still.matches && "startViewTransition" in document;
-    router.shouldViewTransition = moves;
-    traveling = moves
+    traveling = able
       ? (TITLE_PAGE.exec(toLocation.pathname) ?? TITLE_PAGE.exec(fromLocation.pathname))?.[1]
       : undefined;
     name(traveling ? coverOf(traveling) : null);
+    // Only with a poster on this page to set out from. Any other page changes at once.
+    router.shouldViewTransition = !!named;
     from = named ? middle(named) : undefined;
   });
   // The new page is drawn and the browser has not looked at it yet: name the poster there.
