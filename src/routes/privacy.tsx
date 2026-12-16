@@ -27,6 +27,9 @@ export const Route = createFileRoute("/privacy")({
  *   30 days of logs         the log store's retention, on the machine that collects them
  *   14 days of backups      deploy/backup.sh
  *   30 days of copies       the script that copies backups off the server, on that machine
+ *
+ * The dialog that deletes an account (features/auth/components/DeleteAccount.tsx) repeats the
+ * 30 days a backup can last.
  */
 function PrivacyPage() {
   return (
@@ -127,8 +130,9 @@ function PrivacyPage() {
               your account.
             </Item>
             <Item name="Delete your account">
-              A button for this in settings is being built. Until it is there, ask with Feedback and
-              it is done by hand.
+              <Link to="/settings">Settings</Link> has a button for it. Your sign-ins, sessions and
+              catalog are removed from donguri at once. With Bluesky, you choose whether your
+              catalog there goes too. Feedback you sent stays on GitHub.
             </Item>
             <Item name="Ask a question">
               Use Feedback in the app, or open an issue on{" "}

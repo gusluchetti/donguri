@@ -6,6 +6,7 @@ import {
   connectIdentity,
   createSession,
   deleteSession,
+  deleteUser,
   deleteUserSessions,
   disconnectIdentity,
   hashToken,
@@ -262,5 +263,40 @@ describe("disconnecting a sign-in", () => {
     // The sign-in is free again: used now, it starts an account of its own.
     const fresh = await signIn(github);
     expect(fresh.isNew).toBe(true);
+  });
+});
+
+describe("deleting an account", () => {
+  it("removes its sign-ins, sessions and entries, and nobody else's", async () => {
+    const did = `did:plc:${subject("d")}`;
+    const account = await signIn({ provider: "atproto", subject: did, handle: "ann.test" });
+    const github = { provider: "github" as const, subject: subject("h"), handle: "octo" };
+    await connectIdentity(db, account.userId, github);
+    const token = await createSession(db, account);
+    await db.insert(entries).values([
+      { userId: account.userId, wikidataId: "Q-one", status: "done" },
+      { userId: account.userId, wikidataId: "Q-two", status: "planned" },
+    ]);
+    const stranger = await signIn({ provider: "google", subject: subject("s"), handle: "sam" });
+    const strangerToken = await createSession(db, stranger);
+    await db
+      .insert(entries)
+      .values({ userId: stranger.userId, wikidataId: "Q-one", status: "done" });
+
+    expect(await deleteUser(db, account.userId)).toEqual({ entries: 2, signIns: 2, dids: [did] });
+
+    expect(await db.select().from(users).where(eq(users.id, account.userId))).toEqual([]);
+    expect(await listIdentities(db, account.userId)).toEqual([]);
+    expect(await db.select().from(entries).where(eq(entries.userId, account.userId))).toEqual([]);
+    expect(await readSession(db, token)).toBeNull();
+    // Deleted twice, there is nothing left to delete.
+    expect(await deleteUser(db, account.userId)).toBeNull();
+
+    expect((await readSession(db, strangerToken))?.userId).toBe(stranger.userId);
+    expect(
+      (await db.select().from(entries).where(eq(entries.userId, stranger.userId))).length,
+    ).toBe(1);
+    // The sign-ins are free again: used now, each starts an account of its own.
+    expect((await signIn(github)).isNew).toBe(true);
   });
 });

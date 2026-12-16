@@ -240,6 +240,34 @@ export async function disconnectIdentity(
   return removed ?? null;
 }
 
+/**
+ * Delete an account. Its sign-ins, sessions and entries go with the row, through their foreign
+ * keys. Returns what went, with the AT Protocol accounts donguri still holds access to, or
+ * null if there was no such account.
+ */
+export async function deleteUser(
+  db: Db,
+  userId: string,
+): Promise<{ entries: number; signIns: number; dids: string[] } | null> {
+  return db.transaction(async (tx) => {
+    const signIns = await tx
+      .select({ provider: userIdentities.provider, subject: userIdentities.subject })
+      .from(userIdentities)
+      .where(eq(userIdentities.userId, userId));
+    const [{ n }] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(entries)
+      .where(eq(entries.userId, userId));
+    const gone = await tx.delete(users).where(eq(users.id, userId)).returning({ id: users.id });
+    if (!gone.length) return null;
+    return {
+      entries: n,
+      signIns: signIns.length,
+      dids: signIns.filter((s) => s.provider === "atproto").map((s) => s.subject),
+    };
+  });
+}
+
 /** The account a sign-in belongs to, as shown before a merge. Null if it is gone or `userId`'s own. */
 export async function otherAccount(
   db: Db,

@@ -197,6 +197,38 @@ export async function deleteEntryRecord(agent: Agent, did: string, wikidataId: s
   });
 }
 
+/** How many records a PDS lists, and takes changes to, in one request. */
+const PDS_BATCH = 100;
+/** Far more requests than any catalog needs; past this something is wrong and the loop stops. */
+const MAX_BATCHES = 1000;
+
+/**
+ * Remove every entry record from the user's repository: for someone who deletes their account
+ * and does not want their catalog left behind there. Returns how many were removed.
+ */
+export async function deleteAllEntryRecords(agent: Agent, did: string): Promise<number> {
+  let removed = 0;
+  for (let batch = 0; batch < MAX_BATCHES; batch++) {
+    const page = await agent.com.atproto.repo.listRecords({
+      repo: did,
+      collection: COLLECTION,
+      limit: PDS_BATCH,
+    });
+    const rkeys = page.data.records.flatMap((item) => item.uri.split("/").pop() ?? []);
+    if (!rkeys.length) return removed;
+    await agent.com.atproto.repo.applyWrites({
+      repo: did,
+      writes: rkeys.map((rkey) => ({
+        $type: "com.atproto.repo.applyWrites#delete",
+        collection: COLLECTION,
+        rkey,
+      })),
+    });
+    removed += rkeys.length;
+  }
+  throw new Error("the PDS kept listing records after they were deleted");
+}
+
 /**
  * Bring Postgres and the PDS in line, at sign-in: take changes made elsewhere, send what the
  * PDS missed. Local entries are only removed when the full record list was read.
