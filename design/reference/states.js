@@ -1,4 +1,4 @@
-// Every part in every state, the knob across its grades, what moves, what sounds, and the page change to try by hand.
+// Every part in every state, the knob across its grades, what moves, what sounds, and the poster's trip to try by hand.
 (function () {
   var U = UI, root = document.getElementById('root'), A = TITLES[1];
   // every :hover, :active and :focus-visible rule gets a twin on a class, so the sheet shows the real rules standing still
@@ -30,7 +30,7 @@
   ];
   var STATES = [['Rest', '', ''], ['Hover', 'is-hover', ''], ['Pressed', 'is-active', ''], ['Focus', 'is-focus', ''], ['Disabled', '', ' disabled']];
   var MOVES = [['Hover', 'The colour changes at once.', 'None'], ['Press', 'A button sinks 1px and goes flat.', 'None'], ['Poster under the pointer', 'Lifts 2px off the page.', '80 ms'],
-    ['Grade knob', 'Follows the hand. A click, a key or a typed number sweeps to its place.', '120 ms'], ['Page change', 'The page fades across. A poster on both pages travels over the fade.', '180 ms'],
+    ['Grade knob', 'Follows the hand. A click, a key or a typed number sweeps to its place.', '120 ms'], ['Poster trip', 'A picked poster travels to the title’s page and back, over a quick fade. Any other page appears at once.', '90 to 160 ms'],
     ['“Reduce motion” on', 'Everything cuts.', 'None']];
   var SOUNDS = [['press', 'Press', 'A button, on the way down. A low knock.'], ['choose', 'Choose', 'Picking in a choice. A soft tap.'], ['tick', 'Tick', 'Each grade the knob passes: higher as the grade rises, firmer on each ten.'], ['done', 'Done', 'The page’s main action. Two rising notes.']];
   var LIST = TITLES.slice(0, 5), shown = -1;
@@ -56,7 +56,7 @@
     }
   }
   function poster(i) { return ms.querySelector(shown < 0 ? '[data-i="' + i + '"] .poster' : '.mtop .poster'); }
-  // the page change: name the picked poster on both sides so it travels; everything else on the small screen fades across
+  // the poster's trip: name the picked poster on both sides so it travels; everything else on the small screen fades across
   function go(next) {
     var i = next < 0 ? shown : next, swap = function () { shown = next; draw(); };
     if (!document.startViewTransition) return swap();
@@ -68,7 +68,7 @@
     var row = e.target.closest('.mrow');
     if (row) go(+row.dataset.i); else if (e.target.closest('.mback')) go(-1);
   });
-  document.getElementById('slow').addEventListener('change', function (e) { document.documentElement.style.setProperty('--vt', e.target.checked ? '900ms' : '180ms'); });
+  document.getElementById('slow').addEventListener('change', function (e) { document.documentElement.style.setProperty('--vt', e.target.checked ? '900ms' : '120ms'); });
   snd.checked = U.sound.on();
   snd.addEventListener('change', function () { U.sound.set(snd.checked); });
   root.addEventListener('click', function (e) {
