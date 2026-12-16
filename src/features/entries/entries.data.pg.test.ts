@@ -4,6 +4,7 @@ import { getDb } from "~/db";
 import { entries, users, works } from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import {
+  allEntries,
   getEntry,
   libraryFingerprint,
   listEntries,
@@ -137,5 +138,28 @@ describe("entries", () => {
     expect(await removeEntry(db, userId, NOT_IN_CATALOG)).toBe(false);
     expect(await libraryFingerprint(db, userId)).not.toBe(before);
     expect(await getEntry(db, userId, NOT_IN_CATALOG)).toBeNull();
+  });
+
+  it("gives the export every entry of one person, oldest first, in the catalog or not", async () => {
+    await db.delete(entries).where(inArray(entries.userId, [userId, otherUserId]));
+    await saveEntry(
+      db,
+      userId,
+      { wikidataId: NOT_IN_CATALOG, status: "planned" },
+      new Date("2024-01-01T00:00:00Z"),
+    );
+    await saveEntry(
+      db,
+      userId,
+      { wikidataId: IN_CATALOG, status: "done", rating: 80 },
+      new Date("2024-02-01T00:00:00Z"),
+    );
+    await saveEntry(db, otherUserId, { wikidataId: IN_CATALOG, status: "started" });
+
+    const rows = await allEntries(db, userId);
+    expect(rows.map((row) => [row.entry.wikidataId, row.work?.title ?? null])).toEqual([
+      [NOT_IN_CATALOG, null],
+      [IN_CATALOG, "Test Film"],
+    ]);
   });
 });

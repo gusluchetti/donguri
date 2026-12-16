@@ -78,6 +78,22 @@ export async function listEntries(db: Db, userId: string): Promise<{ entry: Entr
     .orderBy(desc(entries.updatedAt));
 }
 
+/**
+ * Every entry a user has, oldest first, each with its work where the catalog has one. For the
+ * export: unlike `listEntries`, nothing of theirs is left out.
+ */
+export async function allEntries(
+  db: Db,
+  userId: string,
+): Promise<{ entry: Entry; work: Work | null }[]> {
+  return db
+    .select({ entry: entries, work: works })
+    .from(entries)
+    .leftJoin(works, eq(works.wikidataId, entries.wikidataId))
+    .where(eq(entries.userId, userId))
+    .orderBy(entries.createdAt, entries.id);
+}
+
 export async function trackedStatuses(db: Db, userId: string): Promise<Record<string, string>> {
   const rows = await db
     .select({ wikidataId: entries.wikidataId, status: entries.status })
