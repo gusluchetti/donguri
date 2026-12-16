@@ -125,22 +125,22 @@ function Section({
   const body =
     items.length === 0 ? (
       <p className="meta m-0 py-2">No titles here yet.</p>
-    ) : status === "started" ? (
-      <Going items={items} />
-    ) : view === "table" ? (
-      <EntriesTable items={whole ? items : items.slice(0, ROWS_ON_ALL)} />
-    ) : (
+    ) : view === "posters" ? (
       <EntryWall
         items={whole ? items : items.slice(0, TILES_ON_ALL)}
         className={cn("wall dense mt-2", !whole && "clip")}
       />
+    ) : status === "started" ? (
+      <Going items={items} />
+    ) : (
+      <EntriesTable items={whole ? items : items.slice(0, ROWS_ON_ALL)} />
     );
   if (whole) return <section className="mt-2">{body}</section>;
   return (
     <section className="mt-4">
       <SectionHeading
         end={
-          status !== "started" && (
+          (status !== "started" || view === "posters") && (
             <Link to="/" search={{ status }}>
               All {items.length}
             </Link>
