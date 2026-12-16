@@ -7,6 +7,7 @@
 #
 # Everything it starts is removed when it exits. SMOKE_PORT picks the host port (default 3900).
 # EXPECT_VERSION is the version the image was built with; when set, the health endpoint must say it.
+# SMOKE_DB_IMAGE names the Postgres image, for CI to take it from a mirror of Docker Hub.
 # IMAGE_MAX_MB is the size budget for the files inside the image (default 150; it was 124 when the budget was set).
 set -Eeuo pipefail
 
@@ -44,7 +45,7 @@ docker network create "$NAME" >/dev/null
 docker run -d --name "$NAME-db" --network "$NAME" \
   -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=donguri \
   -v "$(cd "$(dirname "$0")/.." && pwd)/deploy/initdb:/docker-entrypoint-initdb.d:ro" \
-  --tmpfs /var/lib/postgresql/data pgvector/pgvector:pg17 >/dev/null
+  --tmpfs /var/lib/postgresql/data "${SMOKE_DB_IMAGE:-pgvector/pgvector:pg17}" >/dev/null
 # Over TCP on purpose: during first-run setup Postgres only listens on its socket.
 for _ in $(seq 1 60); do
   docker exec "$NAME-db" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
