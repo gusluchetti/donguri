@@ -86,6 +86,14 @@ for (const page of pages) {
   serverBuildId ??= /"(?:work|works)",(?:"browse",)?"([a-z0-9]{6,12})"/.exec(last.body)?.[1] ?? null;
 }
 
+// A title or collection that is not in the catalog is not found, not a server error: crawlers
+// ask for ids that were merged away or never held a work, and each 500 is an alarm.
+for (const path of ["/title/Q999999999999", "/collection/Q999999999999"]) {
+  const response = await handler.fetch(new Request(`http://localhost${path}`));
+  console.log(`  ${path.padEnd(24)} ${response.status}`);
+  if (response.status !== 404) fail(`${path} answered ${response.status}, not 404`);
+}
+
 // The id is part of every query key. If the browser bundle does not hold the server's, every
 // query the server rendered is fetched a second time right after the page loads.
 if (!serverBuildId) {
