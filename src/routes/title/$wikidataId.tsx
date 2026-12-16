@@ -1,5 +1,5 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, notFound, redirect } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
@@ -52,7 +52,8 @@ export const Route = createFileRoute("/title/$wikidataId")({
       prefetchImage(work.posterUrl);
     }
 
-    if (!work) throw new Error("Title not found");
+    // Not an error: the page says so and answers 404, as a collection's does.
+    if (!work) throw notFound();
     return { work };
   },
   pendingComponent: WorkSkeleton,
