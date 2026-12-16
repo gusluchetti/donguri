@@ -259,6 +259,10 @@ function RootComponent() {
               Data from{" "}
               <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
                 Wikidata
+              </a>{" "}
+              and{" "}
+              <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">
+                IGDB
               </a>
             </p>
           </div>

@@ -83,7 +83,11 @@ export function Landing() {
               <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
                 Wikidata
               </a>
-              , updated three times a day.
+              , updated three times a day. How well known a game is comes in part from{" "}
+              <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">
+                IGDB
+              </a>
+              .
             </p>
           </section>
           <section className="mt-4">

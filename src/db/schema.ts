@@ -348,6 +348,13 @@ export const workPopularity = pgTable(
      * read from one index, best known first within a year. Null for a work with no date.
      */
     year: smallint("year"),
+    /**
+     * IGDB, games only: how many times people there have put the game on a list (want to play,
+     * playing, played). Null for a game IGDB does not know, and until the `igdb` stage has run.
+     */
+    igdbLists: integer("igdb_lists"),
+    /** IGDB: visits to the game's page there. Recent traffic, so it only breaks ties. */
+    igdbVisits: integer("igdb_visits"),
   },
   // These serve listWorkRows, one for each order it offers; its "order by" must name the
   // columns as the index does ("desc nulls last") to use them.
