@@ -67,6 +67,9 @@ jobs:
       # Pages are rendered on the server, quickly, and the browser keeps what it was sent.
       - run: bun run build
       - run: bun run check:pages
+      # The title page in a real browser: going from one title to another keeps each one's log.
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run check:browser
 
   bench:
     name: Search benchmark
