@@ -86,10 +86,29 @@
     border-bottom: 1px solid var(--color-line);
   }
   .brand {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 8px;
     color: var(--color-ink);
+  }
+  /* A rubber stamp across the logo, drawn by the dev server alone (see __root.tsx). */
+  .dev-stamp {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(-10deg);
+    padding: 0 8px;
+    border: 3px solid var(--color-grade-low);
+    border-radius: var(--radius-1);
+    background-color: color-mix(in srgb, var(--color-bg) 55%, transparent);
+    color: var(--color-grade-low);
+    font-family: var(--font-sans);
+    font-size: 24px;
+    line-height: 28px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    pointer-events: none;
   }
   .wm {
     font-family: var(--font-serif);

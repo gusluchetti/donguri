@@ -368,6 +368,12 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
           <Link to="/" className={cn("brand", offersBack && "max-sm:hidden")} onClick={press("/")}>
             <AcornMark />
             <span className="wm">donguri</span>
+            {/* The dev site only, so it is never taken for the live one. No build has it. */}
+            {import.meta.env.DEV && (
+              <span className="dev-stamp" aria-hidden="true">
+                DEV
+              </span>
+            )}
           </Link>
           {offersBack && (
             <button
