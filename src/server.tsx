@@ -3,11 +3,14 @@ import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/
 import { catalogStatus } from "~/catalog/runs";
 import { cleanEnv, getPublicUrl } from "./lib/env";
 import { movedTo } from "./lib/moved";
-import { logged } from "./lib/request-log";
+import { logged, messageOf, note, noteFailedRoute } from "./lib/request-log";
 import { formatSamples, productSamples } from "./metrics";
 import { sitemapResponse } from "./sitemap";
 
-const startHandler = createStartHandler(defaultStreamHandler);
+const startHandler = createStartHandler((page) => {
+  noteFailedRoute(page.router.state.matches);
+  return defaultStreamHandler(page);
+});
 
 const respond = async (request: Request) => {
   const url = new URL(request.url);
@@ -77,6 +80,7 @@ const respond = async (request: Request) => {
       );
     } catch (e) {
       console.error("[server:jwks] failed:", e);
+      note({ error: messageOf(e) });
       return Response.json({ error: "JWKS not configured" }, { status: 500 });
     }
   }
