@@ -1,6 +1,10 @@
 import { JoseKey } from "@atproto/jwk-jose";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { catalogStatus } from "~/catalog/runs";
+import { getDb } from "~/db";
+import { SHARE_PICTURE_PATH } from "~/features/profile/share";
+import { sharedCard } from "~/features/profile/share.data";
+import { sharePicture } from "~/features/profile/share.picture";
 import { cleanEnv, getPublicUrl } from "./lib/env";
 import { movedTo } from "./lib/moved";
 import { logged, messageOf, note, noteFailedRoute } from "./lib/request-log";
@@ -63,6 +67,16 @@ const respond = async (request: Request) => {
   if (url.pathname.startsWith("/sitemap")) {
     const sitemap = await sitemapResponse(url.pathname, getPublicUrl());
     if (sitemap) return sitemap;
+  }
+
+  // The picture a shared card's link shows where it is pasted. No card, no picture.
+  const picture = url.pathname.match(SHARE_PICTURE_PATH);
+  if (picture) {
+    const card = await sharedCard(getDb(), picture[1]);
+    if (!card) return new Response("Not found", { status: 404 });
+    return new Response(sharePicture(card), {
+      headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=600" },
+    });
   }
 
   // Addresses this site used to have, sent on for good: links and bookmarks keep working.
