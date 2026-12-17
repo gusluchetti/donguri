@@ -24,6 +24,32 @@ else
 fi
 
 docker network inspect web >/dev/null 2>&1 || docker network create web >/dev/null
+
+# The app is swapped without a gap: the new container starts beside the old one, and the old one
+# is stopped only once the new one answers. Caddy reaches both by the one name "donguri". For a
+# moment two versions share the database, so a migration must suit the version before it too.
+healthy() { # healthy <container>: wait up to a minute for its health check to pass
+  for _ in $(seq 1 60); do
+    [ "$(docker inspect --format '{{.State.Health.Status}}' "$1" 2>/dev/null)" = healthy ] && return 0
+    sleep 1
+  done
+  return 1
+}
+old="$(compose ps -q app)"
+if [ -n "$old" ]; then
+  compose run --rm migrate
+  compose up --detach --no-build --no-deps --no-recreate --scale app=$(($(wc -w <<<"$old") + 1)) app
+  new="$(compose ps -q app | grep -vxF "$old" || true)"
+  if [ -z "$new" ] || ! healthy "$new"; then
+    echo "the new app did not become healthy; the old one keeps serving. Its logs:" >&2
+    [ -z "$new" ] || { docker logs --tail 50 "$new" >&2; docker rm -f "$new" >/dev/null; }
+    exit 1
+  fi
+  # shellcheck disable=SC2086
+  docker stop -t 30 $old >/dev/null
+  # shellcheck disable=SC2086
+  docker rm $old >/dev/null
+fi
 compose up --detach --remove-orphans --no-build
 
 # Hand this site to the machine's Caddy: a site file, the two modes it can import, and the
@@ -49,15 +75,11 @@ chmod 644 /etc/cron.d/donguri
 install -m 644 deploy/logrotate /etc/logrotate.d/donguri
 
 echo "waiting for the app to report healthy…"
-for _ in $(seq 1 30); do
-  status="$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q app)" 2>/dev/null || echo starting)"
-  if [ "$status" = "healthy" ]; then
-    echo "app is healthy"
-    compose ps
-    exit 0
-  fi
-  sleep 2
-done
+if healthy "$(compose ps -q app)"; then
+  echo "app is healthy"
+  compose ps
+  exit 0
+fi
 
 echo "app did not become healthy; recent logs:" >&2
 compose logs --tail 50 app migrate >&2
