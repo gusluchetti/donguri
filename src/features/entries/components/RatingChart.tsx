@@ -85,7 +85,7 @@ export function RatingChart({ counts }: { counts: readonly number[] }) {
       <div
         role="slider"
         tabIndex={0}
-        aria-label={`Your ratings from 0 to 100. The most common rating is ${mostCommon}.`}
+        aria-label={`Ratings from 0 to 100. The most common rating is ${mostCommon}.`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={at ?? last.current}

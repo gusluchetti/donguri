@@ -40,7 +40,7 @@ function PrivacyPage() {
           donguri keeps what it needs to show you your catalog. There are no ad networks and no
           tracking, and nothing here is sold or handed to anyone.
         </p>
-        <p className="meta m-0 mt-1">Last changed 2026-12-16</p>
+        <p className="meta m-0 mt-1">Last changed 2026-12-17</p>
 
         <div className="split">
           <Section title="What is kept">
@@ -74,6 +74,12 @@ function PrivacyPage() {
             </Item>
             <Item name="Signed in with Google or GitHub">
               Your catalog is only on donguri. Nobody else can see it.
+            </Item>
+            <Item name="Your shared card">
+              Only if you press Share on your profile: a small page anyone with its link can open.
+              It shows your handle at Bluesky or GitHub (never the one from Google), the year you
+              joined, your top genre, the title you last marked done, how many you have done this
+              year, and your two graphs. Stop sharing and the page is gone.
             </Item>
             <Item name="Feedback">
               What you send with Feedback becomes a public issue on GitHub, with your handle on it.

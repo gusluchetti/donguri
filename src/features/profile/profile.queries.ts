@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getProfileData } from "~/features/profile/profile.functions";
+import { getProfileData, getSharedCard } from "~/features/profile/profile.functions";
 import { DATA_VERSION } from "~/lib/query";
 
 export function profileDataOptions() {
@@ -9,5 +9,13 @@ export function profileDataOptions() {
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
     refetchOnWindowFocus: true,
+  });
+}
+
+export function sharedCardOptions(name: string) {
+  return queryOptions({
+    queryKey: ["shared-card", name, DATA_VERSION],
+    queryFn: () => getSharedCard({ data: name }),
+    staleTime: 5 * 60 * 1000,
   });
 }
