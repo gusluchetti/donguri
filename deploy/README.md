@@ -51,6 +51,13 @@ to that commit and runs `deploy/deploy.sh`. That is usually three to five minute
 merge. A commit that fails CI is never deployed. What it did is in
 `/var/log/donguri/deploy.log`.
 
+A deploy leaves no gap. The new app container starts beside the old one, and the old one is
+stopped, finishing the requests it has, only once the new one reports healthy; Caddy reaches
+both by the one name. If the new one never gets healthy it is removed, the old one keeps
+serving and the deploy fails. For that moment two versions use one database, so a migration
+has to suit the version before it as well: add a column in one release, and remove what it
+replaces in a later one.
+
 To hold the site at one version, set `IMAGE_TAG=<sha>` in `deploy/prod.env` and run
 `deploy/deploy.sh`: nothing deploys by itself until it says `latest` again.
 
@@ -92,7 +99,7 @@ ssh -N -L 5432:127.0.0.1:5432 root@<vm>     # then connect to localhost:5432
 Donguri keeps no monitoring of its own; it offers three things to whatever the machine runs:
 
 - **Postgres numbers** at `127.0.0.1:9187/metrics` (the `db-metrics` service).
-- **Product numbers** at `127.0.0.1:9188/api/metrics` (the app itself): accounts, people active
+- **Product numbers** at `127.0.0.1:9188/api/metrics` (the app itself, through `app-port`): accounts, people active
   over 1, 7 and 30 days, library entries, titles per kind, and the latest run of each catalog
   stage. Counts only. Caddy answers 404 for that path from outside.
 - **One log line per request** from Caddy for the site, with addresses cut to their network

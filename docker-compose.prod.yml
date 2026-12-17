@@ -30,11 +30,12 @@ services:
       DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/prod.env}@db:5432/donguri
       DATABASE_SSL: disable
       PUBLIC_URL: https://${DOMAIN:?set DOMAIN in deploy/prod.env}
+    # No port on the machine itself: a deploy runs the new container beside the old one for a
+    # moment (deploy/deploy.sh), and two cannot hold one port. See "app-port" below.
     expose:
       - "3000"
-    # Loopback only, for the machine's collector to read /api/metrics; visitors come through Caddy.
-    ports:
-      - "127.0.0.1:9188:3000"
+    # Time to finish the requests in flight when a deploy stops the old container.
+    stop_grace_period: 30s
     networks:
       default:
       web:
@@ -47,8 +48,20 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+      # Asked every second while starting, so a deploy hears "healthy" at once.
       start_period: 20s
+      start_interval: 1s
     mem_limit: ${APP_MEM_LIMIT:-700m}
+
+  # The app on the machine's loopback, for the machine's collector to read /api/metrics; visitors
+  # come through Caddy. It passes bytes on to whichever app container is running.
+  app-port:
+    image: alpine/socat:1.8.0.3
+    restart: unless-stopped
+    command: ["TCP-LISTEN:3000,fork,reuseaddr", "TCP:app:3000"]
+    ports:
+      - "127.0.0.1:9188:3000"
+    mem_limit: 32m
 
   migrate:
     image: ghcr.io/gusluchetti/donguri:${IMAGE_TAG:-latest}
