@@ -9,6 +9,7 @@ import { DeleteAccountSection } from "~/features/auth/components/DeleteAccount";
 import type { ExportFormat } from "~/features/entries/entries.export";
 import { exportMyEntries } from "~/features/entries/entries.functions";
 import { showInstall, useInstallOffer } from "~/features/install/install";
+import { latestBuild } from "~/lib/new-build";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
 import { setSound, soundIsOn } from "~/lib/sound";
@@ -125,12 +126,6 @@ async function reloadApp() {
   await registration?.update().catch(() => {});
   for (const key of await caches.keys()) await caches.delete(key);
   window.location.reload();
-}
-
-/** The build the server is handing out now, read from the service worker file it serves. */
-async function latestBuild(): Promise<string | undefined> {
-  const response = await fetch("/sw.js", { cache: "no-store" });
-  return /donguri-([a-z0-9]+)/.exec(await response.text())?.[1];
 }
 
 /**
