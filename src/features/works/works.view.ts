@@ -22,7 +22,7 @@ export type WorkSort = (typeof WORK_SORTS)[number];
 export type WorkView = {
   id: string;
   wikidataId: string;
-  mediaType: "movie" | "tv_series" | "game";
+  mediaType: "movie" | "tv_series" | "game" | "book" | "comic" | "album" | "podcast";
   animationOrigin: string | null;
   title: string;
   originalTitle: string | null;

@@ -4508,5 +4508,3438 @@
       "ukwiki": 1,
       "zhwiki": 1
     }
+  },
+  "Q190192": {
+    "id": "Q190192",
+    "type": "item",
+    "lastrevid": 2557389336,
+    "labels": {
+      "ko": {
+        "language": "ko",
+        "value": "듄"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Dune"
+      },
+      "es": {
+        "language": "es",
+        "value": "Dune"
+      },
+      "de": {
+        "language": "de",
+        "value": "Der Wüstenplanet"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "デューン"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "Dune"
+      },
+      "en": {
+        "language": "en",
+        "value": "Dune"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "沙丘小說"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "1965 science fiction novel by Frank Herbert"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7725634,
+                "id": "Q7725634"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7934,
+                "id": "Q7934"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 30,
+                "id": "Q30"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+1965-00-00T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 9,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 6095696,
+                "id": "Q6095696"
+              },
+              "type": "wikibase-entityid"
+            }
+          },
+          "qualifiers": {
+            "P1545": [
+              {
+                "snaktype": "value",
+                "datavalue": {
+                  "value": "1",
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "P1274": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "2036",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P648": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL893527W",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL893415W",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL893461W",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "Dune",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P8383": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "3634639",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P7937": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 8261,
+                "id": "Q8261"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1085": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "4041453",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "10198776",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "afwiki": 1,
+      "arwiki": 1,
+      "azwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "bnwiki": 1,
+      "brwiki": 1,
+      "bswikiquote": 1,
+      "cawiki": 1,
+      "cawikiquote": 1,
+      "cswiki": 1,
+      "cswikiquote": 1,
+      "cywiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "enwiktionary": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "frwikiquote": 1,
+      "glwiki": 1,
+      "glwikiquote": 1,
+      "hewiki": 1,
+      "hewikiquote": 1,
+      "hiwiki": 1,
+      "hrwiki": 1,
+      "huwiki": 1,
+      "huwikiquote": 1,
+      "hywiki": 1,
+      "iawiki": 1,
+      "idwiki": 1,
+      "iewiki": 1,
+      "iswiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kowiki": 1,
+      "kwwiki": 1,
+      "kywiki": 1,
+      "lawiki": 1,
+      "ltwiki": 1,
+      "mkwiki": 1,
+      "mswiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "ocwiki": 1,
+      "oswiki": 1,
+      "plwiki": 1,
+      "plwikiquote": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "ruwikinews": 1,
+      "ruwikiquote": 1,
+      "shwiki": 1,
+      "simplewiki": 1,
+      "skwiki": 1,
+      "skwikiquote": 1,
+      "slwiki": 1,
+      "slwikiquote": 1,
+      "srwiki": 1,
+      "srwikiquote": 1,
+      "thwiki": 1,
+      "trwiki": 1,
+      "trwikiquote": 1,
+      "ukwiki": 1,
+      "ukwikiquote": 1,
+      "urwiki": 1,
+      "uzwiki": 1,
+      "viwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q2414756": {
+    "id": "Q2414756",
+    "type": "item",
+    "lastrevid": 2582936252,
+    "labels": {
+      "fr": {
+        "language": "fr",
+        "value": "Le Dernier Vœu"
+      },
+      "es": {
+        "language": "es",
+        "value": "El último deseo"
+      },
+      "en": {
+        "language": "en",
+        "value": "The Last Wish"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "O Último Desejo"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "獵魔士：最後的願望"
+      },
+      "de": {
+        "language": "de",
+        "value": "Der letzte Wunsch"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "short story collection by Andrzej Sapkowski"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 11835640,
+                "id": "Q11835640"
+              },
+              "type": "wikibase-entityid"
+            }
+          },
+          "qualifiers": {
+            "P1545": [
+              {
+                "snaktype": "value",
+                "datavalue": {
+                  "value": "1",
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "P1274": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "1297617",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 312101,
+                "id": "Q312101"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "Ostatnie życzenie",
+                "language": "pl"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+1993-00-00T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 9,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 36,
+                "id": "Q36"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7725634,
+                "id": "Q7725634"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P648": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL2577485W",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P8383": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "2293675",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P7937": [
+        {
+          "rank": "deprecated",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 5456296,
+                "id": "Q5456296"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1279564,
+                "id": "Q1279564"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1085": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "2051770",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "azwiki": 1,
+      "bewiki": 1,
+      "brwiki": 1,
+      "cswiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "hewiki": 1,
+      "huwiki": 1,
+      "itwiki": 1,
+      "mkwiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "skwiki": 1,
+      "srwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "urwiki": 1,
+      "uzwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q11835640": {
+    "id": "Q11835640",
+    "type": "item",
+    "lastrevid": 2582936239,
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "The Witcher"
+      },
+      "de": {
+        "language": "de",
+        "value": "Geralt-Saga"
+      },
+      "es": {
+        "language": "es",
+        "value": "La saga de Geralt de Rivia"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "Wiedźmin"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Le Sorceleur"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "위처"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ウィッチャー"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "猎魔人"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "series of fantasy novels and short stories by Polish writer Andrzej Sapkowski"
+      }
+    },
+    "aliases": {
+      "en": [
+        {
+          "language": "en",
+          "value": "The Witcher saga"
+        }
+      ]
+    },
+    "claims": {
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 312101,
+                "id": "Q312101"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 277759,
+                "id": "Q277759"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 36,
+                "id": "Q36"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+1986-00-00T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 9,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "Wiedźmin",
+                "language": "pl"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "arzwiki": 1,
+      "astwiki": 1,
+      "azwiki": 1,
+      "be_x_oldwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "brwiki": 1,
+      "cawiki": 1,
+      "ckbwiki": 1,
+      "cswiki": 1,
+      "dewiki": 1,
+      "diqwiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "etwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "hewiki": 1,
+      "hrwiki": 1,
+      "huwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kawiki": 1,
+      "kkwiki": 1,
+      "kowiki": 1,
+      "lvwiki": 1,
+      "mkwiki": 1,
+      "mswiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "plwikinews": 1,
+      "plwikiquote": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "ruwikiquote": 1,
+      "skwiki": 1,
+      "skwikiquote": 1,
+      "slwiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "trwiki": 1,
+      "ttwiki": 1,
+      "ukwiki": 1,
+      "uzwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q11784264": {
+    "id": "Q11784264",
+    "type": "item",
+    "lastrevid": 2445368921,
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "The Lesser Evil"
+      },
+      "de": {
+        "language": "de",
+        "value": "Das kleinere Übel"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Le Moindre Mal"
+      },
+      "es": {
+        "language": "es",
+        "value": "El mal menor"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "O mal menor"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "1990 short story by Andrzej Sapkowski"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7725634,
+                "id": "Q7725634"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 312101,
+                "id": "Q312101"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1274": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "1536114",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 11835640,
+                "id": "Q11835640"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "Mniejsze zło",
+                "language": "pl"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P7937": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 49084,
+                "id": "Q49084"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 472808,
+                "id": "Q472808"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 36,
+                "id": "Q36"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+1990-00-00T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 9,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "plwiki": 1,
+      "ruwiki": 1
+    }
+  },
+  "Q22726": {
+    "id": "Q22726",
+    "type": "item",
+    "lastrevid": 2549689668,
+    "labels": {
+      "zh": {
+        "language": "zh",
+        "value": "烏鴉"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Le Corbeau"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "더 레이븐"
+      },
+      "es": {
+        "language": "es",
+        "value": "El cuervo"
+      },
+      "de": {
+        "language": "de",
+        "value": "Der Rabe"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "大鴉"
+      },
+      "en": {
+        "language": "en",
+        "value": "The Raven"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "The Raven"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "narrative poem by Edgar Allan Poe"
+      }
+    },
+    "aliases": {
+      "en": [
+        {
+          "language": "en",
+          "value": "Quoth The Raven"
+        },
+        {
+          "language": "en",
+          "value": "Raven"
+        },
+        {
+          "language": "en",
+          "value": "Nevermore!"
+        }
+      ]
+    },
+    "claims": {
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 16867,
+                "id": "Q16867"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7725634,
+                "id": "Q7725634"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+1845-01-29T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 30,
+                "id": "Q30"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "The Raven",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P7937": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 5185279,
+                "id": "Q5185279"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1274": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "107965",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P8383": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "256076",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P648": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL41081W",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P1085": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "182652",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "azwikisource": 1,
+      "be_x_oldwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "bnwiki": 1,
+      "bswiki": 1,
+      "cawiki": 1,
+      "ckbwiki": 1,
+      "cowiki": 1,
+      "cswiki": 1,
+      "cswikiquote": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "dewikisource": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikisource": 1,
+      "eowiki": 1,
+      "eowikisource": 1,
+      "eswiki": 1,
+      "eswikisource": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "frwikisource": 1,
+      "fywiki": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "hrwiki": 1,
+      "huwiki": 1,
+      "huwikisource": 1,
+      "hywiki": 1,
+      "iawiki": 1,
+      "idwiki": 1,
+      "iswiki": 1,
+      "itwiki": 1,
+      "itwikisource": 1,
+      "jawiki": 1,
+      "kawiki": 1,
+      "kkwiki": 1,
+      "kowiki": 1,
+      "kuwiki": 1,
+      "lawiki": 1,
+      "lvwiki": 1,
+      "mkwiki": 1,
+      "mswiki": 1,
+      "nlwiki": 1,
+      "nlwikibooks": 1,
+      "nowiki": 1,
+      "pflwiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "ptwikisource": 1,
+      "rowiki": 1,
+      "rowikisource": 1,
+      "ruwiki": 1,
+      "ruwikisource": 1,
+      "shwiki": 1,
+      "simplewiki": 1,
+      "skwiki": 1,
+      "slwiki": 1,
+      "srwiki": 1,
+      "srwikisource": 1,
+      "svwiki": 1,
+      "tawiki": 1,
+      "tlwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "ukwikisource": 1,
+      "urwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q482715": {
+    "id": "Q482715",
+    "type": "item",
+    "lastrevid": 2582142867,
+    "labels": {
+      "ja": {
+        "language": "ja",
+        "value": "黒子のバスケ"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Kuroko's Basket"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "쿠로코의 농구"
+      },
+      "es": {
+        "language": "es",
+        "value": "El basket de Kuroko"
+      },
+      "en": {
+        "language": "en",
+        "value": "Kuroko's Basketball"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "Kuroko no Basket"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "黑子的籃球"
+      },
+      "de": {
+        "language": "de",
+        "value": "Kuroko’s Basketball"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "Japanese manga series"
+      }
+    },
+    "aliases": {
+      "en": [
+        {
+          "language": "en",
+          "value": "The Basketball Which Kuroko Plays"
+        },
+        {
+          "language": "en",
+          "value": "Kuroko no Basket"
+        },
+        {
+          "language": "en",
+          "value": "Kuroko no Basuke"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 21198342,
+                "id": "Q21198342"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 8955318,
+                "id": "Q8955318"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 17,
+                "id": "Q17"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1984": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "11816",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "黒子のバスケ",
+                "language": "ja"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P4087": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "11652",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P8731": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "41652",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P11149": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "thrrwsv",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P2635": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "amount": "+30",
+                "unit": "http://www.wikidata.org/entity/Q1238720"
+              },
+              "type": "quantity"
+            }
+          }
+        }
+      ],
+      "P580": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2008-12-08T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P582": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2014-09-01T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2009-04-03T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2009-07-03T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2009-09-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2009-11-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2010-01-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2010-04-02T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2010-06-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2010-08-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2010-10-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2010-12-03T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2011-03-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2011-05-02T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2011-07-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2011-10-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2011-12-12T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2012-03-02T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2012-04-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2012-07-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2012-09-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2012-12-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2013-02-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2013-05-02T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2013-08-02T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2013-10-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2013-12-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2014-03-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2014-05-02T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2014-07-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2014-10-03T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2014-12-04T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "cawiki": 1,
+      "cswiki": 1,
+      "dewiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kkwiki": 1,
+      "kowiki": 1,
+      "mswiki": 1,
+      "nlwiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "simplewiki": 1,
+      "sqwiki": 1,
+      "thwiki": 1,
+      "tlwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "viwiki": 1,
+      "zh_min_nanwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1,
+      "zhwikiquote": 1
+    }
+  },
+  "Q340181": {
+    "id": "Q340181",
+    "type": "item",
+    "lastrevid": 2573530482,
+    "labels": {
+      "pt": {
+        "language": "pt",
+        "value": "The Walking Dead"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "The Walking Dead"
+      },
+      "es": {
+        "language": "es",
+        "value": "The Walking Dead"
+      },
+      "en": {
+        "language": "en",
+        "value": "The Walking Dead"
+      },
+      "de": {
+        "language": "de",
+        "value": "The Walking Dead"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "行屍"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ザ・ウォーキング・デッド"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "워킹 데드"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "comic book series by Robert Kirkman, Tony Moore and Charlie Adlard"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 14406742,
+                "id": "Q14406742"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 30,
+                "id": "Q30"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "The Walking Dead",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P580": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2003-00-00T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 9,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P3589": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "15174",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P5905": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "4050-18166",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "azwiki": 1,
+      "be_x_oldwiki": 1,
+      "bgwiki": 1,
+      "cawiki": 1,
+      "ckbwiki": 1,
+      "cswiki": 1,
+      "dewiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "huwiki": 1,
+      "itwiki": 1,
+      "itwikiquote": 1,
+      "jawiki": 1,
+      "kowiki": 1,
+      "lvwiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "simplewiki": 1,
+      "svwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "viwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q106588507": {
+    "id": "Q106588507",
+    "type": "item",
+    "lastrevid": 2570734704,
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "Solo Leveling"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Solo Leveling"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "我獨自升級"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "나 혼자만 레벨업"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "俺だけレベルアップな件"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "South Korean manhwa series"
+      }
+    },
+    "aliases": {
+      "en": [
+        {
+          "language": "en",
+          "value": "Na Honjaman Level-up"
+        },
+        {
+          "language": "en",
+          "value": "Only I Level Up"
+        },
+        {
+          "language": "en",
+          "value": "Me, Leveling Up By Myself"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 74262765,
+                "id": "Q74262765"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7978994,
+                "id": "Q7978994"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 213369,
+                "id": "Q213369"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 884,
+                "id": "Q884"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "혼자만 레벨업",
+                "language": "ko"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P3589": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "170046",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P5905": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "4050-128360",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P4087": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "121496",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 106588690,
+                "id": "Q106588690"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1984": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "25998",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P11149": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "6z1uqw7",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P2635": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "amount": "+14",
+                "unit": "http://www.wikidata.org/entity/Q1238720"
+              },
+              "type": "quantity"
+            }
+          }
+        }
+      ],
+      "P8731": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "105398",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {}
+  },
+  "Q59696": {
+    "id": "Q59696",
+    "type": "item",
+    "lastrevid": 2574918599,
+    "labels": {
+      "pt": {
+        "language": "pt",
+        "value": "Maus"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Maus"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "쥐"
+      },
+      "es": {
+        "language": "es",
+        "value": "Maus"
+      },
+      "en": {
+        "language": "en",
+        "value": "Maus"
+      },
+      "de": {
+        "language": "de",
+        "value": "Maus – Die Geschichte eines Überlebenden"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "マウス"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "鼠族"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "1980 graphic novel by Art Spiegelman"
+      }
+    },
+    "aliases": {
+      "en": [
+        {
+          "language": "en",
+          "value": "Maus: A Survivor's Tale"
+        },
+        {
+          "language": "en",
+          "value": "My Father Bleeds History"
+        },
+        {
+          "language": "en",
+          "value": "The Complete Maus"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 725377,
+                "id": "Q725377"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 7725634,
+                "id": "Q7725634"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 3297186,
+                "id": "Q3297186"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 325945,
+                "id": "Q325945"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 30,
+                "id": "Q30"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1085": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "6046473",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "2601087",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "Maus",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P648": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL21361048M",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL2056823W",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL2056818W",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "OL2056808W",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P8383": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "1947012",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "brwiki": 1,
+      "cawiki": 1,
+      "commonswiki": 1,
+      "cswiki": 1,
+      "cvwiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "enwiki": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "euwiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "huwiki": 1,
+      "iawiki": 1,
+      "idwiki": 1,
+      "iowiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kowiki": 1,
+      "lbwiki": 1,
+      "nlwiki": 1,
+      "nnwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "ukwiki": 1,
+      "yiwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q27863": {
+    "id": "Q27863",
+    "type": "item",
+    "lastrevid": 2575732803,
+    "labels": {
+      "pt": {
+        "language": "pt",
+        "value": "Sword Art Online"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "刀劍神域"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Sword Art Online"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "소드 아트 온라인"
+      },
+      "en": {
+        "language": "en",
+        "value": "Sword Art Online"
+      },
+      "es": {
+        "language": "es",
+        "value": "Sword Art Online"
+      },
+      "de": {
+        "language": "de",
+        "value": "Sword Art Online"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ソードアート・オンライン"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "Japanese light novel series"
+      }
+    },
+    "aliases": {
+      "en": [
+        {
+          "language": "en",
+          "value": "SAO"
+        }
+      ]
+    },
+    "claims": {
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1047108,
+                "id": "Q1047108"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 104213567,
+                "id": "Q104213567"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2009-04-10T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 17,
+                "id": "Q17"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1984": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "15607",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "preferred",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "ソードアート・オンライン",
+                "language": "ja"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "Sword Art Online",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P8731": [
+        {
+          "rank": "deprecated",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "11757",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "51479",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P4087": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "21479",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P2635": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "amount": "+29",
+                "unit": "http://www.wikidata.org/entity/Q1238720"
+              },
+              "type": "quantity"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "azwiki": 1,
+      "azwikiquote": 1,
+      "banwiki": 1,
+      "cawiki": 1,
+      "cewiki": 1,
+      "cswiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "eowiki": 1,
+      "eswiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "itwikiquote": 1,
+      "jawiki": 1,
+      "jvwiki": 1,
+      "kawiki": 1,
+      "kkwiki": 1,
+      "kowiki": 1,
+      "kowikiquote": 1,
+      "lmowiki": 1,
+      "mswiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "simplewiki": 1,
+      "sqwiki": 1,
+      "suwiki": 1,
+      "svwiki": 1,
+      "thwiki": 1,
+      "tlwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "viwiki": 1,
+      "warwiki": 1,
+      "wuuwiki": 1,
+      "zh_classicalwiki": 1,
+      "zh_min_nanwiki": 1,
+      "zh_yuewiki": 1,
+      "zhwiki": 1,
+      "zhwikiquote": 1
+    }
+  },
+  "Q223295": {
+    "id": "Q223295",
+    "type": "item",
+    "lastrevid": 2564124902,
+    "labels": {
+      "ko": {
+        "language": "ko",
+        "value": "In Rainbows"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "In Rainbows"
+      },
+      "es": {
+        "language": "es",
+        "value": "In Rainbows"
+      },
+      "de": {
+        "language": "de",
+        "value": "In Rainbows"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "イン・レインボウズ"
+      },
+      "en": {
+        "language": "en",
+        "value": "In Rainbows"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "In Rainbows"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "在彩虹中"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2007 studio album by Radiohead"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P175": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 44190,
+                "id": "Q44190"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 482994,
+                "id": "Q482994"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P436": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "6e335887-60ba-38f0-95af-fae7774336bf",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2007-10-10T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P1729": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "mw0000496930",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P1954": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "21520",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P264": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 1123947,
+                "id": "Q1123947"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P7937": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 208569,
+                "id": "Q208569"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "In Rainbows",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P2281": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "1109714933",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P2635": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "amount": "+10",
+                "unit": "http://www.wikidata.org/entity/Q7302866"
+              },
+              "type": "quantity"
+            }
+          }
+        }
+      ],
+      "P2205": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "5vkqYmiPBYLaalcmjujWxK",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "7eyQXxuf2nGj9d2367Gi5f",
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "azwiki": 1,
+      "be_x_oldwiki": 1,
+      "bewiki": 1,
+      "bgwiki": 1,
+      "cawiki": 1,
+      "cswiki": 1,
+      "dawiki": 1,
+      "dewiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "glwiki": 1,
+      "hewiki": 1,
+      "huwiki": 1,
+      "hywiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kawiki": 1,
+      "kowiki": 1,
+      "ltwiki": 1,
+      "lvwiki": 1,
+      "nlwiki": 1,
+      "nowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "rowiki": 1,
+      "ruwiki": 1,
+      "simplewiki": 1,
+      "srwiki": 1,
+      "svwiki": 1,
+      "thwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "viwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q109943806": {
+    "id": "Q109943806",
+    "type": "item",
+    "lastrevid": 2516018086,
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "The Yard"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "American podcast"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P5916": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "1CRvLoVEgaEfkfRZ3qrhiE",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "text": "The Yard",
+                "language": "en"
+              },
+              "type": "monolingualtext"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 24634210,
+                "id": "Q24634210"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P371": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 104833873,
+                "id": "Q104833873"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 135209757,
+                "id": "Q135209757"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 30,
+                "id": "Q30"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
+      ],
+      "P5842": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "1575957255",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P1019": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "https://feeds.megaphone.fm/theyard",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P10213": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "IKsPAD67pWt",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P7324": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "85068334",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P7998": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "4286067",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P11740": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": "4068658",
+              "type": "string"
+            }
+          }
+        }
+      ],
+      "P580": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "time": "+2021-07-08T00:00:00Z",
+                "timezone": 0,
+                "before": 0,
+                "after": 0,
+                "precision": 11,
+                "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+              },
+              "type": "time"
+            }
+          }
+        }
+      ],
+      "P1113": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "amount": "+182",
+                "unit": "1"
+              },
+              "type": "quantity"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "enwiki": 1
+    }
   }
 }

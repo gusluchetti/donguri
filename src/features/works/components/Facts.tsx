@@ -6,6 +6,11 @@ import type { FullWork } from "~/features/works/works.functions";
 const ENTITY_LABELS: Record<EntityRole, string> = {
   director: "Director",
   creator: "Creator",
+  author: "Author",
+  illustrator: "Illustrator",
+  performer: "Artist",
+  label: "Label",
+  host: "Host",
   composer: "Music",
   developer: "Developer",
   publisher: "Publisher",

@@ -52,7 +52,7 @@ export type User = typeof users.$inferSelect;
 // ═══ Catalog v2 ═════════════════════════════════════════════════════════════
 // Tables are added by the slice that first needs them.
 
-export const WORK_KINDS = ["movie", "tv", "game"] as const;
+export const WORK_KINDS = ["movie", "tv", "game", "book", "comic", "album", "podcast"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 
 /**
@@ -101,6 +101,8 @@ export const works = pgTable(
     endPrecision: text("end_precision", { enum: ["year", "month", "day"] }),
     episodeCount: integer("episode_count"),
     seasonCount: integer("season_count"),
+    /** Comics and light novels: how many volumes Wikidata counts. */
+    volumeCount: integer("volume_count"),
     /** ISO 3166-1 alpha-2 codes, in Wikidata's order. */
     countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
     /** Games: canonical platform slugs (see platform-data.ts), in Wikidata's order. */
@@ -277,6 +279,11 @@ export const workRelations = pgTable(
 export const ENTITY_ROLES = [
   "director",
   "creator",
+  "author",
+  "illustrator",
+  "performer",
+  "label",
+  "host",
   "composer",
   "cast",
   "voice",

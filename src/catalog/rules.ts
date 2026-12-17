@@ -5,7 +5,7 @@
  * episodes.
  */
 
-export type Kind = "movie" | "tv" | "game";
+export type Kind = "movie" | "tv" | "game" | "book" | "comic" | "album" | "podcast";
 
 type Traits = { subkind?: string; anime?: boolean };
 
@@ -18,16 +18,28 @@ export interface KindRule {
    * "anime" type covers both films and series.
    */
   acceptIfNotEpisodic: Record<string, Traits>;
+  /**
+   * P31 values too broad to accept alone, as type -> form: the entity is taken only when its
+   * "form of creative work" is one of the forms. A "literary work" is a novel, a poem, a
+   * treatise or a hymn, and only the form says which.
+   */
+  acceptWithForm?: Record<string, Record<string, Traits>>;
   /** P31 values that reject the entity outright, with the reason recorded. */
   exclude: Record<string, string>;
   /** P31 values that reject the entity when it also has episodes or seasons. */
   episodicTypes: string[];
   /** External ID properties stored for this kind, as source name -> property. */
   externalIds: Record<string, string>;
+  /** Sources a work must have one of; without it the entity is rejected with the reason. */
+  require?: { sources: string[]; reason: string };
+  /** Subkinds that win when an entity's types give several, first to last. */
+  subkindOrder?: string[];
   /** Sources whose presence marks a work as anime even when its P31 doesn't say so. */
   animeSources: string[];
   /** Whether works of this kind run over time and are counted in episodes and seasons. */
   episodic: boolean;
+  /** Published over years without episodes (a manga): its start and end are kept. */
+  serial?: boolean;
 }
 
 const ANIME_IDS = { mal: "P4086", anilist: "P8729", anidb: "P5646", ann: "P1985" };
@@ -147,7 +159,148 @@ export const GAME: KindRule = {
   episodic: false,
 };
 
-export const RULES: KindRule[] = [MOVIE, TV, GAME];
+/** MyAnimeList, AniList and the rest keep manga and light novels in one list, apart from anime. */
+const MANGA_IDS = {
+  mal_manga: "P4087",
+  anilist_manga: "P8731",
+  ann_manga: "P1984",
+  mangaupdates: "P11149",
+};
+
+/**
+ * Books, fiction first: novels, novellas, story collections and light novels. Wikidata types
+ * nearly all of them "literary work" and states the form apart, so that type counts only with
+ * one of these forms. Poems, plays, single short stories and works with no form stated (most
+ * non-fiction) are not taken. Editions and translations are separate items and never works.
+ */
+const BOOK_FORMS: Record<string, Traits> = {
+  Q8261: {}, // novel
+  Q149537: { subkind: "novella" },
+  Q1279564: { subkind: "story_collection" }, // short story collection
+  Q747381: { subkind: "light_novel" },
+};
+export const BOOK: KindRule = {
+  kind: "book",
+  accept: {
+    ...BOOK_FORMS,
+    Q104213567: { subkind: "light_novel" }, // light novel series: tracked as one title, like a manga
+  },
+  acceptIfNotEpisodic: {},
+  acceptWithForm: {
+    Q7725634: BOOK_FORMS, // literary work
+    Q47461344: BOOK_FORMS, // written work
+  },
+  exclude: {
+    Q3331189: "edition", // version, edition or translation
+  },
+  episodicTypes: [],
+  externalIds: {
+    goodreads: "P8383",
+    openlibrary: "P648",
+    isfdb: "P1274",
+    librarything: "P1085",
+    ...MANGA_IDS,
+  },
+  animeSources: [],
+  episodic: false,
+  serial: true, // light novel series
+};
+
+/**
+ * Comics of every tradition, each tracked as one running title: a manga series, a comic book
+ * series, a graphic novel. Where it comes from is the subkind. Newspaper strips, single issues
+ * and story arcs are not taken.
+ */
+export const COMIC: KindRule = {
+  kind: "comic",
+  accept: {
+    Q21198342: { subkind: "manga" }, // manga series
+    Q8274: { subkind: "manga" }, // manga
+    Q74262765: { subkind: "manhwa" }, // manhwa series
+    Q562214: { subkind: "manhwa" }, // manhwa
+    Q137637896: { subkind: "manhua" }, // manhua series
+    Q754669: { subkind: "manhua" }, // manhua
+    Q14406742: {}, // comic book series (The Walking Dead, Invincible)
+    Q3297186: {}, // limited series (Watchmen)
+    Q1004: {}, // comic
+    Q725377: { subkind: "graphic_novel" }, // graphic novel (Maus)
+    Q7978994: { subkind: "webtoon" },
+    Q213369: { subkind: "webcomic" },
+  },
+  acceptIfNotEpisodic: {},
+  exclude: {
+    Q3331189: "edition",
+  },
+  episodicTypes: [],
+  externalIds: {
+    ...MANGA_IDS,
+    comicvine: "P5905",
+    gcd: "P3589",
+  },
+  // Solo Leveling is a manhwa series, a webtoon and a webcomic at once.
+  serial: true,
+  subkindOrder: ["manga", "manhwa", "manhua", "graphic_novel", "webtoon", "webcomic"],
+  animeSources: [],
+  episodic: false,
+};
+
+/** Albums and EPs. Singles and songs are not taken. */
+export const ALBUM: KindRule = {
+  kind: "album",
+  accept: {
+    Q482994: {}, // album
+    Q208569: {}, // studio album
+    Q169930: { subkind: "ep" }, // extended play
+    Q209939: { subkind: "live" }, // live album
+    Q222910: { subkind: "compilation" }, // compilation album
+    Q4176708: { subkind: "soundtrack" }, // soundtrack album
+    Q1892995: { subkind: "mixtape" },
+  },
+  acceptIfNotEpisodic: {},
+  exclude: {
+    Q59557805: "unreleased_album",
+  },
+  episodicTypes: [],
+  externalIds: {
+    musicbrainz: "P436", // release group
+    discogs: "P1954", // master
+    spotify_album: "P2205",
+    apple_music: "P2281",
+    allmusic: "P1729",
+    genius: "P6217",
+  },
+  animeSources: [],
+  episodic: false,
+};
+
+/**
+ * Podcast shows that state a feed. Their episodes are read from the feed, not from Wikidata,
+ * so a show without one has nothing to follow and is not taken.
+ */
+export const PODCAST: KindRule = {
+  kind: "podcast",
+  accept: {
+    Q24634210: {}, // podcast show
+  },
+  acceptIfNotEpisodic: {},
+  exclude: {},
+  episodicTypes: [],
+  externalIds: {
+    feed: "P1019", // web feed URL
+    apple_podcasts: "P5842",
+    spotify_show: "P5916",
+    podchaser: "P7998",
+    podcast_index: "P11740",
+    listen_notes: "P10213",
+    pocket_casts: "P9006",
+    iheart: "P7324",
+  },
+  require: { sources: ["feed"], reason: "no_feed" },
+  animeSources: [],
+  episodic: true,
+};
+
+export const RULES: KindRule[] = [MOVIE, TV, GAME, BOOK, COMIC, ALBUM, PODCAST];
 
 /**
  * A work is adult when its type or genre is one of these: pornography, not eroticism. Wikidata
@@ -223,6 +376,8 @@ export const COLLECTION_TYPES: Record<string, CollectionType> = {
   Q56884562: "series", // animated film series
   Q7058673: "series", // video game series
   Q7725310: "series", // series of creative works
+  Q277759: "series", // book series
+  Q1667921: "series", // novel series
   Q196600: "franchise", // media franchise
   Q130371093: "franchise", // film franchise
   Q141546978: "franchise", // video game franchise
@@ -257,6 +412,11 @@ export type RelationType = (typeof RELATION_PROPERTIES)[keyof typeof RELATION_PR
 export const ENTITY_PROPERTIES = {
   P57: "director",
   P170: "creator",
+  P50: "author",
+  P110: "illustrator",
+  P175: "performer",
+  P264: "label",
+  P371: "host",
   P86: "composer",
   P161: "cast",
   P725: "voice",
@@ -280,6 +440,7 @@ export function acceptedTypes(): string[] {
       ...RULES.flatMap((rule) => [
         ...Object.keys(rule.accept),
         ...Object.keys(rule.acceptIfNotEpisodic),
+        ...Object.keys(rule.acceptWithForm ?? {}),
       ]),
       ...SEASON_TYPES,
       ...Object.keys(COLLECTION_TYPES),
