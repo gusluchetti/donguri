@@ -7,12 +7,10 @@ import { setSharing } from "./profile.functions";
 import { profileDataOptions } from "./profile.queries";
 import { sharePath } from "./share";
 
-const WHAT_SHOWS =
-  "your handle, the year you joined and four figures: titles in your catalog, done, average rating and done this year. No titles.";
-
 /**
- * Sharing your profile: says what the card shows before it exists, then gives its link. A
- * device with a share sheet (a phone) offers it; every device can copy the link.
+ * Sharing your profile: makes the card's link, then gives it. A device with a share sheet (a
+ * phone) offers it; every device can copy the link. What the card shows is on the privacy page
+ * and on the card: Gustavo wanted few words here.
  */
 export function ShareDialog({
   shareName,
@@ -47,20 +45,15 @@ export function ShareDialog({
     <Dialog title="Share your profile" onClose={onClose}>
       <div className="flex flex-col gap-3">
         {shareName ? (
-          <>
-            <Field
-              readOnly
-              value={url}
-              aria-label="Link to your card"
-              className="w-full"
-              onFocus={(event) => event.target.select()}
-            />
-            <p className="meta m-0">Anyone with this link sees {WHAT_SHOWS}</p>
-          </>
+          <Field
+            readOnly
+            value={url}
+            aria-label="Link to your card"
+            className="w-full"
+            onFocus={(event) => event.target.select()}
+          />
         ) : (
-          <p className="m-0">
-            Sharing makes a small page that anyone with its link can open. It shows {WHAT_SHOWS}
-          </p>
+          <p className="m-0">Anyone with the link can see your card.</p>
         )}
 
         {failed && (

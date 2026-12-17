@@ -3,21 +3,32 @@
  * Nobody has one until they ask for it, and it is gone when they stop (issue 291).
  */
 
-/** What a shared card shows, and all it shows: no titles, nothing else of the catalog. */
+/** What a shared card shows, and all it shows of a catalog. */
 export type SharedCard = {
   /** The name in the card's address. */
   name: string;
-  handle: string;
+  /**
+   * Their handle at Bluesky or GitHub. Null for someone who signs in with Google alone: that
+   * handle is the start of their email address, and is nobody else's to see.
+   */
+  handle: string | null;
   /** The year they joined, or null for an account older than the record of it. */
   since: number | null;
-  titles: number;
-  done: number;
-  /** The mean of the ratings given, or null when nothing is rated. */
-  average: number | null;
+  /** The genre most of their titles have, by its name. */
+  topGenre: string | null;
+  /** The title they last marked done. */
+  latest: string | null;
   /** Done in `year`, the year the card was read in (UTC). */
   thisYear: number;
   year: number;
+  /** For the two graphs the profile has: titles of each kind, and titles at each rating. */
+  kinds: Record<string, number>;
+  ratings: number[];
 };
+
+/** What a card is called: the handle, or words for a person whose handle is not shown. */
+export const cardName = (card: Pick<SharedCard, "handle">) =>
+  card.handle ? shortHandle(card.handle) : "A donguri catalog";
 
 /** A handle as its owner reads it: Bluesky's own ending is left off. */
 export const shortHandle = (handle: string) => handle.replace(/\.bsky\.social$/, "");

@@ -77,8 +77,9 @@ function PrivacyPage() {
             </Item>
             <Item name="Your shared card">
               Only if you press Share on your profile: a small page anyone with its link can open.
-              It shows your handle, the year you joined and four figures: titles in your catalog,
-              done, average rating and done this year. No titles. Stop sharing and the page is gone.
+              It shows your handle at Bluesky or GitHub (never the one from Google), the year you
+              joined, your top genre, the title you last marked done, how many you have done this
+              year, and your two graphs. Stop sharing and the page is gone.
             </Item>
             <Item name="Feedback">
               What you send with Feedback becomes a public issue on GitHub, with your handle on it.

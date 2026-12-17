@@ -760,6 +760,10 @@
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
+  /* A shared card's three lines, one under the other on a phone: the middle one is a title. */
+  .stats.three {
+    grid-template-columns: 1fr;
+  }
   @media (min-width: 640px) {
     .stats {
       grid-template-columns: repeat(4, 1fr);
@@ -771,6 +775,10 @@
     .stats > div:first-child {
       padding-left: 0;
       border-left: 0;
+    }
+    /* Side by side from here, the title with the most room. */
+    .stats.three {
+      grid-template-columns: 1fr 2fr 1fr;
     }
   }
   .mini {

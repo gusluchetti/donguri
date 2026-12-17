@@ -27,11 +27,12 @@ describe("sharePicture", () => {
     name: "ann",
     handle: "ann.bsky.social",
     since: 2025,
-    titles: 120,
-    done: 80,
-    average: 74,
+    topGenre: "Science fiction",
+    latest: "The Matrix",
     thisYear: 12,
     year: 2026,
+    kinds: { movie: 3 },
+    ratings: [],
   };
   /** The rows of a PNG made here: one filter byte, then red, green, blue for 1200 pixels. */
   const rows = (png: Uint8Array) => {
@@ -47,20 +48,34 @@ describe("sharePicture", () => {
     expect(rows(png).length).toBe(630 * (1200 * 3 + 1));
   });
 
-  it("draws the figures: another number is another picture", () => {
+  it("draws each line: another value is another picture", () => {
     expect(sharePicture(card)).toEqual(sharePicture(card));
-    expect(sharePicture({ ...card, done: 81 })).not.toEqual(sharePicture(card));
+    for (const other of [
+      { thisYear: 13 },
+      { latest: "Alien" },
+      { topGenre: "Drama" },
+      { handle: null },
+    ]) {
+      expect(sharePicture({ ...card, ...other })).not.toEqual(sharePicture(card));
+    }
+  });
+
+  it("is all lower case", () => {
+    expect(sharePicture({ ...card, latest: "THE MATRIX" })).toEqual(sharePicture(card));
   });
 
   it("has ink on the ground", () => {
     const data = rows(sharePicture(card));
     const colors = new Set<number>();
-    for (let i = 1; i < 1200 * 3; i += 3) colors.add(data[300 * 3601 + i]);
+    for (let i = 1; i < 1200 * 3; i += 3) colors.add(data[250 * 3601 + i]);
     expect(colors.size).toBeGreaterThan(2);
   });
 
-  it("draws a card with letters the face lacks, no rating and long numbers", () => {
-    const odd = { ...card, handle: "どんぐり_@~", average: null, titles: 123_456_789_012 };
+  it("draws a card with nothing on it, letters the face lacks and a very long title", () => {
+    const odd = { ...card, handle: null, topGenre: null, latest: "東京物語" };
     expect(sharePicture(odd).length).toBeGreaterThan(1000);
+    expect(sharePicture({ ...card, latest: "Pokémon: ".repeat(40) }).length).toBeGreaterThan(1000);
+    // A title the face cannot write is a dash, as a missing one is.
+    expect(sharePicture(odd)).toEqual(sharePicture({ ...odd, latest: null }));
   });
 });

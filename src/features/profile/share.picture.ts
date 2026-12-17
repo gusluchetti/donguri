@@ -1,15 +1,16 @@
 /**
- * The picture a shared card's link unfolds into where it is pasted: the acorn, the handle and
- * the four figures, 1200 by 630, as a PNG. Sites that show link previews take no SVG.
+ * The picture a shared card's link unfolds into where it is pasted: the acorn, the name and
+ * three lines, 1200 by 630, as a PNG. Sites that show link previews take no SVG.
  *
  * Drawn here, point by point: the image the server runs from carries no node_modules, so no
- * image library, and the only letters the app owns as outlines are the poster's (Big Shoulders
- * Display, capitals and digits). So the card is set like a poster. Colors are the design tokens.
+ * image library and no fonts. The letters are outlines of the pages' own two faces, kept in
+ * share-glyphs.json (scripts/share-glyphs.py writes it). All lower case, by Gustavo's choice.
+ * Colors are the design tokens.
  */
 import { deflateSync } from "node:zlib";
-import glyphData from "~/features/works/components/poster-glyphs.json";
 import tokens from "../../../design/tokens.json";
-import { type SharedCard, shortHandle } from "./share";
+import { cardName, type SharedCard } from "./share";
+import faces from "./share-glyphs.json";
 
 const W = 1200;
 const H = 630;
@@ -30,44 +31,60 @@ function color(name: string): Rgb {
   return [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as Rgb;
 }
 
-const POINTS = { M: 1, L: 1, Q: 2, C: 3, Z: 0 } as const;
+/** How many numbers each command takes. H and V give one: the x or the y of a straight run. */
+const NUMBERS = { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, Z: 0 } as const;
 const CURVE_STEPS = 10;
 
+/** Adds to an outline the way from `at` through the points in `n`, and says where it ends. */
+function curveTo(
+  outline: Outline,
+  at: [number, number],
+  n: number[],
+  place: (x: number, y: number) => [number, number],
+): [number, number] {
+  const points = n.length / 2;
+  const steps = points === 1 ? 1 : CURVE_STEPS;
+  for (let step = 1; step <= steps; step++) {
+    const t = step / steps;
+    const u = 1 - t;
+    // Bernstein weights of the start, the control points and the end.
+    const weights =
+      points === 1
+        ? [0, 1]
+        : points === 2
+          ? [u * u, 2 * u * t, t * t]
+          : [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    let x = weights[0] * at[0];
+    let y = weights[0] * at[1];
+    for (let i = 0; i < points; i++) {
+      x += weights[i + 1] * n[i * 2];
+      y += weights[i + 1] * n[i * 2 + 1];
+    }
+    outline.push(...place(x, y));
+  }
+  return [n[n.length - 2], n[n.length - 1]];
+}
+
 /**
- * A path of M, L, Q, C and Z with absolute points, as straight-edged outlines, each point moved
+ * A path of M, L, H, V, Q, C and Z with absolute points, as straight-edged outlines, each point moved
  * by `place`.
  */
 function outlines(path: string, place: (x: number, y: number) => [number, number]): Outline[] {
   const out: Outline[] = [];
   let at: [number, number] = [0, 0];
-  for (const [, command, rest] of path.matchAll(/([MLQCZ])([^MLQCZ]*)/g)) {
-    const n = (rest.match(/-?[\d.]+/g) ?? []).map(Number);
-    const points = POINTS[command as keyof typeof POINTS];
-    if (n.length !== points * 2) throw new Error(`bad path near ${command}${rest}`);
-    if (command === "Z") continue;
+  for (const [, command, rest] of path.matchAll(/([MLHVQCZ])([^MLHVQCZ]*)/g)) {
+    const all = (rest.match(/-?[\d.]+/g) ?? []).map(Number);
+    const count = NUMBERS[command as keyof typeof NUMBERS];
+    if (count ? all.length % count : all.length) throw new Error(`bad path near ${command}${rest}`);
     if (command === "M") out.push([]);
     const outline = out[out.length - 1];
-    const end: [number, number] = [n[n.length - 2], n[n.length - 1]];
-    const steps = points === 1 ? 1 : CURVE_STEPS;
-    for (let step = 1; step <= steps; step++) {
-      const t = step / steps;
-      const u = 1 - t;
-      // Bernstein weights of the start, the control points and the end.
-      const weights =
-        points === 1
-          ? [0, 1]
-          : points === 2
-            ? [u * u, 2 * u * t, t * t]
-            : [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
-      let x = weights[0] * at[0];
-      let y = weights[0] * at[1];
-      for (let i = 0; i < points; i++) {
-        x += weights[i + 1] * n[i * 2];
-        y += weights[i + 1] * n[i * 2 + 1];
-      }
-      outline.push(...place(x, y));
+    // A command's numbers may come several times over: each set is the command again.
+    for (let set = 0; set < all.length; set += count) {
+      let n = all.slice(set, set + count);
+      if (command === "H") n = [n[0], at[1]];
+      if (command === "V") n = [at[0], n[0]];
+      at = curveTo(outline, at, n, place);
     }
-    at = end;
   }
   return out;
 }
@@ -137,48 +154,47 @@ const rect = (x: number, y: number, w: number, h: number): Outline => [
   y + h,
 ];
 
-/** One glyph: width, height, and its outline with the top-left corner at 0,0. */
-const GLYPHS = glyphData.m2 as unknown as Record<string, [number, number, string]>;
-const CAP = 344;
-const LETTER_GAP = 20;
-const WORD_GAP = 90;
-/** The narrowest the face is set, as on a poster: past it the line gets shorter instead. */
-const NARROWEST = 0.72;
+type Face = { em: number; glyphs: Record<string, [advance: number, outline: string]> };
+const FACES = faces as unknown as Record<"serif" | "sans", Face>;
 
-/** The letters the face has for a text, each with where it starts, and the width of the line. */
-function setLine(text: string): { glyphs: [string, number][]; width: number } {
-  const glyphs: [string, number][] = [];
-  let x = 0;
-  for (const letter of text.toUpperCase().replaceAll("_", "-")) {
-    if (letter === " ") x += WORD_GAP;
-    const glyph = GLYPHS[letter];
-    if (!glyph) continue;
-    glyphs.push([glyph[2], x]);
-    x += glyph[0] + LETTER_GAP;
-  }
-  return { glyphs, width: Math.max(0, x - LETTER_GAP) };
-}
+/** The smallest a line too long for its room is set, as a share of its size: past it, it is cut. */
+const SMALLEST = 0.6;
 
-/** Writes a line with its top-left corner at x, y, squeezed and then shrunk to fit `room`. */
+/**
+ * Writes a line in lower case from x, with its baseline at y. A line too long for `room` is
+ * set smaller on the same baseline, and one still too long ends in "…". A letter the face
+ * lacks is left out; a line with none it has is a dash.
+ */
 function write(
   pixels: Uint8Array,
+  face: Face,
   text: string,
-  x: number,
-  y: number,
-  height: number,
+  [x, y]: [number, number],
+  size: number,
   room: number,
   paint: Paint,
 ): void {
-  const line = setLine(text);
-  if (!line.width) return;
-  const sx = Math.min(height / CAP, room / line.width);
-  const sy = Math.min(height / CAP, sx / NARROWEST);
-  for (const [path, start] of line.glyphs) {
+  let letters = Array.from(text.toLowerCase()).flatMap((letter) =>
+    face.glyphs[letter] ? [face.glyphs[letter]] : [],
+  );
+  if (!letters.some(([, outline]) => outline)) letters = [face.glyphs["–"] ?? face.glyphs["-"]];
+  const widthOf = (line: typeof letters) => line.reduce((sum, [advance]) => sum + advance, 0);
+  const widest = room / ((size * SMALLEST) / face.em);
+  if (widthOf(letters) > widest) {
+    const more = face.glyphs["…"];
+    while (letters.length && widthOf(letters) + more[0] > widest) letters.pop();
+    letters.push(more);
+  }
+  const k = Math.min(size / face.em, room / widthOf(letters));
+  let start = x;
+  for (const [advance, outline] of letters) {
+    const from = start;
     fill(
       pixels,
-      outlines(path, (gx, gy) => [x + (start + gx) * sx, y + gy * sy]),
+      outlines(outline, (gx, gy) => [from + gx * k, y + gy * k]),
       paint,
     );
+    start += advance * k;
   }
 }
 
@@ -255,22 +271,21 @@ export function sharePicture(card: SharedCard): Uint8Array<ArrayBuffer> {
   const quiet = color("ink-3");
   const room = W - 2 * MARGIN;
 
-  acorn(pixels, MARGIN, 64, 88);
-  write(pixels, "donguri", MARGIN + 108, 86, 48, room, ink);
-  write(pixels, shortHandle(card.handle), MARGIN, 214, 150, room, ink);
-  fill(pixels, [rect(MARGIN, 412, room, 2)], color("line-strong"));
+  const { serif, sans } = FACES;
+  acorn(pixels, MARGIN, 56, 72);
+  write(pixels, serif, "donguri", [MARGIN + 88, 112], 54, room, ink);
+  write(pixels, serif, cardName(card), [MARGIN, 290], 150, room, ink);
+  fill(pixels, [rect(MARGIN, 352, room, 2)], color("line-strong"));
 
-  const figures: [string, string][] = [
-    [String(card.titles), "titles"],
-    [String(card.done), "done"],
-    [card.average == null ? "-" : String(card.average), "average rating"],
-    [String(card.thisYear), `done in ${card.year}`],
+  const rows: [label: string, value: string][] = [
+    ["top genre", card.topGenre ?? ""],
+    ["latest done", card.latest ?? ""],
+    [`done in ${card.year}`, String(card.thisYear)],
   ];
-  const column = room / figures.length;
-  figures.forEach(([value, label], i) => {
-    const x = MARGIN + i * column;
-    write(pixels, value, x, 446, 84, column - 24, ink);
-    write(pixels, label, x, 546, 24, column - 24, quiet);
+  rows.forEach(([label, value], i) => {
+    const baseline = 432 + i * 70;
+    write(pixels, sans, label, [MARGIN, baseline], 34, 250, quiet);
+    write(pixels, serif, value, [MARGIN + 290, baseline], 54, room - 290, ink);
   });
   return png(pixels);
 }
