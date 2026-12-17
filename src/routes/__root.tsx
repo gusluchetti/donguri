@@ -18,8 +18,10 @@ import {
   Scripts,
   useCanGoBack,
   useNavigate,
+  useRouter,
   useRouterState,
 } from "@tanstack/react-router";
+
 import { clear } from "idb-keyval";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageScroll } from "~/components/PageScroll";
@@ -38,6 +40,7 @@ import { SearchField, useRandomTitle } from "~/features/works/components/SearchF
 import { cn } from "~/lib/cn";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
+import { followNewBuilds } from "~/lib/new-build";
 import { ogTags, pageTitle } from "~/lib/og";
 import { cameFromPath } from "~/lib/page-change";
 import { checkCatalogFreshness } from "~/lib/query";
@@ -191,6 +194,7 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { auth, queryClient } = Route.useRouteContext();
+  const router = useRouter();
 
   // Register service worker for PWA support + enable CSS :active on iOS Safari
   useEffect(() => {
@@ -200,19 +204,8 @@ function RootComponent() {
     document.addEventListener("touchstart", () => {}, { passive: true });
   }, []);
 
-  // A deploy replaces the script files, so a page opened before it asks for ones that are
-  // gone. Vite reports that; loading the page again gets the new build. At most once a
-  // minute, so a file that is really missing cannot cause a reload loop.
-  useEffect(() => {
-    const reload = () => {
-      const last = Number(sessionStorage.getItem("dg-reloaded-at"));
-      if (Date.now() - last < 60_000) return;
-      sessionStorage.setItem("dg-reloaded-at", String(Date.now()));
-      window.location.reload();
-    };
-    window.addEventListener("vite:preloadError", reload);
-    return () => window.removeEventListener("vite:preloadError", reload);
-  }, []);
+  // A tab opened before a deploy moves to the new build at its next page: see lib/new-build.ts.
+  useEffect(() => followNewBuilds(router), [router]);
 
   // Buttons, choices and main actions sound by what part they are: see lib/sound.ts.
   useEffect(listenForSounds, []);

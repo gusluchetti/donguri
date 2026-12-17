@@ -1,4 +1,5 @@
-// Fails when the title page mixes up two titles' logs. Run after `bun run build`, against a
+// Fails when the title page mixes up two titles' logs, or when a tab opened before a deploy
+// does not move to the new build at its next page. Run after `bun run build`, against a
 // seeded database, with Playwright's Chromium installed (`bunx playwright install chromium`).
 //
 //   bun run check:browser
@@ -159,6 +160,47 @@ try {
   );
 
   check(pageErrors.length === 0, `no errors on the page${pageErrors.map((e) => `\n        ${e}`).join("")}`);
+
+  // 4. A tab opened before a deploy. The script of a page it has not been to is gone from the
+  // server (answered 404 here, once); the service worker is kept out so the request is seen.
+  const old = await browser.newContext({ serviceWorkers: "block" });
+  const tab = await old.newPage();
+  let gone = 0;
+  await tab.route("**/assets/search-*.js", (route) =>
+    gone++ === 0 ? route.fulfill({ status: 404, body: "gone" }) : route.continue(),
+  );
+  await tab.goto(`${base}/privacy`, { waitUntil: "networkidle" });
+  await tab.evaluate(() => Object.assign(window, { sameLoad: true }));
+  const sameLoad = () => tab.evaluate(() => "sameLoad" in window);
+  const search = tab.locator('a[href="/search"]').first();
+  await search.hover();
+  await until(async () => gone, (count) => count > 0, 3000);
+  await Bun.sleep(500);
+  check(gone > 0 && (await sameLoad()), "pointing at a link whose script is gone does not reload the page");
+  await search.click();
+  await tab.getByRole("heading", { name: "Search", level: 1 }).waitFor({ timeout: 8000 });
+  check(!(await sameLoad()), "and going to that page loads it whole, from the new build");
+
+  // The same when the tab only hears of a new build: looked at again after a while, it asks the
+  // server which build is current.
+  const idle = await old.newPage();
+  await idle.clock.install();
+  await idle.route("**/sw.js", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: 'const CACHE_NAME = "donguri-anotherbuild";' }),
+  );
+  await idle.goto(`${base}/privacy`, { waitUntil: "networkidle" });
+  await idle.evaluate(() => Object.assign(window, { sameLoad: true }));
+  await idle.clock.fastForward("06:00");
+  const asked = idle.waitForRequest("**/sw.js");
+  await idle.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await asked;
+  await Bun.sleep(300);
+  await idle.locator('a[href="/search"]').first().click();
+  await idle.getByRole("heading", { name: "Search", level: 1 }).waitFor({ timeout: 8000 });
+  check(
+    !(await idle.evaluate(() => "sameLoad" in window)),
+    "a tab that hears of a new build loads its next page whole",
+  );
 } finally {
   await browser.close();
   await deleteUser(db, account.userId);
@@ -169,5 +211,5 @@ if (failed > 0) {
   console.error(`${failed} browser check(s) failed`);
   process.exit(1);
 }
-console.log("  each title keeps its own log");
+console.log("  each title keeps its own log, and an old tab moves to the new build");
 process.exit(0);
