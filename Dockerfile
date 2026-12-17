@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-#
 # One image does three jobs, picked by the command:
 #
 #   bun scripts/start.ts          the web server (default)
@@ -9,7 +7,9 @@
 # The build bundles every dependency into dist/, so the final image carries no node_modules:
 # just the Bun runtime, about 10 MB of built code and the migration files.
 
-FROM oven/bun:1-slim AS build
+# The base images come from Google's mirror of Docker Hub, which does not turn CI away with
+# "429 Too Many Requests".
+FROM mirror.gcr.io/oven/bun:1-slim AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
@@ -19,7 +19,7 @@ COPY . .
 ARG VERSION=""
 RUN VERSION="$VERSION" bun run build
 
-FROM oven/bun:1-alpine AS runtime
+FROM mirror.gcr.io/oven/bun:1-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 

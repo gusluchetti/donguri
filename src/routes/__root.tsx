@@ -248,13 +248,23 @@ function RootComponent() {
         className="h-dvh overflow-hidden flex flex-col relative z-[2]"
         style={{ paddingTop: "calc(var(--bar-h) + env(safe-area-inset-top))" }}
       >
-        <TopBar onFeedback={() => setShowFeedback(true)} />
+        <TopBar />
         <Outlet />
         <footer className="max-sm:hidden shrink-0 border-t border-line">
           <div className="page h-8 flex items-center justify-between text-meta text-ink-3">
-            <button type="button" className="linklike" onClick={() => setShowHelp(true)}>
-              Shortcuts (?)
-            </button>
+            <p className="m-0">
+              <button type="button" className="linklike" onClick={() => setShowHelp(true)}>
+                Shortcuts (?)
+              </button>
+              {auth && (
+                <>
+                  {" \u00b7 "}
+                  <button type="button" className="linklike" onClick={() => setShowFeedback(true)}>
+                    Feedback
+                  </button>
+                </>
+              )}
+            </p>
             <p className="m-0">
               <Link to="/privacy">Privacy</Link>
               {" \u00b7 "}
@@ -351,7 +361,7 @@ const press = (path?: string) => () => {
  * page was left. Under 640 wide the places are in the bottom bar instead, and the link back
  * stands in for the name.
  */
-function TopBar({ onFeedback }: { onFeedback: () => void }) {
+function TopBar() {
   const { auth } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const offersBack = useCanGoBack() && !TAB_PATHS.includes(pathname);
@@ -403,14 +413,9 @@ function TopBar({ onFeedback }: { onFeedback: () => void }) {
             Search
           </Link>
           {auth ? (
-            <>
-              <button type="button" className={cn("linklike", place)} onClick={onFeedback}>
-                Feedback
-              </button>
-              <Link to="/profile" onClick={press("/profile")}>
-                {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
-              </Link>
-            </>
+            <Link to="/profile" onClick={press("/profile")}>
+              {auth.authMethod === "atproto" ? `@${auth.handle}` : auth.handle}
+            </Link>
           ) : (
             <span className="flex items-center gap-2">
               <SoundToggle />
