@@ -43,9 +43,11 @@ const server = Bun.serve({
 });
 console.log(`listening on ${server.hostname}:${server.port}`);
 
-// Let requests in flight finish when the container is stopped.
+// Let requests in flight finish when the container is stopped: a deploy stops the old container
+// while the new one is already answering. One that outlasts the wait is cut off.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
+    setTimeout(() => process.exit(0), 25_000).unref();
     server.stop().then(() => process.exit(0));
   });
 }
