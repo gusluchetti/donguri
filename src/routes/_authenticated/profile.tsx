@@ -104,7 +104,7 @@ function ProfilePage() {
           <div className="ph">
             <h1 className="page-title">{shortHandle(user.handle)}</h1>
             <span className="flex gap-1.5">
-              <Button size="small" onClick={() => setSharing(true)}>
+              <Button variant="primary" size="small" onClick={() => setSharing(true)}>
                 Share
               </Button>
               <LinkButton to="/settings" size="small">
