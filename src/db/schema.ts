@@ -28,6 +28,11 @@ export const users = pgTable("users", {
     enum: ["atproto", "google", "github"],
   }).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+  /**
+   * The name in the address of their shared card, /u/<name>. Empty until they share it and
+   * again when they stop: the card is public only while this is set (features/profile/share.ts).
+   */
+  shareName: text("share_name").unique(),
 });
 
 export const oauthStates = pgTable("oauth_states", {

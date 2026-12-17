@@ -14,6 +14,7 @@ interface OgTagsOptions {
   title: string;
   description: string;
   path: string;
+  /** A picture on this site, as its path. */
   image?: string;
   type?: string;
 }
@@ -33,8 +34,8 @@ export function ogTags({ title, description, path, image, type = "website" }: Og
   ];
 
   if (image) {
-    tags.push({ property: "og:image", content: image });
-    tags.push({ name: "twitter:image", content: image });
+    tags.push({ property: "og:image", content: `${PUBLIC_URL}${image}` });
+    tags.push({ name: "twitter:image", content: `${PUBLIC_URL}${image}` });
   }
 
   return tags;

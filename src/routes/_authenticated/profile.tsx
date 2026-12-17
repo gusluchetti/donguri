@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
@@ -20,6 +20,8 @@ import { watchlistOptions } from "~/features/entries/entries.queries";
 import { averageRating, doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
 import { STATUS_LABELS } from "~/features/entries/entries.tracking";
 import { profileDataOptions } from "~/features/profile/profile.queries";
+import { ShareDialog } from "~/features/profile/ShareDialog";
+import { shortHandle } from "~/features/profile/share";
 import { KindBars } from "~/features/works/components/KindWord";
 import { mediaTypeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -67,6 +69,7 @@ async function signOut() {
 function ProfilePage() {
   const { data: user } = useSuspenseQuery(profileDataOptions());
   const { data: entries } = useSuspenseQuery(watchlistOptions());
+  const [sharing, setSharing] = useState(false);
 
   const figures = useMemo(() => {
     const done = entries.filter((entry) => entry.status === "done");
@@ -99,8 +102,11 @@ function ProfilePage() {
       <div className="page railed">
         <div>
           <div className="ph">
-            <h1 className="page-title">{user.handle.replace(/\.bsky\.social$/, "")}</h1>
+            <h1 className="page-title">{shortHandle(user.handle)}</h1>
             <span className="flex gap-1.5">
+              <Button size="small" onClick={() => setSharing(true)}>
+                Share
+              </Button>
               <LinkButton to="/settings" size="small">
                 Settings
               </LinkButton>
@@ -209,6 +215,7 @@ function ProfilePage() {
           </aside>
         )}
       </div>
+      {sharing && <ShareDialog shareName={user.shareName} onClose={() => setSharing(false)} />}
     </PageScroll>
   );
 }
