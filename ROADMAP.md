@@ -14,7 +14,6 @@ donguri tracks movies, TV, anime and games in one catalog that stays yours.
 The live order is one pinned issue: [Roadmap: order of work](https://github.com/gusluchetti/donguri/issues/207).
 
 **Now**
-- Deploys without downtime. [#224](https://github.com/gusluchetti/donguri/issues/224)
 - Books and manga, then music albums. [#310](https://github.com/gusluchetti/donguri/issues/310)
 
 **Next**
@@ -34,3 +33,4 @@ The live order is one pinned issue: [Roadmap: order of work](https://github.com/
 **Done**
 - Design and copy makeover, and more about each title: genres, people, studios.
 - Your data: a privacy page, a full export, and account deletion.
+- Deploys that leave no gap, and a card to share your profile.
