@@ -27,7 +27,9 @@ export function useTitleLog(work: FullWork) {
   const [status, setStatus] = useState<string | null>(null);
   const [count, setCount] = useState<number | null>(null);
 
-  const isTv = work.mediaType === "tv_series";
+  // Counted in episodes: a series, and a podcast, whose episodes are one run with no seasons.
+  const isTv = work.mediaType === "tv_series" || work.mediaType === "podcast";
+  const oneRun = work.seasons.length === 1 && work.seasons[0].dataSource !== "wikidata";
   const hasSeasons = isTv && work.seasons.length > 0;
   const totalEpisodes = hasSeasons
     ? work.seasons.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0)
@@ -105,7 +107,13 @@ export function useTitleLog(work: FullWork) {
     progress:
       totalEpisodes > 0
         ? {
-            label: next ? `Season ${next.season}, episode ${next.episode}` : "All watched",
+            label: !next
+              ? work.mediaType === "podcast"
+                ? "All heard"
+                : "All watched"
+              : oneRun
+                ? `Episode ${next.episode}`
+                : `Season ${next.season}, episode ${next.episode}`,
             watched: countWatchedEpisodes(watched),
             total: totalEpisodes,
             onLogNext: next ? logNext : undefined,

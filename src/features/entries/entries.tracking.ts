@@ -242,3 +242,12 @@ export function volumesRead(
   // Taking volumes back from a finished title means it is being read again.
   return { count, status: status === "done" ? "started" : status };
 }
+
+/** What logging the next volume changes on an entry: one more read, done at the last. */
+export function nextVolume(
+  read: number,
+  total: number,
+): { status: "started" | "done"; episodeProgress: number } {
+  const count = Math.min(total, read + 1);
+  return { status: count >= total ? "done" : "started", episodeProgress: count };
+}

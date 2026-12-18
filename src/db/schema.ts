@@ -222,6 +222,37 @@ export const episodes = pgTable(
   (table) => [index("idx_episodes_season").on(table.seasonWikidataId, table.number)],
 );
 
+/**
+ * A podcast's episodes, read from the show's own feed (Wikidata has the show, not its episodes).
+ * `number` is ours: episodes are counted in the order they came out, and one keeps its number
+ * for good, so a log of "episode 212" still means the same episode after the feed drops its
+ * oldest ones or renumbers.
+ */
+export const podcastEpisodes = pgTable(
+  "podcast_episodes",
+  {
+    workWikidataId: text("work_wikidata_id").notNull(),
+    /** The feed's own id for the episode; where it gives none, its audio address or its name. */
+    guid: text("guid").notNull(),
+    number: integer("number").notNull(),
+    title: text("title"),
+    /** The day it came out: "2024-03-01". */
+    publishedOn: text("published_on"),
+    durationSeconds: integer("duration_seconds"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workWikidataId, table.guid] }),
+    uniqueIndex("idx_podcast_episodes_number").on(table.workWikidataId, table.number),
+  ],
+);
+
+/** When a podcast's feed was last read, and what went wrong if it could not be. */
+export const podcastFeeds = pgTable("podcast_feeds", {
+  workWikidataId: text("work_wikidata_id").primaryKey(),
+  fetchedAt: timestamp("fetched_at").notNull().defaultNow(),
+  error: text("error"),
+});
+
 export const COLLECTION_KINDS = ["series", "franchise", "universe"] as const;
 
 /**

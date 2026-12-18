@@ -6,5 +6,7 @@
 45 4 * * * root REPO_DIR/deploy/catalog.sh reconcile >> /var/log/donguri/catalog.log 2>&1
 # Popularity: ask QRank once a day whether it has a newer file (it publishes one a week).
 30 13 * * * root REPO_DIR/deploy/catalog.sh popularity >> /var/log/donguri/catalog.log 2>&1
+# Podcasts: read again the feed of every show in somebody's catalog, once a day.
+30 15 * * * root REPO_DIR/deploy/catalog.sh feeds >> /var/log/donguri/catalog.log 2>&1
 # Database backup, after the night's catalog work; 14 days are kept.
 0 6 * * * root REPO_DIR/deploy/backup.sh >> /var/log/donguri/backup.log 2>&1
