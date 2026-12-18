@@ -1,6 +1,6 @@
 # donguri
 
-One catalog for movies, TV, anime and games, built on Wikidata, with accounts on the AT Protocol. TanStack Start (React, server-rendered), Drizzle and Postgres, Tailwind v4, Bun, Biome.
+One catalog for movies, TV, anime, games, books, manga, comics, albums and podcasts, built on Wikidata, with accounts on the AT Protocol. TanStack Start (React, server-rendered), Drizzle and Postgres, Tailwind v4, Bun, Biome.
 
 ## Commands
 
