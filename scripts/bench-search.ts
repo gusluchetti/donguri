@@ -69,7 +69,7 @@ async function inspect(statement: SQL): Promise<{ buffers: number; fullScan: boo
   );
   const root = row["QUERY PLAN"][0].Plan;
   const scansAll = (node: PlanNode): boolean =>
-    (node["Node Type"] === "Seq Scan" && node["Relation Name"] === "work_search") ||
+    (node["Node Type"] === "Seq Scan" && ["work_search", "work_search_words"].includes(node["Relation Name"] as string)) ||
     (node.Plans ?? []).some(scansAll);
   let text: string | undefined;
   if (explainQuery !== undefined) {

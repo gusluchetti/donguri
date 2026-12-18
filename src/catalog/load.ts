@@ -30,7 +30,7 @@ import {
   works,
   workTitles,
 } from "~/db/schema";
-import { searchTerms } from "~/features/works/works.search";
+import { refreshSearchWords, searchTerms } from "~/features/works/works.search";
 import { shortenedTitles, shorthandFor } from "~/features/works/works.shorthand";
 import {
   type Classified,
@@ -406,6 +406,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     for (let j = 0; j < searchRows.length; j += 5000) {
       await tx.insert(workSearch).values(searchRows.slice(j, j + 5000));
     }
+    await refreshSearchWords(tx, workIds);
 
     // Links to collections and to other works are keyed by Wikidata id, not by row.
     const qids = batch.map((w) => w.wikidataId);
@@ -552,7 +553,7 @@ export async function finish(tally: Tally): Promise<Counts> {
   const { scoresMoved } = await rescore();
   // Fresh statistics, or the planner keeps treating a just-filled table as empty.
   await db.execute(
-    sql`analyze works, work_titles, work_external_ids, work_search, work_popularity, seasons, episodes, collections, collection_members, work_relations, work_entities`,
+    sql`analyze works, work_titles, work_external_ids, work_search, work_search_words, work_popularity, seasons, episodes, collections, collection_members, work_relations, work_entities`,
   );
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
   return { ...tally, scoresMoved, worksInDatabase: total };

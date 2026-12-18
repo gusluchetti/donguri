@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Classified, ClassifiedWork } from "~/catalog/classify";
 import { classify, isWork, type Refs } from "~/catalog/classify";
@@ -62,6 +62,24 @@ describe("title search", () => {
   it("finds a title from a word in the middle", async () => {
     expect(await search("immigrant")).toContain("Q1070468");
     expect(await search("reunion")).toContain("Q106639064");
+  });
+
+  it("finds a word from the middle by the word lookup, without the trigram scan", async () => {
+    const db = getDb();
+    const steps: string[] = [];
+    const ids = await searchWorkIds(db, "reunion", {}, (step) => steps.push(step));
+    const [reunion] = await db
+      .select({ id: works.id })
+      .from(works)
+      .where(inArray(works.wikidataId, ["Q106639064"]));
+    expect(ids).toContain(reunion.id);
+    expect(steps).toContain("word");
+    // A work removed takes its word rows with it.
+    const [{ orphans }] = await db.execute<{ orphans: number }>(
+      sql`select count(*)::int as orphans from work_search_words w
+          where not exists (select 1 from work_search s where s.work_id = w.work_id)`,
+    );
+    expect(orphans).toBe(0);
   });
 
   it("finds a title in its original script and by an alias", async () => {
