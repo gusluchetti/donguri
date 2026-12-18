@@ -13,6 +13,9 @@ export function workOptions(wikidataId: string) {
   return queryOptions({
     queryKey: ["work", DATA_VERSION, wikidataId],
     queryFn: () => getWork({ data: { wikidataId } }),
+    // A podcast opened for the first time: its episodes arrive once its feed is read.
+    refetchInterval: (query) =>
+      query.state.data?.feedReading && query.state.dataUpdateCount < 12 ? 2000 : false,
     staleTime: 60 * 60 * 1000,
     gcTime: 2 * 60 * 60 * 1000,
     persister,
@@ -20,9 +23,10 @@ export function workOptions(wikidataId: string) {
 }
 
 /** Episode names for the season on screen; the tracker works without them while they load. */
-export function seasonEpisodesOptions(seasonId: string) {
+export function seasonEpisodesOptions(seasonId: string, count?: number | null) {
   return queryOptions({
-    queryKey: ["episodes", DATA_VERSION, seasonId],
+    // A podcast's run grows as its feed does, so its list is kept by how many it has.
+    queryKey: ["episodes", DATA_VERSION, seasonId, ...(count == null ? [] : [count])],
     queryFn: () => getSeasonEpisodes({ data: { seasonId } }),
     staleTime: 60 * 60 * 1000,
     gcTime: 2 * 60 * 60 * 1000,

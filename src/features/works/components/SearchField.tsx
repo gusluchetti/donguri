@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/Button";
+import { TITLE_COUNT } from "~/features/works/works.format";
 import { getRandomWorkId } from "~/features/works/works.functions";
 import { workSuggestOptions } from "~/features/works/works.queries";
 import { useSettled } from "~/hooks/use-settled";
@@ -101,7 +102,7 @@ export function SearchField({ className }: { className?: string }) {
         ref={input}
         type="search"
         className="field"
-        placeholder="Search 640k titles"
+        placeholder={`Search ${TITLE_COUNT} titles`}
         aria-label="Search titles"
         value={value}
         // Off the search page the field opens a list: say so to a screen reader.

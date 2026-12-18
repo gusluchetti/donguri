@@ -265,10 +265,11 @@ export async function refreshFeed(db: Db, wikidataId: string): Promise<{ added: 
     .innerJoin(works, eq(works.id, workExternalIds.workId))
     .where(and(eq(works.wikidataId, wikidataId), eq(workExternalIds.source, "feed")))
     .limit(1);
-  if (!feed) return null;
   let error: string | null = null;
   let added = 0;
   try {
+    // A show with no feed is recorded too, so its page stops asking.
+    if (!feed) throw new Error("the show has no feed");
     const episodes = parseFeed(await fetchFeed(feed.address));
     if (episodes.length === 0) throw new Error("the feed lists no episodes");
     added = (await storeEpisodes(db, wikidataId, episodes)).added;
@@ -291,14 +292,14 @@ const reading = new Map<string, Promise<unknown>>();
  * sees its episodes (up to `waitMs`; a slow feed finishes behind the page). A show last read
  * more than a day ago is read again behind the page, which shows what is stored.
  */
-export async function ensureFeed(wikidataId: string, waitMs = 6000): Promise<void> {
+export async function ensureFeed(wikidataId: string, waitMs = 0): Promise<boolean> {
   const db = getDb();
   const [state] = await db
     .select()
     .from(podcastFeeds)
     .where(eq(podcastFeeds.workWikidataId, wikidataId));
   const age = state ? Date.now() - state.fetchedAt.getTime() : Number.POSITIVE_INFINITY;
-  if (age < (state?.error ? RETRY_MS : FRESH_MS)) return;
+  if (age < (state?.error ? RETRY_MS : FRESH_MS)) return false;
   let read = reading.get(wikidataId);
   if (!read) {
     read = refreshFeed(db, wikidataId)
@@ -306,7 +307,13 @@ export async function ensureFeed(wikidataId: string, waitMs = 6000): Promise<voi
       .finally(() => reading.delete(wikidataId));
     reading.set(wikidataId, read);
   }
-  if (!state) await Promise.race([read, new Promise((resolve) => setTimeout(resolve, waitMs))]);
+  if (state) return false;
+  // Never read before: the page does not wait for the show's host, it asks again shortly.
+  if (waitMs <= 0) return true;
+  return Promise.race([
+    read.then(() => false),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(true), waitMs)),
+  ]);
 }
 
 /** How many episodes of a show are stored: the highest number given out. */

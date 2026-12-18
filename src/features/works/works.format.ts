@@ -3,6 +3,9 @@
 const regionNames =
   typeof Intl !== "undefined" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 
+/** How many titles the catalog holds, as the pages say it. Set again after a load that moves it. */
+export const TITLE_COUNT = "1.1M";
+
 export function countryName(code: string): string {
   try {
     return regionNames?.of(code) ?? code;

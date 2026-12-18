@@ -25,6 +25,7 @@ import {
   genrePair,
   lengthOf,
   mediaTypeLabel,
+  TITLE_COUNT,
 } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
 import {
@@ -83,6 +84,8 @@ const TABLE_FROM = "(min-width: 640px)";
 const PREVIEW_FROM = "(min-width: 1024px)";
 const ROW_HEIGHT = { table: 32, list: 72 };
 
+const SEARCH_DESCRIPTION = `Search ${TITLE_COUNT} movies, TV series, games, books, manga, albums and podcasts, and add them to your catalog.`;
+
 export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,
   loaderDeps: ({ search }) => ({ mediaType: search.type, sort: search.sort }),
@@ -98,12 +101,11 @@ export const Route = createFileRoute("/search")({
       { title: pageTitle(match.search.q ? `${match.search.q} · Search` : "Search") },
       {
         name: "description",
-        content: "Search 640k movies, TV series, anime and games, and add them to your catalog.",
+        content: SEARCH_DESCRIPTION,
       },
       ...ogTags({
         title: pageTitle("Search"),
-        description:
-          "Search 640k movies, TV series, anime and games, and add them to your catalog.",
+        description: SEARCH_DESCRIPTION,
         path: "/search",
       }),
     ],

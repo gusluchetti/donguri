@@ -4,7 +4,7 @@ import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { PosterTile } from "~/features/works/components/PosterTile";
-import { displayMediaType, genrePair } from "~/features/works/works.format";
+import { displayMediaType, genrePair, TITLE_COUNT } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 
 /** What the catalog holds, by kind. Round figures, updated by hand when they are far off. */
@@ -83,7 +83,7 @@ export function Landing() {
             </p>
           </section>
           <section className="mt-4">
-            <SectionHeading>640k titles</SectionHeading>
+            <SectionHeading>{TITLE_COUNT} titles</SectionHeading>
             <p className="m-0 mt-2 text-ink-2">
               From{" "}
               <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">

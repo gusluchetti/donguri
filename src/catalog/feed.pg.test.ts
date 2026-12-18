@@ -1,8 +1,8 @@
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { getDb } from "~/db";
-import { podcastEpisodes } from "~/db/schema";
-import { type FeedEpisode, storedEpisodeCount, storeEpisodes } from "./feed";
+import { podcastEpisodes, podcastFeeds } from "~/db/schema";
+import { ensureFeed, type FeedEpisode, storedEpisodeCount, storeEpisodes } from "./feed";
 
 // A made-up id, so a catalog already in the database is left alone.
 const SHOW = "Q990000000901";
@@ -12,7 +12,10 @@ const episode = (guid: string, publishedOn: string, title = guid): FeedEpisode =
   publishedOn,
   durationSeconds: null,
 });
-const clean = () => getDb().delete(podcastEpisodes).where(eq(podcastEpisodes.workWikidataId, SHOW));
+const clean = async () => {
+  await getDb().delete(podcastEpisodes).where(eq(podcastEpisodes.workWikidataId, SHOW));
+  await getDb().delete(podcastFeeds).where(eq(podcastFeeds.workWikidataId, SHOW));
+};
 const stored = () =>
   getDb()
     .select({
@@ -47,4 +50,19 @@ it("an episode keeps its number when the feed drops older ones and adds new ones
     { guid: "c", number: 3, title: "c" },
   ]);
   expect(await storedEpisodeCount(SHOW)).toBe(3);
+});
+
+it("a show's page does not wait for its feed: the first read runs behind it", async () => {
+  await clean();
+  const started = Date.now();
+  // Never read: the page is told the episodes are on their way, at once.
+  expect(await ensureFeed(SHOW)).toBe(true);
+  expect(Date.now() - started).toBeLessThan(1000);
+  // Once the read has ended, well or badly, the page is no longer told to ask again.
+  await expect
+    .poll(() => getDb().select().from(podcastFeeds).where(eq(podcastFeeds.workWikidataId, SHOW)), {
+      timeout: 5000,
+    })
+    .toHaveLength(1);
+  expect(await ensureFeed(SHOW)).toBe(false);
 });
