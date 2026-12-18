@@ -3,7 +3,12 @@ import { DEFAULT_DISPLAY, displayCookieIn, parseDisplay, serializeDisplay } from
 
 describe("display choices", () => {
   it("reads back what it wrote", () => {
-    const display = { catalog: "table", search: "posters", preview: "hidden" } as const;
+    const display = {
+      catalog: "table",
+      search: "posters",
+      preview: "hidden",
+      episodes: "oldest",
+    } as const;
     expect(parseDisplay(serializeDisplay(display))).toEqual(display);
   });
 
@@ -13,6 +18,7 @@ describe("display choices", () => {
       catalog: "posters",
       search: "posters",
       preview: "shown",
+      episodes: "newest",
     });
     // A cookie written before a choice existed still reads.
     expect(parseDisplay("catalog-table.search-table").preview).toBe("shown");

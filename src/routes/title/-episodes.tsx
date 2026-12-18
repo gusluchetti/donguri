@@ -4,6 +4,7 @@ import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
 import { ProgressBar } from "~/components/ProgressBar";
 import { SectionHeading } from "~/components/SectionHeading";
+import { useDisplay } from "~/features/display/display.queries";
 import {
   clearSeasonFrom,
   countSeasonWatched,
@@ -147,7 +148,8 @@ function FeedEpisodes({
   const number = season.seasonNumber;
   const seen = watched[String(number)] ?? {};
   const seenCount = countSeasonWatched(watched, number);
-  const numbers = Array.from({ length: count }, (_, i) => count - i);
+  const [{ episodes: order }, setDisplay] = useDisplay();
+  const numbers = Array.from({ length: count }, (_, i) => (order === "oldest" ? i + 1 : count - i));
   const shown = all ? numbers : numbers.slice(0, EPISODES_SHOWN);
 
   const change = (next: WatchedEpisodes) => {
@@ -164,11 +166,22 @@ function FeedEpisodes({
     <section className="mt-6">
       <SectionHeading
         end={
-          count > EPISODES_SHOWN && (
-            <button type="button" className="linklike" onClick={() => setAll(!all)}>
-              {all ? "Fewer" : `All ${count}`}
-            </button>
-          )
+          <span className="flex gap-3">
+            {count > 1 && (
+              <button
+                type="button"
+                className="linklike"
+                onClick={() => setDisplay({ episodes: order === "oldest" ? "newest" : "oldest" })}
+              >
+                {order === "oldest" ? "Newest first" : "Oldest first"}
+              </button>
+            )}
+            {count > EPISODES_SHOWN && (
+              <button type="button" className="linklike" onClick={() => setAll(!all)}>
+                {all ? "Fewer" : `All ${count}`}
+              </button>
+            )}
+          </span>
         }
       >
         Episodes
