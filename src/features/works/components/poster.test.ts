@@ -8,6 +8,7 @@ import {
   POSTER,
   POSTER_GENRES,
   posterSpec,
+  SHAPES,
   seriesOf,
 } from "./poster";
 
@@ -321,11 +322,12 @@ describe("the small parts", () => {
     expect(Math.min(...radii)).toBeGreaterThanOrEqual(0.28);
     // At half the pitch neighbors touch.
     expect(Math.max(...radii)).toBeGreaterThan(4);
-    const shapes = (["dots", "lines", "slashes", "squares"] as const).map((shape) =>
-      growScreen(80, 120, 8, 0, 1, shape),
-    );
-    expect(new Set(shapes).size).toBe(4);
-    for (const screen of shapes) expect(screen).not.toContain("NaN");
+    const shapes = SHAPES.map((shape) => growScreen(80, 120, 8, 0, 1, shape));
+    expect(new Set(shapes).size).toBe(SHAPES.length);
+    for (const screen of shapes) {
+      expect(screen).not.toBe("");
+      expect(screen).not.toMatch(/NaN|undefined|e-/);
+    }
     expect(growScreen(80, 120, 8, 0, 0)).toBe("");
   });
 
