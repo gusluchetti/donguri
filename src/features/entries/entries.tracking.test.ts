@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { lastEpisode, logNextEpisode, markEpisode, nextEpisode } from "./entries.tracking";
+import {
+  lastEpisode,
+  logNextEpisode,
+  markEpisode,
+  nextEpisode,
+  volumesRead,
+} from "./entries.tracking";
 
 const seasons = [
   { seasonNumber: 2, episodeCount: 2 },
@@ -103,5 +109,24 @@ describe("logNextEpisode", () => {
   it("is null when every episode is watched", () => {
     const all = { "1": { "1": "a", "2": "a" }, "2": { "1": "a" } };
     expect(logNextEpisode({ replayCount: 0, watchedEpisodes: all }, seasons, "b")).toBeNull();
+  });
+});
+
+describe("volumesRead", () => {
+  it("starts a title at its first volume and finishes it at its last", () => {
+    expect(volumesRead(1, 30, null)).toEqual({ count: 1, status: "started" });
+    expect(volumesRead(1, 30, "planned")).toEqual({ count: 1, status: "started" });
+    expect(volumesRead(30, 30, "started")).toEqual({ count: 30, status: "done" });
+  });
+
+  it("keeps the count within the volumes there are", () => {
+    expect(volumesRead(99, 30, "started").count).toBe(30);
+    expect(volumesRead(-3, 30, "started").count).toBe(0);
+    expect(volumesRead(Number.NaN, 30, "started").count).toBe(0);
+  });
+
+  it("leaves an archived title archived, and reopens a done one whose count is taken back", () => {
+    expect(volumesRead(4, 30, "archived")).toEqual({ count: 4, status: "archived" });
+    expect(volumesRead(29, 30, "done")).toEqual({ count: 29, status: "started" });
   });
 });

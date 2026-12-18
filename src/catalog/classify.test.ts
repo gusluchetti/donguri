@@ -109,9 +109,8 @@ describe("movies: real entities", () => {
     expect(accepted("Q106639064").subkind).toBe("tv_film");
   });
 
-  it("keeps a film series as a collection, not a film, and rejects a book series", () => {
+  it("keeps a film series as a collection, not a film", () => {
     expect(collection("Q216930")).toMatchObject({ kind: "collection", type: "series" });
-    expect(rejectedBy("Q8337")).toBe("no_accepted_type");
   });
 
   it("stores each title once, labels before aliases", () => {
@@ -171,6 +170,28 @@ describe("movies: traps", () => {
     });
     expect(film.isAnime).toBe(false);
     expect(film.externalIds.map((id) => id.source)).toContain("ann");
+  });
+
+  it("with no English label, a work is titled in its own language, then in a kept one", () => {
+    const label = (language: string, value: string) => ({ language, value });
+    const russian = accepted("Q25188", (e) => {
+      e.labels = { fr: label("fr", "Mazeppa"), ru: label("ru", "Мазепа") };
+      set(e, P.TITLE, []);
+      set(e, P.ORIGINAL_LANGUAGE, [item("Q7737")]);
+    });
+    expect(russian.title).toBe("Мазепа");
+    expect(russian.originalTitle).toBeNull();
+
+    // No language stated: the first kept language that has a label, Japanese before French.
+    const kept = accepted("Q25188", (e) => {
+      e.labels = { fr: label("fr", "Mazeppa"), ja: label("ja", "マゼッパ") };
+      set(e, P.TITLE, []);
+      set(e, P.ORIGINAL_LANGUAGE, []);
+    });
+    expect(kept.title).toBe("マゼッパ");
+
+    // English still wins when it is there.
+    expect(accepted("Q155653").title).toBe("Spirited Away");
   });
 
   it("rejects works with no title and works nothing else knows about", () => {
@@ -598,5 +619,104 @@ describe("what the second enrichment reads", () => {
   it("tags animation from the work's type", () => {
     const film = accepted("Q25188", (e) => set(e, P.INSTANCE_OF, [item("Q202866")]));
     expect(film.tags).toContain("animation");
+  });
+
+  describe("books, comics, albums and podcasts", () => {
+    it("takes a literary work whose form is novel as a book", () => {
+      const dune = accepted("Q190192");
+      expect(dune).toMatchObject({ kind: "book", subkind: null, title: "Dune", volumeCount: null });
+      expect(dune.releaseDate?.slice(0, 4)).toBe("1965");
+      expect(dune.genres).toContain("sci-fi");
+      expect(dune.entities).toContainEqual({ role: "author", to: "Q7934" });
+      expect(dune.externalIds.map((id) => id.source)).toEqual(
+        expect.arrayContaining(["goodreads", "openlibrary", "isfdb"]),
+      );
+    });
+
+    it("keeps a story collection with its place in its series", () => {
+      const lastWish = accepted("Q2414756");
+      expect(lastWish).toMatchObject({ kind: "book", subkind: "story_collection" });
+      expect(lastWish.collections).toContainEqual({ id: "Q11835640", ordinal: 1 });
+    });
+
+    it("takes a book series as a collection, not a book", () => {
+      expect(collection("Q11835640")).toMatchObject({ type: "series", title: "The Witcher" });
+      expect(collection("Q8337").type).toBe("series");
+    });
+
+    it("leaves out single short stories, poems and works with no form stated", () => {
+      expect(rejectedBy("Q11784264")).toBe("form_not_accepted");
+      expect(rejectedBy("Q22726")).toBe("form_not_accepted");
+      expect(rejectedBy("Q190192", (e) => set(e, P.FORM_OF_CREATIVE_WORK, []))).toBe(
+        "form_not_accepted",
+      );
+    });
+
+    it("leaves out editions and translations", () => {
+      expect(rejectedBy("Q190192", (e) => e.claims?.P31.push(item("Q3331189")))).toBe("edition");
+    });
+
+    it("takes a light novel series as one book counted in volumes", () => {
+      const sao = accepted("Q27863");
+      expect(sao).toMatchObject({ kind: "book", subkind: "light_novel" });
+      expect(sao.volumeCount).toBeGreaterThan(20);
+      expect(sao.externalIds.map((id) => id.source)).toContain("mal_manga");
+    });
+
+    it("takes a manga series as a manga with its volumes and the years it ran", () => {
+      const kuroko = accepted("Q482715");
+      expect(kuroko).toMatchObject({
+        kind: "manga",
+        subkind: null,
+        volumeCount: 30,
+        isAnime: false,
+      });
+      expect(kuroko.releaseDate?.slice(0, 4)).toBe("2008");
+      expect(kuroko.endDate?.slice(0, 4)).toBe("2014");
+      expect(kuroko.externalIds).toContainEqual({ source: "mal_manga", value: "11652" });
+    });
+
+    it("dates a comic book series from when it started", () => {
+      const walkingDead = accepted("Q340181");
+      expect(walkingDead).toMatchObject({ kind: "comic", subkind: null });
+      expect(walkingDead.releaseDate?.slice(0, 4)).toBe("2003");
+    });
+
+    it("a manhwa is a manga, even when it is a webcomic too; a graphic novel is a comic", () => {
+      expect(accepted("Q106588507")).toMatchObject({ kind: "manga", subkind: "manhwa" });
+      expect(accepted("Q59696")).toMatchObject({ kind: "comic", subkind: "graphic_novel" });
+    });
+
+    it("takes an album with who made it, and an EP as its own subkind", () => {
+      const inRainbows = accepted("Q223295");
+      expect(inRainbows).toMatchObject({ kind: "album", subkind: null, volumeCount: null });
+      expect(inRainbows.entities).toContainEqual({ role: "performer", to: "Q44190" });
+      expect(inRainbows.externalIds.map((id) => id.source)).toContain("musicbrainz");
+      expect(inRainbows.genres).toEqual(["rock"]);
+      const ep = accepted("Q223295", (e) => set(e, P.INSTANCE_OF, [item("Q169930")]));
+      expect(ep.subkind).toBe("ep");
+    });
+
+    it("leaves out singles", () => {
+      expect(rejectedBy("Q223295", (e) => set(e, P.INSTANCE_OF, [item("Q134556")]))).toBe(
+        "no_accepted_type",
+      );
+    });
+
+    it("takes a podcast show with its feed", () => {
+      const yard = accepted("Q109943806");
+      expect(yard).toMatchObject({ kind: "podcast", title: "The Yard" });
+      expect(yard.externalIds).toContainEqual({
+        source: "feed",
+        value: "https://feeds.megaphone.fm/theyard",
+      });
+      expect(yard.episodeCount).toBeGreaterThan(100);
+      expect(yard.genres).toEqual(["comedy", "gaming", "news"]);
+      expect(yard.releaseDate?.slice(0, 4)).toBe("2021");
+    });
+
+    it("leaves out a podcast with no feed: there would be no episodes to follow", () => {
+      expect(rejectedBy("Q109943806", (e) => set(e, "P1019", []))).toBe("no_feed");
+    });
   });
 });

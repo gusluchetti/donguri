@@ -56,11 +56,13 @@ export const SITELINKS_FULL = 100;
  * widely a work has been written about, so they hold the classics up. At 60:40 the top of
  * each kind is a mix of both (measured on the full catalog, 2026-12-15).
  */
+const everyKind = (share: number) =>
+  Object.fromEntries(WORK_KINDS.map((kind) => [kind, share])) as Record<WorkKind, number>;
 export const SIGNALS: Record<string, Signal> = {
-  views: { value: sql`coalesce(p.views, 0)`, share: { movie: 0.6, tv: 0.6, game: 0.6 } },
+  views: { value: sql`coalesce(p.views, 0)`, share: everyKind(0.6) },
   sitelinks: {
     value: sql`least(w.sitelinks, ${sql.raw(String(SITELINKS_FULL))})`,
-    share: { movie: 0.4, tv: 0.4, game: 0.4 },
+    share: everyKind(0.4),
   },
 };
 

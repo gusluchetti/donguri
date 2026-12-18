@@ -47,14 +47,28 @@ export type TrackingPanelProps = {
   replayCountState?: StatePair<number>;
   watchedEpisodesState?: StatePair<WatchedEpisodes>;
   watchedAtState?: StatePair<string | null>;
+  /** A title counted in volumes: how many are read. Kept in the entry's plain counter. */
+  countState?: StatePair<number | null>;
   onRewatch?: () => void;
+  /** Taken in at one go (a movie, an album, a novel): it has a day, and rating it means done. */
   isMovie?: boolean;
+  /** What the day is called: "Watched on" for a movie. */
+  dayLabel?: string;
   totalEpisodes?: number;
   seasons?: Season[];
   /** Off where the page has its own use for the keys (search): no P, W, D, A, =, S. */
   shortcuts?: boolean;
-  /** For a title with episodes: where you are, and how to log the next one (none when all are). */
-  progress?: { label: string; watched: number; total: number; onLogNext?: () => void };
+  /** For a title with episodes or volumes: where you are, and how to log the next one. */
+  progress?: {
+    label: string;
+    watched: number;
+    total: number;
+    /** What is counted, and what is done to it: "episodes" are "watched", "volumes" "read". */
+    unit?: "episode" | "volume";
+    onLogNext?: () => void;
+    /** Volumes only: set the count outright, to fix a slip or catch up. */
+    onSet?: (count: number) => void;
+  };
 };
 
 type TrackingShortcutArgs = {
@@ -224,6 +238,49 @@ function LogFoot({
   );
 }
 
+type Progress = NonNullable<TrackingPanelProps["progress"]>;
+
+/** What a title is counted in, and what is done to one: episodes are watched, volumes read. */
+const unitOf = (progress: Progress) =>
+  progress.unit === "volume"
+    ? { one: "volume", plural: "Volumes", done: "read" }
+    : { one: "episode", plural: "Episodes", done: "watched" };
+
+/** Where you are in a title: the next one, how many of how many, and the bar. */
+function ProgressRows({ progress }: { progress: Progress }) {
+  const unit = unitOf(progress);
+  return (
+    <>
+      <p className="plabel">
+        <b>{progress.label}</b>
+        {progress.onSet ? (
+          <span className="flex items-center gap-1">
+            <Field
+              type="number"
+              aria-label={`${unit.plural} ${unit.done}`}
+              className="w-16"
+              min={0}
+              max={progress.total}
+              value={progress.watched}
+              onChange={(e) => progress.onSet?.(Number(e.target.value))}
+            />
+            of {progress.total} {unit.plural.toLowerCase()}
+          </span>
+        ) : (
+          <span>
+            {progress.watched} of {progress.total} {unit.plural.toLowerCase()}
+          </span>
+        )}
+      </p>
+      <ProgressBar
+        label={`${unit.plural} ${unit.done}`}
+        value={progress.watched}
+        max={progress.total}
+      />
+    </>
+  );
+}
+
 export function TrackingPanel({
   wikidataId,
   mediaType,
@@ -233,8 +290,10 @@ export function TrackingPanel({
   replayCountState,
   watchedEpisodesState,
   watchedAtState,
+  countState,
   onRewatch,
   isMovie,
+  dayLabel = "Watched on",
   totalEpisodes = 0,
   seasons = [],
   progress,
@@ -273,6 +332,8 @@ export function TrackingPanel({
   const localWatchedEpisodes = watchedEpisodesState?.value ?? {};
   const setLocalWatchedEpisodes = watchedEpisodesState?.set;
   const localWatchedAt = watchedAtState?.value ?? null;
+  const localCount = countState?.value ?? null;
+  const setLocalCount = countState?.set;
   // Tags belong to a done title: any other status carries none, whatever was picked before.
   const tags = localStatus === "done" ? localTags : [];
   const setLocalWatchedAt = watchedAtState?.set;
@@ -286,6 +347,7 @@ export function TrackingPanel({
       setLocalReplayCount(e?.replayCount ?? 0);
       setLocalWatchedEpisodes?.((e?.watchedEpisodes as WatchedEpisodes) ?? {});
       setLocalWatchedAt?.(e?.watchedAt ?? null);
+      setLocalCount?.(e?.episodeProgress ?? null);
     },
     [
       setLocalStatus,
@@ -293,6 +355,7 @@ export function TrackingPanel({
       setLocalReplayCount,
       setLocalWatchedEpisodes,
       setLocalWatchedAt,
+      setLocalCount,
     ],
   );
 
@@ -326,7 +389,8 @@ export function TrackingPanel({
     localReplayCount !== (serverEntry.current?.replayCount ?? 0) ||
     JSON.stringify(localWatchedEpisodes) !==
       JSON.stringify((serverEntry.current?.watchedEpisodes as WatchedEpisodes) ?? {}) ||
-    localWatchedAt !== (serverEntry.current?.watchedAt ?? null);
+    localWatchedAt !== (serverEntry.current?.watchedAt ?? null) ||
+    (countState !== undefined && localCount !== (serverEntry.current?.episodeProgress ?? null));
 
   const handleSaveRef = useRef<(() => void) | undefined>(undefined);
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -387,7 +451,7 @@ export function TrackingPanel({
               tags,
               rating: localRating,
 
-              episodeProgress: prev?.episodeProgress,
+              episodeProgress: countState ? localCount : prev?.episodeProgress,
               isFavorite: localIsFavorite,
               replayCount: localReplayCount,
               watchedEpisodes: hasWatchedEps ? localWatchedEpisodes : undefined,
@@ -425,6 +489,8 @@ export function TrackingPanel({
     queryClient,
     action,
     syncFromEntry,
+    localCount,
+    countState,
   ]);
 
   handleSaveRef.current = handleSave;
@@ -456,6 +522,7 @@ export function TrackingPanel({
     localReplayCount,
     localWatchedEpisodes,
     localWatchedAt,
+    localCount,
     savesSettled,
   ]);
 
@@ -602,23 +669,13 @@ export function TrackingPanel({
           className="log-status"
         />
         <div className="log-detail">
-          {progress && (
-            <>
-              <p className="plabel">
-                <b>{progress.label}</b>
-                <span>
-                  {progress.watched} of {progress.total} episodes
-                </span>
-              </p>
-              <ProgressBar label="Episodes watched" value={progress.watched} max={progress.total} />
-            </>
-          )}
+          {progress && <ProgressRows progress={progress} />}
           {localStatus && isMovie && setLocalWatchedAt && (
             <div className="flex items-center gap-2 text-ink-2">
-              Watched on
+              {dayLabel}
               <Field
                 type="date"
-                aria-label="Watched on"
+                aria-label={dayLabel}
                 value={localWatchedAt ?? ""}
                 max={today}
                 onChange={(e) => setLocalWatchedAt(e.target.value || null)}
@@ -638,7 +695,7 @@ export function TrackingPanel({
         </div>
         {progress?.onLogNext && (
           <Button variant="primary" className="log-action" onClick={progress.onLogNext}>
-            Log next episode
+            Log next {unitOf(progress).one}
           </Button>
         )}
       </section>

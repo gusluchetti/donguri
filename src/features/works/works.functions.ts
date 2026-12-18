@@ -14,6 +14,7 @@ import { type EntityGroup, entitiesOf } from "~/features/works/works.entities";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
 import { summaryOf } from "~/features/works/works.summary";
 import {
+  FILTER_TYPES,
   filterForMediaType,
   toWorkView,
   WORK_SORTS,
@@ -71,7 +72,7 @@ type WorkDetail = WorkView & {
 const ListWorksInput = z.object({
   cursor: z.optional(z.string()),
   limit: z._default(z.number().check(z.minimum(1), z.maximum(100)), 50),
-  mediaType: z.optional(z.enum(["movie", "tv_series", "anime", "game"])),
+  mediaType: z.optional(z.enum(FILTER_TYPES)),
   search: z.optional(z.string()),
   sort: z.optional(z.enum(WORK_SORTS)),
 });

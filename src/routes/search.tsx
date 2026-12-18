@@ -27,7 +27,12 @@ import {
   mediaTypeLabel,
 } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
-import type { WorkSort, WorkView } from "~/features/works/works.view";
+import {
+  FILTER_TYPES,
+  type FilterType,
+  type WorkSort,
+  type WorkView,
+} from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
 import { useMedia } from "~/hooks/use-media";
 import { cn } from "~/lib/cn";
@@ -40,7 +45,7 @@ const rootRoute = getRouteApi("__root__");
 
 const catalogSearchSchema = z.object({
   q: z.catch(z.optional(z.string()), undefined),
-  type: z.catch(z.optional(z.enum(["movie", "tv_series", "anime", "game"])), undefined),
+  type: z.catch(z.optional(z.enum(FILTER_TYPES)), undefined),
   // The usual order is not written in the address.
   sort: z.catch(z.optional(z.enum(["newest", "oldest"])), undefined),
 });
@@ -51,6 +56,11 @@ const KIND_TABS = [
   { value: "tv_series", label: "TV" },
   { value: "anime", label: "Anime" },
   { value: "game", label: "Games" },
+  { value: "book", label: "Books" },
+  { value: "manga", label: "Manga" },
+  { value: "comic", label: "Comics" },
+  { value: "album", label: "Albums" },
+  { value: "podcast", label: "Podcasts" },
 ] as const;
 
 /** The two views of the results. Under 640 wide the table is a list of taller rows. */
@@ -101,9 +111,10 @@ export const Route = createFileRoute("/search")({
   component: SearchPage,
 });
 
-type FilterType = "movie" | "tv_series" | "anime" | "game" | undefined;
+/** Kinds taken in at one go: adding one from its row plans it; any other kind is started. */
+const ONE_SITTING: ReadonlySet<string> = new Set(["movie", "album"]);
 
-/** Puts a title in the catalog from its row: a movie as planned, anything else as started. */
+/** Puts a title in the catalog from its row. */
 function useQuickAdd() {
   const mutation = useSaveEntry();
   const [adding, setAdding] = useState<ReadonlySet<string>>(new Set());
@@ -111,7 +122,7 @@ function useQuickAdd() {
     (wikidataId: string, mediaType: string) => {
       setAdding((prev) => new Set(prev).add(wikidataId));
       mutation.mutate(
-        { wikidataId, status: mediaType === "movie" ? "planned" : "started" },
+        { wikidataId, status: ONE_SITTING.has(mediaType) ? "planned" : "started" },
         {
           onSettled: () =>
             setAdding((prev) => {
@@ -163,7 +174,7 @@ function SearchPage() {
   const parentRef = useRef<HTMLDivElement>(null);
 
   const handleTypeChange = useCallback(
-    (type: FilterType) => {
+    (type: FilterType | undefined) => {
       navigate({ search: (prev) => ({ ...prev, type }) });
     },
     [navigate],
@@ -231,12 +242,17 @@ function SearchPage() {
   useHotkey("Escape", () => setSelectedIndex(-1));
 
   // f + key — type filter sequences
-  const applyTypeFilter = (type: FilterType) => () => handleTypeChange(type);
+  const applyTypeFilter = (type: FilterType | undefined) => () => handleTypeChange(type);
   useHotkeySequence(["F", "F"], applyTypeFilter(undefined));
   useHotkeySequence(["F", "M"], applyTypeFilter("movie"));
   useHotkeySequence(["F", "T"], applyTypeFilter("tv_series"));
   useHotkeySequence(["F", "A"], applyTypeFilter("anime"));
   useHotkeySequence(["F", "G"], applyTypeFilter("game"));
+  useHotkeySequence(["F", "B"], applyTypeFilter("book"));
+  useHotkeySequence(["F", "N"], applyTypeFilter("manga"));
+  useHotkeySequence(["F", "C"], applyTypeFilter("comic"));
+  useHotkeySequence(["F", "L"], applyTypeFilter("album"));
+  useHotkeySequence(["F", "P"], applyTypeFilter("podcast"));
 
   // a — quick-add selected item
   useHotkey(

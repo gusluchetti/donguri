@@ -73,6 +73,8 @@ export interface ClassifiedWork {
   endPrecision: DatePrecision | null;
   episodeCount: number | null;
   seasonCount: number | null;
+  /** Comics and light novels: how many volumes Wikidata counts. */
+  volumeCount: number | null;
   countries: string[];
   /** Games: canonical platform slugs. */
   platforms: string[];
@@ -158,7 +160,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
       continue;
     }
 
-    const title = bestTitle(entity);
+    const title = bestTitle(entity, refs);
     if (!title) return reject("no_title");
 
     const externalIds = Object.entries(rule.externalIds).flatMap(([source, property]) =>
@@ -167,6 +169,10 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
     const sitelinks = Object.keys(entity.sitelinks ?? {}).length;
     // v1's quality gate: something outside Wikidata has to know this work exists.
     if (sitelinks === 0 && externalIds.length === 0) return reject("no_presence");
+    const required = rule.require;
+    if (required && !externalIds.some((id) => required.sources.includes(id.source))) {
+      return reject(required.reason);
+    }
 
     const unresolved: string[] = [];
     const countries = codes(entity, P.COUNTRY_OF_ORIGIN, (qid) => refs.countries[qid], unresolved);
@@ -177,10 +183,11 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
 
     const original = originalTitle(entity, title, refs, unresolved);
     // Series say when they started airing far more often than when they were "published".
-    const release = rule.episodic
+    const runs = rule.episodic || rule.serial;
+    const release = runs
       ? earlier(earliestDate(entity, P.PUBLICATION_DATE), earliestDate(entity, P.START_TIME))
       : earliestDate(entity, P.PUBLICATION_DATE);
-    const end = rule.episodic ? latestDate(entity, P.END_TIME) : null;
+    const end = runs ? latestDate(entity, P.END_TIME) : null;
 
     return {
       ok: true,
@@ -201,6 +208,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         endPrecision: end?.precision ?? null,
         episodeCount: rule.episodic ? count(entity, P.EPISODE_COUNT) : null,
         seasonCount: rule.episodic ? count(entity, P.SEASON_COUNT) : null,
+        volumeCount: rule.serial ? count(entity, P.PART_COUNT) : null,
         countries,
         platforms,
         genres: genreSlugs(entityIds(entity, P.GENRE)),
@@ -372,27 +380,39 @@ function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): Kin
   const episodicType = types.find((t) => rule.episodicTypes.includes(t));
   const accepted = types.filter((t) => rule.accept[t]);
   const conditional = types.filter((t) => rule.acceptIfNotEpisodic[t]);
+  const forms = entityIds(entity, P.FORM_OF_CREATIVE_WORK);
+  const byForm = types.flatMap((t) => {
+    const allowed = rule.acceptWithForm?.[t];
+    return allowed ? forms.flatMap((form) => allowed[form] ?? []) : [];
+  });
 
-  if (accepted.length === 0 && conditional.length === 0) {
+  if (accepted.length === 0 && conditional.length === 0 && byForm.length === 0) {
+    // A broad type with a form outside the rule's: say so, since "no accepted type" would hide it.
+    if (types.some((t) => rule.acceptWithForm?.[t])) {
+      return { ok: false, rule: "form_not_accepted", detail: forms.join(",") };
+    }
     return { ok: false, rule: "no_accepted_type" };
   }
   // Typed as both film and series: episodes or seasons decide (v1's rule).
   if (episodicType && (episodic || accepted.length === 0)) {
     return { ok: false, rule: "is_series", detail: episodicType };
   }
-  if (accepted.length === 0 && episodic) {
+  if (accepted.length === 0 && byForm.length === 0 && episodic) {
     return { ok: false, rule: "is_series", detail: conditional[0] };
   }
 
   const traits = [
     ...accepted.map((t) => rule.accept[t]),
     ...conditional.map((t) => rule.acceptIfNotEpisodic[t]),
+    ...byForm,
   ];
+  const ordered = rule.subkindOrder?.find((subkind) => traits.some((t) => t.subkind === subkind));
   return {
     ok: true,
     // "short" outranks "tv_film" when an entity carries both, and "program" is only for
     // items with no more specific type.
     subkind:
+      ordered ??
       traits.find((t) => t.subkind === "short")?.subkind ??
       traits.find((t) => t.subkind && t.subkind !== "program")?.subkind ??
       (traits.every((t) => t.subkind === "program") ? "program" : null),
@@ -406,12 +426,26 @@ function isEpisodic(entity: WikidataEntity): boolean {
   return (episodes !== null && episodes > 1) || (seasons !== null && seasons > 0);
 }
 
-/** English label, then the language-neutral label, then the work's own title claim (from v1). */
-function bestTitle(entity: WikidataEntity): string | null {
+/**
+ * English label, then the language-neutral label, then the work's own title claim (from v1).
+ * A work with none of those is still a work: it takes the label in the language it was made
+ * in, then the first label in a language we keep, so a manga known only by its Japanese name
+ * is in the catalog under that name.
+ */
+function bestTitle(entity: WikidataEntity, refs?: Refs): string | null {
+  const labels = entity.labels ?? {};
+  const languageQid = entityIds(entity, P.ORIGINAL_LANGUAGE)[0];
+  const ownLanguage = languageQid ? refs?.languages[languageQid] : undefined;
   const title =
-    entity.labels?.en?.value ??
-    entity.labels?.mul?.value ??
+    labels.en?.value ??
+    labels.mul?.value ??
     monolingualText(entity, P.TITLE)?.text ??
+    (ownLanguage ? labels[ownLanguage]?.value : undefined) ??
+    TITLE_LANGUAGES.map((language) => labels[language]?.value).find(Boolean) ??
+    Object.keys(labels)
+      .sort()
+      .map((language) => labels[language]?.value)
+      .find(Boolean) ??
     null;
   return title?.trim() || null;
 }

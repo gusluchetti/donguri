@@ -6,7 +6,7 @@ import {
   getWork,
   listWorks,
 } from "~/features/works/works.functions";
-import type { WorkSort } from "~/features/works/works.view";
+import type { FilterType, WorkSort } from "~/features/works/works.view";
 import { DATA_VERSION, persister } from "~/lib/query";
 
 export function workOptions(wikidataId: string) {
@@ -61,7 +61,7 @@ export function workSuggestOptions(search: string) {
 }
 
 export function workListOptions(
-  mediaType?: "movie" | "tv_series" | "anime" | "game",
+  mediaType?: FilterType,
   search?: string,
   sort: WorkSort = "popular",
 ) {

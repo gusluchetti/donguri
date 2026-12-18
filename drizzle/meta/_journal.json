@@ -281,6 +281,13 @@
       "when": 1797477670624,
       "tag": "0039_share_name",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797547833256,
+      "tag": "0040_new_kinds",
+      "breakpoints": true
     }
   ]
 }

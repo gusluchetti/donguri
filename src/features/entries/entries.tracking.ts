@@ -225,3 +225,20 @@ export function clearSeasonFrom(
   if (Object.keys(result[key]).length === 0) delete result[key];
   return result;
 }
+
+/**
+ * A title counted in volumes, after its count is set: the count kept within what exists, and
+ * the status that follows. Reading the last volume finishes it; reading any starts it. A title
+ * already started, done or archived keeps its status until the last volume.
+ */
+export function volumesRead(
+  next: number,
+  total: number,
+  status: string | null,
+): { count: number; status: string | null } {
+  const count = Math.max(0, Math.min(total, Math.round(next) || 0));
+  if (count >= total) return { count, status: "done" };
+  if (count > 0 && (!status || status === "planned")) return { count, status: "started" };
+  // Taking volumes back from a finished title means it is being read again.
+  return { count, status: status === "done" ? "started" : status };
+}
