@@ -26,6 +26,7 @@ import {
   workEntities,
   works,
 } from "~/db/schema";
+import { addNameWords } from "~/features/works/works.search";
 import {
   apiStats,
   BATCH_SIZE,
@@ -228,6 +229,8 @@ export async function namesStage(options: StageOptions): Promise<Counts> {
     });
     named += rows.filter((row) => row.name).length;
     await db.insert(entities).values(rows).onConflictDoNothing();
+    // A name is searchable from now on: it leads to the works its bearer made.
+    await addNameWords(db, rows);
   }
   return { named, withoutName: unnamed.length - named };
 }

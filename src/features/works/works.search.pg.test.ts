@@ -1,4 +1,4 @@
-import { inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Classified, ClassifiedWork } from "~/catalog/classify";
 import { classify, isWork, type Refs } from "~/catalog/classify";
@@ -7,9 +7,9 @@ import refsJson from "~/catalog/fixtures/refs.json";
 import { loadWorks } from "~/catalog/load";
 import type { WikidataEntity } from "~/catalog/wikidata";
 import { getDb } from "~/db";
-import { collections, works } from "~/db/schema";
+import { collections, entities as namedEntities, workEntities, works } from "~/db/schema";
 import { searchWorkRows } from "./works.data";
-import { type SearchFilter, searchWorkIds } from "./works.search";
+import { addNameWords, refreshSearchWords, type SearchFilter, searchWorkIds } from "./works.search";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
 // Inception, Spirited Away, The Immigrant (1917 short), Friends: The Reunion, Wanted
@@ -120,6 +120,41 @@ describe("title search", () => {
   it("returns nothing for empty or punctuation-only input", async () => {
     expect(await searchWorkIds(getDb(), "")).toEqual([]);
     expect(await searchWorkIds(getDb(), " …!? ")).toEqual([]);
+  });
+
+  it("finds a work by the name of who made it, not by who is in it", async () => {
+    const db = getDb();
+    const people = [
+      { wikidataId: "Q999000011", name: "Christopher Zzyzxnolan" },
+      { wikidataId: "Q999000012", name: "Leonardo Zzyzxcaprio" },
+    ];
+    const links = [
+      { workWikidataId: "Q25188", role: "director", entityWikidataId: "Q999000011", ordinal: 0 },
+      { workWikidataId: "Q25188", role: "cast", entityWikidataId: "Q999000012", ordinal: 0 },
+    ] as const;
+    const ids = people.map((person) => person.wikidataId);
+    await db.delete(namedEntities).where(inArray(namedEntities.wikidataId, ids));
+    try {
+      await db.insert(namedEntities).values(people);
+      await db.insert(workEntities).values([...links]);
+      // As the names stage does when it first names somebody.
+      await addNameWords(db, people);
+      expect(await search("zzyzxnolan")).toEqual(["Q25188"]);
+      expect(await search("Christopher Zzyzxnolan")).toEqual(["Q25188"]);
+      expect(await search("zzyzxcaprio")).toEqual([]);
+
+      // Writing the work's words again keeps the name's among them.
+      const [work] = await db
+        .select({ id: works.id })
+        .from(works)
+        .where(eq(works.wikidataId, "Q25188"));
+      await refreshSearchWords(db, [work.id]);
+      expect(await search("zzyzxnolan")).toEqual(["Q25188"]);
+      expect(await search("zzyzxcaprio")).toEqual([]);
+    } finally {
+      await db.delete(workEntities).where(inArray(workEntities.entityWikidataId, ids));
+      await db.delete(namedEntities).where(inArray(namedEntities.wikidataId, ids));
+    }
   });
 
   it("is not fooled by LIKE wildcards in the query", async () => {

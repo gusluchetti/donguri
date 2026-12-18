@@ -406,7 +406,6 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     for (let j = 0; j < searchRows.length; j += 5000) {
       await tx.insert(workSearch).values(searchRows.slice(j, j + 5000));
     }
-    await refreshSearchWords(tx, workIds);
 
     // Links to collections and to other works are keyed by Wikidata id, not by row.
     const qids = batch.map((w) => w.wikidataId);
@@ -447,6 +446,8 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     for (let j = 0; j < entityRows.length; j += 5000) {
       await tx.insert(workEntities).values(entityRows.slice(j, j + 5000));
     }
+    // After the search rows and the links to people: the word rows are made from both.
+    await refreshSearchWords(tx, workIds);
     // After the memberships, which decide what a work inherits from its collections.
     const shorthand = await writeShorthand(
       tx,
