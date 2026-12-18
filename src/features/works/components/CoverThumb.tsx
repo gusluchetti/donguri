@@ -125,18 +125,11 @@ export function CoverThumb({
   const alreadyCached = posterUrl ? loadedUrls.has(posterUrl) : false;
   const [loaded, setLoaded] = useState(alreadyCached || loading === "eager");
 
-  // No picture for this title at the address: the drawn poster stays.
-  const [failed, setFailed] = useState(false);
-  // The picture is in hand, which `loaded` does not say for one asked for eagerly.
-  const [arrived, setArrived] = useState(alreadyCached);
-
   const prevSrc = useRef(posterUrl);
   if (prevSrc.current !== posterUrl) {
     prevSrc.current = posterUrl;
-    if (failed) setFailed(false);
     const nowCached = posterUrl ? loadedUrls.has(posterUrl) : false;
     if (loaded !== nowCached) setLoaded(nowCached);
-    if (arrived !== nowCached) setArrived(nowCached);
   }
 
   // An image can finish loading before React attaches onLoad; then onLoad never fires.
@@ -145,16 +138,11 @@ export function CoverThumb({
   loadedRef.current = loaded;
   useEffect(() => {
     const img = imgRef.current;
-    if (img?.complete && img.naturalWidth > 0) {
+    if (img?.complete && img.naturalWidth > 0 && !loadedRef.current) {
       if (posterUrl) loadedUrls.add(posterUrl);
-      setArrived(true);
-      if (!loadedRef.current) setLoaded(true);
+      setLoaded(true);
     }
   }, [posterUrl]);
-
-  // An album's cover is square: it is shown whole on the poster's ground, not cut to the frame.
-  const square = kind === "music";
-  const whole = square && arrived && !failed;
 
   return (
     <div
@@ -172,7 +160,7 @@ export function CoverThumb({
       {spec && (
         <div
           className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}
-          style={{ background: spec.wash || undefined, visibility: whole ? "hidden" : undefined }}
+          style={{ background: spec.wash || undefined }}
         >
           <svg
             className="absolute inset-0 block w-full h-full"
@@ -212,7 +200,7 @@ export function CoverThumb({
           <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
         </div>
       )}
-      {posterUrl && !failed && (
+      {posterUrl && (
         <img
           ref={imgRef}
           src={posterUrl}
@@ -221,11 +209,8 @@ export function CoverThumb({
           onLoad={() => {
             loadedUrls.add(posterUrl);
             setLoaded(true);
-            setArrived(true);
           }}
-          onError={() => setFailed(true)}
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 w-full h-full ${square ? "object-contain" : "object-cover"}`}
+          className="absolute inset-0 w-full h-full object-cover"
           style={{ opacity: loaded ? 1 : 0 }}
         />
       )}

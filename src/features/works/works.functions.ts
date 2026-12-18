@@ -4,7 +4,6 @@ import { ensureFeed } from "~/catalog/feed";
 import { type TagKind, tagRows } from "~/catalog/tags";
 import { platformRows } from "~/db/platform-data";
 import {
-  albumCovers,
   episodesOfSeason,
   getWorkWithIds,
   listWorkRows,
@@ -44,10 +43,6 @@ export function resolvePoster<T extends { posterUrl: string | null }>(
   // IGDB: t_cover_small → t_cover_big (no intermediate size exists)
   if (url.includes("t_cover_small")) {
     return { ...item, posterUrl: url.replace("t_cover_small", "t_cover_big") };
-  }
-  // Cover Art Archive: 250 → 500
-  if (url.endsWith("/front-250")) {
-    return { ...item, posterUrl: url.replace(/250$/, "500") };
   }
   return item;
 }
@@ -108,12 +103,8 @@ export const listWorks = createServerFn({ method: "GET" })
     const page = trimmedSearch
       ? await searchWorkRows(trimmedSearch, filter, at)
       : await listWorkRows(filter, at);
-    const covers = await albumCovers(page.items);
     return {
-      items: page.items.map((work) => ({
-        ...toWorkView(work),
-        posterUrl: covers.get(work.id) ?? null,
-      })),
+      items: page.items.map((work) => toWorkView(work)),
       more: page.more && number < PAGES,
     };
   });
@@ -130,11 +121,7 @@ export const getRandomWorkId = createServerFn({ method: "GET" }).handler(() => r
 export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(async () => {
   const page = await listWorkRows({}, { limit: 100 });
   // Every title has a poster now (drawn where there is no picture), so any of them can be shown.
-  const covers = await albumCovers(page.items);
-  const samples: WorkView[] = page.items.map((work) => ({
-    ...toWorkView(work),
-    posterUrl: covers.get(work.id) ?? null,
-  }));
+  const samples: WorkView[] = page.items.map((work) => toWorkView(work));
 
   // Seeded PRNG (mulberry32)
   let t = (Math.floor(Date.now() / 1_800_000) | 0) + 0x6d_2b_79_f5;
@@ -162,7 +149,7 @@ export const getWork = createServerFn({ method: "GET" })
     // The page does not wait for the show's host: it opens now and asks again while that runs.
     const feedReading = found.work.kind === "podcast" && (await ensureFeed(found.work.wikidataId));
     return {
-      ...resolvePoster(toWorkView(found.work, found.externalIds), "detail"),
+      ...toWorkView(found.work, found.externalIds),
       feedReading,
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),

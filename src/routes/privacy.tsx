@@ -84,11 +84,6 @@ function PrivacyPage() {
             <Item name="Feedback">
               What you send with Feedback becomes a public issue on GitHub, with your handle on it.
             </Item>
-            <Item name="Album covers">
-              An album's cover is loaded by your browser from the Cover Art Archive, which the
-              Internet Archive hosts. They see your address and which cover was asked for, not the
-              page you were on.
-            </Item>
             <Item name="The services you sign in with">
               Google, GitHub or your AT Protocol host learn that you signed in to donguri, and
               nothing about what you do here.
