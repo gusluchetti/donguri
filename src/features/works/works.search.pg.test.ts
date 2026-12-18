@@ -122,15 +122,17 @@ describe("title search", () => {
     expect(await searchWorkIds(getDb(), " …!? ")).toEqual([]);
   });
 
-  it("finds a work by the name of who made it, not by who is in it", async () => {
+  it("finds a work by the name of who made it or is in it, not of its publisher", async () => {
     const db = getDb();
     const people = [
       { wikidataId: "Q999000011", name: "Christopher Zzyzxnolan" },
       { wikidataId: "Q999000012", name: "Leonardo Zzyzxcaprio" },
+      { wikidataId: "Q999000013", name: "Zzyzxwarner Pictures" },
     ];
     const links = [
       { workWikidataId: "Q25188", role: "director", entityWikidataId: "Q999000011", ordinal: 0 },
       { workWikidataId: "Q25188", role: "cast", entityWikidataId: "Q999000012", ordinal: 0 },
+      { workWikidataId: "Q25188", role: "publisher", entityWikidataId: "Q999000013", ordinal: 0 },
     ] as const;
     const ids = people.map((person) => person.wikidataId);
     await db.delete(namedEntities).where(inArray(namedEntities.wikidataId, ids));
@@ -141,7 +143,18 @@ describe("title search", () => {
       await addNameWords(db, people);
       expect(await search("zzyzxnolan")).toEqual(["Q25188"]);
       expect(await search("Christopher Zzyzxnolan")).toEqual(["Q25188"]);
-      expect(await search("zzyzxcaprio")).toEqual([]);
+      // A slip in a name, or a name not finished, is set right.
+      expect(await search("cristopher zzyzxnolam")).toEqual(["Q25188"]);
+      expect(await search("leonardo zzyzxcap")).toEqual(["Q25188"]);
+      expect(await search("zzyzxwarner picturs")).toEqual([]);
+
+      // Somebody in it has a row for their whole name only, not for each word of it.
+      expect(await search("leonardo zzyzxcaprio")).toEqual(["Q25188"]);
+      const [{ rows }] = await db.execute<{ rows: number }>(
+        sql`select count(*)::int as rows from work_search_words where word = 'zzyzxcaprio'`,
+      );
+      expect(rows).toBe(0);
+      expect(await search("zzyzxwarner pictures")).toEqual([]);
 
       // Writing the work's words again keeps the name's among them.
       const [work] = await db
@@ -150,7 +163,7 @@ describe("title search", () => {
         .where(eq(works.wikidataId, "Q25188"));
       await refreshSearchWords(db, [work.id]);
       expect(await search("zzyzxnolan")).toEqual(["Q25188"]);
-      expect(await search("zzyzxcaprio")).toEqual([]);
+      expect(await search("zzyzxwarner")).toEqual([]);
     } finally {
       await db.delete(workEntities).where(inArray(workEntities.entityWikidataId, ids));
       await db.delete(namedEntities).where(inArray(namedEntities.wikidataId, ids));

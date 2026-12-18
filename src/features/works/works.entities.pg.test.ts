@@ -36,8 +36,10 @@ beforeAll(async () => {
 });
 afterAll(clean);
 
-it("lists the crew and leaves the stored cast out", async () => {
+it("lists the crew, then the cast and the voices", async () => {
   expect(await entitiesOf(WORK)).toEqual([
     { role: "director", items: [{ id: DIRECTOR, name: "A Director" }] },
+    { role: "cast", items: [{ id: ACTOR, name: "An Actor" }] },
+    { role: "voice", items: [{ id: VOICE, name: "A Voice" }] },
   ]);
 });
