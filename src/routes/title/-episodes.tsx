@@ -176,10 +176,10 @@ function FeedEpisodes({
       <table className="rt tight">
         <thead>
           <tr>
-            <th className="num">No.</th>
+            <th className="num w-px">No.</th>
             <th>Episode</th>
-            <th className="num">Out</th>
-            {onChange && <th className="num">Heard</th>}
+            <th className="num w-px">Out</th>
+            {onChange && <th className="num w-px">Heard</th>}
           </tr>
         </thead>
         <tbody>
