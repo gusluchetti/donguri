@@ -127,6 +127,8 @@ export function CoverThumb({
 
   // No picture for this title at the address: the drawn poster stays.
   const [failed, setFailed] = useState(false);
+  // The picture is in hand, which `loaded` does not say for one asked for eagerly.
+  const [arrived, setArrived] = useState(alreadyCached);
 
   const prevSrc = useRef(posterUrl);
   if (prevSrc.current !== posterUrl) {
@@ -134,6 +136,7 @@ export function CoverThumb({
     if (failed) setFailed(false);
     const nowCached = posterUrl ? loadedUrls.has(posterUrl) : false;
     if (loaded !== nowCached) setLoaded(nowCached);
+    if (arrived !== nowCached) setArrived(nowCached);
   }
 
   // An image can finish loading before React attaches onLoad; then onLoad never fires.
@@ -142,15 +145,16 @@ export function CoverThumb({
   loadedRef.current = loaded;
   useEffect(() => {
     const img = imgRef.current;
-    if (img?.complete && img.naturalWidth > 0 && !loadedRef.current) {
+    if (img?.complete && img.naturalWidth > 0) {
       if (posterUrl) loadedUrls.add(posterUrl);
-      setLoaded(true);
+      setArrived(true);
+      if (!loadedRef.current) setLoaded(true);
     }
   }, [posterUrl]);
 
   // An album's cover is square: it is shown whole on the poster's ground, not cut to the frame.
   const square = kind === "music";
-  const whole = square && loaded && !failed && !!posterUrl && loadedUrls.has(posterUrl);
+  const whole = square && arrived && !failed;
 
   return (
     <div
@@ -217,6 +221,7 @@ export function CoverThumb({
           onLoad={() => {
             loadedUrls.add(posterUrl);
             setLoaded(true);
+            setArrived(true);
           }}
           onError={() => setFailed(true)}
           referrerPolicy="no-referrer"
