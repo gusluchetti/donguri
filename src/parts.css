@@ -332,21 +332,20 @@
   [data-kind="game"] {
     --kind: var(--color-game);
   }
-  /* The later kinds: each takes its color once the tokens have one; until then, plain ink. */
-  [data-kind="book"] {
-    --kind: var(--color-book, currentColor);
-  }
   [data-kind="manga"] {
-    --kind: var(--color-manga, currentColor);
+    --kind: var(--color-manga);
+  }
+  [data-kind="book"] {
+    --kind: var(--color-book);
   }
   [data-kind="comic"] {
-    --kind: var(--color-comic, currentColor);
+    --kind: var(--color-comic);
   }
-  [data-kind="album"] {
-    --kind: var(--color-album, currentColor);
+  [data-kind="music"] {
+    --kind: var(--color-music);
   }
   [data-kind="podcast"] {
-    --kind: var(--color-podcast, currentColor);
+    --kind: var(--color-podcast);
   }
   .kind {
     font-weight: 700;

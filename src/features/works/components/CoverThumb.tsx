@@ -13,23 +13,19 @@ const onServer = () => false;
 
 /** A media type as pages name it, as one of the kinds a poster knows. */
 function kindOf(mediaType: string | undefined): PosterKind {
-  const kind = mediaType === "tv_series" ? "tv" : mediaType;
+  const kind = mediaType === "tv_series" ? "tv" : mediaType === "album" ? "music" : mediaType;
   return (POSTER_KINDS as readonly string[]).includes(kind ?? "") ? (kind as PosterKind) : "movie";
 }
 
-/**
- * A kind's color in the page's tokens, as six digits. A kind the tokens have no color for yet
- * is drawn in the movie color, so adding `--color-<kind>` to the tokens is all it takes.
- */
+/** A kind's color in the page's tokens, as six digits: change the token and the posters follow. */
 function stampOf(kind: PosterKind): string {
-  const style = getComputedStyle(document.documentElement);
-  const read = (name: string) =>
-    style
-      .getPropertyValue(`--color-${name}`)
+  return (
+    getComputedStyle(document.documentElement)
+      .getPropertyValue(`--color-${kind}`)
       .trim()
       // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
-      .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
-  return read(kind) || read("movie");
+      .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3")
+  );
 }
 
 /**
@@ -157,8 +153,7 @@ export function CoverThumb({
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
         // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
         background:
-          spec?.ground ??
-          `color-mix(in oklch, var(--color-${kind}, var(--color-movie)) 35%, var(--color-bg))`,
+          spec?.ground ?? `color-mix(in oklch, var(--color-${kind}) 35%, var(--color-bg))`,
         transition: fadeIn ? "background-color 220ms ease-out" : undefined,
       }}
     >
