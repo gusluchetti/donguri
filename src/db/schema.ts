@@ -420,11 +420,11 @@ export const workPopularity = pgTable(
   },
   // These serve listWorkRows, one for each order it offers, for every kind together, for one
   // kind, and for anime; its "order by" must name the columns as the index does ("desc nulls
-  // last") to use them. The lists of one kind leave the id out: a tie is sorted as it is read.
+  // last") to use them. None holds the work's id, which is long: a tie is sorted as it is read.
   (table) => [
-    index("idx_work_popularity_score").on(table.score.desc(), table.workId),
-    index("idx_work_popularity_newest").on(table.year.desc(), table.score.desc(), table.workId),
-    index("idx_work_popularity_oldest").on(table.year, table.score.desc(), table.workId),
+    index("idx_work_popularity_score").on(table.score.desc()),
+    index("idx_work_popularity_newest").on(table.year.desc(), table.score.desc()),
+    index("idx_work_popularity_oldest").on(table.year, table.score.desc()),
     index("idx_work_popularity_kind_score").on(table.kind, table.score.desc()),
     index("idx_work_popularity_kind_newest").on(table.kind, table.year.desc(), table.score.desc()),
     index("idx_work_popularity_kind_oldest").on(table.kind, table.year, table.score.desc()),
