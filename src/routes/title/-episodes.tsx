@@ -139,6 +139,8 @@ export function Seasons({
   const [picked, setPicked] = useState<number | null>();
   const [all, setAll] = useState(false);
 
+  // A podcast has no seasons: its feed's episodes are one run.
+  const oneRun = seasons.length === 1 && seasons[0].dataSource === "feed";
   const started = Object.keys(watched).length > 0;
   const current = started ? (nextEpisode(seasons, watched)?.season ?? null) : null;
   const open = onWatchedChange ? (picked === undefined ? current : picked) : null;
@@ -163,12 +165,12 @@ export function Seasons({
           )
         }
       >
-        Seasons
+        {oneRun ? "Episodes" : "Seasons"}
       </SectionHeading>
       <table className="rt tight">
         <thead>
           <tr>
-            <th>Season</th>
+            <th>{oneRun ? "Run" : "Season"}</th>
             <th className="num">Episodes</th>
             {onWatchedChange && <th>Watched</th>}
           </tr>

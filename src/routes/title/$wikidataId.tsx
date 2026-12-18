@@ -208,8 +208,10 @@ function buildMetaParts(data: Work): Fact[] {
   if (subkind) parts.push({ text: subkind });
   if (data.volumeCount && data.volumeCount > 1) parts.push({ text: `${data.volumeCount} volumes` });
   if (data.seasonCount) parts.push({ text: `${data.seasonCount} seasons` });
-  if (data.episodeCount && data.episodeCount > 1)
-    parts.push({ text: `${data.episodeCount} episodes` });
+  // A podcast's feed knows its episodes better than Wikidata's count does.
+  const fromFeed = data.seasons.find((season) => season.dataSource === "feed")?.episodeCount;
+  const episodes = fromFeed ?? data.episodeCount;
+  if (episodes && episodes > 1) parts.push({ text: `${episodes} episodes` });
   if (data.ageRatings.length > 0)
     parts.push({ text: data.ageRatings[0], more: data.ageRatings.slice(1) });
   return parts;
@@ -399,7 +401,9 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
               )}
               {isTv && !hasSeasons && (
                 <section className="mt-6">
-                  <SectionHeading>Seasons</SectionHeading>
+                  <SectionHeading>
+                    {data.mediaType === "podcast" ? "Episodes" : "Seasons"}
+                  </SectionHeading>
                   <p className="meta m-0 py-2">No episode list yet.</p>
                 </section>
               )}
