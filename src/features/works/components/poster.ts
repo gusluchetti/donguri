@@ -139,7 +139,7 @@ const SHAPE: Record<PosterKind, Shape> = {
 
 /** Every number a poster can be tuned by. A change here changes every poster. */
 export const POSTER = {
-  /** Degrees of hue a genre may move the stamp color. Movie and anime stamps sit close. */
+  /** Degrees of hue a genre may move the stamp color. Siblings sit close: movie and TV, anime and manga. */
   spread: 49,
   /** The light from above: how strong the sheen at the top and the shade at the foot are. */
   soft: 1,
