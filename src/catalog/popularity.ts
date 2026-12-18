@@ -150,6 +150,10 @@ export async function rescore(): Promise<Counts> {
         returning 1
       )
       select count(*)::int as "searchRows" from written`);
+    await tx.execute(sql`
+      update work_search_words s set rank = ${searchRankSql}
+      from work_popularity p
+      where p.work_id = s.work_id and s.rank <> ${searchRankSql}`);
     const [{ total }] = await tx.select({ total: sql<number>`count(*)::int` }).from(works);
     return { scored: total, scoresMoved: moved.length, searchRows };
   });
@@ -365,6 +369,6 @@ export async function popularityStage(options: StageOptions): Promise<Counts> {
     };
   }
   const scored = await rescore();
-  await db.execute(sql`analyze work_popularity, work_search`);
+  await db.execute(sql`analyze work_popularity, work_search, work_search_words`);
   return { qrank: latest.version, ...loaded, ...scored };
 }

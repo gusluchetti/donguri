@@ -1,11 +1,12 @@
 /**
  * Title search over `work_search`.
  *
- * Two steps, cheapest first:
+ * Three steps, cheapest first:
  *   1. exact and prefix matches on btree indexes, which is what type-ahead needs most;
- *   2. trigram matches (typos, words from the middle of a title), only when step 1 found
- *      next to nothing.
- * Both read only the narrow search table; the caller joins the few resulting ids to `works`.
+ *   2. for one typed word, titles with that word after their first, from `work_search_words`;
+ *   3. trigram matches (typos, a phrase from the middle of a title), only when the steps
+ *      before found next to nothing.
+ * All read only the narrow search tables; the caller joins the few resulting ids to `works`.
  *
  * Shorthand rows (abbreviations, collection names) match only a query equal to them, and rank
  * with prefix matches, never as an exact title.
@@ -107,8 +108,43 @@ function fuzzyQuery(key: string, filter: SearchFilter, limit: number): SQL {
     limit ${limit}`;
 }
 
+/** Titles with the typed word after their first word, best known first. */
+function wordQuery(key: string, filter: SearchFilter, limit: number): SQL {
+  return sql`
+    select work_id, rank from work_search_words
+    where word = ${key} ${filters(filter)}
+    order by rank desc nulls last
+    limit ${limit}`;
+}
+
+/**
+ * Write again the word rows of some works, or of every work, from their search rows. Call it
+ * after a work's search rows are written.
+ */
+export async function refreshSearchWords(
+  db: Pick<Db, "execute">,
+  workIds: string[] | "all",
+): Promise<void> {
+  if (workIds !== "all" && workIds.length === 0) return;
+  const these =
+    workIds === "all"
+      ? sql`true`
+      : sql`work_id in (${sql.join(
+          workIds.map((id) => sql`${id}`),
+          sql`, `,
+        )})`;
+  await db.execute(sql`delete from work_search_words where ${these}`);
+  await db.execute(sql`
+    insert into work_search_words (work_id, word, kind, is_anime, rank)
+    select distinct on (s.work_id, t.word) s.work_id, t.word, s.kind, s.is_anime, s.rank
+    from work_search s, unnest(string_to_array(s.term, ' ')) with ordinality as t(word, place)
+    where not s.shorthand and t.place > 1
+      and char_length(t.word) >= ${sql.raw(String(MIN_FUZZY_LENGTH))} and ${these}
+    order by s.work_id, t.word`);
+}
+
 /** Called with each statement a search runs, so the benchmark can inspect its query plan. */
-export type SearchTrace = (step: "prefix" | "fuzzy", statement: SQL) => void;
+export type SearchTrace = (step: "prefix" | "word" | "fuzzy", statement: SQL) => void;
 
 /** Work ids matching `query`, best first. Empty when the query has nothing searchable. */
 export async function searchWorkIds(
@@ -128,40 +164,68 @@ export async function searchWorkIds(
       : prefixQuery(key, filter, limit);
   trace?.("prefix", prefixStatement);
   const prefix = await db.execute<{ work_id: string; rank: number; tier: number }>(prefixStatement);
-  const full = prefix.length >= limit;
-  // Several words that already match the start of some titles: the user is still typing one of
-  // them, and the trigram scan (the expensive step) would only add guesses.
-  const midTitle = key.includes(" ") && prefix.length >= ENOUGH_PREFIX_HITS;
-  if (full || midTitle || length < MIN_FUZZY_LENGTH) return prefix.map((row) => row.work_id);
+  if (length < MIN_FUZZY_LENGTH) return prefix.map((row) => row.work_id);
+
+  // One typed word: the titles that have it after their first word, by a plain lookup.
+  const several = key.includes(" ");
+  let words: { work_id: string; rank: number; similarity: number }[] = [];
+  if (!several) {
+    const wordStatement = wordQuery(key, filter, limit);
+    trace?.("word", wordStatement);
+    const found = await db.execute<{ work_id: string; rank: number }>(wordStatement);
+    words = found.map((row) => ({ ...row, similarity: 1 }));
+  }
+  const hits = new Set([...prefix, ...words].map((row) => row.work_id)).size;
+  // Enough already: the user is still typing, or the word is a real one, and the trigram scan
+  // (the expensive step) would only add guesses.
+  if (hits >= (several || words.length > 0 ? ENOUGH_PREFIX_HITS : limit)) {
+    return mergeMatches(prefix, words).slice(0, limit);
+  }
 
   const fuzzyStatement = fuzzyQuery(key, filter, limit);
   trace?.("fuzzy", fuzzyStatement);
   const fuzzy = await db.execute<{ work_id: string; rank: number; similarity: number }>(
     fuzzyStatement,
   );
-  return mergeMatches(prefix, fuzzy).slice(0, limit);
+  const known = new Set(words.map((row) => row.work_id));
+  return mergeMatches(prefix, [...words, ...fuzzy.filter((row) => !known.has(row.work_id))]).slice(
+    0,
+    limit,
+  );
 }
 
 /**
- * Order: exact title, then titles that start with the query or contain it as whole words
- * (by rank, so "rings" puts The Lord of the Rings above obscure titles starting with "Rings"),
- * then near misses by similarity.
+ * How far an exact title is moved up among the others: one hundredth of the whole scale of
+ * ranks. So an exact title leads unless a title holding the words is clearly better known.
+ */
+export const EXACT_LEAD = 10_000_000;
+
+/**
+ * Order: exact titles and titles that start with the query or contain it as whole words, by
+ * rank, an exact title counting as a little better known than it is. So "it" leads with It,
+ * and "rings" with The Lord of the Rings, above titles that are only "Rings" and little known.
+ * Then near misses by similarity.
  */
 export function mergeMatches(
   prefix: { work_id: string; rank: number; tier: number }[],
   fuzzy: { work_id: string; rank: number; similarity: number }[],
 ): string[] {
-  const byRank = (a: { rank: number; work_id: string }, b: { rank: number; work_id: string }) =>
-    b.rank - a.rank || (a.work_id < b.work_id ? -1 : 1);
+  type Placed = { rank: number; work_id: string; lead: number };
+  const byRank = (a: Placed, b: Placed) =>
+    b.rank + b.lead - (a.rank + a.lead) || b.lead - a.lead || (a.work_id < b.work_id ? -1 : 1);
   const seen = new Set(prefix.map((row) => row.work_id));
   const others = fuzzy.filter((row) => !seen.has(row.work_id));
   const wholeWords = others.filter((row) => Number(row.similarity) >= 0.999);
   const nearMisses = others.filter((row) => Number(row.similarity) < 0.999);
-  return [
-    ...prefix.filter((row) => Number(row.tier) === 0).sort(byRank),
-    ...[...prefix.filter((row) => Number(row.tier) !== 0), ...wholeWords].sort(byRank),
-    ...nearMisses,
-  ].map((row) => row.work_id);
+  const placed: Placed[] = [
+    ...prefix.map((row) => ({
+      work_id: row.work_id,
+      rank: Number(row.rank),
+      lead: Number(row.tier) === 0 ? EXACT_LEAD : 0,
+    })),
+    ...wholeWords.map((row) => ({ work_id: row.work_id, rank: Number(row.rank), lead: 0 })),
+  ];
+  return [...placed.sort(byRank), ...nearMisses].map((row) => row.work_id);
 }
 
 /** Every distinct search term for a work: its titles reduced with `searchKey`. */

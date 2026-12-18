@@ -460,6 +460,31 @@ export const workSearch = pgTable(
 );
 
 /**
+ * The words of each title after its first, one row per work and word, kept from `work_search`
+ * (see `refreshSearchWords`). "rings" finds The Lord of the Rings here by a plain lookup, best
+ * known first, where the trigram index would have to open every row that looks like the word.
+ * A title's first word needs no row: the prefix step finds it.
+ */
+export const workSearchWords = pgTable(
+  "work_search_words",
+  {
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    word: text("word").notNull(),
+    kind: text("kind", { enum: WORK_KINDS }).notNull(),
+    isAnime: boolean("is_anime").notNull().default(false),
+    rank: integer("rank").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workId, table.word] }),
+    index("idx_work_search_words_word").on(table.word, table.rank.desc()),
+    // With a kind chosen, so a common word in a small kind is still read in order.
+    index("idx_work_search_words_kind").on(table.word, table.kind, table.rank.desc()),
+  ],
+);
+
+/**
  * Items Wikidata merged into another. Library entries follow a merge through this table, and
  * a link to the old id can be sent on to the new one.
  */
