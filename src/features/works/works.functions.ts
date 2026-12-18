@@ -48,6 +48,8 @@ export function resolvePoster<T extends { posterUrl: string | null }>(
 
 /** What getWork returns (written out to break circular inference). */
 type WorkDetail = WorkView & {
+  /** A podcast whose feed is being read for the first time: its episodes are on their way. */
+  feedReading: boolean;
   tags: { id: string; name: string; kind: TagKind }[];
   entities: EntityGroup[];
   /** The opening of the English Wikipedia article, and the article it is from. */
@@ -139,9 +141,11 @@ export const getWork = createServerFn({ method: "GET" })
     const found = await getWorkWithIds(data.wikidataId);
     if (!found) return null;
     // A podcast's episodes come from its own feed, read the first time its page is opened.
-    if (found.work.kind === "podcast") await ensureFeed(found.work.wikidataId);
+    // The page does not wait for the show's host: it opens now and asks again while that runs.
+    const feedReading = found.work.kind === "podcast" && (await ensureFeed(found.work.wikidataId));
     return {
       ...toWorkView(found.work, found.externalIds),
+      feedReading,
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),
       summary: await summaryOf(found.work.wikidataId),
