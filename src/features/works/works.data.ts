@@ -40,8 +40,9 @@ export async function listWorkRows(
 ): Promise<WorkPage> {
   const { year, score, workId } = workPopularity;
   const conditions: (SQL | undefined)[] = [];
-  if (filter.kind) conditions.push(eq(works.kind, filter.kind));
-  if (filter.anime !== undefined) conditions.push(eq(works.isAnime, filter.anime));
+  // The kind is read beside the score, where the indexes for one kind's lists have it.
+  if (filter.kind) conditions.push(eq(workPopularity.kind, filter.kind));
+  if (filter.anime !== undefined) conditions.push(eq(workPopularity.isAnime, filter.anime));
   if (sort === "newest") conditions.push(lte(year, new Date().getUTCFullYear()));
   if (sort === "oldest") conditions.push(isNotNull(year));
   if (sort !== "popular") conditions.push(isNotNull(score));
