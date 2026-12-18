@@ -1,6 +1,6 @@
 # donguri
 
-A media catalog powered by Wikidata — track movies, TV series, anime, and games.
+A media catalog powered by Wikidata — track movies, TV, anime, games, books, manga, comics, albums and podcasts.
 
 **Stack**: TanStack Start (React SSR) + Drizzle ORM + Postgres, on one VM with Docker Compose (see `deploy/`)
 

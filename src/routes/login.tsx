@@ -13,7 +13,8 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Sign in to donguri with Bluesky, Google or GitHub." },
       ...ogTags({
         title: pageTitle("Sign in"),
-        description: "Sign in with Bluesky, Google or GitHub to track movies, TV, anime and games.",
+        description:
+          "Sign in with Bluesky, Google or GitHub to track movies, TV, anime, games, books, manga, comics, albums and podcasts.",
         path: "/login",
       }),
     ],

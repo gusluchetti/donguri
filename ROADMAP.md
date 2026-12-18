@@ -1,6 +1,6 @@
 # roadmap
 
-donguri tracks movies, TV, anime and games in one catalog that stays yours.
+donguri tracks movies, TV, anime, games, books, manga, comics, albums and podcasts in one catalog that stays yours.
 
 ## What we hold to
 

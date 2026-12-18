@@ -26,7 +26,9 @@ export function Landing() {
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
-        <h1 className="page-title">One catalog for movies, TV, anime and games</h1>
+        <h1 className="page-title">
+          One catalog for movies, TV, anime, games, books, manga, comics, albums and podcasts
+        </h1>
         <p className="m-0 mt-1 mb-3 max-w-[640px] text-ink-2">
           Keep what you watch and play in one place, rate it from 0 to 100, and keep a list of what
           is next.
