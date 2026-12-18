@@ -3,7 +3,8 @@
  *
  * Three steps, cheapest first:
  *   1. exact and prefix matches on btree indexes, which is what type-ahead needs most;
- *   2. for one typed word, titles with that word after their first, from `work_search_words`;
+ *   2. titles with the typed word after their first, and works by somebody of that name
+ *      ("nolan", "tame impala"), from `work_search_words`;
  *   3. trigram matches (typos, a phrase from the middle of a title), only when the steps
  *      before found next to nothing.
  * All read only the narrow search tables; the caller joins the few resulting ids to `works`.
@@ -108,7 +109,10 @@ function fuzzyQuery(key: string, filter: SearchFilter, limit: number): SQL {
     limit ${limit}`;
 }
 
-/** Titles with the typed word after their first word, best known first. */
+/**
+ * Titles with the typed word after their first word, and works by somebody whose name is what
+ * was typed or has it as a word, best known first.
+ */
 function wordQuery(key: string, filter: SearchFilter, limit: number): SQL {
   return sql`
     select work_id, rank from work_search_words
@@ -118,21 +122,68 @@ function wordQuery(key: string, filter: SearchFilter, limit: number): SQL {
 }
 
 /**
- * Write again the word rows of some works, or of every work, from their search rows. Call it
- * after a work's search rows are written.
+ * The roles that make a work somebody's: typing their name finds it. Not the cast, whose names
+ * would outnumber everything else and bury the titles a word was typed for.
+ */
+export const NAMED_ROLES = ["director", "creator", "author", "illustrator", "performer", "host"];
+const NAMED_ROLES_SQL = sql.raw(NAMED_ROLES.map((role) => `'${role}'`).join(", "));
+/** Names sent to the database in one statement. */
+const NAMES_PER_STATEMENT = 5000;
+
+function among(workIds: string[]): SQL {
+  return sql`(${sql.join(
+    workIds.map((id) => sql`${id}`),
+    sql`, `,
+  )})`;
+}
+
+/**
+ * Add the word rows that lead from these people's names to their works: one for the whole
+ * name ("tame impala") and one for each word of it ("nolan"). With `workIds`, only for those
+ * works. Call it when a person is first named, and after a work's links to people are written.
+ */
+export async function addNameWords(
+  db: Pick<Db, "execute">,
+  people: { wikidataId: string; name: string | null }[],
+  workIds?: string[],
+): Promise<void> {
+  const named = people
+    .map((person) => ({ id: person.wikidataId, key: searchKey(person.name ?? "").slice(0, 200) }))
+    .filter((person) => person.key && /^Q\d+$/.test(person.id));
+  for (let at = 0; at < named.length; at += NAMES_PER_STATEMENT) {
+    const batch = named.slice(at, at + NAMES_PER_STATEMENT);
+    // Two text[] parameters, however many names: the arrays are written out as literals.
+    const ids = `{${batch.map((person) => person.id).join(",")}}`;
+    const keys = `{${batch.map((person) => `"${person.key}"`).join(",")}}`;
+    await db.execute(sql`
+      insert into work_search_words (work_id, word, kind, is_anime, rank)
+      select distinct on (w.id, t.word) w.id, t.word, w.kind, w.is_anime,
+             coalesce((select max(s.rank) from work_search s where s.work_id = w.id), 0)
+      from unnest(${ids}::text[], ${keys}::text[]) as n(entity_id, key)
+      join work_entities e
+        on e.entity_wikidata_id = n.entity_id and e.role in (${NAMED_ROLES_SQL})
+      join works w on w.wikidata_id = e.work_wikidata_id
+      cross join lateral (
+        select n.key as word union select unnest(string_to_array(n.key, ' '))
+      ) t
+      where char_length(t.word) >= ${sql.raw(String(MIN_FUZZY_LENGTH))}
+        ${workIds ? sql`and w.id in ${among(workIds)}` : sql``}
+      order by w.id, t.word
+      on conflict do nothing`);
+  }
+}
+
+/**
+ * Write again the word rows of some works, or of every work: from their search rows, and from
+ * the names of the people they are by. Call it after a work's search rows and its links to
+ * people are written.
  */
 export async function refreshSearchWords(
   db: Pick<Db, "execute">,
   workIds: string[] | "all",
 ): Promise<void> {
   if (workIds !== "all" && workIds.length === 0) return;
-  const these =
-    workIds === "all"
-      ? sql`true`
-      : sql`work_id in (${sql.join(
-          workIds.map((id) => sql`${id}`),
-          sql`, `,
-        )})`;
+  const these = workIds === "all" ? sql`true` : sql`work_id in ${among(workIds)}`;
   await db.execute(sql`delete from work_search_words where ${these}`);
   await db.execute(sql`
     insert into work_search_words (work_id, word, kind, is_anime, rank)
@@ -141,6 +192,13 @@ export async function refreshSearchWords(
     where not s.shorthand and t.place > 1
       and char_length(t.word) >= ${sql.raw(String(MIN_FUZZY_LENGTH))} and ${these}
     order by s.work_id, t.word`);
+  const people = await db.execute<{ wikidataId: string; name: string | null }>(sql`
+    select n.wikidata_id as "wikidataId", n.name from entities n
+    where n.name is not null and exists (
+      select 1 from work_entities e ${workIds === "all" ? sql`` : sql`join works w on w.wikidata_id = e.work_wikidata_id`}
+      where e.entity_wikidata_id = n.wikidata_id and e.role in (${NAMED_ROLES_SQL})
+        ${workIds === "all" ? sql`` : sql`and w.id in ${among(workIds)}`})`);
+  await addNameWords(db, [...people], workIds === "all" ? undefined : workIds);
 }
 
 /** Called with each statement a search runs, so the benchmark can inspect its query plan. */
@@ -166,15 +224,13 @@ export async function searchWorkIds(
   const prefix = await db.execute<{ work_id: string; rank: number; tier: number }>(prefixStatement);
   if (length < MIN_FUZZY_LENGTH) return prefix.map((row) => row.work_id);
 
-  // One typed word: the titles that have it after their first word, by a plain lookup.
+  // The titles that have the typed word after their first, and the works of somebody of that
+  // name, by a plain lookup. Several typed words can only be a whole name.
   const several = key.includes(" ");
-  let words: { work_id: string; rank: number; similarity: number }[] = [];
-  if (!several) {
-    const wordStatement = wordQuery(key, filter, limit);
-    trace?.("word", wordStatement);
-    const found = await db.execute<{ work_id: string; rank: number }>(wordStatement);
-    words = found.map((row) => ({ ...row, similarity: 1 }));
-  }
+  const wordStatement = wordQuery(key, filter, limit);
+  trace?.("word", wordStatement);
+  const found = await db.execute<{ work_id: string; rank: number }>(wordStatement);
+  const words = found.map((row) => ({ ...row, similarity: 1 }));
   const hits = new Set([...prefix, ...words].map((row) => row.work_id)).size;
   // Enough already: the user is still typing, or the word is a real one, and the trigram scan
   // (the expensive step) would only add guesses.
