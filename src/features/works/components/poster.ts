@@ -163,7 +163,7 @@ export const POSTER_KINDS = [
   "book",
   "manga",
   "comic",
-  "album",
+  "music",
   "podcast",
 ] as const;
 export type PosterKind = (typeof POSTER_KINDS)[number];
@@ -177,7 +177,7 @@ const SHAPE: Record<PosterKind, Shape> = {
   book: "lines",
   manga: "slashes",
   comic: "dots",
-  album: "squares",
+  music: "squares",
   podcast: "lines",
 };
 

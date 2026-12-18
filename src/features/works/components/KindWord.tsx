@@ -1,6 +1,9 @@
 import { mediaTypeLabel } from "~/features/works/works.format";
 
-/** The design's kinds, from the app's media types ("tv_series" is the kind "tv"). */
+/**
+ * The design's kinds, from the app's media types: "tv_series" is the kind "tv", and an album
+ * wears the color of music.
+ */
 const KIND: Record<string, string> = {
   movie: "movie",
   tv_series: "tv",
@@ -9,7 +12,7 @@ const KIND: Record<string, string> = {
   book: "book",
   manga: "manga",
   comic: "comic",
-  album: "album",
+  album: "music",
   podcast: "podcast",
 };
 
