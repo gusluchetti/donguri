@@ -5,8 +5,8 @@
  *   1. exact and prefix matches on btree indexes, which is what type-ahead needs most;
  *   2. titles with the typed word after their first, and works by somebody of that name
  *      ("nolan", "tame impala"), from `work_search_words`;
- *   3. trigram matches (typos, a phrase from the middle of a title), only when the steps
- *      before found next to nothing.
+ *   3. trigram matches (typos, a phrase from the middle of a title), and the works of people
+ *      whose name is nearly what was typed, only when the steps before found next to nothing.
  * All read only the narrow search tables; the caller joins the few resulting ids to `works`.
  *
  * Shorthand rows (abbreviations, collection names) match only a query equal to them, and rank
@@ -122,11 +122,16 @@ function wordQuery(key: string, filter: SearchFilter, limit: number): SQL {
 }
 
 /**
- * The roles that make a work somebody's: typing their name finds it. Not the cast, whose names
- * would outnumber everything else and bury the titles a word was typed for.
+ * Whose name finds a work. The people who made it are found by any word of their name
+ * ("nolan"); the people in it only by their whole name ("tom hanks"). A film has dozens of
+ * actors: by single words they would bury the titles the word was typed for, "tom" leading
+ * with every film that has a Tom in it.
  */
-export const NAMED_ROLES = ["director", "creator", "author", "illustrator", "performer", "host"];
-const NAMED_ROLES_SQL = sql.raw(NAMED_ROLES.map((role) => `'${role}'`).join(", "));
+const MAKER_ROLES = ["director", "creator", "author", "illustrator", "performer", "host"];
+const CAST_ROLES = ["cast", "voice"];
+export const NAMED_ROLES = [...MAKER_ROLES, ...CAST_ROLES];
+const roleList = (roles: string[]) => sql.raw(roles.map((role) => `'${role}'`).join(", "));
+const NAMED_ROLES_SQL = roleList(NAMED_ROLES);
 /** Names sent to the database in one statement. */
 const NAMES_PER_STATEMENT = 5000;
 
@@ -139,7 +144,8 @@ function among(workIds: string[]): SQL {
 
 /**
  * Add the word rows that lead from these people's names to their works: one for the whole
- * name ("tame impala") and one for each word of it ("nolan"). With `workIds`, only for those
+ * name ("tame impala") and, for the people who made the work, one for each word of it ("nolan").
+ * With `workIds`, only for those
  * works. Call it when a person is first named, and after a work's links to people are written.
  */
 export async function addNameWords(
@@ -155,6 +161,14 @@ export async function addNameWords(
     // Two text[] parameters, however many names: the arrays are written out as literals.
     const ids = `{${batch.map((person) => person.id).join(",")}}`;
     const keys = `{${batch.map((person) => `"${person.key}"`).join(",")}}`;
+    // The name as typed queries are compared with it, kept for whoever has a role that counts.
+    await db.execute(sql`
+      update entities p set search_key = n.key
+      from unnest(${ids}::text[], ${keys}::text[]) as n(entity_id, key)
+      where p.wikidata_id = n.entity_id and p.search_key is distinct from n.key
+        and exists (
+          select 1 from work_entities e
+          where e.entity_wikidata_id = n.entity_id and e.role in (${NAMED_ROLES_SQL}))`);
     await db.execute(sql`
       insert into work_search_words (work_id, word, kind, is_anime, rank)
       select distinct on (w.id, t.word) w.id, t.word, w.kind, w.is_anime,
@@ -164,13 +178,47 @@ export async function addNameWords(
         on e.entity_wikidata_id = n.entity_id and e.role in (${NAMED_ROLES_SQL})
       join works w on w.wikidata_id = e.work_wikidata_id
       cross join lateral (
-        select n.key as word union select unnest(string_to_array(n.key, ' '))
+        select n.key as word
+        union
+        select part from unnest(string_to_array(n.key, ' ')) as part
+        where e.role in (${roleList(MAKER_ROLES)})
       ) t
       where char_length(t.word) >= ${sql.raw(String(MIN_FUZZY_LENGTH))}
         ${workIds ? sql`and w.id in ${among(workIds)}` : sql``}
       order by w.id, t.word
       on conflict do nothing`);
   }
+}
+
+/** A name shorter than this is not set right: too few letters to tell names apart. */
+const MIN_NAME_LENGTH = 5;
+/** How many names a slip may be read as. */
+const NAMES_TRIED = 3;
+
+/**
+ * The works of the people whose name is nearly what was typed: a slip ("ton hanks") or a name
+ * not yet finished ("tame imp"). The few nearest names are found in `entities`, a small table,
+ * and each leads to its works by the same lookup as a name typed right.
+ */
+function nearNameQuery(key: string, filter: SearchFilter, limit: number): SQL {
+  return sql`
+    select w.work_id, w.rank, n.similarity
+    from (
+      select search_key, max(similarity(search_key, ${key})) as similarity
+      from entities
+      where search_key % ${key}
+      group by search_key
+      order by similarity desc, search_key
+      limit ${NAMES_TRIED}
+    ) n
+    cross join lateral (
+      select work_id, rank from work_search_words
+      where word = n.search_key ${filters(filter)}
+      order by rank desc nulls last
+      limit ${limit}
+    ) w
+    order by n.similarity desc, w.rank desc, w.work_id
+    limit ${limit}`;
 }
 
 /**
@@ -184,7 +232,12 @@ export async function refreshSearchWords(
 ): Promise<void> {
   if (workIds !== "all" && workIds.length === 0) return;
   const these = workIds === "all" ? sql`true` : sql`work_id in ${among(workIds)}`;
-  await db.execute(sql`delete from work_search_words where ${these}`);
+  // Every row at once is emptied, not deleted: nothing is left behind for the table to carry.
+  await db.execute(
+    workIds === "all"
+      ? sql`truncate work_search_words`
+      : sql`delete from work_search_words where ${these}`,
+  );
   await db.execute(sql`
     insert into work_search_words (work_id, word, kind, is_anime, rank)
     select distinct on (s.work_id, t.word) s.work_id, t.word, s.kind, s.is_anime, s.rank
@@ -202,7 +255,7 @@ export async function refreshSearchWords(
 }
 
 /** Called with each statement a search runs, so the benchmark can inspect its query plan. */
-export type SearchTrace = (step: "prefix" | "word" | "fuzzy", statement: SQL) => void;
+export type SearchTrace = (step: "prefix" | "word" | "fuzzy" | "name", statement: SQL) => void;
 
 /** Work ids matching `query`, best first. Empty when the query has nothing searchable. */
 export async function searchWorkIds(
@@ -224,8 +277,8 @@ export async function searchWorkIds(
   const prefix = await db.execute<{ work_id: string; rank: number; tier: number }>(prefixStatement);
   if (length < MIN_FUZZY_LENGTH) return prefix.map((row) => row.work_id);
 
-  // The titles that have the typed word after their first, and the works of somebody of that
-  // name, by a plain lookup. Several typed words can only be a whole name.
+  // The titles that have the typed word after their first, and the works somebody of that name
+  // made or is in, by a plain lookup. Several typed words can only be a whole name.
   const several = key.includes(" ");
   const wordStatement = wordQuery(key, filter, limit);
   trace?.("word", wordStatement);
@@ -238,16 +291,30 @@ export async function searchWorkIds(
     return mergeMatches(prefix, words).slice(0, limit);
   }
 
+  // Near misses: titles typed with a slip, and names typed with one, asked for together.
+  type Near = { work_id: string; rank: number; similarity: number };
   const fuzzyStatement = fuzzyQuery(key, filter, limit);
   trace?.("fuzzy", fuzzyStatement);
-  const fuzzy = await db.execute<{ work_id: string; rank: number; similarity: number }>(
-    fuzzyStatement,
-  );
+  const nameStatement = length >= MIN_NAME_LENGTH ? nearNameQuery(key, filter, limit) : null;
+  if (nameStatement) trace?.("name", nameStatement);
+  const [fuzzy, names] = await Promise.all([
+    db.execute<Near>(fuzzyStatement),
+    nameStatement ? db.execute<Near>(nameStatement) : [],
+  ]);
   const known = new Set(words.map((row) => row.work_id));
-  return mergeMatches(prefix, [...words, ...fuzzy.filter((row) => !known.has(row.work_id))]).slice(
-    0,
-    limit,
+  const near = new Map<string, Near>();
+  for (const row of [...fuzzy, ...names]) {
+    const best = near.get(row.work_id);
+    // A name matched as a whole is no whole word of a title: it stays a near miss.
+    const similarity = Math.min(Number(row.similarity), 0.99);
+    if (!known.has(row.work_id) && (!best || similarity > best.similarity)) {
+      near.set(row.work_id, { ...row, similarity });
+    }
+  }
+  const nearest = [...near.values()].sort(
+    (a, b) => b.similarity - a.similarity || Number(b.rank) - Number(a.rank),
   );
+  return mergeMatches(prefix, [...words, ...nearest]).slice(0, limit);
 }
 
 /**

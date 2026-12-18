@@ -25,8 +25,11 @@ export function getDb() {
       connect_timeout: 30,
       ssl: isLocal ? undefined : "require",
       prepare: false,
-      // Used by the `<%` operator in works.search.ts (FUZZY_THRESHOLD).
-      connection: { "pg_trgm.word_similarity_threshold": "0.5" },
+      // Used by the `<%` and `%` operators in works.search.ts (FUZZY_THRESHOLD).
+      connection: {
+        "pg_trgm.word_similarity_threshold": "0.5",
+        "pg_trgm.similarity_threshold": "0.5",
+      },
     });
     _db = drizzle(client, { schema });
   }

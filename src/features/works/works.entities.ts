@@ -3,11 +3,13 @@ import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb } from "~/db";
 import { ENTITY_ROLES, entities, workEntities } from "~/db/schema";
 
-/** Cast and voice cast are stored to match titles by who is in them; the page lists neither. */
-export type EntityRole = Exclude<(typeof ENTITY_ROLES)[number], "cast" | "voice">;
-const LISTED_ROLES = ENTITY_ROLES.filter(
-  (role): role is EntityRole => role !== "cast" && role !== "voice",
-);
+export type EntityRole = (typeof ENTITY_ROLES)[number];
+/** The page lists the cast after everyone else who made the work. */
+const LISTED_ROLES: EntityRole[] = [
+  ...ENTITY_ROLES.filter((role) => role !== "cast" && role !== "voice"),
+  "cast",
+  "voice",
+];
 export interface EntityGroup {
   role: EntityRole;
   items: { id: string; name: string }[];

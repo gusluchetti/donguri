@@ -339,10 +339,21 @@ export const ENTITY_ROLES = [
  * A person, place, subject or company that works point at: any Wikidata item, known here
  * only by its name. A null name means Wikidata was asked and has none we can show.
  */
-export const entities = pgTable("entities", {
-  wikidataId: text("wikidata_id").primaryKey(),
-  name: text("name"),
-});
+export const entities = pgTable(
+  "entities",
+  {
+    wikidataId: text("wikidata_id").primaryKey(),
+    name: text("name"),
+    /**
+     * The name as search reads it (`searchKey`), for somebody whose name finds their works; null
+     * for everything else. A name typed with a slip is set right against these.
+     */
+    searchKey: text("search_key"),
+  },
+  (table) => [
+    index("idx_entities_search_key_trgm").using("gin", table.searchKey.op("gin_trgm_ops")),
+  ],
+);
 
 /**
  * What a work points at and in which role, stored on the work that states it, in Wikidata's
