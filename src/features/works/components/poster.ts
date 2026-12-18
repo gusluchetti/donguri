@@ -155,13 +155,30 @@ const GENRE: Record<string, [number, number, number, number, number, number]> = 
 export const POSTER_GENRES = Object.keys(GENRE);
 
 /** The shape of the screen says the kind, as the color does. */
-export type PosterKind = "movie" | "tv" | "anime" | "game";
+export const POSTER_KINDS = [
+  "movie",
+  "tv",
+  "anime",
+  "game",
+  "book",
+  "manga",
+  "comic",
+  "album",
+  "podcast",
+] as const;
+export type PosterKind = (typeof POSTER_KINDS)[number];
 type Shape = "dots" | "lines" | "slashes" | "squares";
+// The five later kinds borrow a screen until the design system gives each its own.
 const SHAPE: Record<PosterKind, Shape> = {
   movie: "dots",
   tv: "lines",
   anime: "slashes",
   game: "squares",
+  book: "lines",
+  manga: "slashes",
+  comic: "dots",
+  album: "squares",
+  podcast: "lines",
 };
 
 /** Every number a poster can be tuned by. A change here changes every poster. */

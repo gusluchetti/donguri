@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { type PosterKind, type PosterSpec, posterSpec } from "./poster";
+import { POSTER_KINDS, type PosterKind, type PosterSpec, posterSpec } from "./poster";
 import { type NativeText, nativeLetters } from "./poster-native";
 
 /** Image URLs already loaded in this session: a cover that mounts again shows at once. */
@@ -11,10 +11,25 @@ const subscribeNothing = () => () => {};
 const inBrowser = () => true;
 const onServer = () => false;
 
-/** A media type as pages name it, as one of the four kinds a poster knows. */
+/** A media type as pages name it, as one of the kinds a poster knows. */
 function kindOf(mediaType: string | undefined): PosterKind {
   const kind = mediaType === "tv_series" ? "tv" : mediaType;
-  return kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie";
+  return (POSTER_KINDS as readonly string[]).includes(kind ?? "") ? (kind as PosterKind) : "movie";
+}
+
+/**
+ * A kind's color in the page's tokens, as six digits. A kind the tokens have no color for yet
+ * is drawn in the movie color, so adding `--color-<kind>` to the tokens is all it takes.
+ */
+function stampOf(kind: PosterKind): string {
+  const style = getComputedStyle(document.documentElement);
+  const read = (name: string) =>
+    style
+      .getPropertyValue(`--color-${name}`)
+      .trim()
+      // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
+      .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+  return read(kind) || read("movie");
 }
 
 /**
@@ -59,11 +74,7 @@ function specFor(
   const key = `${kind}|${width}|${year ?? ""}|${genre ?? ""}|${title}`;
   let spec = specs.get(key);
   if (spec === undefined) {
-    // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
-    const stamp = getComputedStyle(document.documentElement)
-      .getPropertyValue(`--color-${kind}`)
-      .trim()
-      .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+    const stamp = stampOf(kind);
     const drawn = /^#[0-9a-f]{6}$/i.test(stamp)
       ? posterSpec({ title, year, genre, kind }, "dark", stamp, width)
       : null;
@@ -146,7 +157,8 @@ export function CoverThumb({
         ...(isLarge ? null : { width: size, height: Math.round(size * 1.5) }),
         // Before the poster is drawn: the stamp color sunk into the page, close to the ground.
         background:
-          spec?.ground ?? `color-mix(in oklch, var(--color-${kind}) 35%, var(--color-bg))`,
+          spec?.ground ??
+          `color-mix(in oklch, var(--color-${kind}, var(--color-movie)) 35%, var(--color-bg))`,
         transition: fadeIn ? "background-color 220ms ease-out" : undefined,
       }}
     >
