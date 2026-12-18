@@ -663,6 +663,16 @@ describe("what the second enrichment reads", () => {
       expect(sao.externalIds.map((id) => id.source)).toContain("mal_manga");
     });
 
+    it("counts volumes only where Wikidata's count is in volumes", () => {
+      const verse = "Q1661";
+      const volume = "Q1238720";
+      const counted = (claims: Claim[]) =>
+        accepted("Q190192", (e) => set(e, P.PART_COUNT, claims)).volumeCount;
+      expect(counted([quantity("+12109", verse)])).toBeNull();
+      expect(counted([quantity("+48")])).toBeNull();
+      expect(counted([quantity("+135", verse), quantity("+3", volume)])).toBe(3);
+    });
+
     it("takes a manga series as a manga with its volumes and the years it ran", () => {
       const kuroko = accepted("Q482715");
       expect(kuroko).toMatchObject({

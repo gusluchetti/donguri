@@ -1,13 +1,24 @@
 /**
  * How a person likes each list shown: as a table or as posters, and with or without the picked
- * title opened beside the search results. The choices are kept in a cookie
+ * title opened beside the search results, and a podcast's episodes from the newest or the oldest.
+ * The choices are kept in a cookie
  * on the device, so the server draws the page that way from the first byte and nothing flips
  * after it loads, and so a choice made with no connection still holds.
  */
 export type ListView = "table" | "posters";
-export type Display = { catalog: ListView; search: ListView; preview: "shown" | "hidden" };
+export type Display = {
+  catalog: ListView;
+  search: ListView;
+  preview: "shown" | "hidden";
+  episodes: "newest" | "oldest";
+};
 
-export const DEFAULT_DISPLAY: Display = { catalog: "posters", search: "table", preview: "shown" };
+export const DEFAULT_DISPLAY: Display = {
+  catalog: "posters",
+  search: "table",
+  preview: "shown",
+  episodes: "newest",
+};
 export const DISPLAY_COOKIE = "donguri-display";
 /** As long as a browser will keep a cookie. */
 export const DISPLAY_MAX_AGE = 400 * 24 * 60 * 60;
@@ -17,6 +28,7 @@ const CHOICES: { [K in keyof Display]: readonly Display[K][] } = {
   catalog: ["table", "posters"],
   search: ["table", "posters"],
   preview: ["shown", "hidden"],
+  episodes: ["newest", "oldest"],
 };
 const NAMES = Object.keys(CHOICES) as (keyof Display)[];
 
