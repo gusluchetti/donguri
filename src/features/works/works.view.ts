@@ -119,6 +119,11 @@ export function toWorkView(
 }
 
 /** What the search page can be narrowed to: a kind, or anime, which is movies and TV both. */
+/** How many titles a page of search or of a list shows. */
+export const PAGE_SIZE = 50;
+/** How many pages a list goes on for; search finds fewer, two at most. */
+export const PAGES = 20;
+
 export const FILTER_TYPES = [
   "movie",
   "tv_series",

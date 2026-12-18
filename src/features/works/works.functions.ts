@@ -17,6 +17,7 @@ import { summaryOf } from "~/features/works/works.summary";
 import {
   FILTER_TYPES,
   filterForMediaType,
+  PAGES,
   toWorkView,
   WORK_SORTS,
   type WorkView,
@@ -73,7 +74,7 @@ type WorkDetail = WorkView & {
 };
 
 const ListWorksInput = z.object({
-  cursor: z.optional(z.string()),
+  page: z._default(z.number().check(z.int(), z.minimum(1), z.maximum(PAGES)), 1),
   limit: z._default(z.number().check(z.minimum(1), z.maximum(100)), 50),
   mediaType: z.optional(z.enum(FILTER_TYPES)),
   search: z.optional(z.string()),
@@ -84,24 +85,28 @@ const GetWorkInput = z.object({
   wikidataId: z.string(),
 });
 
-/**
- * List works with cursor-based pagination, optional type filter and search.
- * Browse mode: keyset pagination, best known first or by year.
- * Search mode: one capped page from the two-step search in works.search.ts.
- */
 /** A title with everything its page shows: its facts, seasons and related titles. */
 export type FullWork = NonNullable<Awaited<ReturnType<typeof getWork>>>;
 
+/**
+ * One page of works, with an optional kind and search.
+ * Browsing: best known first or by year, PAGES pages at most.
+ * Searching: the pages of the one capped answer from works.search.ts.
+ */
 export const listWorks = createServerFn({ method: "GET" })
   .validator(ListWorksInput)
   .handler(async ({ data }) => {
-    const { cursor, limit, mediaType, search, sort } = data;
+    const { page: number, limit, mediaType, search, sort } = data;
+    const at = { offset: (number - 1) * limit, limit, sort };
     const trimmedSearch = search?.trim();
     const filter = filterForMediaType(mediaType);
     const page = trimmedSearch
-      ? await searchWorkRows(trimmedSearch, filter, limit, sort)
-      : await listWorkRows(filter, { cursor, limit, sort });
-    return { items: page.items.map((work) => toWorkView(work)), nextCursor: page.nextCursor };
+      ? await searchWorkRows(trimmedSearch, filter, at)
+      : await listWorkRows(filter, at);
+    return {
+      items: page.items.map((work) => toWorkView(work)),
+      more: page.more && number < PAGES,
+    };
   });
 
 /**
