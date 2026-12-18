@@ -173,6 +173,28 @@ describe("movies: traps", () => {
     expect(film.externalIds.map((id) => id.source)).toContain("ann");
   });
 
+  it("with no English label, a work is titled in its own language, then in a kept one", () => {
+    const label = (language: string, value: string) => ({ language, value });
+    const russian = accepted("Q25188", (e) => {
+      e.labels = { fr: label("fr", "Mazeppa"), ru: label("ru", "Мазепа") };
+      set(e, P.TITLE, []);
+      set(e, P.ORIGINAL_LANGUAGE, [item("Q7737")]);
+    });
+    expect(russian.title).toBe("Мазепа");
+    expect(russian.originalTitle).toBeNull();
+
+    // No language stated: the first kept language that has a label, Japanese before French.
+    const kept = accepted("Q25188", (e) => {
+      e.labels = { fr: label("fr", "Mazeppa"), ja: label("ja", "マゼッパ") };
+      set(e, P.TITLE, []);
+      set(e, P.ORIGINAL_LANGUAGE, []);
+    });
+    expect(kept.title).toBe("マゼッパ");
+
+    // English still wins when it is there.
+    expect(accepted("Q155653").title).toBe("Spirited Away");
+  });
+
   it("rejects works with no title and works nothing else knows about", () => {
     expect(
       rejectedBy("Q25188", (e) => {

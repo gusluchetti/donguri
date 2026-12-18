@@ -158,7 +158,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
       continue;
     }
 
-    const title = bestTitle(entity);
+    const title = bestTitle(entity, refs);
     if (!title) return reject("no_title");
 
     const externalIds = Object.entries(rule.externalIds).flatMap(([source, property]) =>
@@ -406,12 +406,26 @@ function isEpisodic(entity: WikidataEntity): boolean {
   return (episodes !== null && episodes > 1) || (seasons !== null && seasons > 0);
 }
 
-/** English label, then the language-neutral label, then the work's own title claim (from v1). */
-function bestTitle(entity: WikidataEntity): string | null {
+/**
+ * English label, then the language-neutral label, then the work's own title claim (from v1).
+ * A work with none of those is still a work: it takes the label in the language it was made
+ * in, then the first label in a language we keep, so a manga known only by its Japanese name
+ * is in the catalog under that name.
+ */
+function bestTitle(entity: WikidataEntity, refs?: Refs): string | null {
+  const labels = entity.labels ?? {};
+  const languageQid = entityIds(entity, P.ORIGINAL_LANGUAGE)[0];
+  const ownLanguage = languageQid ? refs?.languages[languageQid] : undefined;
   const title =
-    entity.labels?.en?.value ??
-    entity.labels?.mul?.value ??
+    labels.en?.value ??
+    labels.mul?.value ??
     monolingualText(entity, P.TITLE)?.text ??
+    (ownLanguage ? labels[ownLanguage]?.value : undefined) ??
+    TITLE_LANGUAGES.map((language) => labels[language]?.value).find(Boolean) ??
+    Object.keys(labels)
+      .sort()
+      .map((language) => labels[language]?.value)
+      .find(Boolean) ??
     null;
   return title?.trim() || null;
 }
