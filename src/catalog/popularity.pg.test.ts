@@ -98,12 +98,10 @@ describe("popularity scores", () => {
 
     // Page by page to the end of the kind, however many games the database already holds.
     const listed: string[] = [];
-    let cursor: string | undefined;
     for (let page = 0; page < 2000; page++) {
-      const { items, nextCursor } = await listWorkRows({ kind: "game" }, { limit: 7, cursor });
+      const { items, more } = await listWorkRows({ kind: "game" }, { limit: 7, offset: page * 7 });
       listed.push(...items.map((work) => work.wikidataId));
-      if (!nextCursor) break;
-      cursor = nextCursor;
+      if (!more) break;
     }
     expect(new Set(listed).size).toBe(listed.length);
     expect(listed.filter((id) => IDS.includes(id))).toEqual([NEW_HIT, CLASSIC, OBSCURE]);
@@ -181,10 +179,7 @@ describe("popularity scores", () => {
       fixture(OBSCURE, "Zzpop Obscure", 1, 1801),
     ]);
     const first = await listWorkRows({ kind: "game" }, { limit: 2, sort: "oldest" });
-    const second = await listWorkRows(
-      { kind: "game" },
-      { limit: 2, sort: "oldest", cursor: first.nextCursor ?? undefined },
-    );
+    const second = await listWorkRows({ kind: "game" }, { limit: 2, sort: "oldest", offset: 2 });
     const listed = [...first.items, ...second.items].map((work) => work.wikidataId);
     expect(listed.slice(0, 3)).toEqual([NEW_HIT, OBSCURE, CLASSIC]);
   });
@@ -197,16 +192,14 @@ describe("popularity scores", () => {
       fixture(OBSCURE, "Zzpop Obscure", 1, thisYear),
     ]);
     const listed: string[] = [];
-    let cursor: string | undefined;
     for (let page = 0; page < 2000 && !listed.includes(OBSCURE); page++) {
-      const { items, nextCursor } = await listWorkRows(
+      const { items, more } = await listWorkRows(
         { kind: "game" },
-        { limit: 7, sort: "newest", cursor },
+        { limit: 7, sort: "newest", offset: page * 7 },
       );
       expect(items.every((work) => Number(work.releaseDate?.slice(0, 4)) <= thisYear)).toBe(true);
       listed.push(...items.map((work) => work.wikidataId));
-      if (!nextCursor) break;
-      cursor = nextCursor;
+      if (!more) break;
     }
     expect(listed.filter((id) => IDS.includes(id))).toEqual([NEW_HIT, OBSCURE]);
   });

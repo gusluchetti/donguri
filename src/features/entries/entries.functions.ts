@@ -22,7 +22,12 @@ import {
 } from "~/features/entries/entries.data";
 import { EXPORT_FORMATS, type ExportFile, exportFile } from "~/features/entries/entries.export";
 import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
-import { logNextEpisode, STATUS_ORDER, TAG_ORDER } from "~/features/entries/entries.tracking";
+import {
+  logNextEpisode,
+  nextVolume,
+  STATUS_ORDER,
+  TAG_ORDER,
+} from "~/features/entries/entries.tracking";
 import { seasonsOf } from "~/features/works/works.data";
 import { countryName } from "~/features/works/works.format";
 import { mediaTypeOf } from "~/features/works/works.view";
@@ -93,7 +98,10 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
   const seasonsBySeries = new Map(
     await Promise.all(
       rows
-        .filter(({ entry, work }) => entry.status === "started" && work.kind === "tv")
+        .filter(
+          ({ entry, work }) =>
+            entry.status === "started" && (work.kind === "tv" || work.kind === "podcast"),
+        )
         .map(async ({ work }) => {
           const seasons = await seasonsOf(work);
           const counts = seasons.map(({ seasonNumber, episodeCount }) => ({
@@ -120,6 +128,9 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     animationOrigin: work.isAnime ? "anime" : null,
     watchedEpisodes: entry.watchedEpisodes,
     episodeCount: work.episodeCount,
+    /** Manga, comics and light novels: how many volumes there are, and how many are read. */
+    volumeCount: work.volumeCount,
+    episodeProgress: entry.episodeProgress,
     seasons: seasonsBySeries.get(work.wikidataId) ?? null,
     runtimeMinutes: work.runtimeMinutes,
     /** The first two, by name: what a table's column has room for. */
@@ -196,7 +207,15 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
       workFor(db, data.wikidataId),
     ]);
     if (!existing || !work) throw new Error("That title is not in your catalog.");
-    const change = logNextEpisode(existing, await seasonsOf(work), data.on);
+    // A title counted in volumes moves on by one volume; any other by its next episode.
+    const volumes = work.kind !== "tv" && work.kind !== "podcast" ? (work.volumeCount ?? 0) : 0;
+    const read = existing.episodeProgress ?? 0;
+    const change =
+      volumes > 1
+        ? read < volumes
+          ? nextVolume(read, volumes)
+          : null
+        : logNextEpisode(existing, await seasonsOf(work), data.on);
     if (!change) return { ok: true };
 
     const entry = await saveEntry(db, userId, {

@@ -13,10 +13,15 @@
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
  * Wikidata's episode items; also run by update and reconcile),
  * popularity (page views from QRank when it has a newer file, then every work scored again;
- * --force reads the file again).
+ * --force reads the file again),
+ * words (every work's search words written again, after search starts reading something new).
  * status prints the last run of each stage.
  */
+import { sql } from "drizzle-orm";
+import { getDb } from "~/db";
+import { refreshSearchWords } from "~/features/works/works.search";
 import { dumpStage } from "./dump";
+import { feedsStage } from "./feed";
 import { paths } from "./files";
 import { loadStage } from "./load";
 import { popularityStage } from "./popularity";
@@ -52,6 +57,12 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   summaries: summariesStage,
   episodes: (options) => episodesStage(options),
   popularity: popularityStage,
+  feeds: feedsStage,
+  words: async () => {
+    await refreshSearchWords(getDb(), "all");
+    await getDb().execute(sql`analyze work_search_words`);
+    return {};
+  },
 };
 const CHAINS: Record<string, string[]> = {
   all: ["fetch", "classify", "load", "popularity", "episodes", "names", "summaries"],

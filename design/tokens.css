@@ -19,8 +19,13 @@
   --color-link-seen: #c1a6e8;
   --color-focus: #8db4fb;
   --color-movie: #ff9933;
-  --color-tv: #6699ff;
+  --color-tv: #ffcc33;
   --color-anime: #ff66cc;
+  --color-manga: #ff99cc;
+  --color-book: #9999ff;
+  --color-comic: #cc99ff;
+  --color-music: #33cc99;
+  --color-podcast: #33cccc;
   --color-game: #66cc33;
   --color-grade-low: #ff3333;
   --color-grade-mid: #ffcc33;

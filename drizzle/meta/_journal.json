@@ -281,6 +281,48 @@
       "when": 1797477670624,
       "tag": "0039_share_name",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797547833256,
+      "tag": "0040_new_kinds",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797573695725,
+      "tag": "0041_podcast_episodes",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797576293651,
+      "tag": "0042_search_words",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797620145805,
+      "tag": "0043_name_search_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797620984163,
+      "tag": "0044_popularity_kind",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797623914562,
+      "tag": "0045_popularity_lean_indexes",
+      "breakpoints": true
     }
   ]
 }

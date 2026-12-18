@@ -61,23 +61,41 @@ describe("shorthand", () => {
 });
 
 describe("mergeMatches", () => {
-  it("orders exact, then prefix and whole-word matches by rank, then near misses", () => {
+  // Ranks as search stores them: a billion steps from the least known to the best known.
+  const place = (percent: number) => Math.round(percent * 10_000_000);
+
+  it("puts a clearly better-known title that holds the word above a little-known exact one", () => {
     const prefix = [
-      { work_id: "rings-2017", rank: 40, tier: 0 },
-      { work_id: "rings-of-power", rank: 60, tier: 1 },
+      { work_id: "rings-2017", rank: place(98.7), tier: 0 },
+      { work_id: "rings-album", rank: place(36), tier: 0 },
+      { work_id: "rings-of-power", rank: place(99.95), tier: 1 },
     ];
     const fuzzy = [
-      { work_id: "lord-of-the-rings", rank: 150, similarity: 1 },
-      { work_id: "rings-of-power", rank: 60, similarity: 1 },
-      { work_id: "the-ring", rank: 90, similarity: 0.8 },
-      { work_id: "kings", rank: 200, similarity: 0.6 },
+      { work_id: "lord-of-the-rings", rank: place(100), similarity: 1 },
+      { work_id: "rings-of-power", rank: place(99.95), similarity: 1 },
+      { work_id: "the-ring", rank: place(99), similarity: 0.8 },
+      { work_id: "kings", rank: place(100), similarity: 0.6 },
     ];
     expect(mergeMatches(prefix, fuzzy)).toEqual([
-      "rings-2017",
       "lord-of-the-rings",
       "rings-of-power",
+      "rings-2017",
+      "rings-album",
       "the-ring",
       "kings",
+    ]);
+  });
+
+  it("keeps an exact title first when the others are only a little better known", () => {
+    const prefix = [
+      { work_id: "it", rank: place(99.9), tier: 0 },
+      { work_id: "its-a-wonderful-life", rank: place(99.95), tier: 1 },
+    ];
+    const words = [{ work_id: "news-of-the-world", rank: place(100), similarity: 1 }];
+    expect(mergeMatches(prefix, words)).toEqual([
+      "it",
+      "news-of-the-world",
+      "its-a-wonderful-life",
     ]);
   });
 

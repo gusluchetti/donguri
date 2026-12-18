@@ -15,6 +15,7 @@
  * the title normalizer. A change anywhere else that alters the corpus needs a bump of the
  * "bench-corpus-v1" key in .github/workflows/ci.yml.
  */
+import { refreshSearchWords } from "~/features/works/works.search";
 import { sql } from "drizzle-orm";
 import { getDb } from "~/db";
 
@@ -131,7 +132,8 @@ await db.transaction(async (tx) => {
   for (const index of indexes) await tx.execute(sql.raw(index.definition));
 });
 
-await db.execute(sql`vacuum analyze works, work_search`);
+await refreshSearchWords(db, "all");
+await db.execute(sql`vacuum analyze works, work_search, work_search_words`);
 const [{ works, terms }] = await db.execute<{ works: number; terms: number }>(
   sql`select (select count(*)::int from works) as works, (select count(*)::int from work_search) as terms`,
 );

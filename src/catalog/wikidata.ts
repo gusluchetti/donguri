@@ -54,6 +54,7 @@ export const P = {
   LOGO_IMAGE: "P154",
   EPISODE_COUNT: "P1113",
   SEASON_COUNT: "P2437",
+  PART_COUNT: "P2635",
   ISO_639_1: "P218",
   ISO_639_3: "P220",
   ISO_3166_3: "P773",

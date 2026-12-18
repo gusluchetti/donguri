@@ -52,7 +52,16 @@ export type User = typeof users.$inferSelect;
 // ═══ Catalog v2 ═════════════════════════════════════════════════════════════
 // Tables are added by the slice that first needs them.
 
-export const WORK_KINDS = ["movie", "tv", "game"] as const;
+export const WORK_KINDS = [
+  "movie",
+  "tv",
+  "game",
+  "book",
+  "manga",
+  "comic",
+  "album",
+  "podcast",
+] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 
 /**
@@ -101,6 +110,8 @@ export const works = pgTable(
     endPrecision: text("end_precision", { enum: ["year", "month", "day"] }),
     episodeCount: integer("episode_count"),
     seasonCount: integer("season_count"),
+    /** Comics and light novels: how many volumes Wikidata counts. */
+    volumeCount: integer("volume_count"),
     /** ISO 3166-1 alpha-2 codes, in Wikidata's order. */
     countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
     /** Games: canonical platform slugs (see platform-data.ts), in Wikidata's order. */
@@ -211,6 +222,37 @@ export const episodes = pgTable(
   (table) => [index("idx_episodes_season").on(table.seasonWikidataId, table.number)],
 );
 
+/**
+ * A podcast's episodes, read from the show's own feed (Wikidata has the show, not its episodes).
+ * `number` is ours: episodes are counted in the order they came out, and one keeps its number
+ * for good, so a log of "episode 212" still means the same episode after the feed drops its
+ * oldest ones or renumbers.
+ */
+export const podcastEpisodes = pgTable(
+  "podcast_episodes",
+  {
+    workWikidataId: text("work_wikidata_id").notNull(),
+    /** The feed's own id for the episode; where it gives none, its audio address or its name. */
+    guid: text("guid").notNull(),
+    number: integer("number").notNull(),
+    title: text("title"),
+    /** The day it came out: "2024-03-01". */
+    publishedOn: text("published_on"),
+    durationSeconds: integer("duration_seconds"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workWikidataId, table.guid] }),
+    uniqueIndex("idx_podcast_episodes_number").on(table.workWikidataId, table.number),
+  ],
+);
+
+/** When a podcast's feed was last read, and what went wrong if it could not be. */
+export const podcastFeeds = pgTable("podcast_feeds", {
+  workWikidataId: text("work_wikidata_id").primaryKey(),
+  fetchedAt: timestamp("fetched_at").notNull().defaultNow(),
+  error: text("error"),
+});
+
 export const COLLECTION_KINDS = ["series", "franchise", "universe"] as const;
 
 /**
@@ -277,6 +319,11 @@ export const workRelations = pgTable(
 export const ENTITY_ROLES = [
   "director",
   "creator",
+  "author",
+  "illustrator",
+  "performer",
+  "label",
+  "host",
   "composer",
   "cast",
   "voice",
@@ -292,10 +339,21 @@ export const ENTITY_ROLES = [
  * A person, place, subject or company that works point at: any Wikidata item, known here
  * only by its name. A null name means Wikidata was asked and has none we can show.
  */
-export const entities = pgTable("entities", {
-  wikidataId: text("wikidata_id").primaryKey(),
-  name: text("name"),
-});
+export const entities = pgTable(
+  "entities",
+  {
+    wikidataId: text("wikidata_id").primaryKey(),
+    name: text("name"),
+    /**
+     * The name as search reads it (`searchKey`), for somebody whose name finds their works; null
+     * for everything else. A name typed with a slip is set right against these.
+     */
+    searchKey: text("search_key"),
+  },
+  (table) => [
+    index("idx_entities_search_key_trgm").using("gin", table.searchKey.op("gin_trgm_ops")),
+  ],
+);
 
 /**
  * What a work points at and in which role, stored on the work that states it, in Wikidata's
@@ -353,13 +411,30 @@ export const workPopularity = pgTable(
      * read from one index, best known first within a year. Null for a work with no date.
      */
     year: smallint("year"),
+    /**
+     * The work's kind and whether it is anime, copied here by the loader so a list of one kind
+     * is read straight off an index, not picked out of every kind's titles.
+     */
+    kind: text("kind", { enum: WORK_KINDS }).notNull(),
+    isAnime: boolean("is_anime").notNull().default(false),
   },
-  // These serve listWorkRows, one for each order it offers; its "order by" must name the
-  // columns as the index does ("desc nulls last") to use them.
+  // These serve listWorkRows, one for each order it offers, for every kind together, for one
+  // kind, and for anime; its "order by" must name the columns as the index does ("desc nulls
+  // last") to use them. None holds the work's id, which is long: a tie is sorted as it is read.
   (table) => [
-    index("idx_work_popularity_score").on(table.score.desc(), table.workId),
-    index("idx_work_popularity_newest").on(table.year.desc(), table.score.desc(), table.workId),
-    index("idx_work_popularity_oldest").on(table.year, table.score.desc(), table.workId),
+    index("idx_work_popularity_score").on(table.score.desc()),
+    index("idx_work_popularity_newest").on(table.year.desc(), table.score.desc()),
+    index("idx_work_popularity_oldest").on(table.year, table.score.desc()),
+    index("idx_work_popularity_kind_score").on(table.kind, table.score.desc()),
+    index("idx_work_popularity_kind_newest").on(table.kind, table.year.desc(), table.score.desc()),
+    index("idx_work_popularity_kind_oldest").on(table.kind, table.year, table.score.desc()),
+    index("idx_work_popularity_anime_score").on(table.score.desc()).where(sql`is_anime`),
+    index("idx_work_popularity_anime_newest")
+      .on(table.year.desc(), table.score.desc())
+      .where(sql`is_anime`),
+    index("idx_work_popularity_anime_oldest")
+      .on(table.year, table.score.desc())
+      .where(sql`is_anime`),
   ],
 );
 
@@ -409,6 +484,31 @@ export const workSearch = pgTable(
     index("idx_work_search_first3")
       .on(sql`left(${table.term}, 3)`, table.rank.desc())
       .where(sql`not shorthand`),
+  ],
+);
+
+/**
+ * The words of each title after its first, one row per work and word, kept from `work_search`
+ * (see `refreshSearchWords`). "rings" finds The Lord of the Rings here by a plain lookup, best
+ * known first, where the trigram index would have to open every row that looks like the word.
+ * A title's first word needs no row: the prefix step finds it.
+ */
+export const workSearchWords = pgTable(
+  "work_search_words",
+  {
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    word: text("word").notNull(),
+    kind: text("kind", { enum: WORK_KINDS }).notNull(),
+    isAnime: boolean("is_anime").notNull().default(false),
+    rank: integer("rank").notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workId, table.word] }),
+    index("idx_work_search_words_word").on(table.word, table.rank.desc()),
+    // With a kind chosen, so a common word in a small kind is still read in order.
+    index("idx_work_search_words_kind").on(table.word, table.kind, table.rank.desc()),
   ],
 );
 

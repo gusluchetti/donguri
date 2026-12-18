@@ -26,7 +26,7 @@ Before you change anything a user sees, read `design/README.md`. It is the brand
 
 - Link colour is for links and nothing else. A title already on the shelf is `link-seen`.
 - A gradient means "raised and pressable". Only the two gradient pairs exist, plus the knob's face.
-- One action colour. Kind colours (`movie`, `tv`, `anime`, `game`) are a word beside a title, never a pill. Grade colour is on the grade knob only.
+- One action colour. Kind colours (`movie`, `tv`, `anime`, `manga`, `book`, `comic`, `music`, `podcast`, `game`) are a word beside a title, never a pill. Grade colour is on the grade knob only.
 - `radius-0` for posters, tables, the infobox and bars; `radius-1` for buttons, fields and segments; round for the knob alone.
 - Serif for the page title, section headings and the name; sans for everything else. No upper-case labels. Monospace only for a Wikidata ID.
 - Desktop spends the width in two or three columns of information. A phone is one column with the bottom bar.

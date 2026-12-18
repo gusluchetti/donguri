@@ -3,7 +3,12 @@ import { type ReactNode, useState } from "react";
 import { SectionHeading } from "~/components/SectionHeading";
 import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { around, displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
+import {
+  around,
+  displayMediaType,
+  mediaTypeLabel,
+  subkindLabel,
+} from "~/features/works/works.format";
 import type { Related, RelatedWork } from "~/features/works/works.related";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
@@ -11,16 +16,6 @@ import { cn } from "~/lib/cn";
 type Tracked = Record<string, string | null>;
 
 const COLLECTION_LABEL = { series: "series", franchise: "franchise", universe: "universe" };
-const SUBKIND_LABEL: Record<string, string> = {
-  expansion: "Expansion",
-  dlc: "DLC",
-  compilation: "Compilation",
-  short: "Short",
-  tv_film: "TV film",
-  miniseries: "Miniseries",
-  ova: "OVA",
-  ona: "ONA",
-};
 
 /** How many titles of a series, franchise or universe a title's page lists before being asked. */
 const TITLES_FIRST = 5;
@@ -92,7 +87,7 @@ function TitlesTable({
                   </Link>
                 )}
               </td>
-              <td>{SUBKIND_LABEL[work.subkind ?? ""] ?? mediaTypeLabel(type)}</td>
+              <td>{subkindLabel(work.subkind) ?? mediaTypeLabel(type)}</td>
               <td className="num">{work.year}</td>
               {hasStatus && <td>{status ? STATUS_LABELS[status] : null}</td>}
             </tr>

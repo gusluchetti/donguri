@@ -12,7 +12,12 @@ import { Facts } from "~/features/works/components/Facts";
 import { KindWord } from "~/features/works/components/KindWord";
 import { More } from "~/features/works/components/More";
 import { RelatedSections } from "~/features/works/components/RelatedWorks";
-import { displayMediaType, genrePair, mediaTypeLabel } from "~/features/works/works.format";
+import {
+  displayMediaType,
+  genrePair,
+  mediaTypeLabel,
+  subkindLabel,
+} from "~/features/works/works.format";
 import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
@@ -75,6 +80,8 @@ export const Route = createFileRoute("/title/$wikidataId")({
     }
     if (work?.mediaType === "movie") ogType = "video.movie";
     else if (work?.mediaType === "tv_series") ogType = "video.tv_show";
+    else if (work?.mediaType === "book") ogType = "book";
+    else if (work?.mediaType === "album") ogType = "music.album";
 
     return {
       meta: [
@@ -176,6 +183,7 @@ function buildExternalLinks(data: Work): { label: string; url: string }[] {
         : `https://thetvdb.com/series/${data.tvdbId}`,
     });
   }
+  links.push(...data.links);
   links.push({ label: "Wikidata", url: `https://www.wikidata.org/wiki/${data.wikidataId}` });
   return links;
 }
@@ -196,9 +204,14 @@ function buildMetaParts(data: Work): Fact[] {
     parts.push({ text: data.countries[0], more: data.countries.slice(1) });
   if (data.runtimeMinutes && data.mediaType === "movie")
     parts.push({ text: `${data.runtimeMinutes} min` });
+  const subkind = subkindLabel(data.subkind);
+  if (subkind) parts.push({ text: subkind });
+  if (data.volumeCount && data.volumeCount > 1) parts.push({ text: `${data.volumeCount} volumes` });
   if (data.seasonCount) parts.push({ text: `${data.seasonCount} seasons` });
-  if (data.episodeCount && data.episodeCount > 1)
-    parts.push({ text: `${data.episodeCount} episodes` });
+  // A podcast's feed knows its episodes better than Wikidata's count does.
+  const fromFeed = data.seasons.find((season) => season.dataSource === "feed")?.episodeCount;
+  const episodes = fromFeed ?? data.episodeCount;
+  if (episodes && episodes > 1) parts.push({ text: `${episodes} episodes` });
   if (data.ageRatings.length > 0)
     parts.push({ text: data.ageRatings[0], more: data.ageRatings.slice(1) });
   return parts;
@@ -208,6 +221,7 @@ function buildActivityItems(
   entry: { createdAt?: Date | null; watchedAt?: string | null },
   watchedEpisodes?: WatchedEpisodes | null,
   seasons?: { seasonNumber: number; episodeCount: number | null }[],
+  mediaType?: string,
 ): { date: string; label: string }[] {
   const items: { date: string; label: string }[] = [];
 
@@ -231,16 +245,22 @@ function buildActivityItems(
           g.eps.length === 1
             ? `E${String(g.eps[0]).padStart(2, "0")}`
             : `E${String(g.eps[0]).padStart(2, "0")}\u2013E${String(g.eps[g.eps.length - 1]).padStart(2, "0")}`;
+        // A podcast's episodes are one run, and heard.
+        const first = g.eps[0];
+        const last = g.eps[g.eps.length - 1];
         items.push({
           date,
-          label: `Watched S${String(g.season).padStart(2, "0")}${epRange}`,
+          label:
+            mediaType === "podcast"
+              ? `Heard episode${first === last ? ` ${first}` : `s ${first}\u2013${last}`}`
+              : `Watched S${String(g.season).padStart(2, "0")}${epRange}`,
         });
       }
     }
   }
 
   if (entry.watchedAt) {
-    items.push({ date: entry.watchedAt, label: "Watched" });
+    items.push({ date: entry.watchedAt, label: mediaType === "movie" ? "Watched" : "Done" });
   }
 
   if (entry.createdAt) {
@@ -258,14 +278,16 @@ function ActivityTimeline({
   entry,
   watchedEpisodes,
   seasons,
+  mediaType,
 }: {
   entry: { createdAt?: Date | null; watchedAt?: string | null };
   watchedEpisodes?: WatchedEpisodes | null;
   seasons?: { seasonNumber: number; episodeCount: number | null }[];
+  mediaType?: string;
 }) {
   const visible = useMemo(
-    () => buildActivityItems(entry, watchedEpisodes, seasons),
-    [entry, watchedEpisodes, seasons],
+    () => buildActivityItems(entry, watchedEpisodes, seasons, mediaType),
+    [entry, watchedEpisodes, seasons, mediaType],
   );
 
   if (visible.length === 0) return null;
@@ -388,7 +410,9 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
               )}
               {isTv && !hasSeasons && (
                 <section className="mt-6">
-                  <SectionHeading>Seasons</SectionHeading>
+                  <SectionHeading>
+                    {data.mediaType === "podcast" ? "Episodes" : "Seasons"}
+                  </SectionHeading>
                   <p className="meta m-0 py-2">No episode list yet.</p>
                 </section>
               )}
@@ -397,6 +421,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
                   entry={entryQuery.data ?? {}}
                   watchedEpisodes={log.watched}
                   seasons={hasSeasons ? data.seasons : undefined}
+                  mediaType={data.mediaType}
                 />
               )}
             </div>

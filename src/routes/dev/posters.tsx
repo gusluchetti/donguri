@@ -80,6 +80,11 @@ const SAMPLES: Sample[] = [
   { title: "Star!", type: "movie", year: 1968, genre: "romance" },
   { title: "Akira", type: "anime", year: 1988, genre: "sci-fi action" },
   { title: "Se7en", type: "movie", year: 1995, genre: "thriller" },
+  { title: "Dune", type: "book", year: 1965, genre: "sci-fi" },
+  { title: "Kuroko's Basketball", type: "manga", year: 2008, genre: "sports" },
+  { title: "Watchmen", type: "comic", year: 1986, genre: "drama" },
+  { title: "Kind of Blue", type: "album", year: 1959, genre: "music" },
+  { title: "The Yard", type: "podcast", year: 2021, genre: "comedy" },
   { title: "8½", type: "movie", year: 1963, genre: "drama" },
   { title: "Alien³", type: "movie", year: 1992, genre: "sci-fi horror" },
   { title: "A 1ª Vez", type: "tv", year: 2019, genre: "comedy" },
@@ -140,6 +145,11 @@ const KINDS = [
   { value: "tv_series", label: "TV" },
   { value: "anime", label: "Anime" },
   { value: "game", label: "Game" },
+  { value: "book", label: "Book" },
+  { value: "manga", label: "Manga" },
+  { value: "comic", label: "Comic" },
+  { value: "album", label: "Album" },
+  { value: "podcast", label: "Podcast" },
 ] as const;
 
 function PosterBench() {

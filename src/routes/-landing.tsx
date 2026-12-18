@@ -4,7 +4,7 @@ import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { PosterTile } from "~/features/works/components/PosterTile";
-import { displayMediaType, genrePair } from "~/features/works/works.format";
+import { displayMediaType, genrePair, TITLE_COUNT } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 
 /** What the catalog holds, by kind. Round figures, updated by hand when they are far off. */
@@ -13,6 +13,11 @@ const KINDS = [
   { type: "tv_series", label: "TV series", count: "120k" },
   { type: "anime", label: "anime", count: "7k" },
   { type: "game", label: "games", count: "175k" },
+  { type: "book", label: "books", count: "115k" },
+  { type: "manga", label: "manga", count: "19k" },
+  { type: "comic", label: "comics", count: "8k" },
+  { type: "album", label: "albums", count: "315k" },
+  { type: "podcast", label: "podcasts", count: "6k" },
 ] as const;
 
 /** The home page for someone who is not signed in: what donguri is, and a look at the catalog. */
@@ -21,7 +26,9 @@ export function Landing() {
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
-        <h1 className="page-title">One catalog for movies, TV, anime and games</h1>
+        <h1 className="page-title">
+          One catalog for movies, TV, anime, games, books, manga, comics, albums and podcasts
+        </h1>
         <p className="m-0 mt-1 mb-3 max-w-[640px] text-ink-2">
           Keep what you watch and play in one place, rate it from 0 to 100, and keep a list of what
           is next.
@@ -78,7 +85,7 @@ export function Landing() {
             </p>
           </section>
           <section className="mt-4">
-            <SectionHeading>640k titles</SectionHeading>
+            <SectionHeading>{TITLE_COUNT} titles</SectionHeading>
             <p className="m-0 mt-2 text-ink-2">
               From{" "}
               <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">

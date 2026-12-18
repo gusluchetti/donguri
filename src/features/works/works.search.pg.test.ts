@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Classified, ClassifiedWork } from "~/catalog/classify";
 import { classify, isWork, type Refs } from "~/catalog/classify";
@@ -7,8 +7,9 @@ import refsJson from "~/catalog/fixtures/refs.json";
 import { loadWorks } from "~/catalog/load";
 import type { WikidataEntity } from "~/catalog/wikidata";
 import { getDb } from "~/db";
-import { collections, works } from "~/db/schema";
-import { type SearchFilter, searchWorkIds } from "./works.search";
+import { collections, entities as namedEntities, workEntities, works } from "~/db/schema";
+import { searchWorkRows } from "./works.data";
+import { addNameWords, refreshSearchWords, type SearchFilter, searchWorkIds } from "./works.search";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
 // Inception, Spirited Away, The Immigrant (1917 short), Friends: The Reunion, Wanted
@@ -64,6 +65,41 @@ describe("title search", () => {
     expect(await search("reunion")).toContain("Q106639064");
   });
 
+  it("finds a word from the middle by the word lookup, without the trigram scan", async () => {
+    const db = getDb();
+    const steps: string[] = [];
+    const ids = await searchWorkIds(db, "reunion", {}, (step) => steps.push(step));
+    const [reunion] = await db
+      .select({ id: works.id })
+      .from(works)
+      .where(inArray(works.wikidataId, ["Q106639064"]));
+    expect(ids).toContain(reunion.id);
+    expect(steps).toContain("word");
+    // A work removed takes its word rows with it.
+    const [{ orphans }] = await db.execute<{ orphans: number }>(
+      sql`select count(*)::int as orphans from work_search_words w
+          where not exists (select 1 from work_search s where s.work_id = w.work_id)`,
+    );
+    expect(orphans).toBe(0);
+  });
+
+  it("cuts search into pages that follow one another, and says when one is the last", async () => {
+    // "s" starts Spirited Away and other titles; two to a page.
+    const first = await searchWorkRows("s", {}, { limit: 2 });
+    const second = await searchWorkRows("s", {}, { limit: 2, offset: 2 });
+    const both = await searchWorkRows("s", {}, { limit: 4 });
+    expect(first.items).toHaveLength(2);
+    expect(first.more).toBe(true);
+    expect([...first.items, ...second.items].map((work) => work.id)).toEqual(
+      both.items.map((work) => work.id),
+    );
+    // Past the end there is nothing, and nothing more.
+    expect(await searchWorkRows("inception", {}, { limit: 50, offset: 50 })).toEqual({
+      items: [],
+      more: false,
+    });
+  });
+
   it("finds a title in its original script and by an alias", async () => {
     expect(await search("千と千尋の神隠し")).toContain("Q155653");
     expect(await search("千と千尋")).toContain("Q155653");
@@ -84,6 +120,54 @@ describe("title search", () => {
   it("returns nothing for empty or punctuation-only input", async () => {
     expect(await searchWorkIds(getDb(), "")).toEqual([]);
     expect(await searchWorkIds(getDb(), " …!? ")).toEqual([]);
+  });
+
+  it("finds a work by the name of who made it or is in it, not of its publisher", async () => {
+    const db = getDb();
+    const people = [
+      { wikidataId: "Q999000011", name: "Christopher Zzyzxnolan" },
+      { wikidataId: "Q999000012", name: "Leonardo Zzyzxcaprio" },
+      { wikidataId: "Q999000013", name: "Zzyzxwarner Pictures" },
+    ];
+    const links = [
+      { workWikidataId: "Q25188", role: "director", entityWikidataId: "Q999000011", ordinal: 0 },
+      { workWikidataId: "Q25188", role: "cast", entityWikidataId: "Q999000012", ordinal: 0 },
+      { workWikidataId: "Q25188", role: "publisher", entityWikidataId: "Q999000013", ordinal: 0 },
+    ] as const;
+    const ids = people.map((person) => person.wikidataId);
+    await db.delete(namedEntities).where(inArray(namedEntities.wikidataId, ids));
+    try {
+      await db.insert(namedEntities).values(people);
+      await db.insert(workEntities).values([...links]);
+      // As the names stage does when it first names somebody.
+      await addNameWords(db, people);
+      expect(await search("zzyzxnolan")).toEqual(["Q25188"]);
+      expect(await search("Christopher Zzyzxnolan")).toEqual(["Q25188"]);
+      // A slip in a name, or a name not finished, is set right.
+      expect(await search("cristopher zzyzxnolam")).toEqual(["Q25188"]);
+      expect(await search("leonardo zzyzxcap")).toEqual(["Q25188"]);
+      expect(await search("zzyzxwarner picturs")).toEqual([]);
+
+      // Somebody in it has a row for their whole name only, not for each word of it.
+      expect(await search("leonardo zzyzxcaprio")).toEqual(["Q25188"]);
+      const [{ rows }] = await db.execute<{ rows: number }>(
+        sql`select count(*)::int as rows from work_search_words where word = 'zzyzxcaprio'`,
+      );
+      expect(rows).toBe(0);
+      expect(await search("zzyzxwarner pictures")).toEqual([]);
+
+      // Writing the work's words again keeps the name's among them.
+      const [work] = await db
+        .select({ id: works.id })
+        .from(works)
+        .where(eq(works.wikidataId, "Q25188"));
+      await refreshSearchWords(db, [work.id]);
+      expect(await search("zzyzxnolan")).toEqual(["Q25188"]);
+      expect(await search("zzyzxwarner")).toEqual([]);
+    } finally {
+      await db.delete(workEntities).where(inArray(workEntities.entityWikidataId, ids));
+      await db.delete(namedEntities).where(inArray(namedEntities.wikidataId, ids));
+    }
   });
 
   it("is not fooled by LIKE wildcards in the query", async () => {

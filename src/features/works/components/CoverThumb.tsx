@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { type PosterKind, type PosterSpec, posterSpec } from "./poster";
+import { POSTER_KINDS, type PosterKind, type PosterSpec, posterSpec } from "./poster";
 import { type NativeText, nativeLetters } from "./poster-native";
 
 /** Image URLs already loaded in this session: a cover that mounts again shows at once. */
@@ -11,10 +11,21 @@ const subscribeNothing = () => () => {};
 const inBrowser = () => true;
 const onServer = () => false;
 
-/** A media type as pages name it, as one of the four kinds a poster knows. */
+/** A media type as pages name it, as one of the kinds a poster knows. */
 function kindOf(mediaType: string | undefined): PosterKind {
-  const kind = mediaType === "tv_series" ? "tv" : mediaType;
-  return kind === "tv" || kind === "anime" || kind === "game" ? kind : "movie";
+  const kind = mediaType === "tv_series" ? "tv" : mediaType === "album" ? "music" : mediaType;
+  return (POSTER_KINDS as readonly string[]).includes(kind ?? "") ? (kind as PosterKind) : "movie";
+}
+
+/** A kind's color in the page's tokens, as six digits: change the token and the posters follow. */
+function stampOf(kind: PosterKind): string {
+  return (
+    getComputedStyle(document.documentElement)
+      .getPropertyValue(`--color-${kind}`)
+      .trim()
+      // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
+      .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3")
+  );
 }
 
 /**
@@ -59,11 +70,7 @@ function specFor(
   const key = `${kind}|${width}|${year ?? ""}|${genre ?? ""}|${title}`;
   let spec = specs.get(key);
   if (spec === undefined) {
-    // The built stylesheet shortens a six-digit color to three where it can; the poster wants six.
-    const stamp = getComputedStyle(document.documentElement)
-      .getPropertyValue(`--color-${kind}`)
-      .trim()
-      .replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3");
+    const stamp = stampOf(kind);
     const drawn = /^#[0-9a-f]{6}$/i.test(stamp)
       ? posterSpec({ title, year, genre, kind }, "dark", stamp, width)
       : null;

@@ -26,4 +26,34 @@ describe("genres", () => {
   it("names stored slugs for display and drops ones that no longer exist", () => {
     expect(genreRows(["sci-fi", "retired"])).toEqual([{ id: "sci-fi", name: "Sci-fi" }]);
   });
+
+  it("gives books and comics the story genres films have", () => {
+    // science fiction (Dune), spy fiction, superhero comics, gag manga
+    expect(genreSlugs(["Q24925", "Q20664331", "Q7643429", "Q11298158"])).toEqual([
+      "sci-fi",
+      "thriller",
+      "superhero",
+      "comedy",
+    ]);
+  });
+
+  it("folds music's subgenres into a few, a crossover into both", () => {
+    // alternative rock, folk rock, death metal, trip hop
+    expect(genreSlugs(["Q11366", "Q186472", "Q483251", "Q205560"])).toEqual([
+      "rock",
+      "folk",
+      "metal",
+      "hip-hop",
+      "electronic",
+    ]);
+  });
+
+  it("reads a podcast's subject as its genre", () => {
+    // comedy podcast, true crime podcast, technology podcast
+    expect(genreSlugs(["Q105011645", "Q105012024", "Q105012442"])).toEqual([
+      "comedy",
+      "crime",
+      "technology",
+    ]);
+  });
 });

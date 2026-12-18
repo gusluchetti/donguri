@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
+import { ensureFeed } from "~/catalog/feed";
 import { type TagKind, tagRows } from "~/catalog/tags";
 import { platformRows } from "~/db/platform-data";
 import {
@@ -14,7 +15,9 @@ import { type EntityGroup, entitiesOf } from "~/features/works/works.entities";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
 import { summaryOf } from "~/features/works/works.summary";
 import {
+  FILTER_TYPES,
   filterForMediaType,
+  PAGES,
   toWorkView,
   WORK_SORTS,
   type WorkView,
@@ -46,6 +49,8 @@ export function resolvePoster<T extends { posterUrl: string | null }>(
 
 /** What getWork returns (written out to break circular inference). */
 type WorkDetail = WorkView & {
+  /** A podcast whose feed is being read for the first time: its episodes are on their way. */
+  feedReading: boolean;
   tags: { id: string; name: string; kind: TagKind }[];
   entities: EntityGroup[];
   /** The opening of the English Wikipedia article, and the article it is from. */
@@ -69,9 +74,9 @@ type WorkDetail = WorkView & {
 };
 
 const ListWorksInput = z.object({
-  cursor: z.optional(z.string()),
+  page: z._default(z.number().check(z.int(), z.minimum(1), z.maximum(PAGES)), 1),
   limit: z._default(z.number().check(z.minimum(1), z.maximum(100)), 50),
-  mediaType: z.optional(z.enum(["movie", "tv_series", "anime", "game"])),
+  mediaType: z.optional(z.enum(FILTER_TYPES)),
   search: z.optional(z.string()),
   sort: z.optional(z.enum(WORK_SORTS)),
 });
@@ -80,24 +85,28 @@ const GetWorkInput = z.object({
   wikidataId: z.string(),
 });
 
-/**
- * List works with cursor-based pagination, optional type filter and search.
- * Browse mode: keyset pagination, best known first or by year.
- * Search mode: one capped page from the two-step search in works.search.ts.
- */
 /** A title with everything its page shows: its facts, seasons and related titles. */
 export type FullWork = NonNullable<Awaited<ReturnType<typeof getWork>>>;
 
+/**
+ * One page of works, with an optional kind and search.
+ * Browsing: best known first or by year, PAGES pages at most.
+ * Searching: the pages of the one capped answer from works.search.ts.
+ */
 export const listWorks = createServerFn({ method: "GET" })
   .validator(ListWorksInput)
   .handler(async ({ data }) => {
-    const { cursor, limit, mediaType, search, sort } = data;
+    const { page: number, limit, mediaType, search, sort } = data;
+    const at = { offset: (number - 1) * limit, limit, sort };
     const trimmedSearch = search?.trim();
     const filter = filterForMediaType(mediaType);
     const page = trimmedSearch
-      ? await searchWorkRows(trimmedSearch, filter, limit, sort)
-      : await listWorkRows(filter, { cursor, limit, sort });
-    return { items: page.items.map((work) => toWorkView(work)), nextCursor: page.nextCursor };
+      ? await searchWorkRows(trimmedSearch, filter, at)
+      : await listWorkRows(filter, at);
+    return {
+      items: page.items.map((work) => toWorkView(work)),
+      more: page.more && number < PAGES,
+    };
   });
 
 /**
@@ -136,8 +145,12 @@ export const getWork = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<WorkDetail | null> => {
     const found = await getWorkWithIds(data.wikidataId);
     if (!found) return null;
+    // A podcast's episodes come from its own feed, read the first time its page is opened.
+    // The page does not wait for the show's host: it opens now and asks again while that runs.
+    const feedReading = found.work.kind === "podcast" && (await ensureFeed(found.work.wikidataId));
     return {
       ...toWorkView(found.work, found.externalIds),
+      feedReading,
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),
       summary: await summaryOf(found.work.wikidataId),
@@ -149,7 +162,7 @@ export const getWork = createServerFn({ method: "GET" })
 
 /** The named, numbered episodes of one season. */
 export const getSeasonEpisodes = createServerFn({ method: "GET" })
-  .validator(z.object({ seasonId: z.string().check(z.regex(/^Q\d+$/)) }))
+  .validator(z.object({ seasonId: z.string().check(z.regex(/^Q\d+(-feed)?$/)) }))
   .handler(({ data }) => episodesOfSeason(data.seasonId));
 
 /** A series, franchise or universe with the catalog works in it, in order. */

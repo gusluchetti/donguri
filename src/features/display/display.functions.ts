@@ -13,7 +13,7 @@ export const getDisplay = createServerFn({ method: "GET" }).handler(() =>
  * page after seven days; one set by the server it keeps.
  */
 export const keepDisplay = createServerFn({ method: "POST" })
-  .validator(z.string().check(z.maxLength(64)))
+  .validator(z.string().check(z.maxLength(128)))
   .handler(({ data }) => {
     setCookie(DISPLAY_COOKIE, serializeDisplay(parseDisplay(data)), {
       path: "/",

@@ -56,11 +56,13 @@ export const SITELINKS_FULL = 100;
  * widely a work has been written about, so they hold the classics up. At 60:40 the top of
  * each kind is a mix of both (measured on the full catalog, 2026-12-15).
  */
+const everyKind = (share: number) =>
+  Object.fromEntries(WORK_KINDS.map((kind) => [kind, share])) as Record<WorkKind, number>;
 export const SIGNALS: Record<string, Signal> = {
-  views: { value: sql`coalesce(p.views, 0)`, share: { movie: 0.6, tv: 0.6, game: 0.6 } },
+  views: { value: sql`coalesce(p.views, 0)`, share: everyKind(0.6) },
   sitelinks: {
     value: sql`least(w.sitelinks, ${sql.raw(String(SITELINKS_FULL))})`,
-    share: { movie: 0.4, tv: 0.4, game: 0.4 },
+    share: everyKind(0.4),
   },
 };
 
@@ -122,8 +124,9 @@ export async function rescore(): Promise<Counts> {
       ) ranked`);
     const moved = await tx.execute(sql`
       with stored as (
-        insert into work_popularity as p (work_id, score)
-        select s.work_id, s.score from scored s
+        insert into work_popularity as p (work_id, score, kind, is_anime)
+        select s.work_id, s.score, w.kind, w.is_anime
+        from scored s join works w on w.id = s.work_id
         where not exists (select 1 from work_popularity p where p.work_id = s.work_id)
         returning 1
       ), replaced as (
@@ -135,11 +138,14 @@ export async function rescore(): Promise<Counts> {
         returning 1
       )
       select 1 from stored union all select 1 from replaced`);
-    // The lists by year read the year from beside the score.
+    // The lists read the year, the kind and whether it is anime from beside the score.
     await tx.execute(sql`
-      update work_popularity p set year = extract(year from w.release_date)
+      update work_popularity p
+      set year = extract(year from w.release_date), kind = w.kind, is_anime = w.is_anime
       from works w
-      where w.id = p.work_id and p.year is distinct from extract(year from w.release_date)`);
+      where w.id = p.work_id
+        and (p.year is distinct from extract(year from w.release_date)
+          or p.kind <> w.kind or p.is_anime <> w.is_anime)`);
     const [{ searchRows }] = await tx.execute<{ searchRows: number }>(sql`
       with written as (
         update work_search s set rank = ${searchRankSql}
@@ -148,6 +154,10 @@ export async function rescore(): Promise<Counts> {
         returning 1
       )
       select count(*)::int as "searchRows" from written`);
+    await tx.execute(sql`
+      update work_search_words s set rank = ${searchRankSql}
+      from work_popularity p
+      where p.work_id = s.work_id and s.rank <> ${searchRankSql}`);
     const [{ total }] = await tx.select({ total: sql<number>`count(*)::int` }).from(works);
     return { scored: total, scoresMoved: moved.length, searchRows };
   });
@@ -272,11 +282,11 @@ export async function storeViews(views: ReadonlyMap<string, number>): Promise<nu
     }
     const changed = await tx.execute(sql`
       with known as (
-        select w.id as work_id, coalesce(q.views, 0) as views
+        select w.id as work_id, coalesce(q.views, 0) as views, w.kind, w.is_anime
         from works w left join qrank q on q.wikidata_id = w.wikidata_id
       ), added as (
-        insert into work_popularity as p (work_id, views)
-        select k.work_id, k.views from known k
+        insert into work_popularity as p (work_id, views, kind, is_anime)
+        select k.work_id, k.views, k.kind, k.is_anime from known k
         where not exists (select 1 from work_popularity p where p.work_id = k.work_id)
         returning 1
       ), replaced as (
@@ -363,6 +373,6 @@ export async function popularityStage(options: StageOptions): Promise<Counts> {
     };
   }
   const scored = await rescore();
-  await db.execute(sql`analyze work_popularity, work_search`);
+  await db.execute(sql`analyze work_popularity, work_search, work_search_words`);
   return { qrank: latest.version, ...loaded, ...scored };
 }

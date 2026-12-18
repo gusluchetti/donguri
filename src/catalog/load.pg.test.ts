@@ -1,8 +1,17 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
-import { entries, users, wikidataRedirects, workExternalIds, works, workTitles } from "~/db/schema";
+import {
+  entries,
+  users,
+  wikidataRedirects,
+  workExternalIds,
+  workPopularity,
+  works,
+  workTitles,
+} from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
+import { listWorkRows } from "~/features/works/works.data";
 import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
@@ -59,6 +68,27 @@ describe("load stage", () => {
     expect(after.countries).toEqual([]);
     const ids = await db.select().from(workExternalIds).where(eq(workExternalIds.workId, after.id));
     expect(ids).toEqual([]);
+  });
+
+  it("keeps a work's kind beside its score, where one kind's lists read it", async () => {
+    const db = getDb();
+    const id = "Q999000003";
+    const film = { ...fixture("Q25188"), wikidataId: id };
+    try {
+      await loadWorks([film]);
+      await loadWorks([{ ...film, kind: "tv" as const, isAnime: true }]);
+      const [row] = await db
+        .select({ kind: workPopularity.kind, isAnime: workPopularity.isAnime })
+        .from(workPopularity)
+        .innerJoin(works, eq(works.id, workPopularity.workId))
+        .where(eq(works.wikidataId, id));
+      expect(row).toEqual({ kind: "tv", isAnime: true });
+      const listed = await listWorkRows({ anime: true }, { limit: 1000 });
+      expect(listed.items.map((work) => work.wikidataId)).toContain(id);
+      expect(listed.items.every((work) => work.isAnime)).toBe(true);
+    } finally {
+      await db.delete(works).where(eq(works.wikidataId, id));
+    }
   });
 
   it("skips works whose content did not change", async () => {

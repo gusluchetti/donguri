@@ -30,7 +30,7 @@ import {
   works,
   workTitles,
 } from "~/db/schema";
-import { searchTerms } from "~/features/works/works.search";
+import { refreshSearchWords, searchTerms } from "~/features/works/works.search";
 import { shortenedTitles, shorthandFor } from "~/features/works/works.shorthand";
 import {
   type Classified,
@@ -313,6 +313,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
           endPrecision: w.endPrecision ?? null,
           episodeCount: w.episodeCount ?? null,
           seasonCount: w.seasonCount ?? null,
+          volumeCount: w.volumeCount ?? null,
           countries: w.countries,
           platforms: w.platforms ?? [],
           genres: w.genres ?? [],
@@ -342,6 +343,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
           endPrecision: sql`excluded.end_precision`,
           episodeCount: sql`excluded.episode_count`,
           seasonCount: sql`excluded.season_count`,
+          volumeCount: sql`excluded.volume_count`,
           countries: sql`excluded.countries`,
           platforms: sql`excluded.platforms`,
           genres: sql`excluded.genres`,
@@ -354,7 +356,12 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
           updatedAt: sql`now()`,
         },
       })
-      .returning({ id: works.id, wikidataId: works.wikidataId });
+      .returning({
+        id: works.id,
+        wikidataId: works.wikidataId,
+        kind: works.kind,
+        isAnime: works.isAnime,
+      });
 
     const idByQid = new Map(rows.map((r) => [r.wikidataId, r.id]));
     const workIds = rows.map((r) => r.id);
@@ -365,8 +372,11 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     // `finish` scores it, and has its row here from the start so the browse lists show it.
     await tx
       .insert(workPopularity)
-      .values(workIds.map((workId) => ({ workId })))
-      .onConflictDoNothing();
+      .values(rows.map((row) => ({ workId: row.id, kind: row.kind, isAnime: row.isAnime })))
+      .onConflictDoUpdate({
+        target: workPopularity.workId,
+        set: { kind: sql`excluded.kind`, isAnime: sql`excluded.is_anime` },
+      });
     const scores = await tx
       .select({ workId: workPopularity.workId, score: workPopularity.score })
       .from(workPopularity)
@@ -444,6 +454,8 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     for (let j = 0; j < entityRows.length; j += 5000) {
       await tx.insert(workEntities).values(entityRows.slice(j, j + 5000));
     }
+    // After the search rows and the links to people: the word rows are made from both.
+    await refreshSearchWords(tx, workIds);
     // After the memberships, which decide what a work inherits from its collections.
     const shorthand = await writeShorthand(
       tx,
@@ -550,7 +562,7 @@ export async function finish(tally: Tally): Promise<Counts> {
   const { scoresMoved } = await rescore();
   // Fresh statistics, or the planner keeps treating a just-filled table as empty.
   await db.execute(
-    sql`analyze works, work_titles, work_external_ids, work_search, work_popularity, seasons, episodes, collections, collection_members, work_relations, work_entities`,
+    sql`analyze works, work_titles, work_external_ids, work_search, work_search_words, work_popularity, seasons, episodes, collections, collection_members, work_relations, work_entities`,
   );
   const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
   return { ...tally, scoresMoved, worksInDatabase: total };

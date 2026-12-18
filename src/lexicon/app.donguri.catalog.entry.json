@@ -69,7 +69,16 @@
           "mediaType": {
             "type": "string",
             "description": "The kind of media. Records written before 2026-12 may hold anime, which is now a tv_series or movie with animationOrigin.",
-            "knownValues": ["movie", "tv_series", "game"],
+            "knownValues": [
+              "movie",
+              "tv_series",
+              "game",
+              "book",
+              "manga",
+              "comic",
+              "album",
+              "podcast"
+            ],
             "maxLength": 32
           },
           "animationOrigin": {

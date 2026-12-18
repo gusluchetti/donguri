@@ -1,4 +1,4 @@
-donguri is one catalog for movies, TV, anime and games: search a title, put it on your shelf, grade it out of 100, see what friends logged. The data comes from Wikidata and the account lives on the AT Protocol.
+donguri is one catalog for movies, TV, anime, games, books, manga, comics, albums and podcasts: search a title, put it on your shelf, grade it out of 100, see what friends logged. The data comes from Wikidata and the account lives on the AT Protocol.
 
 The design is the old web brought up to date: a dark page, real link colours, tables, an infobox beside the article, serif titles over a plain sans, and controls that look raised because they are. There is one theme, `dark`. Light comes later.
 
@@ -7,6 +7,8 @@ The design is the old web brought up to date: a dark page, real link colours, ta
 **Links.** A link to a title, person or genre is `link`. Once the title is on your shelf it is `link-seen`, everywhere it appears. Links are underlined on hover only. Link colour is never used for anything that is not a link.
 
 **Tables and posters.** A list of titles has two views, switched with a Table / Posters control (List / Posters on a phone). The table has a header row, numbers right-aligned in tabular figures, a 16px poster chip before each title and your grade in the last column. The poster view is a grid with a one-line title and a year under each. Facts about one title go in the infobox: poster on top, then label and value rows.
+
+**Pages.** Search results and lists come 50 to a page, with Previous, the page number and Next at the foot, as plain links. No infinite scroll: search is for finding a title, not for wandering. A new page opens at its top, and the page is in the address.
 
 **Type.** Titles, section headings and the name are `serif` (Source Serif 4): `text-title`, `text-heading`, `text-wordmark`. Everything else is `sans` (Source Sans 3): `text-body`, `text-control`, `text-cell`, `text-meta`, `text-th`. Headings inside a side rail are 13px sans, not serif. Monospace is allowed for a Wikidata ID such as Q886 and nowhere else. No upper-case labels.
 
@@ -32,11 +34,41 @@ The design is the old web brought up to date: a dark page, real link colours, ta
 
 ## Kind colours
 
-The colour of a kind of media: `movie`, `tv`, `anime`, `game`. (The app called these stamp colours; the stamp idea is retired.) They are web-safe hexes on purpose. Use one for the kind word beside a title, and as the base hue of that kind's posters. In a table column the kind is plain text. It is a word, never a pill.
+The colour of a kind of media. Each family of kinds owns one zone of the colour wheel, and siblings sit inside the zone. (The app called these stamp colours; the stamp idea is retired.) They are web-safe hexes on purpose.
 
-Reserved for kinds not in the catalog yet, from the same wheel: book #ffcc33, music #9999ff, comic #ff6666, podcast #33cccc.
+| Family | Kind | Token | Dark theme | Light theme, for later |
+| --- | --- | --- | --- | --- |
+| Screen | Movie | `movie` | #ff9933 | #cc6600 |
+| Screen | TV | `tv` | #ffcc33 | #996600 |
+| Drawn | Anime | `anime` | #ff66cc | #cc3399 |
+| Drawn | Manga | `manga` | #ff99cc | #cc6699 |
+| Print | Book | `book` | #9999ff | #6666cc |
+| Print | Comic | `comic` | #cc99ff | #9966cc |
+| Audio | Music | `music` | #33cc99 | #009966 |
+| Audio | Podcast | `podcast` | #33cccc | #009999 |
+| Play | Game | `game` | #66cc33 | #339900 |
 
-`tv` is a blue near `link`. That is accepted: the kind word is bold and never underlined, and it only appears where no link can sit.
+Use one for the kind word beside a title, and as the base hue of that kind's posters. In a table column the kind is plain text. It is a word, never a pill.
+
+`tv` was a blue near `link` until 2026-12-18. It is yellow now, so no kind competes with link blue. It is the same hex as `grade-mid`; the two never meet, because grade colour lives on the knob alone.
+
+**Tone.**
+
+- Dark theme: the bright colour as is.
+- Light theme: there is none yet, so the tokens hold only the dark values. When there is one, its tone is the same colour one web-safe step deeper (each channel minus 0x33), repeated until it clears 3:1 on white: the last column above. Only TV's yellow needs two steps. The tones were checked against plain white; check them again once the light theme's paper colour is picked.
+- On a solid fill, text is the dark surface colour in the dark theme and white in the light theme.
+- 3:1 covers marks and bold labels, which is what the kind word is. A kind name at body size and regular weight stays in ink, with a colour mark beside it.
+
+**Room to grow.** A new kind joins its family's zone. A new family takes a wildcard.
+
+| Slot | Dark theme | Light theme, for later | Belongs to |
+| --- | --- | --- | --- |
+| Rose | #ff6699 | #cc3366 | Drawn |
+| Violet | #cc66ff | #9933cc | Print |
+| Sky | #33ccff | #0099cc | Audio |
+| Lime | #99cc33 | #669900 | Play |
+| Red | #ff6666 | #cc3333 | wildcard |
+| Blue | #6699ff | #3366cc | wildcard |
 
 ## Posters
 
@@ -44,6 +76,7 @@ Every title wears a generated poster until the catalog has images. It is drawn f
 
 - The whole title in Big Shoulders Display Black, cut as outlines, filling the sheet and leaning a little, on a ground tinted with the kind colour. The face has one width; narrow and wide rows squeeze and stretch it.
 - One halftone field in two colours: quiet over the ground, growing one way; inside the letters it grows the other way, in a darker neighbour of the letter ink.
+- The mark of the halftone says the kind, and siblings share a motif as they share a zone of the wheel: movie dots and TV lines; anime slashes and manga chevrons (the slashes folded); book upright bars and comic panels (the bars broken up); music rings and podcast arcs (the rings' upper halves); game squares.
 - Genre shifts the hue by up to 12 degrees and colours the ground screen. Age fades the colour and coarsens the screen; before about 1960 the ground yellows.
 - A title with no Latin letters is set in its own script and direction, as live text clipped the same way. Japanese and Chinese: columns, top to bottom, first column on the right. Korean: rows on a grid. Arabic and Hebrew: rows read right to left, words never broken, each row leaning as one piece because Arabic letters join. Cyrillic and Greek: upper-case rows. Traditional Mongolian is not handled yet.
 - 2:3, `radius-0`. Poster letters are never UI copy.

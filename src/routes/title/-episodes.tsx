@@ -4,6 +4,7 @@ import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
 import { ProgressBar } from "~/components/ProgressBar";
 import { SectionHeading } from "~/components/SectionHeading";
+import { useDisplay } from "~/features/display/display.queries";
 import {
   clearSeasonFrom,
   countSeasonWatched,
@@ -122,6 +123,138 @@ function SeasonEpisodes({
   );
 }
 
+/** A podcast shows this many of its latest episodes until asked for all. */
+const EPISODES_SHOWN = 20;
+
+/**
+ * A podcast's episodes by name, newest first, for everyone. Signed in (`onChange` given), each
+ * has a button, pressed when heard; a Shift-click marks every episode up to it.
+ */
+function FeedEpisodes({
+  season,
+  watched = {},
+  onChange,
+}: {
+  season: Season;
+  watched?: WatchedEpisodes;
+  onChange?: (watched: WatchedEpisodes) => void;
+}) {
+  const today = todayISO();
+  const [date, setDate] = useState(today);
+  const [all, setAll] = useState(false);
+  const count = season.episodeCount ?? 0;
+  const { data: named } = useQuery(seasonEpisodesOptions(season.id, count));
+  const known = new Map(named?.map((episode) => [episode.number, episode]));
+  const number = season.seasonNumber;
+  const seen = watched[String(number)] ?? {};
+  const seenCount = countSeasonWatched(watched, number);
+  const [{ episodes: order }, setDisplay] = useDisplay();
+  const numbers = Array.from({ length: count }, (_, i) => (order === "oldest" ? i + 1 : count - i));
+  const shown = all ? numbers : numbers.slice(0, EPISODES_SHOWN);
+
+  const change = (next: WatchedEpisodes) => {
+    if (seenCount < count && countSeasonWatched(next, number) >= count) playSound("done");
+    onChange?.(next);
+  };
+  const press = (episode: number, through: boolean) => {
+    if (through) change(markThroughEpisode(watched, number, episode, date));
+    else if (seen[String(episode)]) change(clearSeasonFrom(watched, number, episode, episode));
+    else change(markEpisode(watched, number, episode, date));
+  };
+
+  return (
+    <section className="mt-6">
+      <SectionHeading
+        end={
+          <span className="flex gap-3">
+            {count > 1 && (
+              <button
+                type="button"
+                className="linklike"
+                onClick={() => setDisplay({ episodes: order === "oldest" ? "newest" : "oldest" })}
+              >
+                {order === "oldest" ? "Newest first" : "Oldest first"}
+              </button>
+            )}
+            {count > EPISODES_SHOWN && (
+              <button type="button" className="linklike" onClick={() => setAll(!all)}>
+                {all ? "Fewer" : `All ${count}`}
+              </button>
+            )}
+          </span>
+        }
+      >
+        Episodes
+      </SectionHeading>
+      <table className="rt tight">
+        <thead>
+          <tr>
+            <th className="num w-px">No.</th>
+            <th>Episode</th>
+            <th className="num w-px">Out</th>
+            {onChange && <th className="num w-px">Heard</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((episode) => {
+            const info = known.get(episode);
+            const on = seen[String(episode)];
+            return (
+              <tr key={episode}>
+                <td className="num">{episode}</td>
+                <td>{info?.title ?? `Episode ${episode}`}</td>
+                <td className="num whitespace-nowrap">
+                  {info?.airDate ? formatWrittenDate(info.airDate) : "–"}
+                </td>
+                {onChange && (
+                  <td className="num">
+                    <Button
+                      size="small"
+                      aria-pressed={!!on}
+                      aria-label={`Heard episode ${episode}`}
+                      title={on ? `heard ${formatWrittenDate(on)}` : undefined}
+                      onClick={(e) => press(episode, e.shiftKey)}
+                    >
+                      {on ? "Heard" : "Mark"}
+                    </Button>
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {onChange && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button size="small" disabled={seenCount >= count} onClick={() => press(count, true)}>
+            Mark all
+          </Button>
+          <Button
+            size="small"
+            disabled={seenCount === 0}
+            onClick={() => onChange(clearSeasonFrom(watched, number, 1, count))}
+          >
+            Clear
+          </Button>
+          <span className="tabular-nums text-ink-2">
+            {seenCount} of {count} heard
+          </span>
+          <span className="ml-auto flex items-center gap-2 text-ink-2">
+            Heard on
+            <Field
+              type="date"
+              aria-label="Heard on"
+              value={date}
+              max={today}
+              onChange={(e) => setDate(e.target.value || today)}
+            />
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /**
  * A series' seasons as a table. Signed in (`onWatchedChange` given), each row shows how much of
  * the season is watched and opens to its episodes, which are marked one by one.
@@ -139,6 +272,10 @@ export function Seasons({
   const [picked, setPicked] = useState<number | null>();
   const [all, setAll] = useState(false);
 
+  // A podcast has no seasons: its feed's episodes are one run, listed by name.
+  if (seasons.length === 1 && seasons[0].dataSource === "feed") {
+    return <FeedEpisodes season={seasons[0]} watched={watched} onChange={onWatchedChange} />;
+  }
   const started = Object.keys(watched).length > 0;
   const current = started ? (nextEpisode(seasons, watched)?.season ?? null) : null;
   const open = onWatchedChange ? (picked === undefined ? current : picked) : null;

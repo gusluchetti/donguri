@@ -1,6 +1,6 @@
 # donguri
 
-A media catalog powered by Wikidata — track movies, TV series, anime, and games.
+A media catalog powered by Wikidata — track movies, TV, anime, games, books, manga, comics, albums and podcasts.
 
 **Stack**: TanStack Start (React SSR) + Drizzle ORM + Postgres, on one VM with Docker Compose (see `deploy/`)
 
@@ -136,8 +136,10 @@ with the machine; pages read and plan shape do not, so those two catch a regress
 noisy CI runner.
 
 Without a `qids.txt`, `fetch` uses the pinned lists in `src/catalog/seed/` (the seed catalog is
-the classified result of those, gzipped). Films, series and games are supported: series with their seasons where Wikidata has season
-items, games with their platforms. Works also carry what they are connected to: the collections
+the classified result of those, gzipped). Films, series, games, books, manga, comics, albums and
+podcasts are supported: series with their seasons where Wikidata has season items, games with
+their platforms, manga and comics with their volumes. A podcast's episodes come from the show's
+own feed, read when its page is first opened and daily for tracked shows (`feeds`). Works also carry what they are connected to: the collections
 they belong to (film and game series, franchises, universes, which are stored but are not
 trackable works) and their links to other works (expansion of, follows, based on, spin-off).
 On the VM, `update` runs every
