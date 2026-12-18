@@ -10,6 +10,7 @@
 import { genreRows } from "~/catalog/genres";
 import type { Work, WorkKind } from "~/db/schema";
 import { formatPartialDate, yearOf } from "~/lib/partial-date";
+import { albumCoverUrl } from "./works.covers";
 import { countryName } from "./works.format";
 import { type SiteLink, siteLinks } from "./works.links";
 
@@ -114,7 +115,7 @@ export function toWorkView(
     hltbId: id("hltb"),
     links: siteLinks(externalIds),
     ageRatings: work.ageRatings.map((rating) => rating.replace(":", " ").toUpperCase()),
-    posterUrl: null,
+    posterUrl: work.kind === "album" ? albumCoverUrl(id("musicbrainz")) : null,
   };
 }
 
