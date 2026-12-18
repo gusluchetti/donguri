@@ -6,7 +6,7 @@
 import type { WikidataEntity } from "./wikidata";
 
 // Wikimedia asks bots for a contact URL; an identified client also gets the higher rate limit.
-const USER_AGENT = "donguri-import-bot/2.0 (https://donguri.app)";
+export const USER_AGENT = "donguri-import-bot/2.0 (https://donguri.app)";
 const API = "https://www.wikidata.org/w/api.php";
 const SPARQL = "https://query.wikidata.org/sparql";
 const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
