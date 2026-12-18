@@ -604,6 +604,7 @@ describe("what the second enrichment reads", () => {
       const dune = accepted("Q190192");
       expect(dune).toMatchObject({ kind: "book", subkind: null, title: "Dune", volumeCount: null });
       expect(dune.releaseDate?.slice(0, 4)).toBe("1965");
+      expect(dune.genres).toContain("sci-fi");
       expect(dune.entities).toContainEqual({ role: "author", to: "Q7934" });
       expect(dune.externalIds.map((id) => id.source)).toEqual(
         expect.arrayContaining(["goodreads", "openlibrary", "isfdb"]),
@@ -669,6 +670,7 @@ describe("what the second enrichment reads", () => {
       expect(inRainbows).toMatchObject({ kind: "album", subkind: null, volumeCount: null });
       expect(inRainbows.entities).toContainEqual({ role: "performer", to: "Q44190" });
       expect(inRainbows.externalIds.map((id) => id.source)).toContain("musicbrainz");
+      expect(inRainbows.genres).toEqual(["rock"]);
       const ep = accepted("Q223295", (e) => set(e, P.INSTANCE_OF, [item("Q169930")]));
       expect(ep.subkind).toBe("ep");
     });
@@ -687,6 +689,7 @@ describe("what the second enrichment reads", () => {
         value: "https://feeds.megaphone.fm/theyard",
       });
       expect(yard.episodeCount).toBeGreaterThan(100);
+      expect(yard.genres).toEqual(["comedy", "gaming", "news"]);
       expect(yard.releaseDate?.slice(0, 4)).toBe("2021");
     });
 

@@ -329,6 +329,7 @@ export const ADULT_TYPES = new Set([
   "Q20965835", // adult video in Japan
   "Q85877822", // dojin AV
   "Q172067", // hentai
+  "Q21997246", // hentai manga
   "Q7230210", // pornographic video game
 ]);
 

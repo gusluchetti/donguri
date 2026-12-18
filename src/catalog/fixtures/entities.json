@@ -4757,6 +4757,78 @@
             }
           }
         }
+      ],
+      "P136": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 905770,
+                "id": "Q905770"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 2630193,
+                "id": "Q2630193"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 944250,
+                "id": "Q944250"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 24925,
+                "id": "Q24925"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 21802675,
+                "id": "Q21802675"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
       ]
     },
     "sitelinks": {
@@ -6480,6 +6552,36 @@
             }
           }
         }
+      ],
+      "P136": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 5366097,
+                "id": "Q5366097"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 15712927,
+                "id": "Q15712927"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
       ]
     },
     "sitelinks": {
@@ -7681,6 +7783,22 @@
             }
           }
         }
+      ],
+      "P136": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 236913,
+                "id": "Q236913"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        }
       ]
     },
     "sitelinks": {
@@ -7933,6 +8051,50 @@
                 "unit": "1"
               },
               "type": "quantity"
+            }
+          }
+        }
+      ],
+      "P136": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 105011645,
+                "id": "Q105011645"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 110164689,
+                "id": "Q110164689"
+              },
+              "type": "wikibase-entityid"
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "value": {
+                "entity-type": "item",
+                "numeric-id": 106704934,
+                "id": "Q106704934"
+              },
+              "type": "wikibase-entityid"
             }
           }
         }
