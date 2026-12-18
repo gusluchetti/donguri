@@ -13,7 +13,6 @@ import {
   workPopularity,
   works,
 } from "~/db/schema";
-import { albumCoverUrl } from "./works.covers";
 import { MAX_SEARCH_RESULTS, searchWorkIds } from "./works.search";
 import type { WorkSort } from "./works.view";
 
@@ -99,22 +98,6 @@ export async function searchWorkRows(
     return { items: cutPage([...dated, ...items.filter((work) => !yearOf(work))]), more };
   }
   return { items, more };
-}
-
-/** The cover of each album among these works that has a MusicBrainz release group, by work id. */
-export async function albumCovers(rows: Pick<Work, "id" | "kind">[]): Promise<Map<string, string>> {
-  const albums = rows.filter((work) => work.kind === "album").map((work) => work.id);
-  const covers = new Map<string, string>();
-  if (albums.length === 0) return covers;
-  const ids = await getDb()
-    .select({ workId: workExternalIds.workId, value: workExternalIds.value })
-    .from(workExternalIds)
-    .where(and(inArray(workExternalIds.workId, albums), eq(workExternalIds.source, "musicbrainz")));
-  for (const { workId, value } of ids) {
-    const url = albumCoverUrl(value);
-    if (url && !covers.has(workId)) covers.set(workId, url);
-  }
-  return covers;
 }
 
 export async function getWorkWithIds(

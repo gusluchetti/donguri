@@ -28,7 +28,7 @@ import {
   STATUS_ORDER,
   TAG_ORDER,
 } from "~/features/entries/entries.tracking";
-import { albumCovers, seasonsOf } from "~/features/works/works.data";
+import { seasonsOf } from "~/features/works/works.data";
 import { countryName } from "~/features/works/works.format";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
@@ -112,7 +112,6 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
         }),
     ),
   );
-  const covers = await albumCovers(rows.map(({ work }) => work));
   return rows.map(({ entry, work }) => ({
     id: entry.id,
     workWikidataId: entry.wikidataId,
@@ -141,7 +140,7 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     /** The first two as stored, with a space between: what the poster reads. */
     genre: work.genres.slice(0, 2).join(" ") || null,
     country: work.countries[0] ? countryName(work.countries[0]) : null,
-    posterUrl: covers.get(work.id) ?? null,
+    posterUrl: null as string | null,
     startYear: yearOf(work.releaseDate),
   }));
 });

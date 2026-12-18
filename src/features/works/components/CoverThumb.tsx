@@ -125,13 +125,9 @@ export function CoverThumb({
   const alreadyCached = posterUrl ? loadedUrls.has(posterUrl) : false;
   const [loaded, setLoaded] = useState(alreadyCached || loading === "eager");
 
-  // No picture for this title at the address: the drawn poster stays.
-  const [failed, setFailed] = useState(false);
-
   const prevSrc = useRef(posterUrl);
   if (prevSrc.current !== posterUrl) {
     prevSrc.current = posterUrl;
-    if (failed) setFailed(false);
     const nowCached = posterUrl ? loadedUrls.has(posterUrl) : false;
     if (loaded !== nowCached) setLoaded(nowCached);
   }
@@ -147,10 +143,6 @@ export function CoverThumb({
       setLoaded(true);
     }
   }, [posterUrl]);
-
-  // An album's cover is square: it is shown whole on the poster's ground, not cut to the frame.
-  const square = kind === "music";
-  const whole = square && loaded && !failed && !!posterUrl && loadedUrls.has(posterUrl);
 
   return (
     <div
@@ -168,7 +160,7 @@ export function CoverThumb({
       {spec && (
         <div
           className={`absolute inset-0 ${fadeIn ? "dg-poster-in" : ""}`}
-          style={{ background: spec.wash || undefined, visibility: whole ? "hidden" : undefined }}
+          style={{ background: spec.wash || undefined }}
         >
           <svg
             className="absolute inset-0 block w-full h-full"
@@ -208,7 +200,7 @@ export function CoverThumb({
           <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
         </div>
       )}
-      {posterUrl && !failed && (
+      {posterUrl && (
         <img
           ref={imgRef}
           src={posterUrl}
@@ -218,9 +210,7 @@ export function CoverThumb({
             loadedUrls.add(posterUrl);
             setLoaded(true);
           }}
-          onError={() => setFailed(true)}
-          referrerPolicy="no-referrer"
-          className={`absolute inset-0 w-full h-full ${square ? "object-contain" : "object-cover"}`}
+          className="absolute inset-0 w-full h-full object-cover"
           style={{ opacity: loaded ? 1 : 0 }}
         />
       )}
