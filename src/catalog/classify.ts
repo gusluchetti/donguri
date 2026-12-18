@@ -208,7 +208,7 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
         endPrecision: end?.precision ?? null,
         episodeCount: rule.episodic ? count(entity, P.EPISODE_COUNT) : null,
         seasonCount: rule.episodic ? count(entity, P.SEASON_COUNT) : null,
-        volumeCount: rule.serial ? count(entity, P.PART_COUNT) : null,
+        volumeCount: rule.serial ? volumes(entity) : null,
         countries,
         platforms,
         genres: genreSlugs(entityIds(entity, P.GENRE)),
@@ -326,6 +326,20 @@ function earlier(a: PartialDate | null, b: PartialDate | null): PartialDate | nu
 function count(entity: WikidataEntity, property: string): number | null {
   const value = firstQuantity(entity, property);
   return value !== null && Number.isInteger(value) && value > 0 && value < 100_000 ? value : null;
+}
+
+/** "Number of parts" counts verses, chapters and issues too; only a count in volumes is one. */
+const VOLUME_UNITS = new Set(["Q1238720", "Q125632018"]); // volume, manga volume
+
+function volumes(entity: WikidataEntity): number | null {
+  for (const claim of bestClaims(entity, P.PART_COUNT)) {
+    const dv = claim.mainsnak.datavalue;
+    if (dv?.type !== "quantity") continue;
+    if (!VOLUME_UNITS.has(dv.value.unit.slice(dv.value.unit.lastIndexOf("/") + 1))) continue;
+    const amount = Number.parseFloat(dv.value.amount);
+    if (Number.isInteger(amount) && amount > 0 && amount < 10_000) return amount;
+  }
+  return null;
 }
 
 function classifySeason(
