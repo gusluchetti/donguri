@@ -221,6 +221,7 @@ function buildActivityItems(
   entry: { createdAt?: Date | null; watchedAt?: string | null },
   watchedEpisodes?: WatchedEpisodes | null,
   seasons?: { seasonNumber: number; episodeCount: number | null }[],
+  mediaType?: string,
 ): { date: string; label: string }[] {
   const items: { date: string; label: string }[] = [];
 
@@ -244,16 +245,22 @@ function buildActivityItems(
           g.eps.length === 1
             ? `E${String(g.eps[0]).padStart(2, "0")}`
             : `E${String(g.eps[0]).padStart(2, "0")}\u2013E${String(g.eps[g.eps.length - 1]).padStart(2, "0")}`;
+        // A podcast's episodes are one run, and heard.
+        const first = g.eps[0];
+        const last = g.eps[g.eps.length - 1];
         items.push({
           date,
-          label: `Watched S${String(g.season).padStart(2, "0")}${epRange}`,
+          label:
+            mediaType === "podcast"
+              ? `Heard episode${first === last ? ` ${first}` : `s ${first}\u2013${last}`}`
+              : `Watched S${String(g.season).padStart(2, "0")}${epRange}`,
         });
       }
     }
   }
 
   if (entry.watchedAt) {
-    items.push({ date: entry.watchedAt, label: "Watched" });
+    items.push({ date: entry.watchedAt, label: mediaType === "movie" ? "Watched" : "Done" });
   }
 
   if (entry.createdAt) {
@@ -271,14 +278,16 @@ function ActivityTimeline({
   entry,
   watchedEpisodes,
   seasons,
+  mediaType,
 }: {
   entry: { createdAt?: Date | null; watchedAt?: string | null };
   watchedEpisodes?: WatchedEpisodes | null;
   seasons?: { seasonNumber: number; episodeCount: number | null }[];
+  mediaType?: string;
 }) {
   const visible = useMemo(
-    () => buildActivityItems(entry, watchedEpisodes, seasons),
-    [entry, watchedEpisodes, seasons],
+    () => buildActivityItems(entry, watchedEpisodes, seasons, mediaType),
+    [entry, watchedEpisodes, seasons, mediaType],
   );
 
   if (visible.length === 0) return null;
@@ -412,6 +421,7 @@ function WorkPage({ wikidataId }: { wikidataId: string }) {
                   entry={entryQuery.data ?? {}}
                   watchedEpisodes={log.watched}
                   seasons={hasSeasons ? data.seasons : undefined}
+                  mediaType={data.mediaType}
                 />
               )}
             </div>

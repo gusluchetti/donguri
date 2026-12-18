@@ -44,6 +44,9 @@ function SeasonEpisodes({
 }) {
   const today = todayISO();
   const [date, setDate] = useState(today);
+  // A podcast's episodes are heard.
+  const done = season.dataSource === "feed" ? "Heard" : "Watched";
+  const did = done.toLowerCase();
   // Names and air dates arrive after the buttons are drawn; only seasons from Wikidata have them.
   const { data: named } = useQuery({
     ...seasonEpisodesOptions(season.id),
@@ -78,7 +81,7 @@ function SeasonEpisodes({
           const hint = [
             info?.title,
             info?.airDate && `aired ${formatWrittenDate(info.airDate)}`,
-            on && `watched ${formatWrittenDate(on)}`,
+            on && `${did} ${formatWrittenDate(on)}`,
           ]
             .filter(Boolean)
             .join(" · ");
@@ -108,10 +111,10 @@ function SeasonEpisodes({
           Clear
         </Button>
         <span className="ml-auto flex items-center gap-2 text-ink-2">
-          Watched on
+          {done} on
           <Field
             type="date"
-            aria-label="Watched on"
+            aria-label={`${done} on`}
             value={date}
             max={today}
             onChange={(e) => setDate(e.target.value || today)}
@@ -172,7 +175,7 @@ export function Seasons({
           <tr>
             <th>{oneRun ? "Run" : "Season"}</th>
             <th className="num">Episodes</th>
-            {onWatchedChange && <th>Watched</th>}
+            {onWatchedChange && <th>{oneRun ? "Heard" : "Watched"}</th>}
           </tr>
         </thead>
         <tbody>
