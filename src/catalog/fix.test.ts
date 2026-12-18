@@ -96,6 +96,63 @@ describe("plan", () => {
     ]);
   });
 
+  describe("a date", () => {
+    const julian = "http://www.wikidata.org/entity/Q1985786";
+    const on = (time: string, precision: number, calendarmodel = julian) => ({
+      datavalue: { value: { time, precision, calendarmodel } },
+    });
+    const dates: Claims = {
+      P577: [
+        {
+          id: "Q1$typo",
+          mainsnak: on("+2041-03-07T00:00:00Z", 11),
+          references: [{ snaks: { P143: [], P813: [] } }],
+        },
+        { id: "Q1$year", mainsnak: on("+1999-00-00T00:00:00Z", 9) },
+        {
+          id: "Q1$sourced",
+          mainsnak: on("+2001-05-00T00:00:00Z", 10),
+          references: [{ snaks: { P854: [] } }],
+        },
+      ],
+    };
+    const fix = {
+      kind: "date",
+      item: "Q1",
+      property: "P577",
+      ref: "https://example.org/c",
+    } as const;
+
+    it("corrects the statement that has the old date, keeping its calendar", () => {
+      const steps = plan({ ...fix, old: "2041-03-07", value: "2014-03-07" }, dates, "2026-12-18");
+      expect(steps[0]).toMatchObject({ action: "wbsetclaimvalue", claim: "Q1$typo" });
+      expect(JSON.parse(steps[0]?.value ?? "")).toMatchObject({
+        time: "+2014-03-07T00:00:00Z",
+        precision: 11,
+        calendarmodel: julian,
+      });
+      expect(steps[1]).toMatchObject({ action: "wbsetreference", statement: "Q1$typo" });
+    });
+
+    it("writes a year or a month at that precision", () => {
+      const [step] = plan({ ...fix, old: "1999", value: "1998-11" }, dates);
+      expect(JSON.parse(step?.value ?? "")).toMatchObject({
+        time: "+1998-11-00T00:00:00Z",
+        precision: 10,
+      });
+    });
+
+    it("does nothing when the right date is already there", () => {
+      expect(plan({ ...fix, old: "2041-03-07", value: "1999" }, dates)).toEqual([]);
+    });
+
+    it("refuses a date that is not there, at another precision, or with its own source", () => {
+      expect(() => plan({ ...fix, old: "2040", value: "2014" }, dates)).toThrow("no P577 of 2040");
+      expect(() => plan({ ...fix, old: "2041", value: "2014" }, dates)).toThrow("no P577 of 2041");
+      expect(() => plan({ ...fix, old: "2001-05", value: "2001-06" }, dates)).toThrow("own source");
+    });
+  });
+
   it("refuses to overwrite a qualifier or to guess a statement", () => {
     const fix = { kind: "qualifier", item: "Q1", property: "P179", qualifier: "P1545" } as const;
     expect(() => plan({ ...fix, value: "Q99", text: "4" }, claims)).toThrow("not overwriting");

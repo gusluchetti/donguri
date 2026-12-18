@@ -4,10 +4,12 @@
  *
  *   bun run wikidata:fix claim <item> <property> <value> --ref URL [--summary TEXT] [--write]
  *   bun run wikidata:fix qualifier <item> <property> <value> <qualifier> <text> [--ref URL] [--summary TEXT] [--write]
+ *   bun run wikidata:fix date <item> <property> <old> <new> --ref URL [--summary TEXT] [--write]
  *
  * `claim` adds a statement whose value is an item, with the page that says so as its reference:
  * a fix is safe to make when another source confirms it. `qualifier` adds a text qualifier, such as a
  * series ordinal, to the statement that already has that value, and the reference when there is one.
+ * `date` corrects a mistyped date (2014, 2014-03 or 2014-03-07) on the statement that has the old one.
  */
 import { USER_AGENT } from "./api";
 
@@ -22,6 +24,7 @@ interface Statement {
   id: string;
   mainsnak: Snak;
   qualifiers?: Record<string, Snak[]>;
+  references?: { snaks: Record<string, unknown> }[];
 }
 export type Claims = Record<string, Statement[]>;
 
@@ -35,9 +38,31 @@ export type Fix =
       value: string;
       qualifier: string;
       text: string;
-    };
+    }
+  | { kind: "date"; item: string; property: string; old: string; value: string; ref?: string };
 
 const itemId = (snak: Snak) => (snak.datavalue?.value as { id?: string } | undefined)?.id;
+
+interface Time {
+  time: string;
+  precision: number;
+  calendarmodel: string;
+}
+const GREGORIAN = "http://www.wikidata.org/entity/Q1985727";
+/** Year, month and day precision, as Wikidata numbers them: 9, 10 and 11. */
+const precision = (date: string) => 8 + date.split("-").length;
+/** A date as Wikidata stores it. 2014 and 2014-03 are a year and a month, not their first day. */
+function time(date: string, calendarmodel = GREGORIAN) {
+  const [year, month = "00", day = "00"] = date.split("-");
+  const at = `+${year}-${month}-${day}T00:00:00Z`;
+  return { time: at, timezone: 0, before: 0, after: 0, precision: precision(date), calendarmodel };
+}
+const isDate = (snak: Snak, date: string) => {
+  const value = snak.datavalue?.value as Partial<Time> | undefined;
+  return value?.precision === precision(date) && value.time?.startsWith(`+${date}`) === true;
+};
+/** References that say only where a value was copied from: imported from, import URL, retrieved. */
+const IMPORTED = ["P143", "P4656", "P813"];
 
 /**
  * The API calls a fix needs, in order; none when Wikidata already says it.
@@ -49,29 +74,42 @@ export function plan(
   claims: Claims,
   today = new Date().toISOString().slice(0, 10),
 ): Record<string, string>[] {
-  const statement = claims[fix.property]?.find((s) => itemId(s.mainsnak) === fix.value);
   const snak = (property: string, type: string, value: unknown) => [
     { snaktype: "value", property, datavalue: { type, value } },
   ];
-  const retrieved = {
-    time: `+${today}T00:00:00Z`,
-    timezone: 0,
-    before: 0,
-    after: 0,
-    precision: 11,
-    calendarmodel: "http://www.wikidata.org/entity/Q1985727",
-  };
   const reference: Record<string, string>[] = fix.ref
     ? [
         {
           action: "wbsetreference",
           snaks: JSON.stringify({
             P854: snak("P854", "string", fix.ref),
-            P813: snak("P813", "time", retrieved),
+            P813: snak("P813", "time", time(today)),
           }),
         },
       ]
     : [];
+  if (fix.kind === "date") {
+    const dated = claims[fix.property] ?? [];
+    if (dated.some((s) => isDate(s.mainsnak, fix.value))) return [];
+    const wrong = dated.find((s) => isDate(s.mainsnak, fix.old));
+    if (!wrong) throw new Error(`${fix.item} has no ${fix.property} of ${fix.old}`);
+    // A value with a source of its own is two sources disagreeing, which is for a person to settle.
+    const sourced = wrong.references?.some((reference) =>
+      Object.keys(reference.snaks).some((property) => !IMPORTED.includes(property)),
+    );
+    if (sourced) throw new Error(`the ${fix.old} statement has its own source; not overwriting`);
+    const calendar = (wrong.mainsnak.datavalue?.value as Time | undefined)?.calendarmodel;
+    return [
+      {
+        action: "wbsetclaimvalue",
+        claim: wrong.id,
+        snaktype: "value",
+        value: JSON.stringify(time(fix.value, calendar)),
+      },
+      ...reference.map((step) => ({ ...step, statement: wrong.id })),
+    ];
+  }
+  const statement = claims[fix.property]?.find((s) => itemId(s.mainsnak) === fix.value);
   if (fix.kind === "claim") {
     if (statement) return [];
     return [
@@ -166,23 +204,30 @@ function parse(argv: string[]): { fix: Fix; summary?: string; write: boolean } {
     else if (arg === "--ref" || arg === "--summary") flags[arg.slice(2)] = argv[++i] ?? "";
     else words.push(arg);
   }
-  const [kind, item = "", property = "", value = "", qualifier = "", text = ""] = words;
-  const ids = kind === "qualifier" ? [item, property, value, qualifier] : [item, property, value];
-  const wellFormed = ids.every((id) => /^[QP]\d+$/.test(id));
-  if (
-    !wellFormed ||
-    (kind !== "claim" && kind !== "qualifier") ||
-    (kind === "qualifier" && !text) ||
-    (kind === "claim" && !flags.ref)
-  ) {
+  const [kind, item = "", property = "", third = "", fourth = "", text = ""] = words;
+  const id = (word: string) => /^[QP]\d+$/.test(word);
+  const date = (word: string) => /^\d{4}(-\d\d){0,2}$/.test(word);
+  const { ref } = flags;
+  let fix: Fix | undefined;
+  if (id(item) && id(property)) {
+    if (kind === "claim" && id(third) && ref) {
+      fix = { kind, item, property, value: third, ref };
+    } else if (kind === "qualifier" && id(third) && id(fourth) && text) {
+      fix = { kind, item, property, value: third, qualifier: fourth, text, ref };
+    } else if (kind === "date" && date(third) && date(fourth) && third !== fourth && ref) {
+      fix = { kind, item, property, old: third, value: fourth, ref };
+    }
+  }
+  if (!fix) {
     throw new Error(
-      "usage: wikidata:fix claim <item> <property> <value> --ref URL | qualifier <item> <property> <value> <qualifier> <text>, then [--summary TEXT] [--write]",
+      [
+        "usage: bun run wikidata:fix <fix> [--summary TEXT] [--write], where <fix> is one of",
+        "  claim <item> <property> <value> --ref URL",
+        "  qualifier <item> <property> <value> <qualifier> <text> [--ref URL]",
+        "  date <item> <property> <old> <new> --ref URL",
+      ].join("\n"),
     );
   }
-  const fix: Fix =
-    kind === "claim"
-      ? { kind, item, property, value, ref: flags.ref }
-      : { kind, item, property, value, qualifier, text, ref: flags.ref };
   return { fix, summary: flags.summary, write: flags.write === "yes" };
 }
 
@@ -191,7 +236,7 @@ async function main() {
   const ids = [
     fix.item,
     fix.property,
-    fix.value,
+    ...(fix.kind === "date" ? [] : [fix.value]),
     ...(fix.kind === "qualifier" ? [fix.qualifier] : []),
   ];
   const { entities } = await api({
@@ -207,11 +252,15 @@ async function main() {
     return `${label} (${id})`;
   };
   const source = fix.ref ? `, reference ${fix.ref}` : "";
-  say(
-    fix.kind === "claim"
-      ? `${name(fix.item)}: add ${name(fix.property)} = ${name(fix.value)}${source}`
-      : `${name(fix.item)}: on ${name(fix.property)} = ${name(fix.value)}, add ${name(fix.qualifier)} = "${fix.text}"${source}`,
-  );
+  const subject = `${name(fix.item)}: `;
+  if (fix.kind === "date") {
+    say(`${subject}change ${name(fix.property)} from ${fix.old} to ${fix.value}${source}`);
+  } else if (fix.kind === "claim") {
+    say(`${subject}add ${name(fix.property)} = ${name(fix.value)}${source}`);
+  } else {
+    const on = `on ${name(fix.property)} = ${name(fix.value)}`;
+    say(`${subject}${on}, add ${name(fix.qualifier)} = "${fix.text}"${source}`);
+  }
   const steps = plan(fix, entities[fix.item].claims ?? {});
   if (steps.length === 0) return say("Already so on Wikidata. Nothing to do.");
   if (!write) return say("Dry run. Add --write to make the edit.");
