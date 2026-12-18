@@ -3,7 +3,7 @@
  * its whole title, punctuation and all, in heavy letters on a ground tinted with the color of its kind, and one
  * screen inside the letters. What the sheet says about the title:
  *
- * - its kind: the color, and the shape of the screen (dots, lines, slashes, squares);
+ * - its kind: the color, and the shape of the screen (dots, lines, slashes, squares and so on);
  * - its first genre: how far the color moves from the kind's, and the letters' temperament;
  * - its second genre: the color of the screen. With none, the screen is the kind's own color;
  * - its decade: the side the screen grows from;
@@ -167,18 +167,33 @@ export const POSTER_KINDS = [
   "podcast",
 ] as const;
 export type PosterKind = (typeof POSTER_KINDS)[number];
-type Shape = "dots" | "lines" | "slashes" | "squares";
-// The five later kinds borrow a screen until the design system gives each its own.
+export const SHAPES = [
+  "dots",
+  "lines",
+  "slashes",
+  "chevrons",
+  "bars",
+  "panels",
+  "rings",
+  "arcs",
+  "squares",
+] as const;
+type Shape = (typeof SHAPES)[number];
+/**
+ * Siblings share a motif, as they share a zone of the color wheel: anime's slashes fold into
+ * manga's chevrons, a book's upright bars break into a comic's panels, music's rings open into
+ * a podcast's arcs. Movie and TV keep the dots and lines they have always had.
+ */
 const SHAPE: Record<PosterKind, Shape> = {
   movie: "dots",
   tv: "lines",
   anime: "slashes",
+  manga: "chevrons",
+  book: "bars",
+  comic: "panels",
+  music: "rings",
+  podcast: "arcs",
   game: "squares",
-  book: "lines",
-  manga: "slashes",
-  comic: "dots",
-  music: "squares",
-  podcast: "lines",
 };
 
 /** Every number a poster can be tuned by. A change here changes every poster. */
@@ -300,6 +315,90 @@ const MARKS: Record<Shape, (pw: number, ph: number, pitch: number, grown: Grown)
         const d = tenth((pitch / 4) * grown(x, y));
         if (d < 0.2) continue;
         out += `M${tenth(x - pitch / 4 - d)} ${tenth(y - pitch / 4 + d)}l${2 * d} ${-2 * d}l${reach} ${reach}l${-2 * d} ${2 * d}z`;
+      }
+    }
+    return out;
+  },
+  // Anime's slashes, leaning the other way on every other row, so the rows fold into chevrons.
+  chevrons(pw, ph, pitch, grown) {
+    const reach = tenth(pitch / 2);
+    let out = "";
+    let row = 0;
+    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
+      const lean = row % 2 ? -1 : 1;
+      for (let x = -pitch; x <= pw + pitch; x += pitch / 2) {
+        const d = tenth((pitch / 4) * grown(x, y));
+        if (d < 0.2) continue;
+        out += `M${tenth(x - (pitch / 4 + d) * lean)} ${tenth(y - pitch / 4 + d)}l${2 * d * lean} ${-2 * d}l${reach * lean} ${reach}l${-2 * d * lean} ${2 * d}z`;
+      }
+    }
+    return out;
+  },
+  // Upright columns of cells a pitch tall, like spines on a shelf; the width steps from cell to cell.
+  bars(pw, ph, pitch, grown) {
+    const step = pitch * 0.62;
+    const tall = tenth(pitch);
+    let out = "";
+    for (let x = step / 2; x < pw + step; x += step) {
+      for (let y = 0; y < ph; y += pitch) {
+        const thick = tenth(step * grown(x, y + pitch / 2));
+        if (thick < 0.4) continue;
+        out += `M${tenth(x - thick / 2)} ${tenth(y)}h${thick}v${tall}h${-thick}z`;
+      }
+    }
+    return out;
+  },
+  // Upright panels, every other column dropped half a panel, like a comic's page.
+  panels(pw, ph, pitch, grown) {
+    const wide = pitch * 0.62;
+    const tall = pitch * 0.9;
+    let out = "";
+    let column = 0;
+    for (let x = wide / 2; x < pw + wide; x += wide, column++) {
+      for (let y = ((column % 2) * tall) / 2; y < ph + tall; y += tall) {
+        const g = grown(x, y);
+        const w = tenth(wide * g);
+        const h = tenth(tall * g);
+        if (w < 0.4) continue;
+        out += `M${tenth(x - w / 2)} ${tenth(y - h / 2)}h${w}v${h}h${-w}z`;
+      }
+    }
+    return out;
+  },
+  // The dots' grid, each dot with a hole that closes as it grows, like a record.
+  rings(pw, ph, pitch, grown) {
+    let out = "";
+    let row = 0;
+    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
+      for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
+        const g = grown(x, y);
+        const r = Math.round(58 * pitch * Math.sqrt(g)) / 100;
+        if (r < 0.5 || x + r <= 0 || x - r >= pw || y + r <= 0 || y - r >= ph) continue;
+        const across = Math.round(r * 200) / 100;
+        out += `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 1 0 ${across} 0a${r} ${r} 0 1 0 ${-across} 0`;
+        // The hole is drawn the other way round, so it is cut out of the dot.
+        const hole = Math.round(100 * r * (1 - g) * 0.8) / 100;
+        if (hole < 0.28) continue;
+        const through = Math.round(hole * 200) / 100;
+        out += `M${tenth(x - hole)} ${tenth(y)}a${hole} ${hole} 0 1 1 ${through} 0a${hole} ${hole} 0 1 1 ${-through} 0`;
+      }
+    }
+    return out;
+  },
+  // The rings' upper halves: a sound going out. Each thickens until it is half a dot.
+  arcs(pw, ph, pitch, grown) {
+    let out = "";
+    let row = 0;
+    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
+      for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
+        const g = grown(x, y);
+        const r = Math.round(58 * pitch * Math.sqrt(g)) / 100;
+        if (r < 0.5 || x + r <= 0 || x - r >= pw || y <= 0 || y - r >= ph) continue;
+        const hole = Math.round(100 * r * (1 - g) * 0.8) / 100;
+        const band = Math.round((r - hole) * 100) / 100;
+        out += `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 0 1 ${Math.round(r * 200) / 100} 0`;
+        out +=
+          hole < 0.28 ? "z" : `h${-band}a${hole} ${hole} 0 0 0 ${-Math.round(hole * 200) / 100} 0z`;
       }
     }
     return out;
