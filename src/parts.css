@@ -909,6 +909,19 @@
     font-size: var(--text-cell);
     line-height: var(--text-cell--line-height);
   }
+  /* The foot of a list that goes on: Previous, the page, Next. Words, as links; no numbered row. */
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 12px 0 16px;
+    color: var(--color-ink-2);
+  }
+  .pager > span[aria-hidden] {
+    color: var(--color-ink-3);
+  }
+
   .rt th,
   .hits-head {
     padding: 5px 8px;

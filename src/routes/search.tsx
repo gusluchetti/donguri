@@ -1,14 +1,6 @@
-import { CircleNotch } from "@phosphor-icons/react";
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  getRouteApi,
-  Link,
-  useElementScrollRestoration,
-  useNavigate,
-} from "@tanstack/react-router";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import * as z from "zod/mini";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
@@ -31,6 +23,7 @@ import { workListOptions } from "~/features/works/works.queries";
 import {
   FILTER_TYPES,
   type FilterType,
+  PAGES,
   type WorkSort,
   type WorkView,
 } from "~/features/works/works.view";
@@ -39,7 +32,7 @@ import { useMedia } from "~/hooks/use-media";
 import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
-import { HITS_SCROLL_ID, scrollKey } from "~/lib/scroll";
+import { HITS_SCROLL_ID } from "~/lib/scroll";
 import { Preview } from "./-preview";
 
 const rootRoute = getRouteApi("__root__");
@@ -49,6 +42,8 @@ const catalogSearchSchema = z.object({
   type: z.catch(z.optional(z.enum(FILTER_TYPES)), undefined),
   // The usual order is not written in the address.
   sort: z.catch(z.optional(z.enum(["newest", "oldest"])), undefined),
+  // Nor is the first page.
+  page: z.catch(z.optional(z.number().check(z.int(), z.minimum(2), z.maximum(PAGES))), undefined),
 });
 
 const KIND_TABS = [
@@ -78,21 +73,22 @@ const VIEW_OPTIONS = [
   { value: "posters", label: "Posters" },
 ] as const;
 
-/** A result is a table row from this width, and a taller row under a thumb below it (layouts.css). */
-const TABLE_FROM = "(min-width: 640px)";
 /** From this width the picked row opens beside the table. */
 const PREVIEW_FROM = "(min-width: 1024px)";
-const ROW_HEIGHT = { table: 32, list: 72 };
 
 const SEARCH_DESCRIPTION = `Search ${TITLE_COUNT} movies, TV series, games, books, manga, albums and podcasts, and add them to your catalog.`;
 
 export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,
-  loaderDeps: ({ search }) => ({ mediaType: search.type, sort: search.sort }),
+  loaderDeps: ({ search }) => ({
+    mediaType: search.type,
+    sort: search.sort,
+    page: search.q ? undefined : search.page,
+  }),
   loader: async ({ deps, context }) => {
-    const { mediaType, sort } = deps;
+    const { mediaType, sort, page } = deps;
 
-    await context.queryClient.prefetchInfiniteQuery(workListOptions(mediaType, undefined, sort));
+    await context.queryClient.prefetchQuery(workListOptions(mediaType, undefined, sort, page));
     return {};
   },
   staleTime: 5 * 60 * 1000,
@@ -157,77 +153,43 @@ function useLingering(on: boolean, ms: number): boolean {
 function SearchPage() {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
-  const { q, type: mediaType, sort = "popular" } = Route.useSearch();
+  const { q, type: mediaType, sort = "popular", page = 1 } = Route.useSearch();
   const [display, setDisplay] = useDisplay();
   const posters = display.search === "posters";
   const navigate = useNavigate({ from: "/search" });
   const randomTitle = useRandomTitle();
 
-  const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isPlaceholderData } =
-    useInfiniteQuery({
-      ...workListOptions(mediaType, q || undefined, sort),
-      placeholderData: keepPreviousData,
-    });
+  const { data, isFetching, isPlaceholderData } = useQuery({
+    ...workListOptions(mediaType, q || undefined, sort, page),
+    placeholderData: keepPreviousData,
+  });
   // Most searches answer faster than the eye; only a slow one dims the list and says so.
-  const isSearching = useLingering(isFetching && !isFetchingNextPage && isPlaceholderData, 200);
-  const allItems = data?.pages.flatMap((p) => p.items) ?? [];
+  const isSearching = useLingering(isFetching && isPlaceholderData, 200);
+  const allItems = data?.items ?? [];
 
   const { adding, add } = useQuickAdd();
   const parentRef = useRef<HTMLDivElement>(null);
 
   const handleTypeChange = useCallback(
     (type: FilterType | undefined) => {
-      navigate({ search: (prev) => ({ ...prev, type }) });
+      navigate({ search: (prev) => ({ ...prev, type, page: undefined }) });
     },
     [navigate],
   );
 
-  // Found by name, not by the box itself, so the place is known before the box is drawn.
-  const scrollEntry = useElementScrollRestoration({ id: HITS_SCROLL_ID, getKey: scrollKey });
-
-  // Restore scroll position after data is available and virtualizer has rendered
-  const didRestore = useRef(false);
-  useLayoutEffect(() => {
-    if (didRestore.current || !scrollEntry || allItems.length === 0) return;
-    didRestore.current = true;
-    const el = parentRef.current;
-    if (!el || scrollEntry.scrollY === 0) return;
-    el.scrollTop = scrollEntry.scrollY;
-  }, [allItems.length, scrollEntry]);
-
-  // The rows are sized in CSS, so the first paint needs no answer here; this only tells the
-  // list how far apart they are.
-  const rowHeight = useMedia(TABLE_FROM) ? ROW_HEIGHT.table : ROW_HEIGHT.list;
   const hasPreview = useMedia(PREVIEW_FROM) && display.preview === "shown";
-  const virtualizer = useVirtualizer({
-    count: posters ? 0 : allItems.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => rowHeight,
-    overscan: 10,
-    // Coming back, the rows at the remembered place are drawn in the first frame.
-    initialOffset: scrollEntry?.scrollY ?? 0,
-  });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rows are placed again when their height changes
-  useLayoutEffect(() => {
-    virtualizer.measure();
-  }, [rowHeight, virtualizer]);
 
-  const virtualItems = virtualizer.getVirtualItems();
-
-  const { selectedIndex, setSelectedIndex } = useListCursor({
-    itemCount: allItems.length,
-    virtualizer,
-    fetchNextPage,
-    hasNextPage,
-  });
+  const { selectedIndex, setSelectedIndex } = useListCursor({ itemCount: allItems.length });
 
   // A different list: nothing in it is picked yet.
-  const listed = `${q} ${mediaType} ${sort}`;
+  const listed = `${q} ${mediaType} ${sort} ${page}`;
   const prevListed = useRef(listed);
   useEffect(() => {
     if (listed !== prevListed.current) {
       setSelectedIndex(-1);
       prevListed.current = listed;
+      // A new page opens at its top.
+      parentRef.current?.scrollTo({ top: 0 });
     }
   }, [listed, setSelectedIndex]);
 
@@ -266,33 +228,12 @@ function SearchPage() {
     { enabled: selectedIndex >= 0 && !!auth },
   );
 
-  useEffect(() => {
-    const lastItem = virtualItems[virtualItems.length - 1];
-    if (!lastItem) return;
-    if (lastItem.index >= allItems.length - 1 && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [virtualItems, allItems.length, hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  // The wall of posters asks for more when its end comes near the screen.
-  const wallEnd = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const end = wallEnd.current;
-    if (!posters || !end || !hasNextPage || isFetchingNextPage) return;
-    const observer = new IntersectionObserver(
-      (entries) => entries[0].isIntersecting && fetchNextPage(),
-      { root: parentRef.current, rootMargin: "600px" },
-    );
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, [posters, hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  // The keyboard's place on the wall is kept on screen, as the table keeps its row.
+  // The keyboard's place is kept on screen, on the wall of posters and in the table alike.
   const wall = useRef<HTMLDivElement>(null);
+  const rows = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (posters && selectedIndex >= 0) {
-      wall.current?.children[selectedIndex]?.scrollIntoView({ block: "nearest" });
-    }
+    if (selectedIndex < 0) return;
+    (posters ? wall : rows).current?.children[selectedIndex]?.scrollIntoView({ block: "nearest" });
   }, [posters, selectedIndex]);
 
   // Beside the results: the one the keyboard or a click picked, or the first until one is.
@@ -342,7 +283,11 @@ function SearchPage() {
               value={sort}
               onChange={(next: WorkSort) =>
                 navigate({
-                  search: (prev) => ({ ...prev, sort: next === "popular" ? undefined : next }),
+                  search: (prev) => ({
+                    ...prev,
+                    sort: next === "popular" ? undefined : next,
+                    page: undefined,
+                  }),
                 })
               }
             />
@@ -410,37 +355,50 @@ function SearchPage() {
                     picked={index === selectedIndex || item === previewed}
                   />
                 ))}
-                <div ref={wallEnd} />
               </div>
             ) : (
-              // Rows sit in the page's own flow, pushed down past the ones not drawn.
-              <div style={{ height: virtualizer.getTotalSize() }}>
-                <div style={{ transform: `translateY(${virtualItems[0]?.start ?? 0}px)` }}>
-                  {virtualItems.map((row) => {
-                    const item = allItems[row.index];
-                    const status = (trackedIds[item.wikidataId] as StatusValue | null) ?? null;
-                    return (
-                      <Hit
-                        key={item.id}
-                        item={item}
-                        index={row.index}
-                        status={status}
-                        picked={row.index === selectedIndex}
-                        previewed={item === previewed}
-                        canAdd={!!auth && !status}
-                        adding={adding.has(item.wikidataId)}
-                        onAdd={add}
-                        onPick={setSelectedIndex}
-                      />
-                    );
-                  })}
-                </div>
+              <div ref={rows}>
+                {allItems.map((item, index) => {
+                  const status = (trackedIds[item.wikidataId] as StatusValue | null) ?? null;
+                  return (
+                    <Hit
+                      key={item.id}
+                      item={item}
+                      index={index}
+                      status={status}
+                      picked={index === selectedIndex}
+                      previewed={item === previewed}
+                      canAdd={!!auth && !status}
+                      adding={adding.has(item.wikidataId)}
+                      onAdd={add}
+                      onPick={setSelectedIndex}
+                    />
+                  );
+                })}
               </div>
             )}
-            {isFetchingNextPage && (
-              <div className="flex justify-center py-3">
-                <CircleNotch size={16} className="animate-spin text-ink-3" />
-              </div>
+            {(page > 1 || data?.more) && (
+              <nav aria-label="Pages" className="pager">
+                {page > 1 ? (
+                  <Link
+                    from="/search"
+                    search={(prev) => ({ ...prev, page: page > 2 ? page - 1 : undefined })}
+                    rel="prev"
+                  >
+                    Previous
+                  </Link>
+                ) : (
+                  <span aria-hidden="true">Previous</span>
+                )}
+                <span className="tabular-nums">Page {page}</span>
+                {data?.more ? (
+                  <Link from="/search" search={(prev) => ({ ...prev, page: page + 1 })} rel="next">
+                    Next
+                  </Link>
+                ) : (
+                  <span aria-hidden="true">Next</span>
+                )}
+              </nav>
             )}
           </div>
         </div>

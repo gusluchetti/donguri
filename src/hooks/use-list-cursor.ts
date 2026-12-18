@@ -1,18 +1,12 @@
-import type { Virtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef, useState } from "react";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 
+/** The keyboard's place in a list: j and k (or the arrows) move it, gg and G jump to its ends. */
 export function useListCursor({
   itemCount,
-  virtualizer,
-  fetchNextPage,
-  hasNextPage,
   enabled = true,
 }: {
   itemCount: number;
-  virtualizer: Virtualizer<HTMLDivElement, Element>;
-  fetchNextPage: () => void;
-  hasNextPage: boolean;
   enabled?: boolean;
 }) {
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -23,20 +17,6 @@ export function useListCursor({
     if (itemCount < count.current) setSelectedIndex(-1);
     count.current = itemCount;
   }, [itemCount]);
-
-  // The picked row is brought on screen when the pick moves, and only then: more rows arriving
-  // under a row picked long ago must not pull the list back up to it.
-  useEffect(() => {
-    if (selectedIndex >= 0 && selectedIndex < count.current) {
-      virtualizer.scrollToIndex(selectedIndex, { align: "auto" });
-    }
-  }, [selectedIndex, virtualizer]);
-
-  useEffect(() => {
-    if (selectedIndex >= 0 && selectedIndex >= itemCount - 5 && hasNextPage) {
-      fetchNextPage();
-    }
-  }, [selectedIndex, itemCount, hasNextPage, fetchNextPage]);
 
   const moveDown = () => {
     setSelectedIndex((prev) => Math.min(prev + 1, itemCount - 1));

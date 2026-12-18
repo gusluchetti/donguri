@@ -8,6 +8,8 @@ The design is the old web brought up to date: a dark page, real link colours, ta
 
 **Tables and posters.** A list of titles has two views, switched with a Table / Posters control (List / Posters on a phone). The table has a header row, numbers right-aligned in tabular figures, a 16px poster chip before each title and your grade in the last column. The poster view is a grid with a one-line title and a year under each. Facts about one title go in the infobox: poster on top, then label and value rows.
 
+**Pages.** Search results and lists come 50 to a page, with Previous, the page number and Next at the foot, as plain links. No infinite scroll: search is for finding a title, not for wandering. A new page opens at its top, and the page is in the address.
+
 **Type.** Titles, section headings and the name are `serif` (Source Serif 4): `text-title`, `text-heading`, `text-wordmark`. Everything else is `sans` (Source Sans 3): `text-body`, `text-control`, `text-cell`, `text-meta`, `text-th`. Headings inside a side rail are 13px sans, not serif. Monospace is allowed for a Wikidata ID such as Q886 and nowhere else. No upper-case labels.
 
 **Gradients.** Two pairs exist and nothing else: `raised-top` over `raised-bottom`, and `accent-top` over `accent-bottom`. Always vertical, two stops, top to bottom. A gradient means "this is raised": buttons, table headers, segments, the top bar, the head of the infobox, a bar's fill. The one other lit surface is the face of the grade knob, which is its grade colour lightened at the top. Never on the page ground, text or a divider. Raised things also take the `lip` shadow. A pressed control goes flat in the bottom stop and moves 1px down.

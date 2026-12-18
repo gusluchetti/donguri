@@ -1,5 +1,5 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
-import { and, asc, eq, gt, gte, inArray, isNotNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lte, type SQL, sql } from "drizzle-orm";
 import { storedEpisodeCount } from "~/catalog/feed";
 import { getDb } from "~/db";
 import {
@@ -13,7 +13,7 @@ import {
   workPopularity,
   works,
 } from "~/db/schema";
-import { searchWorkIds } from "./works.search";
+import { MAX_SEARCH_RESULTS, searchWorkIds } from "./works.search";
 import type { WorkSort } from "./works.view";
 
 export interface WorkFilter {
@@ -23,21 +23,20 @@ export interface WorkFilter {
 
 export interface WorkPage {
   items: Work[];
-  nextCursor: string | null;
+  /** Whether a page follows this one. */
+  more: boolean;
 }
 
-// "<score>:<id>" of the last row, with its year in front in the lists by year. A score is as
-// JavaScript writes it: "1", "0.25", and "5.5e-7" for the very smallest.
-const CURSOR = /^(?:(\d{1,4}):)?(\d(?:\.\d+)?(?:e-\d+)?):([0-9A-Z]{26})$/;
-
 /**
- * Keyset-paged list: best known first, or by year with the best known of each year first.
+ * One page of a list: best known first, or by year with the best known of each year first.
+ * A page is reached by skipping the rows before it, which the index walks in order; the pages
+ * offered are few (PAGES), so the walk stays short.
  * Works not scored yet (minutes, after they arrive) end the list by popularity and are left
  * out of the lists by year, as are works with no release date.
  */
 export async function listWorkRows(
   filter: WorkFilter,
-  { cursor, limit, sort = "popular" }: { cursor?: string; limit: number; sort?: WorkSort },
+  { offset = 0, limit, sort = "popular" }: { offset?: number; limit: number; sort?: WorkSort },
 ): Promise<WorkPage> {
   const { year, score, workId } = workPopularity;
   const conditions: (SQL | undefined)[] = [];
@@ -46,18 +45,6 @@ export async function listWorkRows(
   if (sort === "newest") conditions.push(lte(year, new Date().getUTCFullYear()));
   if (sort === "oldest") conditions.push(isNotNull(year));
   if (sort !== "popular") conditions.push(isNotNull(score));
-
-  const match = cursor?.match(CURSOR);
-  if (match && (match[1] !== undefined) === (sort !== "popular")) {
-    const [lastYear, lastScore] = [Number(match[1]), Number.parseFloat(match[2])];
-    // Within one year, or in the list by popularity: what comes after the last row.
-    const after = or(lt(score, lastScore), and(eq(score, lastScore), gt(workId, match[3])));
-    // The first condition of each is implied by the second; it is what lets the index start
-    // at the cursor instead of walking every row before it.
-    if (sort === "popular") conditions.push(lte(score, lastScore), after);
-    if (sort === "newest") conditions.push(lte(year, lastYear), or(lt(year, lastYear), after));
-    if (sort === "oldest") conditions.push(gte(year, lastYear), or(gt(year, lastYear), after));
-  }
 
   // Each order is written as its index is built ("desc nulls last"); without that the index
   // goes unused and every page sorts the whole table.
@@ -73,31 +60,32 @@ export async function listWorkRows(
     .innerJoin(works, eq(works.id, workId))
     .where(and(...conditions))
     .orderBy(...order)
-    .limit(limit + 1);
+    .limit(limit + 1)
+    .offset(offset);
   const page = rows.slice(0, limit);
-  const last = page.at(-1);
-  const more = rows.length > limit && last && last.score !== null;
-  return {
-    items: page.map((row) => row.work),
-    nextCursor: more
-      ? `${sort === "popular" ? "" : `${last.year}:`}${last.score}:${last.work.id}`
-      : null,
-  };
+  return { items: page.map((row) => row.work), more: rows.length > limit };
 }
 
 /**
- * Search results, best match first. One page only: search is capped, not paged. By year, the
- * same results are put in order of their years, best match first within a year.
+ * One page of search results, best match first. Search finds at most MAX_SEARCH_RESULTS, so its
+ * pages are cut from that one answer. By year, the same results are put in order of their
+ * years, best match first within a year.
  */
 export async function searchWorkRows(
   query: string,
   filter: WorkFilter,
-  limit: number,
-  sort: WorkSort = "popular",
+  { offset = 0, limit, sort = "popular" }: { offset?: number; limit: number; sort?: WorkSort },
 ): Promise<WorkPage> {
   const db = getDb();
-  const ids = await searchWorkIds(db, query, { ...filter, limit });
-  if (ids.length === 0) return { items: [], nextCursor: null };
+  // By best match the first page asks for one more than it shows, to know whether a second
+  // follows; an order by year needs every result before it can be cut.
+  const wanted = sort === "popular" ? offset + limit + 1 : MAX_SEARCH_RESULTS;
+  const found = await searchWorkIds(db, query, { ...filter, limit: wanted });
+  if (found.length === 0) return { items: [], more: false };
+  const cutPage = <T>(all: T[]): T[] => all.slice(offset, offset + limit);
+  const more = found.length > offset + limit;
+  const ids = sort === "popular" ? cutPage(found) : found;
+  if (ids.length === 0) return { items: [], more: false };
   const rows = await db.select().from(works).where(inArray(works.id, ids));
   const byId = new Map(rows.map((row) => [row.id, row]));
   const items = ids.map((id) => byId.get(id)).filter((row) => row !== undefined);
@@ -107,9 +95,9 @@ export async function searchWorkRows(
     const dated = items.filter((work) => yearOf(work));
     const way = sort === "newest" ? -1 : 1;
     dated.sort((x, y) => way * Number(yearOf(x)) - way * Number(yearOf(y)));
-    return { items: [...dated, ...items.filter((work) => !yearOf(work))], nextCursor: null };
+    return { items: cutPage([...dated, ...items.filter((work) => !yearOf(work))]), more };
   }
-  return { items, nextCursor: null };
+  return { items, more };
 }
 
 export async function getWorkWithIds(
