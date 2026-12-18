@@ -124,8 +124,9 @@ export async function rescore(): Promise<Counts> {
       ) ranked`);
     const moved = await tx.execute(sql`
       with stored as (
-        insert into work_popularity as p (work_id, score)
-        select s.work_id, s.score from scored s
+        insert into work_popularity as p (work_id, score, kind, is_anime)
+        select s.work_id, s.score, w.kind, w.is_anime
+        from scored s join works w on w.id = s.work_id
         where not exists (select 1 from work_popularity p where p.work_id = s.work_id)
         returning 1
       ), replaced as (
@@ -137,11 +138,14 @@ export async function rescore(): Promise<Counts> {
         returning 1
       )
       select 1 from stored union all select 1 from replaced`);
-    // The lists by year read the year from beside the score.
+    // The lists read the year, the kind and whether it is anime from beside the score.
     await tx.execute(sql`
-      update work_popularity p set year = extract(year from w.release_date)
+      update work_popularity p
+      set year = extract(year from w.release_date), kind = w.kind, is_anime = w.is_anime
       from works w
-      where w.id = p.work_id and p.year is distinct from extract(year from w.release_date)`);
+      where w.id = p.work_id
+        and (p.year is distinct from extract(year from w.release_date)
+          or p.kind <> w.kind or p.is_anime <> w.is_anime)`);
     const [{ searchRows }] = await tx.execute<{ searchRows: number }>(sql`
       with written as (
         update work_search s set rank = ${searchRankSql}
@@ -278,11 +282,11 @@ export async function storeViews(views: ReadonlyMap<string, number>): Promise<nu
     }
     const changed = await tx.execute(sql`
       with known as (
-        select w.id as work_id, coalesce(q.views, 0) as views
+        select w.id as work_id, coalesce(q.views, 0) as views, w.kind, w.is_anime
         from works w left join qrank q on q.wikidata_id = w.wikidata_id
       ), added as (
-        insert into work_popularity as p (work_id, views)
-        select k.work_id, k.views from known k
+        insert into work_popularity as p (work_id, views, kind, is_anime)
+        select k.work_id, k.views, k.kind, k.is_anime from known k
         where not exists (select 1 from work_popularity p where p.work_id = k.work_id)
         returning 1
       ), replaced as (
