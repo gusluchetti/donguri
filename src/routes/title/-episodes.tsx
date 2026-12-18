@@ -47,7 +47,7 @@ function SeasonEpisodes({
   // Names and air dates arrive after the buttons are drawn; only seasons from Wikidata have them.
   const { data: named } = useQuery({
     ...seasonEpisodesOptions(season.id),
-    enabled: season.dataSource === "wikidata",
+    enabled: season.dataSource === "wikidata" || season.dataSource === "feed",
   });
   const known = new Map(named?.map((episode) => [episode.number, episode]));
   const number = season.seasonNumber;
@@ -179,7 +179,12 @@ export function Seasons({
             const count = season.episodeCount ?? 0;
             const seenCount = countSeasonWatched(watched, number);
             const isOpen = open === number;
-            const name = number === 0 ? "Specials" : `Season ${number}`;
+            const name =
+              season.dataSource === "feed"
+                ? "All episodes"
+                : number === 0
+                  ? "Specials"
+                  : `Season ${number}`;
             return (
               <Fragment key={season.id}>
                 <tr className={isOpen ? "picked" : undefined}>

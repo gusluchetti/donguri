@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
+import { ensureFeed } from "~/catalog/feed";
 import { type TagKind, tagRows } from "~/catalog/tags";
 import { platformRows } from "~/db/platform-data";
 import {
@@ -137,6 +138,8 @@ export const getWork = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<WorkDetail | null> => {
     const found = await getWorkWithIds(data.wikidataId);
     if (!found) return null;
+    // A podcast's episodes come from its own feed, read the first time its page is opened.
+    if (found.work.kind === "podcast") await ensureFeed(found.work.wikidataId);
     return {
       ...toWorkView(found.work, found.externalIds),
       tags: tagRows(found.work.tags),
@@ -150,7 +153,7 @@ export const getWork = createServerFn({ method: "GET" })
 
 /** The named, numbered episodes of one season. */
 export const getSeasonEpisodes = createServerFn({ method: "GET" })
-  .validator(z.object({ seasonId: z.string().check(z.regex(/^Q\d+$/)) }))
+  .validator(z.object({ seasonId: z.string().check(z.regex(/^Q\d+(-feed)?$/)) }))
   .handler(({ data }) => episodesOfSeason(data.seasonId));
 
 /** A series, franchise or universe with the catalog works in it, in order. */

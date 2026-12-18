@@ -1,8 +1,10 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
 import { and, asc, eq, gt, gte, inArray, isNotNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
+import { storedEpisodeCount } from "~/catalog/feed";
 import { getDb } from "~/db";
 import {
   episodes,
+  podcastEpisodes,
   seasons,
   type Work,
   type WorkKind,
@@ -140,9 +142,15 @@ export interface SeasonRow {
   seasonNumber: number;
   episodeCount: number | null;
   title: string | null;
-  /** "wikidata": a season item. "total": the series' episode count shown as one run. */
+  /**
+   * "wikidata": a season item. "total": the series' episode count shown as one run. "feed": a
+   * podcast's episodes, from its feed, as one run.
+   */
   dataSource: string;
 }
+
+/** What ends the id of a podcast's one run of episodes: "Q109943806-feed". */
+const FEED_RUN = "-feed";
 
 export interface EpisodeInfo {
   number: number;
@@ -155,6 +163,15 @@ export interface EpisodeInfo {
  * share a number. Read on its own, not with the title page: a long-running show has thousands.
  */
 export async function episodesOfSeason(seasonId: string): Promise<EpisodeInfo[]> {
+  // A podcast's one run of episodes, from its feed.
+  if (seasonId.endsWith(FEED_RUN)) {
+    const rows = await getDb()
+      .select()
+      .from(podcastEpisodes)
+      .where(eq(podcastEpisodes.workWikidataId, seasonId.slice(0, -FEED_RUN.length)))
+      .orderBy(asc(podcastEpisodes.number));
+    return rows.map((row) => ({ number: row.number, title: row.title, airDate: row.publishedOn }));
+  }
   const rows = await getDb()
     .select()
     .from(episodes)
@@ -175,6 +192,20 @@ export async function episodesOfSeason(seasonId: string): Promise<EpisodeInfo[]>
  * series' own episode count is offered as a single run so progress can still be tracked.
  */
 export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
+  if (work.kind === "podcast") {
+    // Its feed's episodes as one run; before the feed is read, the count Wikidata gives.
+    const episodeCount = (await storedEpisodeCount(work.wikidataId)) || work.episodeCount;
+    if (!episodeCount) return [];
+    return [
+      {
+        id: `${work.wikidataId}${FEED_RUN}`,
+        seasonNumber: 1,
+        episodeCount,
+        title: null,
+        dataSource: "feed",
+      },
+    ];
+  }
   if (work.kind !== "tv") return [];
   const rows = await getDb()
     .select()

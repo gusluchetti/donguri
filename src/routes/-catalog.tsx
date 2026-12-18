@@ -44,16 +44,30 @@ const ON_ALL: readonly StatusValue[] = ["started", "planned", "done"];
 const ROWS_ON_ALL = 10;
 const TILES_ON_ALL = 24;
 
-/** Where you are in a series: the furthest episode watched, and how many of all. */
+/**
+ * Where you are in a title that comes in parts: the furthest episode watched or volume read,
+ * and how many of all. A podcast's episodes are one run, counted from its feed.
+ */
 function progressOf(item: CatalogEntry) {
-  if (item.mediaType !== "tv_series" || !item.episodeCount) return null;
+  const episodic = item.mediaType === "tv_series" || item.mediaType === "podcast";
+  if (!episodic) {
+    if (!item.volumeCount || item.volumeCount < 2) return null;
+    const read = Math.min(item.episodeProgress ?? 0, item.volumeCount);
+    return { at: read ? `Vol ${read}` : null, watched: read, total: item.volumeCount };
+  }
+  const fromFeed =
+    item.mediaType === "podcast" &&
+    item.seasons?.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
+  const total = fromFeed || item.episodeCount;
+  if (!total) return null;
   const watched = currentRunWatched(normalizeRuns(item.watchedEpisodes), item.replayCount);
   const last = lastEpisode(watched);
-  return {
-    at: last ? `S${last.season} E${last.episode}` : null,
-    watched: countWatchedEpisodes(watched),
-    total: item.episodeCount,
-  };
+  const at = last
+    ? item.mediaType === "podcast"
+      ? `E${last.episode}`
+      : `S${last.season} E${last.episode}`
+    : null;
+  return { at, watched: countWatchedEpisodes(watched), total };
 }
 
 /** What marks a done title beyond its rating: "100%", "Done 3 times". */

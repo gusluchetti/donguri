@@ -17,6 +17,7 @@
  * status prints the last run of each stage.
  */
 import { dumpStage } from "./dump";
+import { feedsStage } from "./feed";
 import { paths } from "./files";
 import { loadStage } from "./load";
 import { popularityStage } from "./popularity";
@@ -52,6 +53,7 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   summaries: summariesStage,
   episodes: (options) => episodesStage(options),
   popularity: popularityStage,
+  feeds: feedsStage,
 };
 const CHAINS: Record<string, string[]> = {
   all: ["fetch", "classify", "load", "popularity", "episodes", "names", "summaries"],
