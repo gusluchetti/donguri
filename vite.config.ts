@@ -42,6 +42,9 @@ const config = (command: "build" | "serve"): UserConfig => ({
   server: {
     port: 3000,
     allowedHosts: [publicHost],
+    // Claude's worktrees are whole copies of the repo inside it. Watching them reloaded the page
+    // and filled the log whenever a session there edited or built anything.
+    watch: { ignored: ["**/.claude/**"] },
   },
   environments: {
     // Bundle every dependency into the server build, so production needs no node_modules.
