@@ -12,7 +12,12 @@ import { Facts } from "~/features/works/components/Facts";
 import { KindWord } from "~/features/works/components/KindWord";
 import { More } from "~/features/works/components/More";
 import { RelatedSections } from "~/features/works/components/RelatedWorks";
-import { displayMediaType, genrePair, mediaTypeLabel } from "~/features/works/works.format";
+import {
+  displayMediaType,
+  genrePair,
+  mediaTypeLabel,
+  subkindLabel,
+} from "~/features/works/works.format";
 import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
@@ -75,6 +80,8 @@ export const Route = createFileRoute("/title/$wikidataId")({
     }
     if (work?.mediaType === "movie") ogType = "video.movie";
     else if (work?.mediaType === "tv_series") ogType = "video.tv_show";
+    else if (work?.mediaType === "book") ogType = "book";
+    else if (work?.mediaType === "album") ogType = "music.album";
 
     return {
       meta: [
@@ -176,6 +183,7 @@ function buildExternalLinks(data: Work): { label: string; url: string }[] {
         : `https://thetvdb.com/series/${data.tvdbId}`,
     });
   }
+  links.push(...data.links);
   links.push({ label: "Wikidata", url: `https://www.wikidata.org/wiki/${data.wikidataId}` });
   return links;
 }
@@ -196,6 +204,9 @@ function buildMetaParts(data: Work): Fact[] {
     parts.push({ text: data.countries[0], more: data.countries.slice(1) });
   if (data.runtimeMinutes && data.mediaType === "movie")
     parts.push({ text: `${data.runtimeMinutes} min` });
+  const subkind = subkindLabel(data.subkind);
+  if (subkind) parts.push({ text: subkind });
+  if (data.volumeCount && data.volumeCount > 1) parts.push({ text: `${data.volumeCount} volumes` });
   if (data.seasonCount) parts.push({ text: `${data.seasonCount} seasons` });
   if (data.episodeCount && data.episodeCount > 1)
     parts.push({ text: `${data.episodeCount} episodes` });

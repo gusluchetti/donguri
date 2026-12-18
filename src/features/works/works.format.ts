@@ -16,17 +16,45 @@ export function mediaTypeLabel(type: string): string {
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
-/** How long a title runs, as short as a column allows: "814 ep", "125 min". */
+/** How long a title runs, as short as a column allows: "814 ep", "125 min", "30 vol". */
 export function lengthOf(item: {
   mediaType: string | null;
   episodeCount: number | null;
   runtimeMinutes: number | null;
+  volumeCount?: number | null;
 }): string | null {
   if (item.mediaType === "tv_series" && item.episodeCount && item.episodeCount > 1)
     return `${item.episodeCount} ep`;
   if (item.mediaType === "movie" && item.runtimeMinutes) return `${item.runtimeMinutes} min`;
+  if (item.volumeCount && item.volumeCount > 1) return `${item.volumeCount} vol`;
   return null;
 }
+
+/** A finer type than the kind, worded: a manga that is a manhwa, an album that is an EP. */
+const SUBKIND_LABEL: Record<string, string> = {
+  expansion: "Expansion",
+  dlc: "DLC",
+  compilation: "Compilation",
+  short: "Short",
+  tv_film: "TV film",
+  miniseries: "Miniseries",
+  ova: "OVA",
+  ona: "ONA",
+  light_novel: "Light novel",
+  novella: "Novella",
+  story_collection: "Story collection",
+  manhwa: "Manhwa",
+  manhua: "Manhua",
+  webtoon: "Webtoon",
+  graphic_novel: "Graphic novel",
+  webcomic: "Webcomic",
+  ep: "EP",
+  live: "Live album",
+  soundtrack: "Soundtrack",
+  mixtape: "Mixtape",
+};
+export const subkindLabel = (subkind: string | null | undefined): string | undefined =>
+  subkind ? SUBKIND_LABEL[subkind] : undefined;
 
 /** Display type: animation origin when present, otherwise base type. Used for badges/colors/filters. */
 export function displayMediaType(mediaType: string, animationOrigin: string | null): string {

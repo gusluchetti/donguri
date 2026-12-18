@@ -52,7 +52,16 @@ export type User = typeof users.$inferSelect;
 // ═══ Catalog v2 ═════════════════════════════════════════════════════════════
 // Tables are added by the slice that first needs them.
 
-export const WORK_KINDS = ["movie", "tv", "game", "book", "comic", "album", "podcast"] as const;
+export const WORK_KINDS = [
+  "movie",
+  "tv",
+  "game",
+  "book",
+  "manga",
+  "comic",
+  "album",
+  "podcast",
+] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 
 /**

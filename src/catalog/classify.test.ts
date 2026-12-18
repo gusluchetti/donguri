@@ -663,11 +663,11 @@ describe("what the second enrichment reads", () => {
       expect(sao.externalIds.map((id) => id.source)).toContain("mal_manga");
     });
 
-    it("takes a manga series as a comic with its volumes and the years it ran", () => {
+    it("takes a manga series as a manga with its volumes and the years it ran", () => {
       const kuroko = accepted("Q482715");
       expect(kuroko).toMatchObject({
-        kind: "comic",
-        subkind: "manga",
+        kind: "manga",
+        subkind: null,
         volumeCount: 30,
         isAnime: false,
       });
@@ -682,8 +682,8 @@ describe("what the second enrichment reads", () => {
       expect(walkingDead.releaseDate?.slice(0, 4)).toBe("2003");
     });
 
-    it("names where a comic comes from before how it is published", () => {
-      expect(accepted("Q106588507")).toMatchObject({ kind: "comic", subkind: "manhwa" });
+    it("a manhwa is a manga, even when it is a webcomic too; a graphic novel is a comic", () => {
+      expect(accepted("Q106588507")).toMatchObject({ kind: "manga", subkind: "manhwa" });
       expect(accepted("Q59696")).toMatchObject({ kind: "comic", subkind: "graphic_novel" });
     });
 

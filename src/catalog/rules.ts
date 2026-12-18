@@ -5,7 +5,7 @@
  * episodes.
  */
 
-export type Kind = "movie" | "tv" | "game" | "book" | "comic" | "album" | "podcast";
+export type Kind = "movie" | "tv" | "game" | "book" | "manga" | "comic" | "album" | "podcast";
 
 type Traits = { subkind?: string; anime?: boolean };
 
@@ -207,25 +207,20 @@ export const BOOK: KindRule = {
 };
 
 /**
- * Comics of every tradition, each tracked as one running title: a manga series, a comic book
- * series, a graphic novel. Where it comes from is the subkind. Newspaper strips, single issues
- * and story arcs are not taken.
+ * Manga and its neighbors, each tracked as one running title: a manga, manhwa or manhua series,
+ * a webtoon. A kind of its own, as anime is shown apart from TV; which of them it is, is the
+ * subkind. Listed before comics, so a manhwa that is also a webcomic is a manga.
  */
-export const COMIC: KindRule = {
-  kind: "comic",
+export const MANGA: KindRule = {
+  kind: "manga",
   accept: {
-    Q21198342: { subkind: "manga" }, // manga series
-    Q8274: { subkind: "manga" }, // manga
+    Q21198342: {}, // manga series
+    Q8274: {}, // manga
     Q74262765: { subkind: "manhwa" }, // manhwa series
     Q562214: { subkind: "manhwa" }, // manhwa
     Q137637896: { subkind: "manhua" }, // manhua series
     Q754669: { subkind: "manhua" }, // manhua
-    Q14406742: {}, // comic book series (The Walking Dead, Invincible)
-    Q3297186: {}, // limited series (Watchmen)
-    Q1004: {}, // comic
-    Q725377: { subkind: "graphic_novel" }, // graphic novel (Maus)
     Q7978994: { subkind: "webtoon" },
-    Q213369: { subkind: "webcomic" },
   },
   acceptIfNotEpisodic: {},
   exclude: {
@@ -234,12 +229,38 @@ export const COMIC: KindRule = {
   episodicTypes: [],
   externalIds: {
     ...MANGA_IDS,
+  },
+  // Solo Leveling is a manhwa series and a webtoon at once.
+  serial: true,
+  subkindOrder: ["manhwa", "manhua", "webtoon"],
+  animeSources: [],
+  episodic: false,
+};
+
+/**
+ * Comics, each tracked as one running title: a comic book series, a limited series, a graphic
+ * novel, a webcomic. Newspaper strips, single issues and story arcs are not taken.
+ */
+export const COMIC: KindRule = {
+  kind: "comic",
+  accept: {
+    Q14406742: {}, // comic book series (The Walking Dead, Invincible)
+    Q3297186: {}, // limited series (Watchmen)
+    Q1004: {}, // comic
+    Q725377: { subkind: "graphic_novel" }, // graphic novel (Maus)
+    Q213369: { subkind: "webcomic" },
+  },
+  acceptIfNotEpisodic: {},
+  exclude: {
+    Q3331189: "edition",
+  },
+  episodicTypes: [],
+  externalIds: {
     comicvine: "P5905",
     gcd: "P3589",
   },
-  // Solo Leveling is a manhwa series, a webtoon and a webcomic at once.
   serial: true,
-  subkindOrder: ["manga", "manhwa", "manhua", "graphic_novel", "webtoon", "webcomic"],
+  subkindOrder: ["graphic_novel", "webcomic"],
   animeSources: [],
   episodic: false,
 };
@@ -300,7 +321,7 @@ export const PODCAST: KindRule = {
   episodic: true,
 };
 
-export const RULES: KindRule[] = [MOVIE, TV, GAME, BOOK, COMIC, ALBUM, PODCAST];
+export const RULES: KindRule[] = [MOVIE, TV, GAME, BOOK, MANGA, COMIC, ALBUM, PODCAST];
 
 /**
  * A work is adult when its type or genre is one of these: pornography, not eroticism. Wikidata

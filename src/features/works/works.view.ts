@@ -11,6 +11,7 @@ import { genreRows } from "~/catalog/genres";
 import type { Work, WorkKind } from "~/db/schema";
 import { formatPartialDate, yearOf } from "~/lib/partial-date";
 import { countryName } from "./works.format";
+import { type SiteLink, siteLinks } from "./works.links";
 
 /**
  * The orders a list of works is offered in. By year, the best known of each year come first;
@@ -22,8 +23,10 @@ export type WorkSort = (typeof WORK_SORTS)[number];
 export type WorkView = {
   id: string;
   wikidataId: string;
-  mediaType: "movie" | "tv_series" | "game" | "book" | "comic" | "album" | "podcast";
+  mediaType: "movie" | "tv_series" | "game" | "book" | "manga" | "comic" | "album" | "podcast";
   animationOrigin: string | null;
+  /** Finer than the kind: "manhwa", "graphic_novel", "ep", "light_novel"… */
+  subkind: string | null;
   title: string;
   originalTitle: string | null;
   originalLanguage: string | null;
@@ -36,6 +39,8 @@ export type WorkView = {
   runtimeMinutes: number | null;
   seasonCount: number | null;
   episodeCount: number | null;
+  /** Manga, comics and light novels: how many volumes, where Wikidata says. */
+  volumeCount: number | null;
   sitelinksCount: number | null;
   countries: string[];
   genres: { id: string; name: string }[];
@@ -51,6 +56,8 @@ export type WorkView = {
   letterboxdId: string | null;
   rottenTomatoesId: string | null;
   hltbId: string | null;
+  /** Books, manga, comics, albums and podcasts: their pages on other sites. */
+  links: SiteLink[];
   /** Games: "ESRB T", "PEGI 12". */
   ageRatings: string[];
   posterUrl: string | null;
@@ -73,6 +80,7 @@ export function toWorkView(
     wikidataId: work.wikidataId,
     mediaType: mediaTypeOf(work.kind),
     animationOrigin: work.isAnime ? "anime" : null,
+    subkind: work.subkind,
     title: work.title,
     originalTitle: work.originalTitle,
     originalLanguage: work.originalLanguage,
@@ -88,6 +96,7 @@ export function toWorkView(
     runtimeMinutes: work.runtimeMinutes,
     seasonCount: work.seasonCount,
     episodeCount: work.episodeCount,
+    volumeCount: work.volumeCount,
     sitelinksCount: work.sitelinks,
     countries: work.countries.map(countryName),
     genres: genreRows(work.genres),
@@ -103,12 +112,25 @@ export function toWorkView(
     letterboxdId: id("letterboxd"),
     rottenTomatoesId: id("rotten_tomatoes"),
     hltbId: id("hltb"),
+    links: siteLinks(externalIds),
     ageRatings: work.ageRatings.map((rating) => rating.replace(":", " ").toUpperCase()),
     posterUrl: null,
   };
 }
 
-type FilterType = "movie" | "tv_series" | "anime" | "game";
+/** What the search page can be narrowed to: a kind, or anime, which is movies and TV both. */
+export const FILTER_TYPES = [
+  "movie",
+  "tv_series",
+  "anime",
+  "game",
+  "book",
+  "manga",
+  "comic",
+  "album",
+  "podcast",
+] as const;
+export type FilterType = (typeof FILTER_TYPES)[number];
 
 /** The search page's type filter, as a filter on works. */
 export function filterForMediaType(mediaType: FilterType | undefined): {
@@ -119,5 +141,5 @@ export function filterForMediaType(mediaType: FilterType | undefined): {
   if (mediaType === "movie") return { kind: "movie", anime: false };
   if (mediaType === "tv_series") return { kind: "tv", anime: false };
   if (mediaType === "anime") return { anime: true };
-  return { kind: "game" };
+  return { kind: mediaType };
 }

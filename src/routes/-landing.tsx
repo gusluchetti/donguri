@@ -13,6 +13,11 @@ const KINDS = [
   { type: "tv_series", label: "TV series", count: "120k" },
   { type: "anime", label: "anime", count: "7k" },
   { type: "game", label: "games", count: "175k" },
+  { type: "book", label: "books", count: "115k" },
+  { type: "manga", label: "manga", count: "19k" },
+  { type: "comic", label: "comics", count: "8k" },
+  { type: "album", label: "albums", count: "315k" },
+  { type: "podcast", label: "podcasts", count: "6k" },
 ] as const;
 
 /** The home page for someone who is not signed in: what donguri is, and a look at the catalog. */
