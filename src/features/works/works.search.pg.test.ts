@@ -8,6 +8,7 @@ import { loadWorks } from "~/catalog/load";
 import type { WikidataEntity } from "~/catalog/wikidata";
 import { getDb } from "~/db";
 import { collections, works } from "~/db/schema";
+import { searchWorkRows } from "./works.data";
 import { type SearchFilter, searchWorkIds } from "./works.search";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
@@ -80,6 +81,23 @@ describe("title search", () => {
           where not exists (select 1 from work_search s where s.work_id = w.work_id)`,
     );
     expect(orphans).toBe(0);
+  });
+
+  it("cuts search into pages that follow one another, and says when one is the last", async () => {
+    // "s" starts Spirited Away and other titles; two to a page.
+    const first = await searchWorkRows("s", {}, { limit: 2 });
+    const second = await searchWorkRows("s", {}, { limit: 2, offset: 2 });
+    const both = await searchWorkRows("s", {}, { limit: 4 });
+    expect(first.items).toHaveLength(2);
+    expect(first.more).toBe(true);
+    expect([...first.items, ...second.items].map((work) => work.id)).toEqual(
+      both.items.map((work) => work.id),
+    );
+    // Past the end there is nothing, and nothing more.
+    expect(await searchWorkRows("inception", {}, { limit: 50, offset: 50 })).toEqual({
+      items: [],
+      more: false,
+    });
   });
 
   it("finds a title in its original script and by an alias", async () => {
