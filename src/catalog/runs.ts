@@ -38,6 +38,7 @@ export async function lastRuns(): Promise<(typeof importRuns.$inferSelect)[]> {
 export const STALE_AFTER_HOURS = 20;
 
 export interface CatalogStatus {
+  /** As the last load or update left it; a reconcile's removals show after the next update. */
   works: number;
   /** Null until the first scheduled update has succeeded. */
   lastUpdate: string | null;
@@ -46,6 +47,30 @@ export interface CatalogStatus {
   lastFailure: { stage: string; at: string; error: string | null } | null;
   /** True once updates have run before and none has succeeded for STALE_AFTER_HOURS. */
   stale: boolean;
+}
+
+/**
+ * How many works the last run that counted them left behind. Counting the table itself reads all
+ * of it, which took over a second once the catalog passed a million titles; this is asked for by
+ * a monitor every minute.
+ */
+async function worksAtLastRun(): Promise<number> {
+  const db = getDb();
+  const [run] = await db
+    .select({ total: sql<number>`(${importRuns.counts}->>'worksInDatabase')::int` })
+    .from(importRuns)
+    .where(
+      and(
+        eq(importRuns.ok, true),
+        sql`jsonb_typeof(${importRuns.counts}->'worksInDatabase') = 'number'`,
+      ),
+    )
+    .orderBy(desc(importRuns.startedAt))
+    .limit(1);
+  if (run) return run.total;
+  // Before any load has been recorded (a database filled from the sample catalog).
+  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(works);
+  return total;
 }
 
 export async function catalogStatus(now = new Date()): Promise<CatalogStatus> {
@@ -59,11 +84,11 @@ export async function catalogStatus(now = new Date()): Promise<CatalogStatus> {
       .limit(1);
     return run?.startedAt ?? null;
   };
-  const [update, reconcile, runs, [{ total }]] = await Promise.all([
+  const [update, reconcile, runs, total] = await Promise.all([
     lastOk("update"),
     lastOk("reconcile"),
     lastRuns(),
-    db.select({ total: sql<number>`count(*)::int` }).from(works),
+    worksAtLastRun(),
   ]);
   const failed = runs
     .filter((run) => !run.ok && (run.stage === "update" || run.stage === "reconcile"))
