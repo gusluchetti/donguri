@@ -1,7 +1,8 @@
 /**
  * The letters of a poster whose title has no Latin letters: set in the title's own script and
  * direction, as live text (design/README.md, "Posters"). The app's own face has no such
- * letters, so the browser draws them with whatever the reader's system has for the script. Ported from design/reference/poster/draw.js; the numbers are the design.
+ * letters, so the browser draws them with whatever the reader's system has for the script.
+ * The numbers are the design's.
  */
 import { hash } from "./poster";
 

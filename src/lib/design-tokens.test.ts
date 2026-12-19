@@ -43,7 +43,7 @@ describe("design tokens", () => {
       "src/routes/__root.tsx": /<meta name="theme-color" content="#[0-9a-f]{6}" \/>/,
     };
     // The poster generator draws with colors it computes: that is its job.
-    const skipped = /\.test\.tsx?$|\/poster(\.ts|-glyphs\.json)$|^src\/fonts\.css$|\.gen\.ts$/;
+    const skipped = /\.test\.tsx?$|\/poster\.ts$|^src\/fonts\.css$|\.gen\.ts$/;
     const rawColor =
       /#[0-9a-f]{6}(?:[0-9a-f]{2})?\b|#(?=\d*[a-f])[0-9a-f]{3,4}\b|["'`]#\d{3}\b|\b(?:rgba?|hsla?|oklch|oklab)\(/i;
     const rawFont = /fontFamily|font-family:\s*(?!\s|var\(|inherit)|\bfont-\[/;

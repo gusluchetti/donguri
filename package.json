@@ -27,6 +27,7 @@
     "typecheck": "tsc --noEmit",
     "check:deps": "bun scripts/check-deps.ts",
     "check:size": "bun scripts/check-size.ts",
+    "poster:faces": "bun scripts/cut-poster-faces.ts",
     "check:pages": "bun scripts/check-pages.ts",
     "check:browser": "bun scripts/check-browser.ts",
     "validate": "biome check --write --unsafe --error-on-warnings . && bun run typecheck && bun run check:deps && bun run test",

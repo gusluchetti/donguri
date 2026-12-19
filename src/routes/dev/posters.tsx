@@ -22,53 +22,49 @@ type Settings = typeof POSTER;
 type Knob = keyof { [K in keyof Settings as Settings[K] extends number ? K : never]: true };
 const DESIGNED: Settings = { ...POSTER };
 // The number at the end changes when the defaults do, so numbers kept from before are dropped.
-const KEPT = "donguri-poster-bench-6";
+const KEPT = "donguri-poster-bench-7";
 
 const KNOBS: { heading: string; knobs: [Knob, string, number, number, number][] }[] = [
   {
-    heading: "Room",
-    knobs: [
-      ["margin", "Clear space around the title", 0, 0.15, 0.005],
-      ["bleedSide", "Bleed off the sides", 0, 0.3, 0.01],
-      ["bleedTall", "Bleed off the top and foot", 0, 0.3, 0.01],
-      ["bleedRow", "Most of the first and last row that may run off", 0, 0.4, 0.01],
-      ["gap", "Space between letters and rows", 0, 0.08, 0.005],
-      ["wordGap", "Space between words", 0, 0.2, 0.005],
-      ["markSize", "Size of punctuation", 0.4, 1, 0.05],
-    ],
-  },
-  {
     heading: "Letters",
     knobs: [
-      ["wobble", "Lean of each letter, degrees", 0, 14, 1],
-      ["rows", "Most rows", 1, 8, 1],
-      ["wholeWords", "Keep words whole", 0, 20, 0.5],
-      ["rowShort", "Shortest a row may be", 0.4, 1, 0.05],
-      ["rowTall", "Tallest a row may be", 1, 2, 0.05],
-      ["stretch", "Most a row may stretch sideways", 1, 1.6, 0.02],
+      ["biggest", "Largest letter size", 0.1, 0.5, 0.01],
+      ["smallest", "Readable floor", 0.05, 0.2, 0.005],
+      ["half", "Smallest beside the biggest way", 0, 1, 0.05],
+      ["tracking", "Space after each letter", 0, 0.15, 0.005],
+      ["lead", "Row to row", 0.8, 1.6, 0.02],
+      ["margin", "Clear space at each side", 0, 0.2, 0.005],
+      ["tallest", "Most of the height the rows take", 0.3, 1, 0.01],
     ],
   },
   {
-    heading: "Screen and color",
+    heading: "Color",
     knobs: [
-      ["lettersScreen", "Size of the screen's marks", 0, 1.4, 0.05],
-      ["pitch", "Coarseness of the screen", 0.5, 2.5, 0.05],
-      ["wash", "Wash of color across the ground", 0, 0.4, 0.01],
-      ["vivid", "Strength of the colors", 0, 2, 0.05],
-      ["contrast", "Letters against ground", -0.1, 0.2, 0.01],
-      ["spread", "Hue a genre may shift, degrees", 0, 120, 1],
+      ["spread", "Hue a genre may shift, degrees", 0, 60, 1],
       ["tint", "Tint a series shares, degrees", 0, 30, 1],
+      ["lettersChroma", "Strength of the letters", 0.5, 2, 0.05],
+      ["groundChroma", "Strength of the ground", 0.5, 2, 0.05],
+      ["vivid", "Strength of every color", 0, 2, 0.05],
+      ["contrast", "Letters against ground", -0.1, 0.2, 0.01],
+      ["wash", "Wash of color across the ground", 0, 0.4, 0.01],
+      ["washSpread", "Wash's hue from the kind's, degrees", 0, 180, 5],
       ["soft", "Light from above", 0, 30, 1],
+    ],
+  },
+  {
+    heading: "Marks",
+    knobs: [
+      ["marksSize", "Size of the marks", 0, 1.4, 0.05],
+      ["marksToward", "Marks' hue toward the second genre", 0, 1, 0.05],
+      ["pitch", "Coarseness of the screen", 0.5, 2.5, 0.05],
     ],
   },
 ];
 
 type Switch = keyof { [K in keyof Settings as Settings[K] extends boolean ? K : never]: true };
 const SWITCHES: [Switch, string][] = [
-  ["marks", "Keep punctuation"],
-  ["shapes", "The kind picks the screen's shape"],
+  ["shapes", "The kind picks the marks' shape"],
   ["decadeTurns", "The decade turns the screen"],
-  ["temperament", "The genre sets the letters' temperament"],
 ];
 
 type Sample = { title: string; type: string; year: number | null; genre: string | null };
