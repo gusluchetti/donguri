@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
 import { entries, importRuns, users, wikidataRedirects, works } from "~/db/schema";
@@ -178,6 +178,23 @@ describe("updateCursor", () => {
     const failed = await catalogStatus(new Date("2026-12-12T02:00:00Z"));
     expect(failed.lastFailure).toMatchObject({ stage: "update", at: "2026-12-12T01:15:00.000Z" });
     expect(failed.lastUpdate).toBe("2026-12-11T18:00:00.000Z");
+  });
+
+  it("takes the number of works from the last run that counted them, not from the table", async () => {
+    const counted = sql`${importRuns.counts} ? 'worksInDatabase'`;
+    await getDb().delete(importRuns).where(counted);
+    const [{ inTable }] = await getDb().select({ inTable: sql<number>`count(*)::int` }).from(works);
+    // No run has counted yet: the table is counted.
+    expect((await catalogStatus()).works).toBe(inTable);
+
+    await run("load", "2026-12-12T03:00:00Z", { worksInDatabase: 1_161_531 });
+    await run("update", "2026-12-12T04:00:00Z", { worksInDatabase: 99 }, false);
+    await run("popularity", "2026-12-12T05:00:00Z", { scored: 5 });
+    expect((await catalogStatus()).works).toBe(1_161_531);
+
+    await run("update", "2026-12-12T09:15:00Z", { worksInDatabase: 1_161_600 });
+    expect((await catalogStatus()).works).toBe(1_161_600);
+    await getDb().delete(importRuns).where(counted);
   });
 
   it("is not stale before the first update has ever run", async () => {
