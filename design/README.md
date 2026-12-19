@@ -72,14 +72,25 @@ Use one for the kind word beside a title, and as the base hue of that kind's pos
 
 ## Posters
 
-Every title wears a generated poster until the catalog has images. It is drawn from the title, its kind, its year and its primary genre, and nothing else.
+Every title wears a generated poster until the catalog has images. It is drawn from the title, its kind, its year and its first two genres, and nothing else.
 
-- The whole title in Big Shoulders Display Black, cut as outlines, filling the sheet and leaning a little, on a ground tinted with the kind colour. The face has one width; narrow and wide rows squeeze and stretch it.
-- One halftone field in two colours: quiet over the ground, growing one way; inside the letters it grows the other way, in a darker neighbour of the letter ink.
-- The mark of the halftone says the kind, and siblings share a motif as they share a zone of the wheel: movie dots and TV lines; anime slashes and manga chevrons (the slashes folded); book upright bars and comic panels (the bars broken up); music rings and podcast arcs (the rings' upper halves); game squares.
-- Genre shifts the hue by up to 12 degrees and colours the ground screen. Age fades the colour and coarsens the screen; before about 1960 the ground yellows.
-- A title with no Latin letters is set in its own script and direction, as live text clipped the same way. Japanese and Chinese: columns, top to bottom, first column on the right. Korean: rows on a grid. Arabic and Hebrew: rows read right to left, words never broken, each row leaning as one piece because Arabic letters join. Cyrillic and Greek: upper-case rows. Traditional Mongolian is not handled yet.
-- 2:3, `radius-0`. Poster letters are never UI copy.
+- **The title**, in capitals, centred on the sheet, in a face picked by its first genre. Whole words on balanced rows: a break after a colon, comma or dash is preferred, a row does not end on a small joining word ("of", "the", "and") if it can help it, and a word stands alone on a row only when the other ways would set the letters too small to read. So "MAD MAX: / FURY ROAD", not one word a row.
+- **The face says the genre.** The first genre picks one of seven moods and the mood picks the face, always at its heaviest weight:
+
+| Mood | Face | First genre |
+| --- | --- | --- |
+| Tender | Cormorant Garamond Bold Italic | romance, drama, slice-of-life, soap, lifestyle, musical, rnb, jazz, blues, visual-novel |
+| Epic | Cinzel ExtraBold | fantasy, adventure, history, biography, war, western, classical, folk, gospel, world, rpg, country |
+| Future | Jura Bold | sci-fi, mecha, technology, science, electronic, simulation, strategy, experimental, shooter, mmo |
+| Dark | Antonio Bold | thriller, horror, crime, mystery, stealth, survival, metal, roguelike, punk |
+| Playful | Quicksand Bold | comedy, family, casual, party, platformer, puzzle, rhythm, sandbox, variety, game-show, talk-show, reality, educational, reggae, latin, pop |
+| Loud | Big Shoulders Display Black | action, superhero, sport, racing, fighting, rock, hip-hop, gaming |
+| Plain | Josefin Sans Bold | documentary, news, society, business, health, arts, film-tv, tabletop, music, soundtrack, and any genre not listed |
+
+- **The colour says the kind.** The ground is a deep tone of the kind colour and the letters a light, strong tone of the same hue. The first genre may move the hue by up to 18 degrees and a series by 8 more, so siblings stay apart: movie and TV, book and comic. A soft wash crosses the ground from one corner, the same on every title of a series, within 50 degrees of the kind's hue.
+- **The mark says the kind too**, drawn quietly on the ground, a step lighter than it, never inside the letters. Siblings share a motif as they share a zone of the wheel: movie dots and TV lines; anime slashes and manga chevrons (the slashes folded); book upright bars and comic panels (the bars broken up); music rings and podcast arcs (the rings' upper halves); game squares. The marks grow from one side of the sheet, a different side for each decade, and take a hue halfway toward the second genre's.
+- A title with no Latin letters is set in its own script and direction, as live text. Japanese and Chinese: columns, top to bottom, first column on the right. Korean: rows on a grid. Arabic and Hebrew: rows read right to left, words never broken. Cyrillic and Greek: upper-case rows. Traditional Mongolian is not handled yet. These keep the heavy face they have; only their colours follow the rules above.
+- 2:3, `radius-0`. The seven faces are for posters and nothing else: poster letters are never UI copy, and UI copy is never set in a poster face.
 
 ## Pages and sizes
 

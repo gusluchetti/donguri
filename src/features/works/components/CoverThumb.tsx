@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { POSTER_KINDS, type PosterKind, type PosterSpec, posterSpec } from "./poster";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type Mood, POSTER_KINDS, type PosterKind, type PosterSpec, posterSpec } from "./poster";
 import { type NativeText, nativeLetters } from "./poster-native";
 
 /** Image URLs already loaded in this session: a cover that mounts again shows at once. */
@@ -47,6 +47,30 @@ function share(id: string, outline: string) {
   path.id = id;
   path.setAttribute("d", outline);
   shared.append(path);
+}
+
+/**
+ * A poster's letters are live text in one of seven faces (fonts.css), each fetched when the
+ * first poster asks for it. The letters are drawn once their face is here, never in another;
+ * if a face cannot be fetched, the page's own face stands in so the title is not lost.
+ */
+const facesHere = new Set<Mood>();
+const facesAsked = new Set<Mood>();
+const faceWaiters = new Set<() => void>();
+const waitForFaces = (changed: () => void) => {
+  faceWaiters.add(changed);
+  return () => faceWaiters.delete(changed);
+};
+function askForFace(face: Mood) {
+  if (facesAsked.has(face)) return;
+  facesAsked.add(face);
+  document.fonts
+    .load(`10px poster-${face}`)
+    .catch(() => null)
+    .then(() => {
+      facesHere.add(face);
+      for (const changed of faceWaiters) changed();
+    });
 }
 
 // Posters are pure functions of their inputs, so each is worked out once. A long scroll
@@ -119,8 +143,11 @@ export function CoverThumb({
   const kind = kindOf(mediaType);
   // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
   const spec = canDraw ? specFor(title, year, genre, kind, isLarge ? 80 : size) : null;
-  // One poster's letters clip its own ink: the clip needs a name no other poster has.
-  const clip = `poster-${useId().replace(/\W/g, "")}`;
+  const face = spec?.letters?.face;
+  const faceHere = useSyncExternalStore(waitForFaces, () => !face || facesHere.has(face), onServer);
+  useEffect(() => {
+    if (face) askForFace(face);
+  }, [face]);
 
   const alreadyCached = posterUrl ? loadedUrls.has(posterUrl) : false;
   const [loaded, setLoaded] = useState(alreadyCached || loading === "eager");
@@ -168,11 +195,24 @@ export function CoverThumb({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <clipPath id={clip} className="font-sans font-black">
-              {spec.letters ? (
-                <path d={spec.letters} />
-              ) : (
-                spec.native.map((part) => (
+            {spec.screen && <use href={`#${spec.screenId}`} fill={spec.screenFill} />}
+            {spec.letters ? (
+              faceHere && (
+                <g
+                  fill={spec.ink}
+                  fontSize={spec.letters.size}
+                  className={`poster-${spec.letters.face}`}
+                >
+                  {spec.letters.rows.map((row) => (
+                    <text key={row.y} x={row.x} y={row.y}>
+                      {row.text}
+                    </text>
+                  ))}
+                </g>
+              )
+            ) : (
+              <g fill={spec.ink} className="font-sans font-black">
+                {spec.native.map((part) => (
                   <text
                     key={part.transform}
                     fontSize={part.size.toFixed(1)}
@@ -189,13 +229,9 @@ export function CoverThumb({
                   >
                     {part.text}
                   </text>
-                ))
-              )}
-            </clipPath>
-            <g clipPath={`url(#${clip})`}>
-              <rect width={spec.width} height={spec.height} fill={spec.ink} />
-              {spec.screen && <use href={`#${spec.screenId}`} fill={spec.screenFill} />}
-            </g>
+                ))}
+              </g>
+            )}
           </svg>
           <div className="absolute inset-0" style={{ backgroundImage: spec.gradient }} />
         </div>

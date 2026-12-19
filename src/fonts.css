@@ -140,3 +140,94 @@
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+/*
+ * The seven poster faces (design/README.md, "Posters"), one per mood, each cut down to the
+ * capitals, digits and marks a title uses. Each file is one weight, named here as the normal
+ * one, and its class asks for it that way, so nothing is made bolder or slanted twice. For posters and nothing else: no token
+ * names them, and CoverThumb asks for one only when a poster on the page is in that mood.
+ */
+
+/* Cormorant Garamond Bold Italic */
+@font-face {
+  font-family: "poster-tender";
+  font-display: block;
+  src: url("../design/reference/poster/fonts/tender.woff2") format("woff2");
+}
+.poster-tender {
+  font-family: "poster-tender", var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* Cinzel ExtraBold */
+@font-face {
+  font-family: "poster-epic";
+  font-display: block;
+  src: url("../design/reference/poster/fonts/epic.woff2") format("woff2");
+}
+.poster-epic {
+  font-family: "poster-epic", var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* Jura Bold */
+@font-face {
+  font-family: "poster-future";
+  font-display: block;
+  src: url("../design/reference/poster/fonts/future.woff2") format("woff2");
+}
+.poster-future {
+  font-family: "poster-future", var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* Antonio Bold */
+@font-face {
+  font-family: "poster-dark";
+  font-display: block;
+  src: url("../design/reference/poster/fonts/dark.woff2") format("woff2");
+}
+.poster-dark {
+  font-family: "poster-dark", var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* Quicksand Bold */
+@font-face {
+  font-family: "poster-playful";
+  font-display: block;
+  src: url("../design/reference/poster/fonts/playful.woff2") format("woff2");
+}
+.poster-playful {
+  font-family: "poster-playful", var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* Big Shoulders Display Black */
+@font-face {
+  font-family: "poster-loud";
+  font-display: block;
+  src: url("../design/reference/poster/fonts/loud.woff2") format("woff2");
+}
+.poster-loud {
+  font-family: "poster-loud", var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* Josefin Sans Bold */
+@font-face {
+  font-family: "poster-plain";
+  font-display: block;
+  src: url("../design/reference/poster/fonts/plain.woff2") format("woff2");
+}
+.poster-plain {
+  font-family: "poster-plain", var(--font-sans);
+  font-weight: 400;
+  font-style: normal;
+}
