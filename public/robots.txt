@@ -1,4 +1,4 @@
-# donguri.app: a catalog of movies, TV, anime, games, books, manga, comics, albums and podcasts, and what people have tracked.
+# donguri.app: a catalog of movies, TV, anime, games, books, manga, comics, music and podcasts, and what people have tracked.
 # Title pages (/title/Q...) and collections (/collection/Q...) are the content; crawl those.
 #
 # A crawler follows the one group that names it and ignores the rest, so every group that

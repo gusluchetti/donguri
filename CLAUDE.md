@@ -1,6 +1,6 @@
 # donguri
 
-One catalog for movies, TV, anime, games, books, manga, comics, albums and podcasts, built on Wikidata, with accounts on the AT Protocol. TanStack Start (React, server-rendered), Drizzle and Postgres, Tailwind v4, Bun, Biome.
+One catalog for movies, TV, anime, games, books, manga, comics, music and podcasts, built on Wikidata, with accounts on the AT Protocol. TanStack Start (React, server-rendered), Drizzle and Postgres, Tailwind v4, Bun, Biome.
 
 ## Commands
 
@@ -20,3 +20,4 @@ Where the app's words and the brand book's differ, the app's win:
 - The score is a **rating**, where the brand book says grade.
 - A status has one word for every kind of media. No per-kind wording such as Watching and Playing.
 - A title someone keeps coming back to is a **favorite**, for every kind.
+- The kind is **Music**, in a label and in a list of kinds. One of its titles is still an album.

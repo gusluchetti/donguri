@@ -144,7 +144,7 @@ const KINDS = [
   { value: "book", label: "Book" },
   { value: "manga", label: "Manga" },
   { value: "comic", label: "Comic" },
-  { value: "album", label: "Album" },
+  { value: "album", label: "Music" },
   { value: "podcast", label: "Podcast" },
 ] as const;
 

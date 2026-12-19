@@ -16,6 +16,8 @@ export function countryName(code: string): string {
 
 export function mediaTypeLabel(type: string): string {
   if (type === "tv_series") return "TV";
+  // The kind is Music; an album is one of its titles.
+  if (type === "album") return "Music";
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 

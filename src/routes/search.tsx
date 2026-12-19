@@ -55,7 +55,7 @@ const KIND_TABS = [
   { value: "book", label: "Books" },
   { value: "manga", label: "Manga" },
   { value: "comic", label: "Comics" },
-  { value: "album", label: "Albums" },
+  { value: "album", label: "Music" },
   { value: "podcast", label: "Podcasts" },
 ] as const;
 
@@ -76,7 +76,7 @@ const VIEW_OPTIONS = [
 /** From this width the picked row opens beside the table. */
 const PREVIEW_FROM = "(min-width: 1024px)";
 
-const SEARCH_DESCRIPTION = `Search ${TITLE_COUNT} movies, TV series, games, books, manga, comics, albums and podcasts, and add them to your catalog.`;
+const SEARCH_DESCRIPTION = `Search ${TITLE_COUNT} movies, TV series, games, books, manga, comics, music and podcasts, and add them to your catalog.`;
 
 export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,

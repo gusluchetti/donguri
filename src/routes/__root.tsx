@@ -60,12 +60,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Track movies, TV, anime, games, books, manga, comics, albums and podcasts in one catalog that stays yours.",
+          "Track movies, TV, anime, games, books, manga, comics, music and podcasts in one catalog that stays yours.",
       },
       ...ogTags({
         title: "donguri",
         description:
-          "Track movies, TV, anime, games, books, manga, comics, albums and podcasts in one catalog that stays yours.",
+          "Track movies, TV, anime, games, books, manga, comics, music and podcasts in one catalog that stays yours.",
         path: "/",
       }),
     ],

@@ -16,7 +16,7 @@ const KINDS = [
   { type: "book", label: "books", count: "115k" },
   { type: "manga", label: "manga", count: "19k" },
   { type: "comic", label: "comics", count: "8k" },
-  { type: "album", label: "albums", count: "315k" },
+  { type: "album", label: "music", count: "315k" },
   { type: "podcast", label: "podcasts", count: "6k" },
 ] as const;
 
@@ -27,7 +27,7 @@ export function Landing() {
     <PageScroll>
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">
-          One catalog for movies, TV, anime, games, books, manga, comics, albums and podcasts
+          One catalog for movies, TV, anime, games, books, manga, comics, music and podcasts
         </h1>
         <p className="m-0 mt-1 mb-3 max-w-[640px] text-ink-2">
           Keep what you watch and play in one place, rate it from 0 to 100, and keep a list of what
