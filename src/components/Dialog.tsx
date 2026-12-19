@@ -1,4 +1,4 @@
-import { X } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react/dist/csr/X";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { Button } from "./Button";
