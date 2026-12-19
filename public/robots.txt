@@ -1,5 +1,8 @@
 # donguri.app: a catalog of movies, TV, anime, games, books, manga, comics, albums and podcasts, and what people have tracked.
 # Title pages (/title/Q...) and collections (/collection/Q...) are the content; crawl those.
+#
+# A crawler follows the one group that names it and ignores the rest, so every group that
+# lets a crawler in repeats the same Disallow lines (src/robots.test.ts checks that).
 
 User-agent: *
 # Search and filter views of the catalog: endless variations of the same lists.
@@ -13,5 +16,34 @@ Disallow: /settings
 Disallow: /api/
 # One small server: crawlers that honor this wait between requests.
 Crawl-delay: 2
+
+# Crawlers that read for AI models and assistants. Welcome, but slower: at the delay above
+# three of them made 28,000 requests in six hours.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ClaudeBot
+User-agent: meta-webindexer
+User-agent: meta-externalagent
+User-agent: PerplexityBot
+User-agent: Amazonbot
+User-agent: Bytespider
+User-agent: CCBot
+Disallow: /search?
+Disallow: /login
+Disallow: /auth/
+Disallow: /profile
+Disallow: /settings
+Disallow: /api/
+Crawl-delay: 10
+
+# Crawlers that gather data to sell to marketers. Nothing here is for them.
+User-agent: SemrushBot
+User-agent: SiteAuditBot
+User-agent: AhrefsBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: DataForSeoBot
+User-agent: BLEXBot
+Disallow: /
 
 Sitemap: https://donguri.app/sitemap.xml
