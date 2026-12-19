@@ -39,10 +39,9 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: pageTitle() },
       ...ogTags({
-        title:
-          "donguri — track movies, TV, anime, games, books, manga, comics, albums and podcasts",
+        title: "donguri — track movies, TV, anime, games, books, manga, comics, music and podcasts",
         description:
-          "Track movies, TV, anime, games, books, manga, comics, albums and podcasts in one catalog. Rate what you have finished and keep a list of what is next.",
+          "Track movies, TV, anime, games, books, manga, comics, music and podcasts in one catalog. Rate what you have finished and keep a list of what is next.",
         path: "/",
       }),
     ],

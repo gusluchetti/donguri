@@ -1,4 +1,4 @@
-donguri is one catalog for movies, TV, anime, games, books, manga, comics, albums and podcasts: search a title, put it on your shelf, grade it out of 100, see what friends logged. The data comes from Wikidata and the account lives on the AT Protocol.
+donguri is one catalog for movies, TV, anime, games, books, manga, comics, music and podcasts: search a title, put it on your shelf, grade it out of 100, see what friends logged. The data comes from Wikidata and the account lives on the AT Protocol.
 
 The design is the old web brought up to date: a dark page, real link colours, tables, an infobox beside the article, serif titles over a plain sans, and controls that look raised because they are. There is one theme, `dark`. Light comes later.
 

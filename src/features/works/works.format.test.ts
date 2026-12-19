@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { around } from "./works.format";
+import { around, mediaTypeLabel } from "./works.format";
 
 describe("around", () => {
   const ten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -19,5 +19,14 @@ describe("around", () => {
 
   it("starts from the top when the item is not in the list", () => {
     expect(around(ten, -1, 5)).toEqual([0, 1, 2, 3, 4]);
+  });
+});
+
+describe("mediaTypeLabel", () => {
+  it("names a kind as the app says it", () => {
+    expect(mediaTypeLabel("movie")).toBe("Movie");
+    expect(mediaTypeLabel("tv_series")).toBe("TV");
+    // The kind is Music; an album is one of its titles.
+    expect(mediaTypeLabel("album")).toBe("Music");
   });
 });

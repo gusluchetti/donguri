@@ -14,7 +14,7 @@ export const Route = createFileRoute("/login")({
       ...ogTags({
         title: pageTitle("Sign in"),
         description:
-          "Sign in with Bluesky, Google or GitHub to track movies, TV, anime, games, books, manga, comics, albums and podcasts.",
+          "Sign in with Bluesky, Google or GitHub to track movies, TV, anime, games, books, manga, comics, music and podcasts.",
         path: "/login",
       }),
     ],

@@ -37,7 +37,7 @@ const ROWS = [
   ["book", "Books"],
   ["manga", "Manga"],
   ["comic", "Comics"],
-  ["album", "Albums"],
+  ["album", "Music"],
   ["podcast", "Podcasts"],
 ] as const;
 const ALWAYS = 4;
