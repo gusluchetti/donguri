@@ -9,7 +9,9 @@
 
 # The base images come from Google's mirror of Docker Hub, which does not turn CI away with
 # "429 Too Many Requests".
-FROM mirror.gcr.io/oven/bun:1-slim AS build
+# Bun is pinned to one version: the tag "1" moves on every release, and 1.5.0 took the image
+# from 128 MB to 170 MB overnight with no change here. Move both lines together, on purpose.
+FROM mirror.gcr.io/oven/bun:1.5.0-slim AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
@@ -19,7 +21,7 @@ COPY . .
 ARG VERSION=""
 RUN VERSION="$VERSION" bun run build
 
-FROM mirror.gcr.io/oven/bun:1-alpine AS runtime
+FROM mirror.gcr.io/oven/bun:1.5.0-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
