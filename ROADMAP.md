@@ -34,3 +34,4 @@ The live order is one pinned issue: [Roadmap: order of work](https://github.com/
 - Design and copy makeover, and more about each title: genres, people, studios.
 - Your data: a privacy page, a full export, and account deletion.
 - Deploys that leave no gap, and a card to share your profile.
+- Books, manga, comics, albums and podcasts, beside movies, TV, anime and games.
