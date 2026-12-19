@@ -40,7 +40,9 @@
         "noImportantStyles": "off",
         "noExcessiveCognitiveComplexity": {
           "level": "error",
-          "options": { "maxAllowedComplexity": 40 }
+          "options": {
+            "maxAllowedComplexity": 40
+          }
         },
         "noForEach": "error",
         "noUselessFragments": "error",
@@ -54,7 +56,15 @@
         "useFragmentSyntax": "error",
         "useShorthandAssign": "error",
         "useTemplate": "error",
-        "useNumericSeparators": "error"
+        "useNumericSeparators": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@phosphor-icons/react": "Import one icon from its own file, such as @phosphor-icons/react/dist/csr/Star. The whole package is 17 MB on the dev server and holds every page back until it has loaded."
+            }
+          }
+        }
       },
       "suspicious": {
         "noVar": "error",
@@ -64,7 +74,9 @@
         "noArrayIndexKey": "error",
         "noConsole": {
           "level": "error",
-          "options": { "allow": ["warn", "error"] }
+          "options": {
+            "allow": ["warn", "error"]
+          }
         }
       },
       "security": {
@@ -76,8 +88,13 @@
     }
   },
   "css": {
-    "parser": { "cssModules": true, "tailwindDirectives": true },
-    "linter": { "enabled": true }
+    "parser": {
+      "cssModules": true,
+      "tailwindDirectives": true
+    },
+    "linter": {
+      "enabled": true
+    }
   },
   "javascript": {
     "formatter": {

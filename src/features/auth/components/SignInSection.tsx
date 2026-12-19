@@ -1,4 +1,5 @@
-import { GithubLogo, GoogleLogo } from "@phosphor-icons/react";
+import { GithubLogo } from "@phosphor-icons/react/dist/csr/GithubLogo";
+import { GoogleLogo } from "@phosphor-icons/react/dist/csr/GoogleLogo";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Button } from "~/components/Button";

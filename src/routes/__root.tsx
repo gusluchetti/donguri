@@ -1,13 +1,11 @@
 import sansLatin from "@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url";
 import serifLatin from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
-import {
-  Books,
-  ChatTeardropDots,
-  MagnifyingGlass,
-  SpeakerHigh,
-  SpeakerNone,
-  User,
-} from "@phosphor-icons/react";
+import { Books } from "@phosphor-icons/react/dist/csr/Books";
+import { ChatTeardropDots } from "@phosphor-icons/react/dist/csr/ChatTeardropDots";
+import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { SpeakerHigh } from "@phosphor-icons/react/dist/csr/SpeakerHigh";
+import { SpeakerNone } from "@phosphor-icons/react/dist/csr/SpeakerNone";
+import { User } from "@phosphor-icons/react/dist/csr/User";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,

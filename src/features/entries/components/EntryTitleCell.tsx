@@ -1,4 +1,4 @@
-import { Star } from "@phosphor-icons/react";
+import { Star } from "@phosphor-icons/react/dist/csr/Star";
 import { Link } from "@tanstack/react-router";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { CoverThumb } from "~/features/works/components/CoverThumb";

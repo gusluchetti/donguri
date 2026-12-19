@@ -1,4 +1,4 @@
-import { Export } from "@phosphor-icons/react";
+import { Export } from "@phosphor-icons/react/dist/csr/Export";
 import { Button } from "~/components/Button";
 import { Dialog } from "~/components/Dialog";
 import { closeInstall, install, showInstall, useInstallOffer, useOneTapInstall } from "./install";
