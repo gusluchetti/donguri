@@ -14,7 +14,7 @@ donguri tracks movies, TV, anime, games, books, manga, comics, albums and podcas
 The live order is one pinned issue: [Roadmap: order of work](https://github.com/gusluchetti/donguri/issues/207).
 
 **Now**
-- Books and manga, then music albums. [#310](https://github.com/gusluchetti/donguri/issues/310)
+- Nothing in progress. The next item is the first under Next.
 
 **Next**
 - A welcome for new people: pick your kinds and a few titles you have seen. [#281](https://github.com/gusluchetti/donguri/issues/281)
@@ -24,7 +24,7 @@ The live order is one pinned issue: [Roadmap: order of work](https://github.com/
 - A paid tier for extras. [#203](https://github.com/gusluchetti/donguri/issues/203)
 
 **Later**
-- Watching again, notes, filters, lists, public profiles, themes, achievements, podcasts, Portuguese.
+- Watching again, notes, filters, lists, public profiles, themes, achievements, Portuguese.
 
 **Someday**
 - Private records in your own account, once the protocol's support for them is stable. [#278](https://github.com/gusluchetti/donguri/issues/278)
