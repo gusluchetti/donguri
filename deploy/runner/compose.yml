@@ -37,6 +37,8 @@ x-runner: &runner
     HTTP_PROXY: http://proxy:3128
     no_proxy: localhost,127.0.0.1,db
     NO_PROXY: localhost,127.0.0.1,db
+    # Node's own fetch ignores the proxy settings above unless told to read them.
+    NODE_USE_ENV_PROXY: "1"
     # Where the workflow finds the test database (scripts/ci-db.sh).
     CI_HOME_DB: postgresql://postgres:password@db:5432
 
