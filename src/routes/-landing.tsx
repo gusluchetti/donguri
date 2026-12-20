@@ -45,7 +45,7 @@ export function Landing() {
           <LinkButton to="/search">Search titles</LinkButton>
         </p>
 
-        <dl className="stats kinds" data-cols={kindsPerRow(KINDS.length)}>
+        <dl className="stats each" data-cols={kindsPerRow(KINDS.length)}>
           {KINDS.map((kind) => (
             <div key={kind.type}>
               <dt>
