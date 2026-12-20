@@ -37,7 +37,7 @@
    * A link inside a sentence is underlined: among words, color alone does not mark it for a
    * reader who cannot tell the two colors apart. Links that stand alone underline on hover.
    */
-  p > a {
+  p > a:not(.btn) {
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -794,6 +794,41 @@
     /* Side by side from here, the title with the most room. */
     .stats.three {
       grid-template-columns: 1fr 2fr 1fr;
+    }
+  }
+  /*
+   * One figure per kind, on the signed-out page. The page picks how many go on a row, so that no
+   * row is left holding one; from a wide screen they all share one row.
+   */
+  .stats.kinds[data-cols="2"] {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stats.kinds[data-cols="3"] {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .stats.kinds[data-cols="4"] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .stats.kinds[data-cols="5"] {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .stats.kinds > div {
+    padding: 8px 0;
+    border-left: 0;
+  }
+  @media (min-width: 1024px) {
+    .stats.kinds[data-cols] {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+    }
+    .stats.kinds > div {
+      padding: 8px 12px;
+      border-left: 1px solid var(--color-line);
+    }
+    .stats.kinds > div:first-child {
+      padding-left: 0;
+      border-left: 0;
     }
   }
   .mini {
