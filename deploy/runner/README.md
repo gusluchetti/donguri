@@ -1,9 +1,11 @@
 # CI on the home server
 
-The four test jobs can run on a machine of the owner's, where the database is already up and
+Three of the test jobs (lint and unit tests, database tests, browser checks) can run on a machine of the owner's, where the database is already up and
 the browser already on disk, instead of on GitHub's machines. It is a speed-up and nothing
 depends on it: with the repository variable `HOME_RUNNER` set to anything but `on`, every job
 runs on GitHub's machines as before.
+
+The search benchmark stays on GitHub's machines: its time limit is set for their processors.
 
 ## What may run here
 
@@ -32,7 +34,7 @@ runner and receive this repository's jobs. Those jobs carry a read-only token an
 
 | File | What it is |
 |---|---|
-| `compose.yml` | the proxy, the test Postgres and four runners, on a network with no way out |
+| `compose.yml` | the proxy, the test Postgres and three runners, one for each job of a run, on a network with no way out |
 | `Dockerfile`, `entrypoint.sh` | the runner: takes one job, then stops and is started clean |
 | `proxy.Dockerfile`, `squid.conf` | the way out, and what it refuses |
 | `update.sh` | builds with the newest GitHub runner and starts everything |
@@ -77,5 +79,5 @@ for; a refused one says `TCP_DENIED`.
 
 1. `gh variable set HOME_RUNNER --body off`
 2. On the server: `docker compose down --volumes --rmi local`, then delete the folder.
-3. Remove the four `donguri-home` runners in the repository's settings (Actions, Runners).
+3. Remove the three `donguri-home` runners in the repository's settings (Actions, Runners).
 4. Delete this folder. The workflow needs no change: with the variable off it never comes here.

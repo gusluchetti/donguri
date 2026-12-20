@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Hand a CI job its database, and take it back afterwards.
 #
-#   scripts/ci-db.sh take <empty|seeded|bench> [key]   # sets DATABASE_URL for the later steps
-#   scripts/ci-db.sh keep <seeded|bench> <key>         # home server: remember what was built
-#   scripts/ci-db.sh drop <empty|seeded|bench>         # home server: remove the job's database
+#   scripts/ci-db.sh take <empty|seeded> [key]   # sets DATABASE_URL for the later steps
+#   scripts/ci-db.sh keep seeded <key>           # home server: remember what was built
+#   scripts/ci-db.sh drop <empty|seeded>         # home server: remove the job's database
 #
 # On GitHub's machines the workflow starts a Postgres for the job, and this only says where it
 # is. On the home server (deploy/runner) one Postgres stays up, and each job gets a database of
-# its own in it. What is slow to build, the sample catalog and the benchmark's full-size one,
-# is kept there as a template under <key>, which the workflow makes from the files the build
+# its own in it. What is slow to build, the sample catalog, is kept there as a template under
+# <key>, which the workflow makes from the files the build
 # reads: the next job with the same key copies the template instead of building it again.
 # CI_FRESH_DB=1 tells the later steps that the database is empty and has to be filled.
 set -Eeuo pipefail
@@ -21,10 +21,7 @@ say() { echo "$1" | tee -a "$GITHUB_ENV"; }
 
 if [ -z "${CI_HOME_DB:-}" ]; then
   if [ "$action" = take ]; then
-    case "$kind" in
-      bench) say "DATABASE_URL=postgresql://postgres:password@localhost:5435/donguri_bench" ;;
-      *) say "DATABASE_URL=postgresql://postgres:password@localhost:5434/donguri_test" ;;
-    esac
+    say "DATABASE_URL=postgresql://postgres:password@localhost:5434/donguri_test"
     say "CI_FRESH_DB=1"
   fi
   exit 0
@@ -43,7 +40,6 @@ case "$action" in
     sql "drop database if exists \"$name\" with (force)"
     if [ "$kind" != empty ] && [ -n "$key" ] && [ -n "$(sql "select 1 from pg_database where datname = '$template'")" ]; then
       sql "create database \"$name\" template \"$template\""
-      [ "$kind" != bench ] || say "BENCH_SKIP_BUILD=1"
     else
       sql "create database \"$name\""
       psql "$CI_HOME_DB/$name" -v ON_ERROR_STOP=1 -q -f deploy/initdb/01-extensions.sql

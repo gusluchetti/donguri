@@ -11,7 +11,7 @@ cd "$(dirname "$0")"
 
 repo="${1:?usage: register.sh OWNER/REPO < token}"
 read -r token
-for n in 1 2 3 4; do
+for n in 1 2 3; do
   # The runner's user (1001) writes its own key; the folder is opened to it for that moment only.
   mkdir -p "state/$n" && chmod 777 "state/$n"
   docker compose run --rm --no-deps --entrypoint bash \

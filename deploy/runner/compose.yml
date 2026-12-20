@@ -79,9 +79,6 @@ services:
   runner-3:
     <<: *runner
     volumes: [./state/3:/state:ro]
-  runner-4:
-    <<: *runner
-    volumes: [./state/4:/state:ro]
 
 networks:
   jobs:
