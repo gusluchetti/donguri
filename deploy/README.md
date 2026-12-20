@@ -51,6 +51,11 @@ to that commit and runs `deploy/deploy.sh`. That is usually three to five minute
 merge. A commit that fails CI is never deployed. What it did is in
 `/var/log/donguri/deploy.log`.
 
+CI's last job on main, "Deploy", waits until `/api/health` on the live site says the new
+version. When that does not happen within eight minutes (the deploy failed, the machine is
+down, or `IMAGE_TAG` holds the site at one version), the job fails and GitHub emails whoever
+merged, at the address their GitHub notifications go to.
+
 A deploy leaves no gap. The new app container starts beside the old one, and the old one is
 stopped, finishing the requests it has, only once the new one reports healthy; Caddy reaches
 both by the one name. If the new one never gets healthy it is removed, the old one keeps
