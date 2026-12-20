@@ -84,11 +84,12 @@ describe("title search", () => {
   });
 
   it("cuts search into pages that follow one another, and says when one is the last", async () => {
-    // "s" starts Spirited Away and other titles; two to a page.
-    const first = await searchWorkRows("s", {}, { limit: 2 });
-    const second = await searchWorkRows("s", {}, { limit: 2, offset: 2 });
-    const both = await searchWorkRows("s", {}, { limit: 4 });
-    expect(first.items).toHaveLength(2);
+    // "the" is in two of this test's own titles, so the test holds on an empty database too:
+    // one to a page.
+    const first = await searchWorkRows("the", {}, { limit: 1 });
+    const second = await searchWorkRows("the", {}, { limit: 1, offset: 1 });
+    const both = await searchWorkRows("the", {}, { limit: 2 });
+    expect(first.items).toHaveLength(1);
     expect(first.more).toBe(true);
     expect([...first.items, ...second.items].map((work) => work.id)).toEqual(
       both.items.map((work) => work.id),
