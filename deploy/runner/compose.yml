@@ -14,7 +14,7 @@ x-runner: &runner
     context: .
     args:
       RUNNER_VERSION: ${RUNNER_VERSION:?set by update.sh}
-      PLAYWRIGHT_VERSION: ${PLAYWRIGHT_VERSION:?set by update.sh}
+      REPO: ${REPO:?OWNER/NAME, in .env}
   image: donguri-runner
   restart: always
   networks: [jobs]

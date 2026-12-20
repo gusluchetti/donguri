@@ -50,6 +50,8 @@ case "$action" in
       say "CI_FRESH_DB=1"
     fi
     say "DATABASE_URL=$CI_HOME_DB/$name"
+    # A private network between two containers: the app asks for TLS anywhere but localhost.
+    say "DATABASE_SSL=disable"
     ;;
   keep)
     [ -n "${CI_FRESH_DB:-}" ] && [ -n "$key" ] || exit 0

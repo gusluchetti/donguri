@@ -13,5 +13,10 @@ ln -s /opt/actions-runner/externals "$run/externals"
 # Its name and key, made once by register.sh and mounted read-only.
 for item in .runner .credentials .credentials_rsaparams; do ln -s "/state/$item" "$run/$item"; done
 
+# Bun links packages from its cache into a checkout, which needs both on one disk: the image's
+# cache is copied into memory, where the checkout will be.
+mkdir -p /home/runner/.bun/install
+cp -r /opt/bun-cache /home/runner/.bun/install/cache
+
 cd "$run"
 exec ./bin/Runner.Listener run --once

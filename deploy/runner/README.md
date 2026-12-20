@@ -45,17 +45,17 @@ Nothing here names the server. Its address stays in the owner's SSH settings.
 
 On the server, as a user who may use Docker:
 
-1. Copy this folder to the server, and write the Playwright version from `package.json` beside
-   it: `echo PLAYWRIGHT_VERSION=1.66.0 > .env`.
+1. Copy this folder to the server, and write the repository's name beside it:
+   `echo REPO=OWNER/NAME > .env`.
 2. `./update.sh` builds the images and starts the proxy and the database.
 3. From a machine signed in to GitHub as the owner, send a registration token through:
    `gh api -X POST repos/OWNER/REPO/actions/runners/registration-token --jq .token | ssh SERVER 'cd donguri-runner && ./register.sh OWNER/REPO'`
 4. `./update.sh` again starts the runners.
 5. `gh variable set HOME_RUNNER --body on`
 
-Run `./update.sh` weekly (cron or a timer): GitHub stops sending jobs to a runner that is a
-few releases old. When Playwright's version changes in `package.json`, change it in `.env`
-too; until then the browser job downloads its browser, which is slower and still works.
+Run `./update.sh` daily (cron or a timer). GitHub stops sending jobs to a runner that is a few
+releases old, and the image carries Bun, the packages and the browser that main asks for: a
+job whose lockfile asks for something newer downloads that part, which is slower and still works.
 
 ## When the server is off
 

@@ -27,7 +27,9 @@ jobs:
     runs-on: ${{ (vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'donguri-home' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      # The home server's image carries Bun.
+      - if: runner.environment == 'github-hosted'
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
@@ -65,7 +67,9 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      # The home server's image carries Bun.
+      - if: runner.environment == 'github-hosted'
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
@@ -100,7 +104,9 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      # The home server's image carries Bun.
+      - if: runner.environment == 'github-hosted'
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
@@ -167,7 +173,9 @@ jobs:
       BENCH_SKIP_CREATE: "1"
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      # The home server's image carries Bun.
+      - if: runner.environment == 'github-hosted'
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
