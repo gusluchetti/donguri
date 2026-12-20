@@ -1,0 +1,93 @@
+# CI jobs on the home server. See README.md in this folder.
+#
+# Three kinds of container:
+#   proxy   the only way out: HTTPS to the public internet, nothing inside (squid.conf)
+#   db      a Postgres for the tests, reachable from the runners alone
+#   runner  takes one job at a time and is wiped after each (entrypoint.sh)
+#
+# The "jobs" network has no route anywhere: not to the internet, not to the home network, not
+# to the server it runs on. Runners and the database are on it and on nothing else.
+name: donguri-runner
+
+x-runner: &runner
+  build:
+    context: .
+    args:
+      RUNNER_VERSION: ${RUNNER_VERSION:?set by update.sh}
+      PLAYWRIGHT_VERSION: ${PLAYWRIGHT_VERSION:?set by update.sh}
+  image: donguri-runner
+  restart: always
+  networks: [jobs]
+  depends_on: [proxy, db]
+  read_only: true
+  user: "1001:1001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 2048
+  mem_limit: 3g
+  cpus: 4
+  shm_size: 512m
+  tmpfs:
+    - /tmp:exec,mode=1777
+    - /home/runner:exec,uid=1001,gid=1001,mode=0755
+  environment:
+    https_proxy: http://proxy:3128
+    HTTPS_PROXY: http://proxy:3128
+    http_proxy: http://proxy:3128
+    HTTP_PROXY: http://proxy:3128
+    no_proxy: localhost,127.0.0.1,db
+    NO_PROXY: localhost,127.0.0.1,db
+    # Where the workflow finds the test database (scripts/ci-db.sh).
+    CI_HOME_DB: postgresql://postgres:password@db:5432
+
+services:
+  proxy:
+    build:
+      context: .
+      dockerfile: proxy.Dockerfile
+    image: donguri-runner-proxy
+    restart: always
+    networks: [jobs, out]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/var/cache/squid:mode=1777", "/var/log/squid:mode=1777", "/run:mode=1777"]
+    mem_limit: 256m
+
+  db:
+    image: mirror.gcr.io/pgvector/pgvector:pg17
+    restart: always
+    networks: [jobs]
+    environment:
+      POSTGRES_PASSWORD: password
+    # Nothing here is worth keeping through a power cut, so it does not wait for the disk.
+    command: >-
+      postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+      -c max_connections=200 -c shared_buffers=512MB -c max_wal_size=4GB
+    volumes: [db:/var/lib/postgresql/data]
+    shm_size: 512m
+    mem_limit: 3g
+
+  runner-1:
+    <<: *runner
+    volumes: [./state/1:/state:ro]
+  runner-2:
+    <<: *runner
+    volumes: [./state/2:/state:ro]
+  runner-3:
+    <<: *runner
+    volumes: [./state/3:/state:ro]
+  runner-4:
+    <<: *runner
+    volumes: [./state/4:/state:ro]
+
+networks:
+  jobs:
+    internal: true
+    driver_opts:
+      # Without this the server's own ports answer on the network's gateway address.
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  out: {}
+
+volumes:
+  db: {}

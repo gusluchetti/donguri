@@ -1,0 +1,4 @@
+# The runners' keys never go into an image.
+state/
+.env
+build.log

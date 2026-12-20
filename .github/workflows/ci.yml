@@ -14,10 +14,17 @@ concurrency:
 permissions:
   contents: read
 
+# Where the four test jobs run. With the repository variable HOME_RUNNER set to "on", a run the
+# owner started goes to the home server (deploy/runner); everything else, and everything when
+# the variable is anything but "on", goes to GitHub's machines. The image jobs always do: they
+# need Docker and the right to publish, and the home server's runners have neither.
+# There a job has no Postgres of its own to start: the image name below is empty, which starts
+# none, and scripts/ci-db.sh gives the job a database in the one that is already up.
+
 jobs:
   check:
     name: Lint, typecheck, test
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'donguri-home' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -25,7 +32,9 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       # The dump stage's tests run its real pipeline (igzip | rg).
-      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends isal ripgrep
+      # The home server's image already carries them.
+      - if: runner.environment == 'github-hosted'
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends isal ripgrep
       # The build generates src/routeTree.gen.ts, which typecheck needs.
       - run: bun run build
       # Budgets for what the browser downloads and for the server bundle.
@@ -38,11 +47,11 @@ jobs:
 
   test-db:
     name: Database tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'donguri-home' || 'ubuntu-latest' }}
     services:
       postgres:
         # From Google's mirror of Docker Hub, as is every image CI pulls (see the image jobs).
-        image: mirror.gcr.io/pgvector/pgvector:pg17
+        image: ${{ !(vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'mirror.gcr.io/pgvector/pgvector:pg17' || '' }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: password
@@ -54,28 +63,30 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      DATABASE_URL: postgresql://postgres:password@localhost:5434/donguri_test
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
+      - run: scripts/ci-db.sh take empty
       # Service containers can't mount repo files, so apply the init script by hand.
-      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
+      - if: runner.environment == 'github-hosted'
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
       - run: bun run db:migrate
       # On an empty database, as `bun run test:db` runs them: each test brings its own rows.
       - run: bun run test:db:run
+      - if: always()
+        run: scripts/ci-db.sh drop empty
 
   # The built site against the sample catalog: rendered pages, then a real browser.
   browser:
     name: Browser checks
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'donguri-home' || 'ubuntu-latest' }}
     services:
       postgres:
         # From Google's mirror of Docker Hub, as is every image CI pulls (see the image jobs).
-        image: mirror.gcr.io/pgvector/pgvector:pg17
+        image: ${{ !(vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'mirror.gcr.io/pgvector/pgvector:pg17' || '' }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: password
@@ -88,7 +99,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://postgres:password@localhost:5434/donguri_test
+      # The sample catalog is built from these; the home server keeps it until one changes.
+      SEED_KEY: ${{ hashFiles('drizzle/**', 'src/catalog/**', 'src/db/**', 'src/lib/**', 'deploy/initdb/**') }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -97,34 +109,48 @@ jobs:
       - run: bun install --frozen-lockfile
       # Chromium is kept between runs; a new Playwright version in the lockfile fetches it again.
       - id: chromium
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: chromium-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: scripts/ci-db.sh take seeded "$SEED_KEY"
       # Service containers can't mount repo files, so apply the init script by hand.
-      - run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
+      - if: runner.environment == 'github-hosted'
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
       - run: bun run db:migrate
       - name: Seed the catalog, build the site and fetch Chromium, side by side
         env:
           HAVE_CHROMIUM: ${{ steps.chromium.outputs.cache-hit }}
         run: |
-          bun run db:seed & seed=$!
-          if [ "$HAVE_CHROMIUM" != true ]; then bunx playwright install --only-shell chromium & fetch=$!; fi
+          if [ -n "${CI_FRESH_DB:-}" ]; then bun run db:seed & seed=$!; fi
+          # The home server's image carries a Chromium: use it when it is the one Playwright wants.
+          baked=/opt/ms-playwright
+          wanted="$(PLAYWRIGHT_BROWSERS_PATH=$baked bunx playwright install --only-shell chromium --dry-run | sed -n 's/.*Install location: *//p')"
+          if [ -n "$wanted" ] && ! echo "$wanted" | while read -r dir; do [ -d "$dir" ] || exit 1; done; then wanted=""; fi
+          if [ -n "$wanted" ]; then
+            echo "PLAYWRIGHT_BROWSERS_PATH=$baked" >> "$GITHUB_ENV"
+          elif [ "$HAVE_CHROMIUM" != true ]; then
+            bunx playwright install --only-shell chromium & fetch=$!
+          fi
           bun run build
-          wait "$seed"
+          if [ -n "${seed:-}" ]; then wait "$seed"; fi
           if [ -n "${fetch:-}" ]; then wait "$fetch"; fi
+      - run: scripts/ci-db.sh keep seeded "$SEED_KEY"
       # Pages are rendered on the server, quickly, and the browser keeps what it was sent.
       - run: bun run check:pages
       # The title page in a real browser: going from one title to another keeps each one's log.
       - run: bun run check:browser
+      - if: always()
+        run: scripts/ci-db.sh drop seeded
 
   bench:
     name: Search benchmark
-    runs-on: ubuntu-latest
+    runs-on: ${{ (vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'donguri-home' || 'ubuntu-latest' }}
     services:
       postgres:
         # From Google's mirror of Docker Hub, as is every image CI pulls (see the image jobs).
-        image: mirror.gcr.io/pgvector/pgvector:pg17
+        image: ${{ !(vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'mirror.gcr.io/pgvector/pgvector:pg17' || '' }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: password
@@ -137,22 +163,27 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://postgres:password@localhost:5435/donguri_bench
       BENCH_SKIP_CREATE: "1"
+      # The full-size catalog is built from these; migrations are applied on top of what is kept.
+      BENCH_KEY: ${{ hashFiles('scripts/bench-corpus.ts', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
+      # On the home server this is the whole of it: a copy of the catalog kept there, or an
+      # empty database to build it in.
+      - run: scripts/ci-db.sh take bench "$BENCH_KEY"
       # The full-size made-up catalog takes about a minute to build and only changes when the
       # things it is built from do, so a snapshot of the whole database is kept between runs.
       # Migrations are not part of the key on purpose: they are applied on top of the snapshot.
       - id: corpus
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v6
         with:
           path: bench-corpus.dump
-          key: bench-corpus-v1-${{ hashFiles('scripts/bench-corpus.ts', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
+          key: bench-corpus-v1-${{ env.BENCH_KEY }}
       - name: Restore the catalog snapshot
         if: steps.corpus.outputs.cache-hit == 'true'
         env:
@@ -164,18 +195,21 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qc "vacuum analyze"
           echo "BENCH_SKIP_BUILD=1" >> "$GITHUB_ENV"
       - name: Prepare an empty database
-        if: steps.corpus.outputs.cache-hit != 'true'
+        if: runner.environment == 'github-hosted' && steps.corpus.outputs.cache-hit != 'true'
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
       # Time, pages-read and query-plan checks (building the catalog first when there is no snapshot).
       - run: bun run bench
+      - run: scripts/ci-db.sh keep bench "$BENCH_KEY"
       - name: Snapshot the catalog for later runs
-        if: steps.corpus.outputs.cache-hit != 'true'
+        if: runner.environment == 'github-hosted' && steps.corpus.outputs.cache-hit != 'true'
         env:
           PG: ${{ job.services.postgres.id }}
         run: |
           docker exec "$PG" pg_dump -U postgres -d donguri_bench -Fc -f /tmp/bench-corpus.dump
           docker cp "$PG":/tmp/bench-corpus.dump bench-corpus.dump
           ls -la bench-corpus.dump
+      - if: always()
+        run: scripts/ci-db.sh drop bench
 
   # The image is built and smoke-tested (migrations, seed, pages and static files over HTTP)
   # beside the tests, not after them. On main it is then set aside under the name "candidate";
