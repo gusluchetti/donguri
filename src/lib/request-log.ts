@@ -5,7 +5,7 @@
 // the collector turns into fields to search and chart.
 import { AsyncLocalStorage } from "node:async_hooks";
 
-type Notes = { user?: string; fn?: string; error?: string };
+type Notes = { user?: string; fn?: string; error?: string; status?: number };
 
 const notes = new AsyncLocalStorage<Notes>();
 
@@ -24,11 +24,22 @@ export function messageOf(error: unknown): string {
 /**
  * A page whose loader fails is not thrown to the server: the router keeps the error on the
  * route and the error page is answered with 500. Called before that page is drawn, so the
- * line for the 500 says what failed.
+ * line for the 500 says what failed. An error that carries a 4xx status (a `Refused`) was the
+ * caller's mistake: `asRefused` then answers with that status.
  */
 export function noteFailedRoute(matches: readonly { status: string; error?: unknown }[]): void {
   const failed = matches.find((match) => match.status === "error");
-  if (failed) note({ error: messageOf(failed.error) });
+  if (!failed) return;
+  const status = (failed.error as { status?: unknown } | null)?.status;
+  const refused = typeof status === "number" && status >= 400 && status < 500;
+  note({ error: messageOf(failed.error), status: refused ? status : undefined });
+}
+
+/** The router's 500 for a failed page, with the status the failure asked for when it was a 4xx. */
+export function asRefused(response: Response): Response {
+  const status = notes.getStore()?.status;
+  if (!status || response.status !== 500) return response;
+  return new Response(response.body, { status, headers: response.headers });
 }
 
 // Asked every few seconds by Caddy and the collector; logging them would bury everything else.

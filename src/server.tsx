@@ -7,7 +7,7 @@ import { sharedCard } from "~/features/profile/share.data";
 import { sharePicture } from "~/features/profile/share.picture";
 import { cleanEnv, getPublicUrl } from "./lib/env";
 import { movedTo } from "./lib/moved";
-import { logged, messageOf, note, noteFailedRoute } from "./lib/request-log";
+import { asRefused, logged, messageOf, note, noteFailedRoute } from "./lib/request-log";
 import { serverVersion } from "./lib/version";
 import { formatSamples, productSamples } from "./metrics";
 import { sitemapResponse } from "./sitemap";
@@ -104,7 +104,7 @@ const respond = async (request: Request) => {
     }
   }
 
-  return startHandler(request);
+  return asRefused(await startHandler(request));
 };
 
 const fetch = (request: Request) => logged(request, respond);
