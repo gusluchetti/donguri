@@ -46,7 +46,12 @@ jobs:
       - run: bun run check:deps
       - run: bunx biome ci .
       - run: bun run typecheck
-      - run: bun run test
+      - run: bun run test --coverage
+      - name: Say how much of the code they ran
+        run: >-
+          bun -e 'const { lines } = (await Bun.file(".vitest/coverage-unit/coverage-summary.json").json()).total;
+          console.log("Unit tests ran " + lines.pct + "% of lines (" + lines.covered + " of " + lines.total + "), pages and components aside.")'
+          >> "$GITHUB_STEP_SUMMARY"
 
   test-db:
     name: Database tests
@@ -80,7 +85,12 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
       - run: bun run db:migrate
       # On an empty database, as `bun run test:db` runs them: each test brings its own rows.
-      - run: bun run test:db:run
+      - run: bun run test:db:run --coverage
+      - name: Say how much of the code they ran
+        run: >-
+          bun -e 'const { lines } = (await Bun.file(".vitest/coverage-pg/coverage-summary.json").json()).total;
+          console.log("Database tests ran " + lines.pct + "% of lines (" + lines.covered + " of " + lines.total + "), pages and components aside.")'
+          >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         run: scripts/ci-db.sh drop empty
 

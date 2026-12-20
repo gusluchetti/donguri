@@ -7,5 +7,15 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     exclude: ["src/**/*.pg.test.ts", "node_modules/**"],
     environment: "node",
+    // Only with --coverage (CI). Pages and components are left out: the browser checks run
+    // those, and no test here can.
+    coverage: {
+      include: ["src/**/*.ts"],
+      exclude: ["src/**/*.test.ts", "src/routeTree.gen.ts"],
+      reporter: ["text-summary", "json-summary"],
+      // A floor a little under today's number: raise it as tests are added.
+      thresholds: { lines: 38 },
+      reportsDirectory: ".vitest/coverage-unit",
+    },
   },
 });
