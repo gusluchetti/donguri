@@ -98,9 +98,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      # The sample catalog is built from these; the home server keeps it until one changes.
-      SEED_KEY: ${{ hashFiles('drizzle/**', 'src/catalog/**', 'src/db/**', 'src/lib/**', 'deploy/initdb/**') }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -114,6 +111,10 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: chromium-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      # The sample catalog is built from these files; the home server keeps it until one changes.
+      - run: echo "SEED_KEY=$KEY" >> "$GITHUB_ENV"
+        env:
+          KEY: ${{ hashFiles('drizzle/**', 'src/catalog/**', 'src/db/**', 'src/lib/**', 'deploy/initdb/**') }}
       - run: scripts/ci-db.sh take seeded "$SEED_KEY"
       # Service containers can't mount repo files, so apply the init script by hand.
       - if: runner.environment == 'github-hosted'
@@ -164,8 +165,6 @@ jobs:
           --health-retries 10
     env:
       BENCH_SKIP_CREATE: "1"
-      # The full-size catalog is built from these; migrations are applied on top of what is kept.
-      BENCH_KEY: ${{ hashFiles('scripts/bench-corpus.ts', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -174,6 +173,9 @@ jobs:
       - run: bun install --frozen-lockfile
       # On the home server this is the whole of it: a copy of the catalog kept there, or an
       # empty database to build it in.
+      - run: echo "BENCH_KEY=$KEY" >> "$GITHUB_ENV"
+        env:
+          KEY: ${{ hashFiles('scripts/bench-corpus.ts', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
       - run: scripts/ci-db.sh take bench "$BENCH_KEY"
       # The full-size made-up catalog takes about a minute to build and only changes when the
       # things it is built from do, so a snapshot of the whole database is kept between runs.
