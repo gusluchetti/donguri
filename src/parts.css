@@ -833,7 +833,7 @@
       border-left: 0;
     }
   }
-
+  /*
    * ─── Picks: posters to tick, on the welcome ───
    * A wall whose tiles are labels: the whole tile ticks its box. The kinds are a few and large;
    * the titles are a wall like any other.
