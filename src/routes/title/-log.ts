@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { EntryView } from "~/features/entries/entries.functions";
 import {
   countWatchedEpisodes,
   currentRunWatched,
@@ -18,14 +19,22 @@ import type { TrackingPanelProps } from "./-tracking";
  * One title's log as the page holds it while it is edited: the status, the episodes watched in
  * the current run, the times done. The log band saves it; the seasons table and the activity
  * list read and change the same state. Used by the title page and by the search preview.
+ *
+ * `known` is this person's entry for the title when the page already holds it (null: they have
+ * none). The log then starts from it and is drawn at once, in its place. Left out, the log band
+ * asks for the entry itself and is drawn when it arrives.
  */
-export function useTitleLog(work: FullWork) {
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [runs, setRuns] = useState<RunWatchedEpisodes>({ runs: [{}] });
-  const [replayCount, setReplayCount] = useState(0);
-  const [watchedAt, setWatchedAt] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [count, setCount] = useState<number | null>(null);
+export function useTitleLog(work: FullWork, known?: EntryView | null) {
+  // As it stood when the title was opened: what arrives later is the band's to read.
+  const [entry] = useState(known);
+  const [isFavorite, setIsFavorite] = useState(entry?.isFavorite ?? false);
+  const [runs, setRuns] = useState<RunWatchedEpisodes>(() =>
+    normalizeRuns(entry?.watchedEpisodes as WatchedEpisodes | null | undefined),
+  );
+  const [replayCount, setReplayCount] = useState(entry?.replayCount ?? 0);
+  const [watchedAt, setWatchedAt] = useState<string | null>(entry?.watchedAt ?? null);
+  const [status, setStatus] = useState<string | null>(entry?.status ?? null);
+  const [count, setCount] = useState<number | null>(entry?.episodeProgress ?? null);
 
   // Counted in episodes: a series, and a podcast, whose episodes are one run with no seasons.
   const isTv = work.mediaType === "tv_series" || work.mediaType === "podcast";
@@ -93,6 +102,7 @@ export function useTitleLog(work: FullWork) {
   const panel: TrackingPanelProps = {
     wikidataId: work.wikidataId,
     mediaType: work.mediaType,
+    initialEntry: entry,
     statusState: { value: status, set: setStatus },
     favoriteState: { value: isFavorite, set: setIsFavorite },
     replayCountState: { value: replayCount, set: setReplayCount },
