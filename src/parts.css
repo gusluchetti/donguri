@@ -37,7 +37,7 @@
    * A link inside a sentence is underlined: among words, color alone does not mark it for a
    * reader who cannot tell the two colors apart. Links that stand alone underline on hover.
    */
-  p > a:not(.btn) {
+  p > a {
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -170,6 +170,8 @@
   /* ─── Button ────────────────────────────────────────────────── */
 
   .btn {
+    /* A button that is a link, in a paragraph, is not a link in a sentence. */
+    text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
