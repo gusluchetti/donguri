@@ -11,7 +11,7 @@ export const Route = createFileRoute("/auth/github/callback")({
     error: z.optional(z.string()),
   }),
   beforeLoad: async ({ search, context }) => {
-    if (search.error) throw new Error("Sign-in was canceled or failed.");
+    if (search.error) throw new Refused("Sign-in was canceled or failed.");
     if (!search.code || !search.state) throw new Refused("Missing authorization code.");
 
     let to: "/" | "/settings" | null;

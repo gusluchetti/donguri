@@ -23,5 +23,15 @@ describe("a sign-in callback opened without the provider's code", () => {
         });
       }
     });
+
+    it(`${name} with the provider's error (a canceled sign-in) is not a server error either`, async () => {
+      const beforeLoad = route.options.beforeLoad as unknown as (opts: {
+        search: object;
+      }) => Promise<void>;
+      await expect(beforeLoad({ search: { error: "access_denied" } })).rejects.toMatchObject({
+        message: "Sign-in was canceled or failed.",
+        status: 400,
+      });
+    });
   }
 });
