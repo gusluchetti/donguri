@@ -50,3 +50,31 @@ already stored keep ordering games.
    without the lift.
 
 Games keep their IGDB link: that id comes from Wikidata (P5794), not from IGDB.
+
+## Resend
+
+**What it does.** Sends one short email every other day: how many titles the catalog updates
+since the last email changed, the five best known of them with what changed, and whether the
+site answers. Nothing about accounts or people is in it.
+
+**Terms.** Resend's free plan (100 emails a day) covers the one every other day this sends.
+
+**Where it lives.**
+
+| What | Where |
+|---|---|
+| Code | `src/catalog/report.ts`, `report.test.ts`, `report.pg.test.ts` |
+| Data | no table: each update's run record (`import_runs.counts`) carries its summary |
+| Its place in the update | the `storedWorks` and `summarize` lines of `updateStage` in `src/catalog/update.ts` |
+| The stage | `report` in `STAGES` in `src/catalog/main.ts`; a line in `deploy/cron` and `deploy/catalog.sh` |
+| Keys | `RESEND_API_KEY`, `REPORT_FROM`, `REPORT_TO` in `.env` and `deploy/prod.env` |
+
+**To pause it.** Remove the three keys from `deploy/prod.env`. The stage then sends nothing.
+
+**To take it out.**
+
+1. Delete the three `report*` files, the two lines in `updateStage`, the stage's lines in
+   `main.ts`, `deploy/cron` and `deploy/catalog.sh`, and `object[]` from `Counts` in
+   `src/catalog/stages.ts`.
+2. Remove the keys from `.env.example`, `deploy/prod.env.example` and the droplet's `prod.env`,
+   and the importer's `PUBLIC_URL` line in `docker-compose.prod.yml`.

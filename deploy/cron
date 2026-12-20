@@ -10,5 +10,7 @@
 30 14 * * * root REPO_DIR/deploy/catalog.sh igdb >> /var/log/donguri/catalog.log 2>&1
 # Podcasts: read again the feed of every show in somebody's catalog, once a day.
 30 15 * * * root REPO_DIR/deploy/catalog.sh feeds >> /var/log/donguri/catalog.log 2>&1
+# Email: what the updates of the last two days did. Does nothing without a Resend key.
+0 11 */2 * * root REPO_DIR/deploy/catalog.sh report >> /var/log/donguri/catalog.log 2>&1
 # Database backup, after the night's catalog work; 14 days are kept.
 0 6 * * * root REPO_DIR/deploy/backup.sh >> /var/log/donguri/backup.log 2>&1
