@@ -3,7 +3,7 @@ import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { resolveHandle } from "~/features/auth/auth.did";
-import { PgSessionStore } from "~/features/auth/auth.kv-stores";
+import { PgSessionStore, PgStateStore } from "~/features/auth/auth.kv-stores";
 import { getOAuthClient } from "~/features/auth/auth.oauth";
 import {
   exchangeCode,
@@ -147,8 +147,11 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
       console.error("[callback] OAuth error from PDS:", data.error, data.error_description);
       throw new Error("Sign-in was canceled or failed. Try again.");
     }
-    if (!data.code || !data.state) {
-      throw new Error("Missing required OAuth parameters (code/state).");
+    // No code, or a state this server did not hand out (or one used or expired): the caller's
+    // mistake, not a failure here. The page answers it with a 400. The AT client would throw
+    // for the state too, but the same way it throws when the exchange itself fails.
+    if (!data.code || !data.state || !(await new PgStateStore().get(data.state))) {
+      return { to: null };
     }
 
     const params = new URLSearchParams({ code: data.code, state: data.state });
@@ -211,7 +214,8 @@ export const handleOAuthProviderCallback = createServerFn({ method: "GET" })
   .validator(z.object({ provider: providerSchema, code: z.string(), state: z.string() }))
   .handler(async ({ data }) => {
     if (!oauthStateMatches(takeBrief(BRIEF.oauthState), data.provider, data.state)) {
-      throw new Error("Sign-in did not start in this browser. Try again.");
+      // The caller's mistake, not a failure here: the page answers it with a 400.
+      return { to: null };
     }
     const profile = await exchangeCode(data.provider, data.code);
     const result = await finishSignIn({

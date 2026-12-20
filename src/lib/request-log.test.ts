@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Refused } from "./refused";
 import {
+  asRefused,
   crawling,
   forgetNetworks,
   logged,
@@ -151,6 +153,30 @@ describe("logged", () => {
     const [failed, fine] = out.mock.calls.map(([text]) => JSON.parse(String(text)));
     expect(failed).toMatchObject({ status: 500, level: "error", error: "no rows" });
     expect(fine.error).toBeUndefined();
+    out.mockRestore();
+  });
+
+  it("answers a page that failed on the caller's mistake with its 4xx, not a 500", async () => {
+    const out = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const page = () => new Response("error page", { status: 500 });
+    const refused = await logged(new Request("https://x.test/auth/callback"), async () => {
+      noteFailedRoute([{ status: "error", error: new Refused("Missing authorization code.") }]);
+      return asRefused(page());
+    });
+    const broken = await logged(new Request("https://x.test/auth/callback?code=1"), async () => {
+      noteFailedRoute([{ status: "error", error: new Error("Sign-in failed. Try again.") }]);
+      return asRefused(page());
+    });
+    expect(refused.status).toBe(400);
+    expect(await refused.text()).toBe("error page");
+    expect(broken.status).toBe(500);
+    const [first, second] = out.mock.calls.map(([text]) => JSON.parse(String(text)));
+    expect(first).toMatchObject({
+      status: 400,
+      level: "info",
+      error: "Missing authorization code.",
+    });
+    expect(second).toMatchObject({ status: 500, level: "error" });
     out.mockRestore();
   });
 
