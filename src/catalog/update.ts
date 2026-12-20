@@ -40,6 +40,7 @@ import { type Classified, classify } from "./classify";
 import { paths, readJsonl } from "./files";
 import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
+import { storedWorks, summarize } from "./report";
 import { acceptedTypes, MAX_TITLE_LENGTH, TITLE_LANGUAGES } from "./rules";
 import type { Counts, StageOptions } from "./stages";
 import { summariesStage } from "./summaries";
@@ -151,6 +152,8 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
   const todo = options.limit ? [...ids].slice(0, options.limit) : [...ids];
   options.log(`${todo.length} items changed`);
 
+  // Kept to tell afterward what this run wrote, for the email (see report.ts).
+  const before = await storedWorks(todo);
   const applied = await applyChanges(todo, { getEntities });
   const counts = await finish(applied);
   const listed = await episodesStage(options, "changed");
@@ -159,6 +162,7 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
   const summarized = await summariesStage({ ...options, limit: SUMMARIES_PER_UPDATE });
   return {
     ...counts,
+    ...(await summarize(todo, before)),
     named: names.named,
     summaries: summarized.summaries,
     seasonEpisodeCounts: listed.changed,

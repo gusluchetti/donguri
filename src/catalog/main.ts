@@ -17,6 +17,8 @@
  * words (every work's search words written again, after search starts reading something new).
  * igdb (for games, how many lists on IGDB.com each is on, then every work scored again; does
  * nothing without IGDB_CLIENT_ID and IGDB_CLIENT_SECRET).
+ * report (an email about the updates since the last report; does nothing without
+ * RESEND_API_KEY, REPORT_FROM and REPORT_TO).
  * status prints the last run of each stage.
  */
 import { sql } from "drizzle-orm";
@@ -28,6 +30,7 @@ import { paths } from "./files";
 import { igdbStage } from "./igdb";
 import { loadStage } from "./load";
 import { popularityStage } from "./popularity";
+import { reportStage } from "./report";
 import { lastRuns, recordRun } from "./runs";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
 import { summariesStage } from "./summaries";
@@ -62,6 +65,7 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   popularity: popularityStage,
   feeds: feedsStage,
   igdb: igdbStage,
+  report: (options) => reportStage(options),
   words: async () => {
     await refreshSearchWords(getDb(), "all");
     await getDb().execute(sql`analyze work_search_words`);
