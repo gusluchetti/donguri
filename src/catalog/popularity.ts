@@ -161,7 +161,12 @@ function signals(): SQL {
 }
 
 /** The lifts' tie-breakers as a list of columns, each followed by a comma. */
-const ties = (): SQL => sql.raw(Object.keys(LIFTS).map((name) => `tie_${name}, `).join(""));
+const ties = (): SQL =>
+  sql.raw(
+    Object.keys(LIFTS)
+      .map((name) => `tie_${name}, `)
+      .join(""),
+  );
 
 /** `base`, raised by each lift its share of the way to where the lift puts the work. */
 function blend(): SQL {

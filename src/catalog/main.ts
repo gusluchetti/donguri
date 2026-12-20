@@ -25,6 +25,7 @@ import { refreshSearchWords } from "~/features/works/works.search";
 import { dumpStage } from "./dump";
 import { feedsStage } from "./feed";
 import { paths } from "./files";
+import { igdbStage } from "./igdb";
 import { loadStage } from "./load";
 import { popularityStage } from "./popularity";
 import { lastRuns, recordRun } from "./runs";
