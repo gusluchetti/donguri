@@ -270,7 +270,12 @@ try {
   const pressed = await now();
   await slow.keyboard.press("j");
   await preview.getByRole("heading", { name: after, exact: true }).waitFor();
-  const afterFrames = await framesOf(after, pressed);
+  // The heading can be there before the page has drawn the frame that shows it.
+  const afterFrames = await until(
+    () => framesOf(after, pressed),
+    (frames) => frames.length > 0,
+    2000,
+  );
   const [firstFrame] = afterFrames;
   check(
     firstFrame && firstFrame.at - pressed < SLOW_MS && inOneGo(afterFrames),
