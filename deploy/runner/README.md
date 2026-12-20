@@ -1,11 +1,13 @@
 # CI on the home server
 
-Three of the test jobs (lint and unit tests, database tests, browser checks) can run on a machine of the owner's, where the database is already up and
+The test jobs (lint and unit tests, database tests, browser checks, and a pull request's search benchmark) can run on a machine of the owner's, where the database is already up and
 the browser already on disk, instead of on GitHub's machines. It is a speed-up and nothing
 depends on it: with the repository variable `HOME_RUNNER` set to anything but `on`, every job
 runs on GitHub's machines as before.
 
-The search benchmark stays on GitHub's machines: its time limit is set for their processors.
+The search benchmark runs here for a pull request, with a looser time limit (80 ms, not 50):
+this processor is slower and busy with the other jobs. On main it runs on GitHub's machines
+with the strict limit, before anything is published.
 
 ## What may run here
 
