@@ -20,6 +20,11 @@ const KINDS = [
   { type: "podcast", label: "podcasts", count: "6k" },
 ] as const;
 
+/** How many figures go on a row so that no row is left holding one: three, else two, four or five. */
+export function kindsPerRow(count: number): 2 | 3 | 4 | 5 {
+  return ([3, 2, 4, 5] as const).find((cols) => count % cols !== 1) ?? 3;
+}
+
 /** The home page for someone who is not signed in: what donguri is, and a look at the catalog. */
 export function Landing() {
   const { data: samples } = useQuery(homepageSampleOptions());
@@ -40,7 +45,7 @@ export function Landing() {
           <LinkButton to="/search">Search titles</LinkButton>
         </p>
 
-        <dl className="stats">
+        <dl className="stats each" data-cols={kindsPerRow(KINDS.length)}>
           {KINDS.map((kind) => (
             <div key={kind.type}>
               <dt>
