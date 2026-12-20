@@ -1,5 +1,7 @@
-// Fails when the title page mixes up two titles' logs, or when a tab opened before a deploy
-// does not move to the new build at its next page. Run after `bun run build`, against a
+// Fails when the title page mixes up two titles' logs, when a tab opened before a deploy does
+// not move to the new build at its next page, or when the pages a person keeps their catalog
+// through (the catalog, search, the file to download, signing out, deleting the account) stop
+// doing what they say. Run after `bun run build`, against a
 // seeded database, with Playwright's Chromium installed (`bunx playwright install chromium`).
 //
 //   bun run check:browser
@@ -11,8 +13,14 @@
 import { and, eq } from "drizzle-orm";
 import { chromium, type Page } from "playwright";
 import { getDb } from "~/db";
-import { entries } from "~/db/schema";
-import { createSession, deleteUser, signInWithIdentity } from "~/features/auth/auth.store";
+import { entries, users } from "~/db/schema";
+import {
+  createSession,
+  deleteUser,
+  readSession,
+  signInWithIdentity,
+} from "~/features/auth/auth.store";
+import { saveEntry } from "~/features/entries/entries.data";
 import { listWorkRows } from "~/features/works/works.data";
 
 const PORT = process.env.CHECK_PORT || "3112";
@@ -68,11 +76,12 @@ const saved = async (wikidataId: string) => {
   return row ?? null;
 };
 
-const movies = (await listWorkRows({ kind: "movie" }, { limit: 3 })).items.map(
-  (row) => row.wikidataId,
-);
-if (movies.length < 3) throw new Error("fewer than 3 movies in the database: seed it first");
-const [first, second, third] = movies;
+const movies = (await listWorkRows({ kind: "movie" }, { limit: 4 })).items;
+const [series] = (await listWorkRows({ kind: "tv" }, { limit: 1 })).items;
+if (movies.length < 4 || !series) {
+  throw new Error("fewer than 4 movies and a series in the database: seed it first");
+}
+const [first, second, third] = movies.map((row) => row.wikidataId);
 
 const browser = await chromium.launch();
 try {
@@ -237,6 +246,174 @@ try {
   } finally {
     await deleteUser(db, newcomer.userId);
   }
+
+  // Nobody signed in: the pages that are someone's send to the sign-in, a cookie that is not a
+  // session is no session, and a provider's answer to a sign-in this browser did not start
+  // signs nobody in.
+  const nobody = await browser.newContext();
+  const out = await nobody.newPage();
+  const landsOn = async (p: Page, path: string) => {
+    await p.goto(`${base}${path}`, { waitUntil: "networkidle" });
+    return new URL(p.url()).pathname;
+  };
+  check((await landsOn(out, "/settings")) === "/login", "signed out, the settings go to the sign-in");
+  check((await landsOn(out, "/profile")) === "/login", "and so does the profile");
+  await nobody.addCookies([{ name: "donguri-session", value: "not-a-session", url: base }]);
+  check((await landsOn(out, "/settings")) === "/login", "a made-up session cookie is no session");
+  await nobody.clearCookies();
+  await out.goto(`${base}/auth/github/callback?code=made-up&state=made-up`, {
+    waitUntil: "networkidle",
+  });
+  await out.getByRole("heading", { name: "Sign-in failed" }).waitFor({ timeout: 8000 });
+  const cookies = await nobody.cookies(base);
+  check(
+    !cookies.some((cookie) => cookie.name === "donguri-session"),
+    "a sign-in answer this browser did not ask for signs nobody in",
+  );
+
+  // Someone with a catalog. `account` above has titles of its own by now: none of them may show
+  // up here.
+  const [mine, planned, , added] = movies;
+  const theirs = movies[2];
+  const keeper = await signInWithIdentity(db, {
+    provider: "github",
+    subject: `check-browser-keeper-${Date.now()}`,
+    handle: "check-browser-keeper",
+  });
+  try {
+    await db.update(users).set({ welcomedAt: new Date() }).where(eq(users.id, keeper.userId));
+    await saveEntry(db, keeper.userId, { wikidataId: mine.wikidataId, status: "done", rating: 80 });
+    await saveEntry(db, keeper.userId, { wikidataId: planned.wikidataId, status: "planned" });
+    await saveEntry(db, keeper.userId, { wikidataId: series.wikidataId, status: "started" });
+    const kept = (wikidataId: string) =>
+      db
+        .select()
+        .from(entries)
+        .where(and(eq(entries.userId, keeper.userId), eq(entries.wikidataId, wikidataId)))
+        .then(([row]) => row ?? null);
+    const session = await createSession(db, keeper);
+    const home = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await home.addCookies([{ name: "donguri-session", value: session, url: base }]);
+    const own = await home.newPage();
+    const errors: string[] = [];
+    own.on("pageerror", (error) => errors.push(String(error)));
+    const main = own.getByRole("main");
+    const row = (wikidataId: string) => main.locator(`a[href="/title/${wikidataId}"]`);
+
+    // The catalog: its own titles, by status.
+    await own.goto(base, { waitUntil: "networkidle" });
+    await main.getByRole("tab", { name: "All 3" }).waitFor({ timeout: 8000 });
+    check(
+      (await row(mine.wikidataId).count()) > 0 && (await row(series.wikidataId).count()) > 0,
+      "the catalog lists the person's titles",
+    );
+    check((await row(theirs.wikidataId).count()) === 0, "and none of someone else's");
+    await main.getByRole("tab", { name: "Done 1" }).click();
+    await own.waitForURL((url) => url.searchParams.get("status") === "done");
+    await row(planned.wikidataId).first().waitFor({ state: "detached", timeout: 8000 });
+    check(
+      (await row(mine.wikidataId).count()) > 0 && (await row(series.wikidataId).count()) === 0,
+      "a status tab keeps only the titles with that status",
+    );
+
+    // Search: the box in the header finds a title by name, a kind narrows it, Add adds it.
+    await own.getByRole("combobox", { name: "Search titles" }).fill(series.title);
+    await own.getByRole("button", { name: "Search", exact: true }).click();
+    await own.waitForURL((url) => url.pathname === "/search" && url.searchParams.has("q"));
+    await row(series.wikidataId).first().waitFor({ timeout: 8000 });
+    check(
+      (await main.locator('a[href^="/title/"]').first().getAttribute("href")) ===
+        `/title/${series.wikidataId}`,
+      `searching for "${series.title}" puts it first`,
+    );
+    await main.getByRole("tab", { name: "Movies" }).click();
+    await row(series.wikidataId).first().waitFor({ state: "detached", timeout: 8000 });
+    check((await row(series.wikidataId).count()) === 0, "the Movies tab leaves a series out");
+    await own.getByRole("searchbox", { name: "Search titles" }).fill(added.title);
+    await own.getByRole("button", { name: "Search", exact: true }).click();
+    const hit = main
+      .locator(".hit")
+      .filter({ has: own.locator(`a[href="/title/${added.wikidataId}"]`) })
+      .first();
+    await hit.getByRole("button", { name: "Add" }).click();
+    const fromSearch = await until(() => kept(added.wikidataId), Boolean);
+    check(fromSearch !== null, "Add on a search result puts the title in the catalog");
+
+    // The title page: the next episode of a started series, and taking a title out.
+    await own.goto(`${base}/title/${series.wikidataId}`, { waitUntil: "networkidle" });
+    await own.getByRole("button", { name: "Log next episode" }).click();
+    const logged = await until(
+      () => kept(series.wikidataId),
+      (entry) => JSON.stringify(entry?.watchedEpisodes ?? {}).length > 2,
+    );
+    check(
+      JSON.stringify(logged?.watchedEpisodes ?? {}).length > 2 && logged?.status === "started",
+      "Log next episode marks one episode of the series watched",
+    );
+    await own.goto(`${base}/title/${added.wikidataId}`, { waitUntil: "networkidle" });
+    await own.getByRole("button", { name: "Remove", exact: true }).click();
+    const removed = await until(() => kept(added.wikidataId), (entry) => entry === null);
+    check(removed === null, "Remove takes the title out of the catalog");
+    check((await kept(mine.wikidataId)) !== null, "and leaves the others in");
+
+    // Settings: the catalog as a file, in both forms.
+    await own.goto(`${base}/settings`, { waitUntil: "networkidle" });
+    const fileFrom = async (button: string) => {
+      const [download] = await Promise.all([
+        own.waitForEvent("download"),
+        own.getByRole("button", { name: button }).click(),
+      ]);
+      return Bun.file(await download.path()).text();
+    };
+    const ours = [mine.wikidataId, planned.wikidataId, series.wikidataId];
+    const json = await fileFrom("Download JSON");
+    const records: unknown[] = JSON.parse(json).records;
+    check(
+      records.length === 3 && ours.every((id) => json.includes(id)),
+      `the JSON file holds the three titles (it holds ${records.length})`,
+    );
+    const csv = (await fileFrom("Download CSV")).trim().split("\r\n");
+    check(
+      csv.length === 4 && ours.every((id) => csv.some((line) => line.startsWith(`${id},`))),
+      `the CSV file holds a heading and the three titles (it has ${csv.length} lines)`,
+    );
+
+    // Signing out ends the session itself, so a copy of the cookie is worth nothing.
+    await own.goto(`${base}/profile`, { waitUntil: "networkidle" });
+    await own.getByRole("button", { name: "Sign out" }).click();
+    const ended = await until(() => readSession(db, session), (found) => found === null);
+    check(ended === null, "signing out ends the session on the server");
+    const copy = await browser.newContext();
+    await copy.addCookies([{ name: "donguri-session", value: session, url: base }]);
+    check(
+      (await landsOn(await copy.newPage(), "/settings")) === "/login",
+      "and a copy of its cookie no longer opens the settings",
+    );
+
+    // Deleting the account: only once the words are typed, and then all of it.
+    const again = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await again.addCookies([
+      { name: "donguri-session", value: await createSession(db, keeper), url: base },
+    ]);
+    const last = await again.newPage();
+    last.on("pageerror", (error) => errors.push(String(error)));
+    await last.goto(`${base}/settings`, { waitUntil: "networkidle" });
+    await last.getByRole("button", { name: "Delete account" }).click();
+    const dialog = last.getByRole("dialog");
+    const confirm = dialog.getByRole("button", { name: "Delete account" });
+    await dialog.getByRole("textbox").fill("delete my");
+    check(await confirm.isDisabled(), "the account cannot be deleted before the words are typed");
+    await dialog.getByRole("textbox").fill("delete my account");
+    await confirm.click();
+    await last.waitForURL((url) => url.pathname === "/");
+    const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, keeper.userId));
+    const left = await db.select({ id: entries.id }).from(entries).where(eq(entries.userId, keeper.userId));
+    check(!user && left.length === 0, "deleting the account removes it and its catalog");
+    check((await saved(third)) !== null, "and nobody else's");
+    check(errors.length === 0, `no errors on those pages${errors.map((e) => `\n        ${e}`).join("")}`);
+  } finally {
+    await deleteUser(db, keeper.userId);
+  }
 } finally {
   await browser.close();
   await deleteUser(db, account.userId);
@@ -247,5 +424,5 @@ if (failed > 0) {
   console.error(`${failed} browser check(s) failed`);
   process.exit(1);
 }
-console.log("  each title keeps its own log, and an old tab moves to the new build");
+console.log("  the title page, an old tab, the welcome, the catalog and the account all hold");
 process.exit(0);

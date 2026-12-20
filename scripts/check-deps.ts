@@ -25,6 +25,7 @@ const IMPLICIT: Record<string, string> = {
   "@types/bun": "types for the Bun globals",
   "@types/node": "types for node: imports",
   "@types/react-dom": "types for react-dom",
+  "@vitest/coverage-v8": "what vitest loads for --coverage, which CI passes",
 };
 
 // Our own code: src, scripts and the config files at the top level.
