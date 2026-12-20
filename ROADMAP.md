@@ -17,7 +17,6 @@ The live order is one pinned issue: [Roadmap: order of work](https://github.com/
 - Nothing in progress. The next item is the first under Next.
 
 **Next**
-- A welcome for new people: pick your kinds and a few titles you have seen. [#281](https://github.com/gusluchetti/donguri/issues/281)
 - Import from MyAnimeList, Letterboxd and Steam. [#77](https://github.com/gusluchetti/donguri/issues/77)
 - An API with personal tokens. [#45](https://github.com/gusluchetti/donguri/issues/45)
 - Stats and a year in review. [#128](https://github.com/gusluchetti/donguri/issues/128) [#129](https://github.com/gusluchetti/donguri/issues/129)
@@ -35,3 +34,5 @@ The live order is one pinned issue: [Roadmap: order of work](https://github.com/
 - Your data: a privacy page, a full export, and account deletion.
 - Deploys that leave no gap, and a card to share your profile.
 - Books, manga, comics, music and podcasts, beside movies, TV, anime and games.
+- A welcome for new people: pick your kinds and a few titles you have finished.
+- Games ranked with help from IGDB.
