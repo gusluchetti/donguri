@@ -201,6 +201,42 @@ try {
     !(await idle.evaluate(() => "sameLoad" in window)),
     "a tab that hears of a new build loads its next page whole",
   );
+
+  // Someone new: the home page sends them to the welcome once, their pick lands in the catalog
+  // as done, and the home page is theirs after that.
+  const newcomer = await signInWithIdentity(db, {
+    provider: "github",
+    subject: `check-browser-new-${Date.now()}`,
+    handle: "check-browser-new",
+  });
+  try {
+    const fresh = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await fresh.addCookies([
+      { name: "donguri-session", value: await createSession(db, newcomer), url: base },
+    ]);
+    const hello = await fresh.newPage();
+    await hello.goto(base, { waitUntil: "networkidle" });
+    check(new URL(hello.url()).pathname === "/welcome", "a first visit goes to the welcome");
+    await hello.getByRole("link", { name: "Start" }).click();
+    await hello.getByRole("checkbox", { name: "Movies" }).check();
+    await hello.getByRole("link", { name: "Next" }).click();
+    await hello.getByRole("heading", { name: "Have you finished any of these?" }).waitFor();
+    const offered = hello.locator(".picks input[type=checkbox]").first();
+    const pickedTitle = (await offered.getAttribute("aria-label")) as string;
+    await offered.check();
+    await hello.getByRole("button", { name: "Add 1 and finish" }).click();
+    await hello.waitForURL((url) => url.pathname === "/");
+    const [kept] = await db
+      .select({ status: entries.status })
+      .from(entries)
+      .where(eq(entries.userId, newcomer.userId));
+    check(kept?.status === "done", "the title picked there is in the catalog as done");
+    await hello.getByRole("link", { name: pickedTitle }).first().waitFor({ timeout: 8000 });
+    await hello.goto(base, { waitUntil: "networkidle" });
+    check(new URL(hello.url()).pathname === "/", "and the welcome is not shown a second time");
+  } finally {
+    await deleteUser(db, newcomer.userId);
+  }
 } finally {
   await browser.close();
   await deleteUser(db, account.userId);

@@ -65,7 +65,7 @@ function toEntryView(entry: Entry, work: Work | null) {
  * lose the change (it is sent at the next sign-in); a PDS that has signed the user out
  * signs them out here too.
  */
-async function alsoOnPds(did: string | undefined, write: (did: string) => Promise<void>) {
+export async function alsoOnPds(did: string | undefined, write: (did: string) => Promise<void>) {
   if (!did) return;
   try {
     await write(did);

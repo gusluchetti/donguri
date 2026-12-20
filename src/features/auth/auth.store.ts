@@ -15,6 +15,8 @@ export type SessionData = {
   handle: string;
   authMethod: IdentityProvider;
   did?: string;
+  /** They have finished or skipped the welcome; until then the home page sends them to it. */
+  welcomed: boolean;
 };
 
 export interface IdentityProfile {
@@ -125,6 +127,7 @@ export async function readSession(db: Db, token: string): Promise<SessionData | 
       subject: userIdentities.subject,
       identityHandle: userIdentities.handle,
       userHandle: users.handle,
+      welcomedAt: users.welcomedAt,
     })
     .from(sessions)
     .innerJoin(userIdentities, eq(userIdentities.id, sessions.identityId))
@@ -146,6 +149,7 @@ export async function readSession(db: Db, token: string): Promise<SessionData | 
     handle: row.identityHandle ?? row.userHandle,
     authMethod: row.provider,
     did: row.provider === "atproto" ? row.subject : undefined,
+    welcomed: row.welcomedAt !== null,
   };
 }
 

@@ -33,6 +33,8 @@ export const users = pgTable("users", {
    * again when they stop: the card is public only while this is set (features/profile/share.ts).
    */
   shareName: text("share_name").unique(),
+  /** When they finished or skipped the welcome. Empty until then: the welcome is shown once. */
+  welcomedAt: timestamp("welcomed_at"),
 });
 
 export const oauthStates = pgTable("oauth_states", {
