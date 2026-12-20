@@ -29,11 +29,12 @@ import {
 } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
 import { useMedia } from "~/hooks/use-media";
+import { useSettled } from "~/hooks/use-settled";
 import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { HITS_SCROLL_ID } from "~/lib/scroll";
-import { Preview } from "./-preview";
+import { Preview, usePreviewPrefetch } from "./-preview";
 
 const rootRoute = getRouteApi("__root__");
 
@@ -239,6 +240,32 @@ function SearchPage() {
   // Beside the results: the one the keyboard or a click picked, or the first until one is.
   const previewed = hasPreview ? (allItems[selectedIndex] ?? allItems[0]) : undefined;
 
+  // The preview opens a title it already holds with no wait. So the titles likely to be picked
+  // next are fetched ahead: the rows on either side of the picked one, for the keyboard, once
+  // the pick rests; the row a pointer stops on; and a row as it is pressed.
+  const prefetch = usePreviewPrefetch(!!auth, trackedIds);
+  const restedIndex = useSettled(Math.max(selectedIndex, 0), 150);
+  useEffect(() => {
+    if (!hasPreview) return;
+    prefetch(allItems[restedIndex + 1]);
+    prefetch(allItems[restedIndex - 1]);
+  }, [hasPreview, prefetch, allItems, restedIndex]);
+  const pointed = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(pointed.current), []);
+  const itemAt = (event: React.PointerEvent) => {
+    const list = (posters ? wall : rows).current;
+    let el = event.target as Element | null;
+    while (el && el.parentElement !== list) el = el.parentElement;
+    return el && list ? allItems[Array.prototype.indexOf.call(list.children, el)] : undefined;
+  };
+  const prefetchPointed = (event: React.PointerEvent) => {
+    const item = itemAt(event);
+    clearTimeout(pointed.current);
+    // A pointer crossing the list on its way elsewhere asks for nothing.
+    pointed.current = setTimeout(() => prefetch(item), 60);
+  };
+  const prefetchPressed = (event: React.PointerEvent) => prefetch(itemAt(event));
+
   const pickTile = (event: React.MouseEvent<HTMLDivElement>) => {
     const poster = (event.target as Element).closest(".tile-poster");
     // A click with a key held, or the middle button, still opens the title in its own tab.
@@ -327,6 +354,8 @@ function SearchPage() {
           <div
             ref={parentRef}
             data-scroll-restoration-id={HITS_SCROLL_ID}
+            onPointerOver={hasPreview ? prefetchPointed : undefined}
+            onPointerDown={hasPreview ? prefetchPressed : undefined}
             className={cn("flex-1 min-h-0 overflow-auto dg-scrollbar", isSearching && "opacity-60")}
           >
             {allItems.length === 0 && !isFetching && (

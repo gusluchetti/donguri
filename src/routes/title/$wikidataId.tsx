@@ -5,6 +5,7 @@ import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Spinner } from "~/components/Spinner";
+import type { EntryView } from "~/features/entries/entries.functions";
 import { entryOptions, trackedIdsOptions } from "~/features/entries/entries.queries";
 import type { WatchedEpisodes } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
@@ -33,16 +34,24 @@ type Work = FullWork;
 
 export const Route = createFileRoute("/title/$wikidataId")({
   loader: async ({ params, context }) => {
-    if (context.auth) {
-      context.queryClient.ensureQueryData(trackedIdsOptions()).then(
-        () => {
-          context.queryClient.prefetchQuery(entryOptions(params.wikidataId));
-        },
-        () => {},
-      );
-    }
-
-    const work = await context.queryClient.ensureQueryData(workOptions(params.wikidataId));
+    // The log is part of the page. This person's entry is asked for beside the title, so the
+    // page is drawn once and whole: nothing under the title arrives late and moves the rest.
+    // A title not in their catalog has none to ask for. Without an answer (the request failed)
+    // the log band asks again for itself.
+    const { queryClient } = context;
+    const [work, entry] = await Promise.all([
+      queryClient.ensureQueryData(workOptions(params.wikidataId)),
+      context.auth
+        ? queryClient
+            .fetchQuery(trackedIdsOptions())
+            .then((tracked) =>
+              tracked[params.wikidataId]
+                ? queryClient.fetchQuery(entryOptions(params.wikidataId))
+                : null,
+            )
+            .catch(() => undefined)
+        : undefined,
+    ]);
 
     // A title merged into another on Wikidata comes back under the surviving id.
     if (work && work.wikidataId !== params.wikidataId) {
@@ -59,7 +68,7 @@ export const Route = createFileRoute("/title/$wikidataId")({
 
     // Not an error: the page says so and answers 404, as a collection's does.
     if (!work) throw notFound();
-    return { work };
+    return { work, entry };
   },
   pendingComponent: WorkSkeleton,
   head: ({ loaderData }) => {
@@ -106,11 +115,11 @@ function useNavBack() {
 }
 
 function WorkRoute() {
-  const { work } = Route.useLoaderData();
+  const { work, entry } = Route.useLoaderData();
   // One page per title. Going from one title straight to another (Shuffle, a related title)
   // starts the page again, so the log on screen is never the last title's, and what was unsaved
   // there is saved to the title it was made on.
-  return <WorkPage key={work.wikidataId} wikidataId={work.wikidataId} />;
+  return <WorkPage key={work.wikidataId} wikidataId={work.wikidataId} entry={entry} />;
 }
 
 /** The opening of the Wikipedia article, with the link and license notice its license asks for. */
@@ -310,20 +319,27 @@ function ActivityTimeline({
   );
 }
 
-function WorkPage({ wikidataId }: { wikidataId: string }) {
+function WorkPage({
+  wikidataId,
+  entry,
+}: {
+  wikidataId: string;
+  /** This person's entry as the loader found it: null for none, undefined when it is not known. */
+  entry: EntryView | null | undefined;
+}) {
   const { data } = useSuspenseQuery(workOptions(wikidataId));
   if (!data) throw new Error("Title not found");
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
   const handleBack = useNavBack();
 
-  const log = useTitleLog(data);
-  const { isTv, hasSeasons } = log;
-
   const entryQuery = useQuery({
     ...entryOptions(wikidataId),
     enabled: !!auth,
   });
+  // The log starts from the entry the loader brought, so it is drawn with the page.
+  const log = useTitleLog(data, entry);
+  const { isTv, hasSeasons } = log;
 
   useHotkey("H", handleBack);
   useHotkey("ArrowLeft", handleBack);

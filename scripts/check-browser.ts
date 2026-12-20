@@ -1,5 +1,6 @@
-// Fails when the title page mixes up two titles' logs, or when a tab opened before a deploy
-// does not move to the new build at its next page. Run after `bun run build`, against a
+// Fails when the title page mixes up two titles' logs, when a title is drawn in pieces (its
+// poster and name first, its log and facts later), or when a tab opened before a deploy does
+// not move to the new build at its next page. Run after `bun run build`, against a
 // seeded database, with Playwright's Chromium installed (`bunx playwright install chromium`).
 //
 //   bun run check:browser
@@ -158,6 +159,140 @@ try {
     kept?.isFavorite === true && kept.status === "done",
     `marking it a favorite keeps it done (saved: ${kept?.status}, favorite ${kept?.isFavorite})`,
   );
+
+  // 5. Going from one title to another, the page changes in one go. The preview beside the
+  // search results once drew the picked row's poster and title at once and its log and facts a
+  // moment later, and the title page drew a spinner where the log was to be, which then pushed
+  // the rest down. Every answer from the server is held back here, as on a slow connection, and
+  // every frame the browser draws is looked at: none shows a title without its log and facts,
+  // and nothing under them moves once they are drawn.
+  const SLOW_MS = 500;
+  // The service worker is kept out, so every request passes here and can be held back.
+  const slowContext = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    serviceWorkers: "block",
+  });
+  await slowContext.addCookies([{ name: "donguri-session", value: token, url: base }]);
+  const slow = await slowContext.newPage();
+  slow.on("pageerror", (error) => pageErrors.push(String(error)));
+  // This account's entry for a title is held back twice as long as the title itself, so a
+  // page that draws the title without waiting for the entry shows. Both are asked for by the
+  // title's id; only the title's own answer carries its name.
+  await slow.route("**/_serverFn/**", async (route) => {
+    try {
+      const response = await route.fetch();
+      const body = await response.text();
+      const forEntry =
+        decodeURIComponent(route.request().url()).includes("wikidataId") &&
+        !body.includes('"title"');
+      await Bun.sleep(forEntry ? SLOW_MS * 2 : SLOW_MS);
+      await route.fulfill({ response, body });
+    } catch {
+      // The page moved on before the answer came.
+    }
+  });
+  type Frame = { title: string; whole: boolean; status: string | null; y: number | null; at: number };
+  /** Start noting what each frame shows of one title: `box` holds it, `below` follows its log. */
+  const watch = (box: string, heading: string, below: string, wholeWith: string[]) =>
+    slow.evaluate(
+      ({ box, heading, below, wholeWith }) => {
+        const frames: Frame[] = [];
+        Object.assign(window, { frames });
+        const read = () => {
+          const el = document.querySelector(box);
+          const under = el?.querySelector(below);
+          const chosen = el?.querySelector('section[aria-label="Your log"] [aria-checked="true"]');
+          frames.push({
+            title: el?.querySelector(heading)?.textContent ?? "",
+            whole: !!el && wholeWith.every((part) => el.querySelector(part)),
+            status: chosen?.textContent?.trim() ?? null,
+            y: el && under ? under.getBoundingClientRect().top - el.getBoundingClientRect().top : null,
+            at: performance.now(),
+          });
+          requestAnimationFrame(read);
+        };
+        read();
+      },
+      { box, heading, below, wholeWith },
+    );
+  const framesOf = async (title: string) =>
+    ((await slow.evaluate(() => (window as unknown as { frames: Frame[] }).frames)) as Frame[]).filter(
+      (frame) => frame.title === title,
+    );
+  const inOneGo = (frames: Frame[]) =>
+    frames.length > 0 &&
+    frames.every((frame) => frame.whole) &&
+    new Set(frames.map((frame) => Math.round(frame.y ?? -1))).size === 1;
+
+  // The preview. The three movies above are in this account's catalog, and lead the list.
+  await slow.goto(`${base}/search?type=movie`, { waitUntil: "networkidle" });
+  const preview = slow.locator("aside.preview");
+  await preview.locator(".facts").waitFor();
+  const rows = slow.locator(".hit");
+  const nameOf = async (index: number) => (await rows.nth(index).locator(".hit-title").innerText()).trim();
+  const previewParts = ['section[aria-label="Your log"]', ".facts"];
+  await watch("aside.preview", "h2", ".facts", previewParts);
+  // A row that is not held yet: pressed with no pointer resting on it first.
+  const far = await nameOf(6);
+  await rows.nth(6).locator(".c-genre").click();
+  await preview.getByRole("heading", { name: far, exact: true }).waitFor();
+  await Bun.sleep(SLOW_MS * 2 + 300);
+  check(
+    inOneGo(await framesOf(far)),
+    "a row picked in the search results opens in the preview in one go, log and facts with its title",
+  );
+  // A title in the catalog: its status is there from the first frame.
+  const kept1 = await nameOf(1);
+  await rows.nth(1).locator(".c-genre").click();
+  await preview.getByRole("heading", { name: kept1, exact: true }).waitFor();
+  await Bun.sleep(SLOW_MS * 2 + 300);
+  const ownFrames = await framesOf(kept1);
+  check(
+    inOneGo(ownFrames) && ownFrames.every((frame) => frame.status !== null),
+    "a title in the catalog opens in the preview with its status set, not set a moment later",
+  );
+  // The row after the picked one was fetched ahead, for the keyboard: it opens with no wait.
+  await Bun.sleep(SLOW_MS * 2 + 500);
+  const after = await nameOf(2);
+  const pressed = await slow.evaluate(() => performance.now());
+  await slow.keyboard.press("j");
+  await preview.getByRole("heading", { name: after, exact: true }).waitFor();
+  const [firstFrame] = await framesOf(after);
+  check(
+    firstFrame && firstFrame.at - pressed < SLOW_MS && inOneGo(await framesOf(after)),
+    `the next row down opens with no wait for the server (${Math.round((firstFrame?.at ?? 0) - pressed)} ms)`,
+  );
+
+  // The title page, from the search results: a title this account has no entry for and the
+  // preview has not shown. Its page is drawn whole, with no wait for an entry there is none of.
+  const plain = await slow.evaluate(() =>
+    [...document.querySelectorAll(".hit")].findIndex(
+      (row, index) => index > 8 && row.querySelector(".hit-yours button"),
+    ),
+  );
+  const plainName = await nameOf(plain);
+  await watch("main", "h1.page-title", ".split", ['section[aria-label="Your log"]']);
+  await rows.nth(plain).locator(".hit-title").click();
+  await slow.getByRole("heading", { name: plainName, level: 1 }).waitFor();
+  await Bun.sleep(SLOW_MS * 2 + 300);
+  check(
+    inOneGo(await framesOf(plainName)),
+    "a title opened from the search results is drawn in one go, its log in place",
+  );
+  // And one that is in the catalog: its page waits for its entry and is drawn with it.
+  await slow.goBack();
+  await rows.nth(0).waitFor();
+  await watch("main", "h1.page-title", ".split", ['section[aria-label="Your log"]']);
+  const kept0 = await nameOf(0);
+  await rows.nth(0).locator(".hit-title").click();
+  await slow.getByRole("heading", { name: kept0, level: 1 }).waitFor();
+  await Bun.sleep(SLOW_MS * 2 + 300);
+  const keptFrames = await framesOf(kept0);
+  check(
+    inOneGo(keptFrames) && keptFrames.every((frame) => frame.status !== null),
+    "a title in the catalog is drawn with its status set",
+  );
+  await slowContext.close();
 
   check(pageErrors.length === 0, `no errors on the page${pageErrors.map((e) => `\n        ${e}`).join("")}`);
 
