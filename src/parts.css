@@ -833,6 +833,86 @@
       border-left: 0;
     }
   }
+
+   * ─── Picks: posters to tick, on the welcome ───
+   * A wall whose tiles are labels: the whole tile ticks its box. The kinds are a few and large;
+   * the titles are a wall like any other.
+   */
+  .welcome {
+    max-width: 1088px;
+    margin-inline: auto;
+  }
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  .picks.few {
+    max-width: 760px;
+  }
+  @media (min-width: 640px) {
+    .picks {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px 16px;
+    }
+    .picks.few {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1024px) {
+    .picks:not(.few) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  .pick {
+    display: block;
+    min-width: 0;
+  }
+  label.pick {
+    cursor: pointer;
+  }
+  .pick-poster {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 3;
+  }
+  .pick.on > .pick-poster {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 0 var(--color-line-strong);
+  }
+  /* Once something is picked, the rest step back. */
+  .pick.off > .pick-poster {
+    opacity: 0.5;
+  }
+  .pick input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--color-accent);
+  }
+  /* On a title, the box sits on the poster's corner. */
+  .pick-poster > input {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+  }
+  .pick-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    margin-top: 6px;
+    font-weight: 600;
+  }
+  .pick-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-line);
+  }
   .mini {
     margin: 0;
     padding: 0;

@@ -232,6 +232,9 @@ function RootComponent() {
   }, [queryClient]);
 
   const [showHelp, setShowHelp] = useState(false);
+  const welcoming = useRouterState({
+    select: (state) => state.location.pathname === "/welcome",
+  });
   const [showFeedback, setShowFeedback] = useState(false);
 
   return (
@@ -272,7 +275,7 @@ function RootComponent() {
             </p>
           </div>
         </footer>
-        {auth && <BottomBar onFeedback={() => setShowFeedback(true)} />}
+        {auth && !welcoming && <BottomBar onFeedback={() => setShowFeedback(true)} />}
       </div>
 
       {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
@@ -367,6 +370,26 @@ function TopBar() {
   const randomTitle = useRandomTitle();
   // Signed out there is no bottom bar, so the places stay up here at every width.
   const place = auth ? "max-sm:hidden" : undefined;
+  const step = useRouterState({
+    select: (state) => (state.location.search as { step?: string }).step,
+  });
+
+  // The welcome has nowhere else to go yet: the name, and how far along it is.
+  if (pathname === "/welcome") {
+    return (
+      <header className="bar">
+        <div className="page h-full flex items-center justify-between">
+          <span className="brand">
+            <AcornMark />
+            <span className="wm">donguri</span>
+          </span>
+          {step && (
+            <span className="text-meta text-ink-3">Step {step === "kinds" ? 1 : 2} of 2</span>
+          )}
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="bar">
