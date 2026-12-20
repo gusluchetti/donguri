@@ -439,6 +439,21 @@ export const workPopularity = pgTable(
 );
 
 /**
+ * IGDB's numbers for a game, filled by the `igdb` catalog stage. Everything IGDB gave us is in
+ * this one table, so taking IGDB out is dropping it (docs/outside-services.md). A game IGDB does
+ * not know has no row. Never shown or handed on: IGDB's terms do not allow passing its data on.
+ */
+export const igdbGames = pgTable("igdb_games", {
+  workId: text("work_id")
+    .primaryKey()
+    .references(() => works.id, { onDelete: "cascade" }),
+  /** How many times people there have put the game on a list: want to play, playing, played. */
+  lists: integer("lists").notNull(),
+  /** Visits to the game's page there. Recent traffic, so it only breaks ties. */
+  visits: integer("visits").notNull(),
+});
+
+/**
  * One row per searchable title of a work, already normalized (see `searchKey`). Narrow on
  * purpose: type-ahead reads only this table, then joins the handful of hits back to `works`.
  * `rank` is the work's popularity score as a whole number (see `searchRank`), copied here so

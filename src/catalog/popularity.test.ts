@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterAll, describe, expect, it } from "vitest";
 import { WORK_KINDS } from "~/db/schema";
-import { readViews, SIGNALS, searchRank } from "./popularity";
+import { LIFTS, readViews, SIGNALS, searchRank } from "./popularity";
 
 const dir = mkdtempSync(join(tmpdir(), "qrank-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -20,6 +20,15 @@ describe("popularity", () => {
     for (const kind of WORK_KINDS) {
       const total = Object.values(SIGNALS).reduce((sum, signal) => sum + signal.share[kind], 0);
       expect(total).toBeCloseTo(1, 9);
+    }
+  });
+
+  it("lets a lift move a work part of the way or all of it, never further", () => {
+    for (const lift of Object.values(LIFTS)) {
+      for (const kind of WORK_KINDS) {
+        expect(lift.share[kind]).toBeGreaterThanOrEqual(0);
+        expect(lift.share[kind]).toBeLessThanOrEqual(1);
+      }
     }
   });
 
