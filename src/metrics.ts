@@ -24,9 +24,18 @@ export async function productSamples(): Promise<Sample[]> {
   const count = sql<number>`count(*)::int`;
   const within = (column: unknown, days: number) =>
     sql<number>`count(distinct user_id) filter (where ${column} > now() - make_interval(days => ${days}))::int`;
+  const joinedWithin = (column: unknown, days: number) =>
+    sql<number>`count(*) filter (where ${column} > now() - make_interval(days => ${days}))::int`;
 
   const [[accounts], [seen], [library], kinds, runs, successes] = await Promise.all([
-    db.select({ total: count }).from(users),
+    db
+      .select({
+        total: count,
+        d1: joinedWithin(users.createdAt, 1),
+        d7: joinedWithin(users.createdAt, 7),
+        d30: joinedWithin(users.createdAt, 30),
+      })
+      .from(users),
     db
       .select({
         d1: within(sessions.lastSeenAt, 1),
@@ -64,6 +73,7 @@ export async function productSamples(): Promise<Sample[]> {
 
   return [
     { name: "donguri_accounts", help: "Accounts.", value: accounts.total },
+    ...perWindow("donguri_new_accounts", "Accounts made in the last N days.", accounts),
     ...perWindow("donguri_active_users", "Signed-in people seen in the last N days.", seen),
     ...perWindow("donguri_tracking_users", "People who changed their library in N days.", library),
     { name: "donguri_library_entries", help: "Library entries.", value: library.total },

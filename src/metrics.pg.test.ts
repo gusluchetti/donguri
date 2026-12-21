@@ -25,6 +25,7 @@ describe("productSamples", () => {
       )?.value;
     const before = {
       accounts: (await value("donguri_accounts")) ?? 0,
+      joined: (await value("donguri_new_accounts", { days: "1" })) ?? 0,
       active: (await value("donguri_active_users", { days: "1" })) ?? 0,
       tracking: (await value("donguri_tracking_users", { days: "7" })) ?? 0,
       entries: (await value("donguri_library_entries")) ?? 0,
@@ -42,6 +43,7 @@ describe("productSamples", () => {
     await recordRun({ stage: STAGE, startedAt, durationMs: 2500, ok: false, counts: {} });
 
     expect(await value("donguri_accounts")).toBe(before.accounts + 1);
+    expect(await value("donguri_new_accounts", { days: "1" })).toBe(before.joined + 1);
     expect(await value("donguri_active_users", { days: "1" })).toBe(before.active + 1);
     expect(await value("donguri_tracking_users", { days: "7" })).toBe(before.tracking + 1);
     expect(await value("donguri_library_entries")).toBe(before.entries + 1);
