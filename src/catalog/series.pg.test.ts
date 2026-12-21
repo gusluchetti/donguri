@@ -147,6 +147,15 @@ describe("series and seasons", () => {
     expect(await episodesOfSeason(MADE_UP[2])).toEqual([
       { number: 1, title: "Pilot", airDate: null },
     ]);
+
+    // A batch read in halves can bring the same episode twice: the last one read is kept.
+    await replaceEpisodes(
+      [MADE_UP[2]],
+      [episode(1, { title: "Pilot" }), episode(1, { title: "Pilot, read again" })],
+    );
+    expect(await episodesOfSeason(MADE_UP[2])).toEqual([
+      { number: 1, title: "Pilot, read again", airDate: "2008-01-01" },
+    ]);
   });
 
   it("removes a season that is gone from Wikidata, with its episodes", async () => {

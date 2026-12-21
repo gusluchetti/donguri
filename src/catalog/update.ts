@@ -390,10 +390,12 @@ export function episodeRows(answer: Record<string, string>[]): EpisodeRow[] {
 
 /** Make these seasons' stored episodes exactly `rows`. */
 export async function replaceEpisodes(seasonIds: string[], rows: EpisodeRow[]): Promise<void> {
+  // An episode listed under two seasons, or read twice when a batch was read in halves, keeps
+  // the last one read. Postgres refuses one insert that names the same episode twice.
+  const once = [...new Map(rows.map((row) => [row.wikidataId, row])).values()];
   await getDb().transaction(async (tx) => {
     await tx.delete(episodes).where(inArray(episodes.seasonWikidataId, seasonIds));
-    for (const batch of chunks(rows, 5000)) {
-      // An episode listed under two seasons keeps the last one read.
+    for (const batch of chunks(once, 5000)) {
       await tx
         .insert(episodes)
         .values(batch)
