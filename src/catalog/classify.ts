@@ -392,7 +392,12 @@ function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): Kin
 
   const episodic = isEpisodic(entity);
   const episodicType = types.find((t) => rule.episodicTypes.includes(t));
-  const accepted = types.filter((t) => rule.accept[t]);
+  const alone = rule.acceptAlone ?? {};
+  // What belongs to a season is an episode, whatever its type ("A Benihana Christmas").
+  const onlyOurs =
+    entityIds(entity, P.SEASON).length === 0 &&
+    types.every((t) => rule.accept[t] || rule.acceptIfNotEpisodic[t] || alone[t]);
+  const accepted = types.filter((t) => rule.accept[t] || (onlyOurs && !episodic && alone[t]));
   const conditional = types.filter((t) => rule.acceptIfNotEpisodic[t]);
   const forms = entityIds(entity, P.FORM_OF_CREATIVE_WORK);
   const byForm = types.flatMap((t) => {
@@ -405,6 +410,9 @@ function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): Kin
     if (types.some((t) => rule.acceptWithForm?.[t])) {
       return { ok: false, rule: "form_not_accepted", detail: forms.join(",") };
     }
+    if (types.some((t) => alone[t])) {
+      return { ok: false, rule: episodic ? "is_series" : "not_alone", detail: types.join(",") };
+    }
     return { ok: false, rule: "no_accepted_type" };
   }
   // Typed as both film and series: episodes or seasons decide (v1's rule).
@@ -416,7 +424,7 @@ function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): Kin
   }
 
   const traits = [
-    ...accepted.map((t) => rule.accept[t]),
+    ...accepted.map((t) => rule.accept[t] ?? alone[t]),
     ...conditional.map((t) => rule.acceptIfNotEpisodic[t]),
     ...byForm,
   ];

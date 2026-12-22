@@ -32,6 +32,10 @@ to a few languages. `refs.json` is the country and language code table from the 
 | Q106588507 | Solo Leveling                 | Manhwa, webtoon and webcomic at once |
 | Q59696     | Maus                          | Graphic novel                        |
 | Q223295    | In Rainbows                   | Album                                |
+| Q128795805 | Rising Impact                 | Web anime series                     |
+| Q111426635 | Werewolf by Night             | Television special                   |
+| Q3239412   | Treehouse of Horror           | Special that is an episode: rejected |
+| Q107801214 | Look Back                     | One-shot manga                       |
 | Q109943806 | The Yard                      | Podcast show with a feed             |
 
 To look at how any entity travels through the importer:
@@ -40,6 +44,12 @@ To look at how any entity travels through the importer:
 bun run catalog fetch --only Q25188      # prints the slimmed entity
 bun run catalog classify --only Q25188   # prints the classified work, or the rule that rejected it
                                          # (reads entities.jsonl, so the entity must be in the last full fetch)
+```
+
+After a type joins `rules.ts`, read the items that already have it (an update only sees edits):
+
+```
+deploy/catalog.sh refresh --types Q113671041
 ```
 
 Every new kind adds its own entities and traps here.

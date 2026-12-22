@@ -7,7 +7,8 @@
  *              of an accepted type), which an "edited since" query cannot see
  *   refresh    by hand, when the importer starts keeping something new: every stored work
  *              read again, best known first (--limit N for only the first N), or after a
- *              rule changes for a few works: --only Q1,Q2 reads just those again
+ *              rule changes for a few works: --only Q1,Q2 reads just those again; after a
+ *              type joins rules.ts, --types Q1,Q2 reads every item that has it
  *   names      with each update and refresh: the names of the people, places, subjects and
  *              companies that works point at, for those not named yet
  *   episodes   with each update: how many episode items point at each season (for the seasons
@@ -178,19 +179,34 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
 /** Enough for a day of new works; the first fill of a catalog is the `summaries` stage itself. */
 const SUMMARIES_PER_UPDATE = 5000;
 
+/**
+ * Every item of these types. An update only sees what was edited since the last one, so after a
+ * type joins rules.ts, this is how the items that already had it get in.
+ */
+export async function itemsOfTypes(types: string[], list = selectItems): Promise<string[]> {
+  const accepted = new Set(acceptedTypes());
+  const unknown = types.filter((type) => !accepted.has(type));
+  if (unknown.length > 0) throw new Error(`not in rules.ts: ${unknown.join(", ")}`);
+  const ids = new Set<string>();
+  for (const type of types) {
+    for (const id of await list(`SELECT ?item WHERE { ?item wdt:P31 wd:${type} }`)) ids.add(id);
+  }
+  return [...ids];
+}
+
 export async function refreshStage(options: StageOptions): Promise<Counts> {
-  const stored =
-    options.only?.map((wikidataId) => ({ wikidataId })) ??
-    (await getDb()
-      .select({ wikidataId: works.wikidataId })
-      .from(works)
-      .orderBy(desc(works.sitelinks), works.id)
-      .limit(options.limit ?? 10_000_000));
-  options.log(`${stored.length} works to read again`);
-  const applied = await applyChanges(
-    stored.map((work) => work.wikidataId),
-    { getEntities },
-  );
+  const ids = options.only ?? (options.types && (await itemsOfTypes(options.types)));
+  const todo =
+    ids ??
+    (
+      await getDb()
+        .select({ id: works.wikidataId })
+        .from(works)
+        .orderBy(desc(works.sitelinks), works.id)
+        .limit(options.limit ?? 10_000_000)
+    ).map((work) => work.id);
+  options.log(`${todo.length} works to read`);
+  const applied = await applyChanges(todo, { getEntities });
   const counts = await finish(applied);
   const names = await namesStage({ ...options, limit: undefined });
   return {
@@ -265,12 +281,7 @@ export function planReconcile(
 }
 
 export async function reconcileStage(options: StageOptions): Promise<Counts> {
-  const listed = new Set<string>();
-  for (const type of acceptedTypes()) {
-    for (const id of await selectItems(`SELECT ?item WHERE { ?item wdt:P31 wd:${type} }`)) {
-      listed.add(id);
-    }
-  }
+  const listed = new Set(await itemsOfTypes(acceptedTypes()));
   const db = getDb();
   const stored = [
     ...(await db.select({ id: works.wikidataId }).from(works)),

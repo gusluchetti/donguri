@@ -159,6 +159,40 @@ describe("movies: traps", () => {
     ).toMatchObject({ kind: "tv", subkind: "ova", isAnime: true });
   });
 
+  it("a television special is a television film, unless it is an episode or runs for several", () => {
+    expect(accepted("Q111426635")).toMatchObject({
+      kind: "movie",
+      subkind: "tv_film",
+      title: "Werewolf by Night",
+    });
+    expect(rejectedBy("Q3239412")).toBe("not_alone"); // Treehouse of Horror, The Simpsons
+    // The Office's "A Benihana Christmas": only typed as a special, but of a season.
+    expect(rejectedBy("Q111426635", (e) => set(e, "P4908", [item("Q1")]))).toBe("not_alone");
+    // The Grammys: a special and an award ceremony.
+    expect(
+      rejectedBy("Q111426635", (e) => set(e, P.INSTANCE_OF, [item("Q1261214"), item("Q4504495")])),
+    ).toBe("not_alone");
+    // The Macy's parade: a special in its 97th edition.
+    expect(rejectedBy("Q111426635", (e) => set(e, P.EPISODE_COUNT, [quantity("+97")]))).toBe(
+      "is_series",
+    );
+  });
+
+  it("an anime special is a film, or a series when it has episodes", () => {
+    const special = (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item("Q104775758")]);
+    expect(accepted("Q155653", special)).toMatchObject({
+      kind: "movie",
+      subkind: "tv_film",
+      isAnime: true,
+    });
+    expect(
+      accepted("Q155653", (e) => {
+        special(e);
+        set(e, P.EPISODE_COUNT, [quantity("+4")]);
+      }),
+    ).toMatchObject({ kind: "tv", isAnime: true });
+  });
+
   it("an anime id marks a plain 'film' as anime", () => {
     expect(accepted("Q155653", (e) => set(e, P.INSTANCE_OF, [item("Q11424")])).isAnime).toBe(true);
   });
@@ -282,6 +316,18 @@ describe("series: traps", () => {
     expect(
       accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q1259759")])).subkind,
     ).toBe("miniseries");
+  });
+
+  it("a web anime series is taken, with its MyAnimeList id", () => {
+    const risingImpact = accepted("Q128795805");
+    expect(risingImpact).toMatchObject({
+      kind: "tv",
+      subkind: "ona",
+      isAnime: true,
+      title: "Rising Impact",
+      releaseDate: "2024-06-22",
+    });
+    expect(risingImpact.externalIds).toContainEqual({ source: "mal", value: "57487" });
   });
 
   it("a single episode is not a series", () => {
@@ -694,6 +740,8 @@ describe("what the second enrichment reads", () => {
 
     it("a manhwa is a manga, even when it is a webcomic too; a graphic novel is a comic", () => {
       expect(accepted("Q106588507")).toMatchObject({ kind: "manga", subkind: "manhwa" });
+      // A one-shot.
+      expect(accepted("Q107801214")).toMatchObject({ kind: "manga", title: "Look Back" });
       expect(accepted("Q59696")).toMatchObject({ kind: "comic", subkind: "graphic_novel" });
     });
 

@@ -1,13 +1,14 @@
 /**
  * Catalog importer.
  *
- *   bun run catalog <stage> [--only Q123,Q456] [--limit N] [--resume] [--since DATE] [--force]
+ *   bun run catalog <stage> [--only Q123,Q456] [--types Q1,Q2] [--limit N] [--resume] [--since DATE] [--force]
  *
  * Filling a catalog: select, fetch, dump, classify, load, seed (load the checked-in fixture
  * catalog). Chains: all (fetch → classify → load) and bootstrap (dump → classify → load).
  * Keeping it current: update (changes since the last run), reconcile (deletions and merges),
  * refresh (read every stored work again, after the importer starts keeping something new;
- * with --only, just those works, after a rule changes for a few),
+ * with --only, just those works, after a rule changes for a few; with --types, every item of
+ * those Wikidata types, after they join rules.ts),
  * names (names of the people, places, subjects and companies works point at),
  * summaries (the opening of each work's English Wikipedia article),
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
@@ -83,14 +84,16 @@ function parseArgs(argv: string[]) {
     const i = rest.indexOf(flag);
     return i >= 0 ? rest[i + 1] : undefined;
   };
-  const only = value("--only")
-    ?.split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const list = (flag: string) =>
+    value(flag)
+      ?.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
   const limit = value("--limit");
   return {
     stage,
-    only,
+    only: list("--only"),
+    types: list("--types"),
     limit: limit ? Number.parseInt(limit, 10) : undefined,
     resume: rest.includes("--resume"),
     since: value("--since"),
@@ -130,14 +133,14 @@ async function runStage(name: string, options: StageOptions): Promise<void> {
   }
 }
 
-const { stage, only, limit, resume, since, force } = parseArgs(process.argv.slice(2));
+const { stage, only, types, limit, resume, since, force } = parseArgs(process.argv.slice(2));
 if (stage === "status") {
   await status();
   process.exit(0);
 } else if (stage && (STAGES[stage] || CHAINS[stage])) {
   const log = (message: string) => out(`[${stage}] ${message}`);
   for (const name of CHAINS[stage] ?? [stage]) {
-    await runStage(name, { only, limit, resume, since, force, log });
+    await runStage(name, { only, types, limit, resume, since, force, log });
   }
   process.exit(0);
 } else {

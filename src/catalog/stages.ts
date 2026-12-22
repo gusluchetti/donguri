@@ -33,6 +33,8 @@ export interface StageOptions {
   /** Trace only these QIDs through the stage. For refresh: read only these again, and write. */
   only?: string[];
   limit?: number;
+  /** refresh: read every item of these Wikidata types, stored or not. */
+  types?: string[];
   /** fetch: continue an interrupted run instead of starting over. */
   resume?: boolean;
   /** update: look for changes from this moment on, instead of from the last run. */
