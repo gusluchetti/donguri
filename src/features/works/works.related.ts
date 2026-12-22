@@ -18,6 +18,8 @@ export interface RelatedWork {
   subkind: string | null;
   isAnime: boolean;
   year: number | null;
+  /** The release date as stored, to sort by; pages word it with `year`. */
+  released: string | null;
   /** The first two genres as stored, with a space between: what the poster reads. */
   genre: string | null;
   /** Position in the collection being listed, where Wikidata gives one. */
@@ -87,6 +89,7 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   subkind: row.subkind,
   isAnime: row.isAnime,
   year: yearOf(row.releaseDate),
+  released: row.releaseDate,
   genre: row.genres.slice(0, 2).join(" ") || null,
   ordinal,
   hidden: row.isAdult,

@@ -1,8 +1,9 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
-import { and, asc, eq, inArray, isNotNull, lte, type SQL, sql } from "drizzle-orm";
+import { and, arrayContains, asc, eq, inArray, isNotNull, lte, type SQL, sql } from "drizzle-orm";
 import { storedEpisodeCount } from "~/catalog/feed";
 import { getDb } from "~/db";
 import {
+  entries,
   episodes,
   podcastEpisodes,
   seasons,
@@ -13,12 +14,44 @@ import {
   workPopularity,
   works,
 } from "~/db/schema";
+import type { StatusValue } from "~/features/entries/entries.tracking";
+import type { Span } from "./works.filters";
 import { MAX_SEARCH_RESULTS, searchWorkIds } from "./works.search";
 import type { WorkSort } from "./works.view";
 
 export interface WorkFilter {
   kind?: WorkKind;
   anime?: boolean;
+  /** Slugs: a title has to have every one. */
+  genres?: string[];
+  years?: Span | null;
+  /** Only titles in this person's catalog, with this status or rated in this span. */
+  mine?: { userId: string; status?: StatusValue; ratings?: Span | null };
+}
+
+const between = (value: SQL, [from, to]: Span): SQL =>
+  and(
+    sql`${value} is not null`,
+    from === null ? undefined : sql`${value} >= ${from}`,
+    to === null ? undefined : sql`${value} <= ${to}`,
+  ) as SQL;
+
+/** What a filter asks of the work itself; undefined when it asks nothing. */
+function narrowed({ genres, years, mine }: WorkFilter): SQL | undefined {
+  return and(
+    genres?.length ? arrayContains(works.genres, genres) : undefined,
+    years ? between(sql`extract(year from ${works.releaseDate})`, years) : undefined,
+    mine
+      ? sql`exists (
+          select 1 from ${entries}
+          where ${entries.wikidataId} = ${works.wikidataId} and ${entries.userId} = ${mine.userId}
+            and ${and(
+              sql`true`,
+              mine.status ? eq(entries.status, mine.status) : undefined,
+              mine.ratings ? between(sql`${entries.rating}`, mine.ratings) : undefined,
+            )})`
+      : undefined,
+  );
 }
 
 export interface WorkPage {
@@ -43,6 +76,9 @@ export async function listWorkRows(
   // The kind is read beside the score, where the indexes for one kind's lists have it.
   if (filter.kind) conditions.push(eq(workPopularity.kind, filter.kind));
   if (filter.anime !== undefined) conditions.push(eq(workPopularity.isAnime, filter.anime));
+  // The year is beside the score too, where a span of them is quicker to read.
+  conditions.push(narrowed({ ...filter, years: null }));
+  if (filter.years) conditions.push(between(sql`${year}`, filter.years));
   if (sort === "newest") conditions.push(lte(year, new Date().getUTCFullYear()));
   if (sort === "oldest") conditions.push(isNotNull(year));
   if (sort !== "popular") conditions.push(isNotNull(score));
@@ -81,7 +117,12 @@ export async function searchWorkRows(
   // By best match the first page asks for one more than it shows, to know whether a second
   // follows; an order by year needs every result before it can be cut.
   const wanted = sort === "popular" ? offset + limit + 1 : MAX_SEARCH_RESULTS;
-  const found = await searchWorkIds(db, query, { ...filter, limit: wanted });
+  const found = await searchWorkIds(db, query, {
+    kind: filter.kind,
+    anime: filter.anime,
+    works: narrowed(filter),
+    limit: wanted,
+  });
   if (found.length === 0) return { items: [], more: false };
   const cutPage = <T>(all: T[]): T[] => all.slice(offset, offset + limit);
   const more = found.length > offset + limit;

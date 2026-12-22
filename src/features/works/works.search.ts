@@ -34,6 +34,8 @@ export const MAX_SEARCH_RESULTS = 100;
 export interface SearchFilter {
   kind?: WorkKind;
   anime?: boolean;
+  /** A condition on the work itself, over `works`: genres, years, a person's own. */
+  works?: SQL;
   limit?: number;
 }
 
@@ -44,10 +46,12 @@ function prefixUpperBound(prefix: string): string {
   return points.join("") + String.fromCodePoint((last.codePointAt(0) as number) + 1);
 }
 
-function filters({ kind, anime }: SearchFilter): SQL {
+function filters({ kind, anime, works }: SearchFilter): SQL {
   const parts: SQL[] = [];
   if (kind) parts.push(sql`and kind = ${kind}`);
   if (anime !== undefined) parts.push(sql`and is_anime = ${anime}`);
+  if (works)
+    parts.push(sql`and exists (select 1 from works where works.id = work_id and ${works})`);
   return sql.join(parts, sql` `);
 }
 

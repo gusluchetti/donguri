@@ -1,15 +1,18 @@
 /**
  * The sitemap: every title page, so search engines need not find 650,000 of them by
  * following links. /sitemap.xml is an index of pages, each listing up to PAGE_SIZE titles
- * (the protocol's limit per file is 50,000 URLs). Adult titles are left out.
+ * (the protocol's limit per file is 50,000 URLs), and one of series and franchises. Adult
+ * titles are left out.
  */
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { works } from "~/db/schema";
+import { collectionMembers, collections, works } from "~/db/schema";
 
 export const PAGE_SIZE = 50_000;
 /** Pages that are not titles; they lead the first page. */
 const FIXED_PATHS = ["/", "/search", "/privacy"];
+
+const COLLECTIONS_PATH = "/sitemap-collections.xml";
 
 const XML = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
@@ -25,6 +28,7 @@ export async function sitemapIndex(base: string): Promise<string> {
     { length: pages },
     (_, page) => `<sitemap><loc>${base}/sitemap-${page}.xml</loc></sitemap>`,
   );
+  entries.push(`<sitemap><loc>${base}${COLLECTIONS_PATH}</loc></sitemap>`);
   return `${XML}<sitemapindex ${NS}>\n${entries.join("\n")}\n</sitemapindex>\n`;
 }
 
@@ -54,12 +58,32 @@ export async function sitemapPage(
   return `${XML}<urlset ${NS}>\n${urls.join("\n")}\n</urlset>\n`;
 }
 
+/** Series, franchises and universes with two titles or more, best known first, on one page. */
+export async function sitemapCollections(base: string): Promise<string> {
+  const rows = await getDb()
+    .select({ wikidataId: collections.wikidataId })
+    .from(collections)
+    .innerJoin(
+      collectionMembers,
+      eq(collectionMembers.collectionWikidataId, collections.wikidataId),
+    )
+    .innerJoin(works, and(eq(works.wikidataId, collectionMembers.workWikidataId), listed))
+    .groupBy(collections.wikidataId)
+    .having(sql`count(*) > 1`)
+    .orderBy(desc(collections.sitelinks), asc(collections.wikidataId))
+    .limit(PAGE_SIZE);
+  const urls = rows.map((row) => `<url><loc>${base}/collection/${row.wikidataId}</loc></url>`);
+  return `${XML}<urlset ${NS}>\n${urls.join("\n")}\n</urlset>\n`;
+}
+
 /** The sitemap response for a path, or null if the path is not part of the sitemap. */
 export async function sitemapResponse(pathname: string, base: string): Promise<Response | null> {
   const page = /^\/sitemap-(\d{1,4})\.xml$/.exec(pathname)?.[1];
-  if (pathname !== "/sitemap.xml" && page === undefined) return null;
-  const body =
-    page === undefined ? await sitemapIndex(base) : await sitemapPage(base, Number(page));
+  let body: string | null;
+  if (page !== undefined) body = await sitemapPage(base, Number(page));
+  else if (pathname === "/sitemap.xml") body = await sitemapIndex(base);
+  else if (pathname === COLLECTIONS_PATH) body = await sitemapCollections(base);
+  else return null;
   if (body === null) return null;
   return new Response(body, {
     headers: {

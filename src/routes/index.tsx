@@ -8,10 +8,10 @@ import { SectionHeading } from "~/components/SectionHeading";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
 import { trackedIdsOptions, watchlistOptions } from "~/features/entries/entries.queries";
-import { STATUS_ORDER } from "~/features/entries/entries.tracking";
 import { InstallBanner } from "~/features/install/InstallOffer";
 import { welcomeTitlesOptions } from "~/features/welcome/welcome.queries";
 import { PosterTile } from "~/features/works/components/PosterTile";
+import { filterSearch } from "~/features/works/works.filters";
 import { displayMediaType, genrePair } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -20,10 +20,8 @@ import { Landing } from "./-landing";
 
 const rootRoute = getRouteApi("__root__");
 
-const searchSchema = z.object({
-  /** The catalog's tab: one status, or all of them. */
-  status: z.catch(z.optional(z.enum(STATUS_ORDER)), undefined),
-});
+/** The catalog's filters; the status is its tab: one of them, or all. */
+const searchSchema = z.object(filterSearch);
 
 export const Route = createFileRoute("/")({
   validateSearch: searchSchema,

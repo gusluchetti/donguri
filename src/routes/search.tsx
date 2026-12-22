@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import * as z from "zod/mini";
+import { genresOfKinds } from "~/catalog/genre-names";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
 import { Tabs } from "~/components/Tabs";
@@ -9,9 +10,11 @@ import { useDisplay } from "~/features/display/display.queries";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
 import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { useFilters } from "~/features/works/components/Filters";
 import { KindWord } from "~/features/works/components/KindWord";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
+import { type FilterSearch, filterSearch, filtersFrom } from "~/features/works/works.filters";
 import {
   displayMediaType,
   genrePair,
@@ -21,8 +24,9 @@ import {
 } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
 import {
-  FILTER_TYPES,
   type FilterType,
+  filterForMediaType,
+  KIND_TABS,
   PAGES,
   type WorkSort,
   type WorkView,
@@ -40,25 +44,12 @@ const rootRoute = getRouteApi("__root__");
 
 const catalogSearchSchema = z.object({
   q: z.catch(z.optional(z.string()), undefined),
-  type: z.catch(z.optional(z.enum(FILTER_TYPES)), undefined),
+  ...filterSearch,
   // The usual order is not written in the address.
   sort: z.catch(z.optional(z.enum(["newest", "oldest"])), undefined),
   // Nor is the first page.
   page: z.catch(z.optional(z.number().check(z.int(), z.minimum(2), z.maximum(PAGES))), undefined),
 });
-
-const KIND_TABS = [
-  { value: "all", label: "All" },
-  { value: "movie", label: "Movies" },
-  { value: "tv_series", label: "TV" },
-  { value: "anime", label: "Anime" },
-  { value: "game", label: "Games" },
-  { value: "book", label: "Books" },
-  { value: "manga", label: "Manga" },
-  { value: "comic", label: "Comics" },
-  { value: "album", label: "Music" },
-  { value: "podcast", label: "Podcasts" },
-] as const;
 
 /** The two views of the results. Under 640 wide the table is a list of taller rows. */
 const VIEW_OPTIONS = [
@@ -81,15 +72,16 @@ const SEARCH_DESCRIPTION = `Search ${TITLE_COUNT} movies, TV series, games, book
 
 export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,
-  loaderDeps: ({ search }) => ({
-    mediaType: search.type,
-    sort: search.sort,
-    page: search.q ? undefined : search.page,
+  loaderDeps: ({ search: { q, sort, page, ...filters } }) => ({
+    filters,
+    sort,
+    page: q ? undefined : page,
   }),
   loader: async ({ deps, context }) => {
-    const { mediaType, sort, page } = deps;
-
-    await context.queryClient.prefetchQuery(workListOptions(mediaType, undefined, sort, page));
+    const { filters, sort, page } = deps;
+    await context.queryClient.prefetchQuery(
+      workListOptions(filtersFrom(filters), undefined, sort, page),
+    );
     return {};
   },
   staleTime: 5 * 60 * 1000,
@@ -154,14 +146,15 @@ function useLingering(on: boolean, ms: number): boolean {
 function SearchPage() {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
-  const { q, type: mediaType, sort = "popular", page = 1 } = Route.useSearch();
+  const { q, sort = "popular", page = 1, ...filterParams } = Route.useSearch();
+  const mediaType = filterParams.type;
   const [display, setDisplay] = useDisplay();
   const posters = display.search === "posters";
   const navigate = useNavigate({ from: "/search" });
   const randomTitle = useRandomTitle();
 
   const { data, isFetching, isPlaceholderData } = useQuery({
-    ...workListOptions(mediaType, q || undefined, sort, page),
+    ...workListOptions(filtersFrom(filterParams), q || undefined, sort, page),
     placeholderData: keepPreviousData,
   });
   // Most searches answer faster than the eye; only a slow one dims the list and says so.
@@ -171,19 +164,27 @@ function SearchPage() {
   const { adding, add } = useQuickAdd();
   const parentRef = useRef<HTMLDivElement>(null);
 
-  const handleTypeChange = useCallback(
-    (type: FilterType | undefined) => {
-      navigate({ search: (prev) => ({ ...prev, type, page: undefined }) });
+  const changeFilters = useCallback(
+    (change: Partial<FilterSearch>) => {
+      navigate({ search: (prev) => ({ ...prev, ...change, page: undefined }) });
     },
     [navigate],
   );
+  const handleTypeChange = (type: FilterType | undefined) => changeFilters({ type });
+  const kind = filterForMediaType(mediaType).kind;
+  const filters = useFilters({
+    search: filterParams,
+    onChange: changeFilters,
+    genres: genresOfKinds(mediaType === "anime" ? ["movie", "tv"] : kind ? [kind] : []),
+    mine: auth ? "status and rating" : undefined,
+  });
 
   const hasPreview = useMedia(PREVIEW_FROM) && display.preview === "shown";
 
   const { selectedIndex, setSelectedIndex } = useListCursor({ itemCount: allItems.length });
 
   // A different list: nothing in it is picked yet.
-  const listed = `${q} ${mediaType} ${sort} ${page}`;
+  const listed = JSON.stringify([q, filterParams, sort, page]);
   const prevListed = useRef(listed);
   useEffect(() => {
     if (listed !== prevListed.current) {
@@ -287,10 +288,14 @@ function SearchPage() {
             onChange={(kind) => handleTypeChange(kind === "all" ? undefined : kind)}
             className="flex-1"
           />
-          <button type="button" className="linklike text-meta sm:hidden" {...randomTitle}>
-            Shuffle
-          </button>
+          <span className="flex items-center gap-3 sm:hidden">
+            {filters.button}
+            <button type="button" className="linklike text-meta" {...randomTitle}>
+              Shuffle
+            </button>
+          </span>
           <span className="ml-auto flex items-center gap-4 max-sm:my-2 max-sm:w-full max-sm:justify-between">
+            <span className="max-sm:hidden">{filters.button}</span>
             <button
               type="button"
               className="linklike text-meta max-lg:hidden"
@@ -327,6 +332,7 @@ function SearchPage() {
             />
           </span>
         </div>
+        {filters.row}
       </div>
 
       <div className={cn("page flex-1 min-h-0 flex max-sm:px-0", hasPreview && "with-preview")}>
@@ -360,7 +366,7 @@ function SearchPage() {
           >
             {allItems.length === 0 && !isFetching && (
               <p className="meta m-0 px-4 py-6 sm:px-2">
-                {q ? `No title matches "${q}".` : "No titles yet."}
+                {q ? `No title matches "${q}".` : "No titles here."}
               </p>
             )}
             {posters ? (

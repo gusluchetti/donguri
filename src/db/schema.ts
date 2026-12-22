@@ -16,6 +16,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { ulid } from "ulid";
+import type { Known } from "~/features/entries/entries.news";
 import type { Time } from "~/features/entries/entries.tracking";
 
 export const users = pgTable("users", {
@@ -139,6 +140,8 @@ export const works = pgTable(
   (table) => [
     // The importer reads works best known first (refresh, summaries).
     index("idx_works_sitelinks").on(table.sitelinks.desc(), table.id),
+    // Lists of one genre or several, where few of the best-known titles have them.
+    index("idx_works_genres").using("gin", table.genres),
     partialDate("works_release_date_precision", "release_date", "release_precision"),
     partialDate("works_end_date_precision", "end_date", "end_precision"),
   ],
@@ -659,10 +662,11 @@ export const entries = pgTable(
     notePublic: boolean("note_public").notNull().default(false),
     /** Comics, manga and light novels: how many volumes in. */
     episodeProgress: integer("episode_progress"),
-    /** Replaced by `times`. The version before reads them; the next migration drops them. */
-    replayCount: integer("replay_count").notNull().default(0),
-    watchedOn: date("watched_on"),
-    watchedEpisodes: jsonb("watched_episodes"),
+    /**
+     * What the catalog knew of the title when its owner last opened its page; more since then is
+     * news (entries.news.ts). Null for a kind that is not followed.
+     */
+    seen: jsonb("seen").$type<Known>(),
     /** When the entry first became "done"; kept while it is gone through again. */
     completedAt: timestamp("completed_at"),
     /** AT Protocol users: when this row was last written to their PDS. Null = not yet. */

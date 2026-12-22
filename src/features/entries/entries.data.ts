@@ -1,8 +1,18 @@
 /** The library tables: reads and writes of `entries`. Server-side only, no request state. */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import * as z from "zod/mini";
 import type { getDb } from "~/db";
-import { ENTRY_STATUSES, ENTRY_TAGS, type Entry, entries, type Work, works } from "~/db/schema";
+import {
+  ENTRY_STATUSES,
+  ENTRY_TAGS,
+  type Entry,
+  entries,
+  seasons,
+  type Work,
+  type WorkKind,
+  works,
+} from "~/db/schema";
+import type { Known } from "~/features/entries/entries.news";
 import { newestRating, type Time, tidyTime } from "~/features/entries/entries.tracking";
 
 type Db = ReturnType<typeof getDb>;
@@ -95,6 +105,38 @@ export async function allEntries(
     .orderBy(entries.createdAt, entries.id);
 }
 
+/** The kinds that go on after they start, and so can have news. */
+const FOLLOWED: WorkKind[] = ["tv", "manga", "comic"];
+
+/** What the catalog knows now of each of these titles, for the kinds that can have news. */
+export async function knownNow(db: Db, wikidataIds: string[]): Promise<Map<string, Known>> {
+  if (!wikidataIds.length) return new Map();
+  const { seriesWikidataId, number, episodeCount, episodeItems } = seasons;
+  const rows = await db
+    .select({
+      id: works.wikidataId,
+      seasons: sql<number>`count(distinct ${number})::int`,
+      episodes: sql<number>`greatest(${works.episodeCount},
+        sum(coalesce(${episodeCount}, ${episodeItems})), 0)::int`,
+      volumes: sql<number>`coalesce(${works.volumeCount}, 0)`,
+      dates: sql<number>`num_nonnulls(${works.releaseDate}, ${works.endDate})`,
+    })
+    .from(works)
+    .leftJoin(seasons, eq(seriesWikidataId, works.wikidataId))
+    .where(and(inArray(works.wikidataId, wikidataIds), inArray(works.kind, FOLLOWED)))
+    .groupBy(works.id);
+  return new Map(rows.map(({ id, ...known }) => [id, known]));
+}
+
+/** The owner has opened the title's page: what is known of it now is no longer news. */
+export async function markSeen(db: Db, userId: string, wikidataId: string): Promise<void> {
+  const seen = (await knownNow(db, [wikidataId])).get(wikidataId) ?? null;
+  await db
+    .update(entries)
+    .set({ seen })
+    .where(and(eq(entries.userId, userId), eq(entries.wikidataId, wikidataId)));
+}
+
 export async function trackedStatuses(db: Db, userId: string): Promise<Record<string, string>> {
   const rows = await db
     .select({ wikidataId: entries.wikidataId, status: entries.status })
@@ -146,9 +188,16 @@ export async function saveEntry(
     completedAt: everDone ? (existing?.completedAt ?? firstDone) : null,
     updatedAt: at,
   };
+  const seen = existing ? null : (await knownNow(db, [input.wikidataId])).get(input.wikidataId);
   const [row] = await db
     .insert(entries)
-    .values({ userId, wikidataId: input.wikidataId, createdAt: known.createdAt ?? at, ...values })
+    .values({
+      userId,
+      wikidataId: input.wikidataId,
+      createdAt: known.createdAt ?? at,
+      seen,
+      ...values,
+    })
     .onConflictDoUpdate({ target: [entries.userId, entries.wikidataId], set: values })
     .returning();
   return row;

@@ -937,6 +937,45 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
+  /* Names in columns, a figure after each: a list at its most compact. */
+  .names {
+    columns: 240px;
+    column-gap: 24px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .names > li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    break-inside: avoid;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-cell);
+    line-height: var(--text-cell--line-height);
+  }
+  .names > li > a {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .names .n {
+    margin-left: auto;
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  /* A title with something new: a word in ink, since the link beside it holds the color. */
+  .new {
+    margin-left: 6px;
+    font-size: var(--text-th);
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .names .new {
+    margin-left: 0;
+  }
   .gchart {
     margin: 0;
   }

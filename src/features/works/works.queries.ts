@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { Filters } from "~/features/works/works.filters";
 import {
   getCollectionDetail,
   getSamplesForHomepage,
@@ -6,7 +7,7 @@ import {
   getWork,
   listWorks,
 } from "~/features/works/works.functions";
-import { type FilterType, PAGE_SIZE, type WorkSort } from "~/features/works/works.view";
+import { PAGE_SIZE, type WorkSort } from "~/features/works/works.view";
 import { DATA_VERSION, persister } from "~/lib/query";
 
 export function workOptions(wikidataId: string) {
@@ -65,14 +66,16 @@ export function workSuggestOptions(search: string) {
 }
 
 export function workListOptions(
-  mediaType?: FilterType,
+  filters: Filters,
   search?: string,
   sort: WorkSort = "popular",
   page = 1,
 ) {
+  // Lists by the reader's own status or rating go when their catalog changes.
+  const own = !!filters.status || !!filters.ratings;
   return queryOptions({
-    queryKey: ["works", "browse", DATA_VERSION, mediaType ?? "all", search ?? "", sort, page],
-    queryFn: () => listWorks({ data: { page, limit: PAGE_SIZE, mediaType, search, sort } }),
+    queryKey: [own ? "user" : "works", "browse", DATA_VERSION, filters, search ?? "", sort, page],
+    queryFn: () => listWorks({ data: { page, limit: PAGE_SIZE, filters, search, sort } }),
     // The catalog changes when the importer runs, every 8 hours; a new build changes the key.
     staleTime: 60 * 60 * 1000,
     enabled: !search || search.length >= 2,

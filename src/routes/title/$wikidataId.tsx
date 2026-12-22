@@ -1,11 +1,11 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, notFound, redirect } from "@tanstack/react-router";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Spinner } from "~/components/Spinner";
-import type { EntryView } from "~/features/entries/entries.functions";
+import { type EntryView, markMySeen } from "~/features/entries/entries.functions";
 import { entryOptions, trackedIdsOptions } from "~/features/entries/entries.queries";
 import type { Time, WatchedEpisodes } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
@@ -24,6 +24,7 @@ import { workOptions } from "~/features/works/works.queries";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
+import { libraryChanged } from "~/lib/query";
 import { Seasons } from "./-episodes";
 import { useTitleLog } from "./-log";
 import { NoteSection } from "./-note";
@@ -330,6 +331,18 @@ function WorkPage({
     ...entryOptions(wikidataId),
     enabled: !!auth,
   });
+  const queryClient = useQueryClient();
+  // Opened: what was new about it is seen now.
+  const news = entryQuery.data?.news;
+  useEffect(() => {
+    if (news) {
+      markMySeen({ data: { wikidataId } }).then(
+        () => libraryChanged(queryClient),
+        () => {}, // Still marked in the catalog, so the next visit tries again.
+      );
+    }
+  }, [news, wikidataId, queryClient]);
+
   // The log starts from the entry the loader brought, so it is drawn with the page.
   const log = useTitleLog(data, entry);
   const { isTv, hasSeasons } = log;

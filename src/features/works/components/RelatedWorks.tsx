@@ -231,6 +231,11 @@ export function RelatedSections({
       {collections.map((collection) => {
         const label = COLLECTION_LABEL[collection.type];
         const members = visible(collection.members);
+        // Counted only where the page has every title, not a part of a long list.
+        const done =
+          members.length === collection.total
+            ? members.filter((work) => tracked[work.wikidataId] === "done").length
+            : 0;
         return (
           <Section
             key={collection.wikidataId}
@@ -241,13 +246,16 @@ export function RelatedSections({
                 : `${collection.title} ${label}`
             }
             end={
-              <Link
-                to="/collection/$wikidataId"
-                params={{ wikidataId: collection.wikidataId }}
-                preload="intent"
-              >
-                All {collection.total}
-              </Link>
+              <span>
+                {done > 0 && `${done} done · `}
+                <Link
+                  to="/collection/$wikidataId"
+                  params={{ wikidataId: collection.wikidataId }}
+                  preload="intent"
+                >
+                  All {collection.total}
+                </Link>
+              </span>
             }
           >
             <SeriesTable
