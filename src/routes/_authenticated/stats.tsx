@@ -1,27 +1,16 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { useMemo } from "react";
 import * as z from "zod/mini";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
 import { daysInARow } from "~/features/activity/activity";
-import { activityOptions } from "~/features/activity/activity.queries";
-import { entryType } from "~/features/entries/components/EntryTitleCell";
 import { RatingChart } from "~/features/entries/components/RatingChart";
-import { watchlistOptions } from "~/features/entries/entries.queries";
-import {
-  averageRating,
-  daysToFinish,
-  genreFigures,
-  monthFigures,
-  ratingCounts,
-  yearsDone,
-} from "~/features/entries/entries.stats";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { Heatmap } from "~/features/stats/Heatmap";
 import { MonthChart } from "~/features/stats/MonthChart";
+import { statsOptions, toPlans } from "~/features/stats/stats.queries";
 import { filterSearch } from "~/features/works/works.filters";
 import { mediaTypeLabel } from "~/features/works/works.format";
 import { kindTabs } from "~/features/works/works.view";
@@ -31,13 +20,10 @@ import { m } from "~/paraglide/messages";
 export const Route = createFileRoute("/_authenticated/stats")({
   validateSearch: z.object({ type: filterSearch.type }),
   beforeLoad: ({ context }) => {
-    if (!context.auth?.plus) throw redirect({ to: "/plus" });
+    if (!context.auth?.can.stats) throw redirect({ to: "/plus" });
   },
   loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.prefetchQuery(watchlistOptions()),
-      context.queryClient.prefetchQuery(activityOptions()),
-    ]);
+    await context.queryClient.ensureQueryData(statsOptions()).catch(toPlans);
   },
   staleTime: 5 * 60 * 1000,
   head: () => ({
@@ -58,29 +44,14 @@ const percent = (part: number, whole: number) => Math.round((part / Math.max(1, 
 function StatsPage() {
   const { type } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: entries } = useSuspenseQuery(watchlistOptions());
-  const { today, days, streak } = useSuspenseQuery(activityOptions()).data;
-
-  const kinds = useMemo(() => {
-    const count = (value: string) => entries.filter((entry) => entryType(entry) === value).length;
-    return kindTabs()
-      .map((tab) => ({
-        ...tab,
-        count: tab.value === "all" ? entries.length : count(tab.value),
-      }))
-      .filter((tab) => tab.count > 0);
-  }, [entries]);
-  const figures = useMemo(() => {
-    const shown = type ? entries.filter((entry) => entryType(entry) === type) : entries;
-    return {
-      months: monthFigures(shown, today),
-      ratings: ratingCounts(shown),
-      average: averageRating(shown),
-      genres: genreFigures(shown),
-      lengths: daysToFinish(shown),
-    };
-  }, [entries, type, today]);
-  const years = useMemo(() => yearsDone(entries), [entries]);
+  const { today, days, streak, years, all, byType } = useSuspenseQuery(statsOptions()).data;
+  const figures = (type && byType[type]) || all;
+  const kinds = kindTabs()
+    .map((tab) => ({
+      ...tab,
+      count: tab.value === "all" ? all.titles : (byType[tab.value]?.titles ?? 0),
+    }))
+    .filter((tab) => tab.count > 0);
 
   const { months } = figures;
   const names = months.map(({ month }) => month);
@@ -90,7 +61,7 @@ function StatsPage() {
     <PageScroll>
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">{m.stats()}</h1>
-        {entries.length === 0 ? (
+        {all.titles === 0 ? (
           <p className="m-0 mt-2">
             {m.your_catalog_is_empty()} <Link to="/search">{m.search_for_a_title()}</Link>{" "}
             {m.to_add_it()}
@@ -127,7 +98,7 @@ function StatsPage() {
                 label={m.kind()}
                 className="mt-2"
                 tabs={kinds}
-                value={type ?? "all"}
+                value={figures === all ? "all" : (type ?? "all")}
                 onChange={(next) =>
                   navigate({ search: { type: next === "all" ? undefined : next }, replace: true })
                 }

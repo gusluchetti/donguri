@@ -14,7 +14,6 @@ import { THEMES, type Theme } from "~/features/display/themes";
 import type { ExportFormat } from "~/features/entries/entries.export";
 import { exportMyEntries } from "~/features/entries/entries.functions";
 import { showInstall, useInstallOffer } from "~/features/install/install";
-import { isFreePack, isFreeTheme } from "~/features/plus/plus";
 import { latestBuild } from "~/lib/new-build";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
@@ -93,13 +92,13 @@ function Look({ theme }: { theme: Theme }) {
 /** Each theme as it looks: a card that wears it. A locked one leads to the plans. */
 function ThemeSection() {
   const [{ theme: picked }, setDisplay] = useDisplay();
-  const plus = Route.useRouteContext().auth?.plus;
+  const can = Route.useRouteContext().auth?.can;
   return (
     <section className="mt-4">
       <SectionHeading>{m.theme()}</SectionHeading>
       <fieldset className="options" aria-label={m.theme()}>
         {THEMES.map((theme) =>
-          plus || isFreeTheme(theme.id) ? (
+          can?.[`theme:${theme.id}`] ? (
             <label key={theme.id} className="option">
               <Look theme={theme.id} />
               <span className="name">
@@ -150,7 +149,7 @@ function LanguageSection() {
 
 function SoundSection() {
   const [{ sounds }, setDisplay] = useDisplay();
-  const plus = Route.useRouteContext().auth?.plus;
+  const can = Route.useRouteContext().auth?.can;
   const [on, setOn] = useState(true);
   useEffect(() => setOn(soundIsOn()), []);
 
@@ -170,7 +169,7 @@ function SoundSection() {
       <fieldset className="m-0 mt-2 border-0 p-0" aria-label={m.sounds()} disabled={!on}>
         {(Object.keys(PACK_NAMES) as SoundPack[]).map((pack) => (
           <div key={pack} className="pack">
-            {plus || isFreePack(pack) ? (
+            {can?.[`sounds:${pack}`] ? (
               <label className="name">
                 <input
                   type="radio"

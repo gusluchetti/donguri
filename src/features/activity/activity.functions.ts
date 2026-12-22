@@ -5,16 +5,14 @@ import { streakOf } from "./activity";
 import { activeDays } from "./activity.data";
 import { readersToday } from "./activity.session";
 
+/** The streak alone: the days themselves are part of the stats. */
 export const getMyActivity = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
   const days = await activeDays(getDb(), userId);
-  const today = readersToday();
   return {
-    today,
-    days,
     streak: streakOf(
       days.map(([day]) => day),
-      today,
+      readersToday(),
     ),
   };
 });

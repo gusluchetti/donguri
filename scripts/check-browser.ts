@@ -586,6 +586,15 @@ try {
       check(there === "/plus", `${name} leads to the plans`);
     }
     await own.getByRole("heading", { name: "Plans" }).waitFor();
+    // A paid look written into the cookie by hand: the server draws the page without it.
+    const dressed = async () => {
+      const cookie = `donguri-session=${session}; donguri-display=theme-paper.sounds-pen`;
+      const answer = await fetch(`${base}/settings`, { headers: { cookie } });
+      const theme = /data-theme="(\w+)"/.exec(await answer.text())?.[1];
+      return `${theme} ${answer.headers.getSetCookie().find((set) => set.startsWith("donguri-display")) ?? "kept"}`;
+    };
+    const without = await dressed();
+    check(/^dark .*theme-dark\.sounds-default/.test(without), `a paid look in the cookie is taken off by the server (${without.slice(0, 20)})`);
     await applyChange(db, {
       type: "paid",
       at: new Date(),
@@ -596,6 +605,8 @@ try {
       until: null,
     });
 
+    check((await dressed()) === "paper kept", "and is worn from the first byte with Plus");
+
     // That change is today's: the streak starts, and the stats show the day.
     await own.goto(`${base}/profile`, { waitUntil: "networkidle" });
     check(await own.getByText("1 day", { exact: true }).isVisible(), "a change starts a streak on the profile");
@@ -605,6 +616,56 @@ try {
       /^[1-9]\d* changes? on /.test(await own.locator("output.tip").first().innerText()),
       "the stats read out what was changed today",
     );
+
+    // The figures come from the server, which asks who it is: the very request that brings them
+    // here brings nothing to someone without Plus, and nothing to nobody.
+    const free = await signInWithIdentity(db, {
+      provider: "github",
+      subject: `check-browser-free-${Date.now()}`,
+      handle: "check-browser-free",
+    });
+    try {
+      await own.goto(`${base}/profile`, { waitUntil: "networkidle" });
+      await own.evaluate(() => indexedDB.databases().then((all) => all.map(({ name }) => indexedDB.deleteDatabase(name ?? ""))));
+      await own.reload({ waitUntil: "networkidle" });
+      const asked: { url: string; headers: Record<string, string>; status: number; body: string }[] = [];
+      own.on("response", async (response) => {
+        const request = response.request();
+        if (!request.url().includes("/_serverFn/")) return;
+        const body = await response.text().catch(() => "");
+        const { cookie: _, ...headers } = await request.allHeaders();
+        asked.push({ url: request.url(), headers, status: response.status(), body });
+      });
+      await main.locator('a[href="/stats"]').first().click();
+      const figures = await until(async () => asked.find(({ body }) => body.includes("lengths")), Boolean);
+      check(figures?.status === 200, "the stats are read from the server");
+      if (figures) {
+        const plain = Object.fromEntries(Object.entries(figures.headers).filter(([name]) => !name.startsWith(":")));
+        // The framework sends a refusal with status 200, so what counts is what is in the answer.
+        const ask = (cookie: string) =>
+          fetch(figures.url, { headers: { ...plain, cookie } }).then((answer) => answer.text());
+        check((await ask(`donguri-session=${session}`)).includes("lengths"), "asked again as the same person, it answers");
+        const refused = await ask(`donguri-session=${await createSession(db, free)}`);
+        check(refused.includes("NEEDS_PLUS") && !refused.includes("lengths"), "it refuses them to someone without Plus");
+        const nobody = await ask("");
+        check(nobody.includes("Not authenticated") && !nobody.includes("lengths"), "and to someone not signed in");
+      }
+      // Once seen, the figures wait for nothing: here the server never answers again.
+      const thisYear = String(new Date().getFullYear());
+      await main.locator(`a[href="/year/${thisYear}"]`).click();
+      await own.getByRole("heading", { name: thisYear, level: 1 }).waitFor();
+      await own.waitForLoadState("networkidle");
+      await own.route("**/_serverFn/**", () => {});
+      await main.locator('a[href="/stats"]').click();
+      const drawn = await own.getByRole("slider").first().waitFor({ timeout: 2000 }).then(() => true, () => false);
+      check(drawn, "the stats open again with no answer from the server");
+      await main.locator(`a[href="/year/${thisYear}"]`).click();
+      const again = await own.getByRole("heading", { name: thisYear, level: 1 }).waitFor({ timeout: 2000 }).then(() => true, () => false);
+      check(again, "and so does the year");
+      await own.unroute("**/_serverFn/**");
+    } finally {
+      await deleteUser(db, free.userId);
+    }
     await own.goto(`${base}/year/${new Date().getFullYear()}`, { waitUntil: "networkidle" });
     check((await row(mine.wikidataId).count()) > 0, "the year in review shows a title done this year");
     // A film done twice, each time with its day and rating, and a note on it.
