@@ -8,17 +8,25 @@ describe("display choices", () => {
       search: "posters",
       preview: "hidden",
       episodes: "oldest",
+      theme: "paper",
+      sounds: "retro",
     } as const;
     expect(parseDisplay(serializeDisplay(display))).toEqual(display);
   });
 
   it("keeps the usual view for anything missing or unknown", () => {
     expect(parseDisplay(undefined)).toEqual(DEFAULT_DISPLAY);
-    expect(parseDisplay("catalog-grid.search-posters.other-table.preview-gone")).toEqual({
+    expect(
+      parseDisplay(
+        "catalog-grid.search-posters.other-table.preview-gone.theme-neon.sounds-toString",
+      ),
+    ).toEqual({
       catalog: "posters",
       search: "posters",
       preview: "shown",
       episodes: "newest",
+      theme: "dark",
+      sounds: "default",
     });
     // A cookie written before a choice existed still reads.
     expect(parseDisplay("catalog-table.search-table").preview).toBe("shown");

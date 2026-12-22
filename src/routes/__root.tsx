@@ -30,7 +30,8 @@ import { AcornMark } from "~/components/AcornMark";
 import { Button, buttonClass } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { authOptions } from "~/features/auth/auth.queries";
-import { displayOptions } from "~/features/display/display.queries";
+import { displayOptions, useDisplay } from "~/features/display/display.queries";
+import { THEMES } from "~/features/display/themes";
 import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
@@ -178,11 +179,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
+  const [{ theme }] = useDisplay();
   return (
-    <html lang="en">
+    <html lang="en" data-theme={theme}>
       <head>
-        {/* The browser bar takes the page's own background: the bg token (design-tokens.test.ts). */}
-        <meta name="theme-color" content="#0f1216" />
+        {/* The browser bar takes the page's own background. */}
+        <meta name="theme-color" content={THEMES.find(({ id }) => id === theme)?.ground} />
         <HeadContent />
       </head>
       <body className="bg-bg m-0 p-0">
@@ -311,7 +313,7 @@ function RootError({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

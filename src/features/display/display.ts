@@ -1,7 +1,10 @@
+import { PACKS, type SoundPack } from "~/lib/sound-packs";
+import { THEMES, type Theme } from "./themes";
+
 /**
  * How a person likes each list shown: as a table, as posters or by name alone, and with or without the picked
- * title opened beside the search results, and a podcast's episodes from the newest or the oldest.
- * The choices are kept in a cookie
+ * title opened beside the search results, and a podcast's episodes from the newest or the oldest;
+ * and which theme and sounds the app wears. The choices are kept in a cookie
  * on the device, so the server draws the page that way from the first byte and nothing flips
  * after it loads, and so a choice made with no connection still holds.
  */
@@ -11,6 +14,8 @@ export type Display = {
   search: Exclude<ListView, "list">;
   preview: "shown" | "hidden";
   episodes: "newest" | "oldest";
+  theme: Theme;
+  sounds: SoundPack;
 };
 
 export const DEFAULT_DISPLAY: Display = {
@@ -18,6 +23,8 @@ export const DEFAULT_DISPLAY: Display = {
   search: "table",
   preview: "shown",
   episodes: "newest",
+  theme: "dark",
+  sounds: "default",
 };
 export const DISPLAY_COOKIE = "donguri-display";
 /** As long as a browser will keep a cookie. */
@@ -29,6 +36,8 @@ const CHOICES: { [K in keyof Display]: readonly Display[K][] } = {
   search: ["table", "posters"],
   preview: ["shown", "hidden"],
   episodes: ["newest", "oldest"],
+  theme: THEMES.map((theme) => theme.id),
+  sounds: Object.keys(PACKS) as SoundPack[],
 };
 const NAMES = Object.keys(CHOICES) as (keyof Display)[];
 

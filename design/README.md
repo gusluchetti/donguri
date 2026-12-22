@@ -1,6 +1,6 @@
 donguri is one catalog for movies, TV, anime, games, books, manga, comics, music and podcasts: search a title, put it on your shelf, grade it out of 100, see what friends logged. The data comes from Wikidata and the account lives on the AT Protocol.
 
-The design is the old web brought up to date: a dark page, real link colours, tables, an infobox beside the article, serif titles over a plain sans, and controls that look raised because they are. There is one theme, `dark`. Light comes later.
+The design is the old web brought up to date: a plain page, real link colours, tables, an infobox beside the article, serif titles over a plain sans, and controls that look raised because they are. There are five themes: `dark`, the usual one, `light`, `paper` (Warm Paper), `midnight` and `forest`.
 
 ## Rules
 
@@ -16,6 +16,8 @@ The design is the old web brought up to date: a dark page, real link colours, ta
 
 **Colour.** One action colour: the primary button, the selected segment, progress, the current-tab underline. Text on it is `on-accent`. Control borders are `line-strong`; `line` alone never outlines a control. Grade colour (`grade-low`, `grade-mid`, `grade-high`) lives on the grade knob and nowhere else: a grade in a table, a row or a chart stays ink, so it never competes with the kind colours.
 
+**Themes.** A theme is the same tokens with other values, and nothing else: no part of the app asks which theme is on. The page wears it as `data-theme` on its root, and a piece of a page can wear another, as the cards in Settings do. In every theme `ink` stands at least 7:1 on its grounds, other text 4.5:1, and control borders and kind words 3:1; a test measures all of them. Hover brightens in a dark theme and darkens in a light one (`lift`). Posters are the same in all five.
+
 **Shape.** Posters, table cells, the infobox and bars are cut paper: `radius-0`. Buttons, fields and segments take `radius-1`. `radius-round` is for the grade knob and nothing else.
 
 **Density.** Body copy is 15px, table cells 14.5px. Space on a 4px step: `space-2` inside a cell, `space-4` as the phone gutter, `space-6` between sections. A table row is about 31px tall unless its title wraps.
@@ -30,15 +32,15 @@ The design is the old web brought up to date: a dark page, real link colours, ta
 
 **States.** Hover exists only where a pointer can hover, and it is instant: buttons and segments brighten, a field's border goes to `ink-2`, links and tabs underline, a table row takes `surface`, a poster lifts 2px with a `line-strong` edge under it. Pressed: a button sinks 1px and goes flat in its bottom stop; a phone row takes `surface`. Disabled: flat `surface`, `line` border, `ink-3` text, no gradient, because a gradient means it can be pressed. Focus: 2px solid `focus`, offset 2px, on every control.
 
-**Motion.** Almost nothing moves. A poster lifts in 80 ms. The knob follows the hand, and sweeps for 120 ms when a click, a key or a typed number makes it jump. A page appears at once. The one exception is a poster's trip: a poster picked from a list travels to its place on the title's page, and back to its place in the list on the way out, while the page fades across under it. The fade takes 90 ms and the trip 90 to 160 ms, longer the farther the poster goes. With "reduce motion" on, everything cuts.
+**Motion.** Almost nothing moves. A poster lifts in 80 ms. The knob follows the hand, and sweeps for 120 ms when a click, a key or a typed number makes it jump. A page appears at once. The one exception is a poster's trip: a poster picked from a list travels to its place on the title's page, and back to its place in the list on the way out, while the page fades across under it. The fade takes 90 ms and the trip 90 to 160 ms, longer the farther the poster goes. One thing moves by itself: the strip of posters on the signed-out page, which goes by at 30px a second and waits under a pointer, a finger or the keyboard. With "reduce motion" on, everything cuts and the strip stands still.
 
-**Sound.** Four sounds, all short and quiet, made in code rather than played from files. Press: a low knock as a button goes down. Choose: a soft tap when picking in a choice. Tick: one per grade the knob passes, higher as the grade rises and firmer on each ten. Done: two rising notes on the page's main action. Pages change silently. One switch in Settings turns all sound off, and the choice is remembered.
+**Sound.** Four sounds, all short and quiet, made in code rather than played from files. Press: a low knock as a button goes down. Choose: a soft tap when picking in a choice. Tick: one per grade the knob passes, higher as the grade rises and firmer on each ten. Done: two rising notes on the page's main action. Pages change silently. One switch in Settings turns all sound off, and the choice is remembered. The sounds come in packs: Donguri, the usual one, Retro Console (square waves in steps), Fountain Pen (a scratch and a soft tone) and Porcelain (high tones that ring). A pack changes the voice and never the meaning: press stays low, choose soft, tick rising, done two rising notes or a run of them, and none is louder than Donguri's.
 
 ## Kind colours
 
 The colour of a kind of media. Each family of kinds owns one zone of the colour wheel, and siblings sit inside the zone. (The app called these stamp colours; the stamp idea is retired.) They are web-safe hexes on purpose.
 
-| Family | Kind | Token | Dark theme | Light theme, for later |
+| Family | Kind | Token | Dark themes | Light theme |
 | --- | --- | --- | --- | --- |
 | Screen | Movie | `movie` | #ff9933 | #cc6600 |
 | Screen | TV | `tv` | #ffcc33 | #996600 |
@@ -56,14 +58,15 @@ Use one for the kind word beside a title, and as the base hue of that kind's pos
 
 **Tone.**
 
-- Dark theme: the bright colour as is.
-- Light theme: there is none yet, so the tokens hold only the dark values. When there is one, its tone is the same colour one web-safe step deeper (each channel minus 0x33), repeated until it clears 3:1 on white: the last column above. Only TV's yellow needs two steps. The tones were checked against plain white; check them again once the light theme's paper colour is picked.
-- On a solid fill, text is the dark surface colour in the dark theme and white in the light theme.
+- Dark, Midnight and Forest: the bright colour as is.
+- Light: the same colour one web-safe step deeper (each channel minus 0x33), repeated until it clears 3:1 on white: the last column above. Only TV's yellow needs two steps.
+- Warm Paper: a little deeper again, since its ground is darker than white. These are not web-safe; `tokens.json` has them.
+- On a solid fill, text is the dark surface colour in a dark theme and white in a light one.
 - 3:1 covers marks and bold labels, which is what the kind word is. A kind name at body size and regular weight stays in ink, with a colour mark beside it.
 
 **Room to grow.** A new kind joins its family's zone. A new family takes a wildcard.
 
-| Slot | Dark theme | Light theme, for later | Belongs to |
+| Slot | Dark themes | Light theme | Belongs to |
 | --- | --- | --- | --- |
 | Rose | #ff6699 | #cc3366 | Drawn |
 | Violet | #cc66ff | #9933cc | Print |

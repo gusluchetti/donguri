@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { displayMediaType, genrePair, TITLE_COUNT } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
+import type { WorkView } from "~/features/works/works.view";
+import { cn } from "~/lib/cn";
 
 /** What the catalog holds, by kind. Round figures, updated by hand when they are far off. */
 const KINDS = [
@@ -23,6 +26,34 @@ const KINDS = [
 /** How many figures go on a row so that no row is left holding one: three, else two, four or five. */
 export function kindsPerRow(count: number): 2 | 3 | 4 | 5 {
   return ([3, 2, 4, 5] as const).find((cols) => count % cols !== 1) ?? 3;
+}
+
+/** Well-known titles going by, slowly. Touching the strip holds it, and touching it again lets go. */
+function Strip({ items }: { items: WorkView[] }) {
+  const [held, setHeld] = useState(false);
+  return (
+    <div
+      className={cn("strip mt-2", held && "held")}
+      onPointerDown={(event) => event.pointerType === "touch" && setHeld(!held)}
+    >
+      <div className="strip-run" style={{ "--n": items.length } as React.CSSProperties}>
+        {[false, true].map((echo) =>
+          items.map((item) => (
+            <PosterTile
+              key={`${item.id} ${echo}`}
+              echo={echo}
+              wikidataId={item.wikidataId}
+              title={item.title}
+              type={displayMediaType(item.mediaType, item.animationOrigin)}
+              year={item.startYear}
+              genre={genrePair(item.genres)}
+              posterUrl={item.posterUrl}
+            />
+          )),
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** The home page for someone who is not signed in: what donguri is, and a look at the catalog. */
@@ -61,19 +92,7 @@ export function Landing() {
         {samples && samples.length > 0 && (
           <section className="mt-4">
             <SectionHeading end={<Link to="/search">Search all</Link>}>Popular</SectionHeading>
-            <div className="wall dense clip mt-2">
-              {samples.map((item) => (
-                <PosterTile
-                  key={item.id}
-                  wikidataId={item.wikidataId}
-                  title={item.title}
-                  type={displayMediaType(item.mediaType, item.animationOrigin)}
-                  year={item.startYear}
-                  genre={genrePair(item.genres)}
-                  posterUrl={item.posterUrl}
-                />
-              ))}
-            </div>
+            <Strip items={samples} />
           </section>
         )}
 
