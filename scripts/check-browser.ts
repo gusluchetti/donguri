@@ -532,6 +532,17 @@ try {
       JSON.stringify(logged?.times.at(-1)?.episodes ?? {}).length > 2 && logged?.status === "started",
       "Log next episode marks one episode of the series watched",
     );
+    // That change is today's: the streak starts, and the stats show the day.
+    await own.goto(`${base}/profile`, { waitUntil: "networkidle" });
+    check(await own.getByText("1 day", { exact: true }).isVisible(), "a change starts a streak on the profile");
+    await own.goto(`${base}/stats`, { waitUntil: "networkidle" });
+    await own.getByRole("slider", { name: "Changes a day, over a year" }).focus();
+    check(
+      /^[1-9]\d* changes? on /.test(await own.locator("output.tip").first().innerText()),
+      "the stats read out what was changed today",
+    );
+    await own.goto(`${base}/year/${new Date().getFullYear()}`, { waitUntil: "networkidle" });
+    check((await row(mine.wikidataId).count()) > 0, "the year in review shows a title done this year");
     // A film done twice, each time with its day and rating, and a note on it.
     await own.goto(`${base}/title/${mine.wikidataId}`, { waitUntil: "networkidle" });
     const before = await kept(mine.wikidataId);

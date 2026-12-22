@@ -7,6 +7,8 @@ import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
+import { daysInARow } from "~/features/activity/activity";
+import { activityOptions } from "~/features/activity/activity.queries";
 import { logout } from "~/features/auth/auth.functions";
 import {
   EntryTitleCell,
@@ -32,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
     await Promise.all([
       context.queryClient.prefetchQuery(profileDataOptions()),
       context.queryClient.prefetchQuery(watchlistOptions()),
+      context.queryClient.prefetchQuery(activityOptions()),
     ]);
     return {};
   },
@@ -69,6 +72,7 @@ async function signOut() {
 function ProfilePage() {
   const { data: user } = useSuspenseQuery(profileDataOptions());
   const { data: entries } = useSuspenseQuery(watchlistOptions());
+  const { streak } = useSuspenseQuery(activityOptions()).data;
   const [sharing, setSharing] = useState(false);
 
   const figures = useMemo(() => {
@@ -107,6 +111,9 @@ function ProfilePage() {
               <Button variant="primary" size="small" onClick={() => setSharing(true)}>
                 Share
               </Button>
+              <LinkButton to="/stats" size="small">
+                Stats
+              </LinkButton>
               <LinkButton to="/settings" size="small">
                 Settings
               </LinkButton>
@@ -187,6 +194,19 @@ function ProfilePage() {
         </div>
         {entries.length > 0 && (
           <aside className="rail">
+            {streak.longest > 0 && (
+              <>
+                <h2 className="sh">Streak</h2>
+                <p className="m-0">
+                  <b className="text-ink">{daysInARow(streak.now)}</b>
+                  <span className="meta">
+                    {" "}
+                    · longest {streak.longest}
+                    {streak.now > 0 && !streak.today && " · nothing today yet"}
+                  </span>
+                </p>
+              </>
+            )}
             <h2 className="sh">By kind</h2>
             <KindBars counts={figures.kinds} />
             {figures.best.length > 0 && (

@@ -686,4 +686,20 @@ export const entries = pgTable(
   ],
 );
 
+/**
+ * The days on which a person changed their catalog, in their own time zone, with how many
+ * changes: for the streak and the year's grid (features/activity). Not which titles.
+ */
+export const activityDays = pgTable(
+  "activity_days",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    changes: integer("changes").notNull().default(1),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.day] })],
+);
+
 export type Entry = typeof entries.$inferSelect;

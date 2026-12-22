@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 import { genreRows } from "~/catalog/genre-names";
 import { getDb } from "~/db";
 import type { Entry, Work } from "~/db/schema";
+import { noteActivity } from "~/features/activity/activity.session";
 import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
 import { endSession, getSessionData, requireAuth } from "~/features/auth/auth.session";
 import {
@@ -215,6 +216,7 @@ export const saveMyEntry = createServerFn({ method: "POST" })
       times: data.times?.map((time) => (episodic ? { episodes: {}, ...time } : time)),
       episodeProgress: data.episodeProgress,
     });
+    await noteActivity(userId);
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
     return { ok: true };
   });
@@ -264,6 +266,7 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
       episodeProgress: existing.episodeProgress,
       ...change,
     });
+    await noteActivity(userId);
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
     return { ok: true };
   });
@@ -292,6 +295,7 @@ export const goAgain = createServerFn({ method: "POST" })
       // Back to the first volume. Null would say nothing, and leave the old count on the PDS.
       episodeProgress: existing.episodeProgress === null ? null : 0,
     });
+    await noteActivity(userId);
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
     return { ok: true };
   });
@@ -319,6 +323,7 @@ export const saveMyNote = createServerFn({ method: "POST" })
       isPublic: data.isPublic && !!did,
     });
     if (!before || !entry) throw new Error("That title is not in your catalog.");
+    await noteActivity(userId);
     if (!did || (!before.notePublic && !entry.notePublic)) return { reached: true };
     let reached = false;
     await alsoOnPds(did, async (d) => {

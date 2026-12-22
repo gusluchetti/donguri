@@ -7,6 +7,9 @@ export type DatePrecision = "year" | "month" | "day";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/** A month by its short name, from 1: "Mar". */
+export const monthName = (month: number): string => MONTHS[month - 1];
+
 /** "2008", "Feb 2008" or "Feb 17, 2008": as much of an ISO date as its precision vouches for. */
 export function formatPartialDate(date: string, precision: DatePrecision): string {
   const [year, month, day] = date.split("-");

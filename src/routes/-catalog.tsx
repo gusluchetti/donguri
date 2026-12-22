@@ -7,6 +7,7 @@ import { ProgressBar } from "~/components/ProgressBar";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
+import { daysInARow, type Streak } from "~/features/activity/activity";
 import type { ListView } from "~/features/display/display";
 import { useDisplay } from "~/features/display/display.queries";
 import {
@@ -83,7 +84,7 @@ function marksOf(item: CatalogEntry): string {
 }
 
 /** Your catalog: what you have started, with its next step, then what is planned and done. */
-export function Catalog({ entries }: { entries: CatalogEntry[] }) {
+export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?: Streak }) {
   const search = route.useSearch();
   const { status } = search;
   const [{ catalog: view }, setDisplay] = useDisplay();
@@ -122,7 +123,13 @@ export function Catalog({ entries }: { entries: CatalogEntry[] }) {
   return (
     <div className="page py-4 sm:py-6">
       <div className="ph">
-        <h1 className="page-title">Your catalog</h1>
+        <div>
+          <h1 className="page-title">Your catalog</h1>
+          {/* A streak worth keeping, on a day with nothing yet. */}
+          {streak && streak.now > 1 && !streak.today && (
+            <p className="meta m-0">{daysInARow(streak.now)} · nothing today yet</p>
+          )}
+        </div>
         <span className="flex items-center gap-4">
           {filters.button}
           <Choice

@@ -1353,4 +1353,103 @@
       animation: none !important;
     }
   }
+
+  /* A figure for each month: bars, or a line, across the whole column. */
+  .months .plot {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 96px;
+    border-block: 1px solid var(--color-line);
+    touch-action: none;
+  }
+  .months .plot > i {
+    flex: 1;
+    background: var(--color-accent);
+  }
+  .months .plot > i[data-at] {
+    background: var(--color-accent-top);
+    outline: 1px solid var(--color-ink);
+  }
+  .months .plot > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .months .plot > svg path {
+    vector-effect: non-scaling-stroke;
+  }
+  .months .plot > b {
+    position: absolute;
+    inset-block: 0;
+    border-left: 1px solid var(--color-ink-3);
+  }
+  .months .ends,
+  .months .top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--color-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  /* A shape with a corner for each genre. The table beside it has the numbers. */
+  .gchart .ring {
+    stroke: var(--color-line);
+    stroke-width: 1;
+  }
+  .gchart .shape {
+    fill: color-mix(in srgb, var(--color-accent) 22%, transparent);
+    stroke: var(--color-accent);
+    stroke-width: 2;
+  }
+  /* A year of days, a column a week. On a phone, the half of it that fits. */
+  .heat {
+    display: flex;
+    gap: 2px;
+    touch-action: none;
+  }
+  .week {
+    position: relative;
+    display: grid;
+    flex: 1;
+    align-content: start;
+    max-width: 16px;
+    gap: 2px;
+    padding-top: 16px;
+  }
+  .week-name {
+    position: absolute;
+    top: 0;
+    font-size: 11px;
+    line-height: 14px;
+    white-space: nowrap;
+    color: var(--color-ink-3);
+  }
+  .day {
+    display: block;
+    aspect-ratio: 1;
+    background: var(--color-surface);
+  }
+  .day[data-heat="1"] {
+    background: color-mix(in oklab, var(--color-accent) 35%, var(--color-surface));
+  }
+  .day[data-heat="2"] {
+    background: color-mix(in oklab, var(--color-accent) 55%, var(--color-surface));
+  }
+  .day[data-heat="3"] {
+    background: color-mix(in oklab, var(--color-accent) 77%, var(--color-surface));
+  }
+  .day[data-heat="4"] {
+    background: var(--color-accent);
+  }
+  .day[data-at] {
+    outline: 1px solid var(--color-ink);
+  }
+  @media (max-width: 639px) {
+    .week:nth-child(-n + 27) {
+      display: none;
+    }
+  }
 }
