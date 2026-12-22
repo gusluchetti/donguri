@@ -17,6 +17,7 @@
     "db:seed": "bun run src/catalog/main.ts seed",
     "db:prod-copy": "bash scripts/prod-copy.sh",
     "catalog": "bun run src/catalog/main.ts",
+    "wikidata:fix": "bun run src/catalog/fix.ts",
     "bench": "bash scripts/bench.sh",
     "bench:search": "bun run scripts/bench-search.ts",
     "dev:session": "bun run scripts/dev-session.ts",
