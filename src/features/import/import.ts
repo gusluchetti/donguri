@@ -58,6 +58,26 @@ export interface Match {
   candidates: Candidate[];
 }
 
+/** What of a row is sent to find its title: nothing of what the person did with it. */
+export const toFind = (row: ImportRow): ImportRow => ({
+  ...row,
+  status: "planned",
+  rating: null,
+  times: [],
+  episodes: undefined,
+  note: undefined,
+});
+
+/** The most times through one title that are kept: the latest. */
+const MOST_TIMES = 100;
+
+/** What of a row is sent to be written: its note only when notes are to be brought. */
+export const toWrite = (row: ImportRow, notes: boolean): ImportRow => ({
+  ...row,
+  times: row.times.slice(-MOST_TIMES),
+  note: notes ? row.note : undefined,
+});
+
 /** Rows sent to the server in one request. */
 export const ROWS_A_REQUEST = 250;
 /** More than this in one file is not somebody's catalog. */

@@ -162,8 +162,12 @@ function traktRow(item: TraktItem): { key: string; row: ImportRow } | null {
   };
 }
 
-/** The first day an episode was watched is the one kept. */
+/**
+ * The first day an episode was watched is the one kept. Seasons numbered by year are left out:
+ * no season in the catalog is.
+ */
 function markFirst(marked: WatchedEpisodes, season: number, episode: number, on = ""): void {
+  if (season > 999 || episode > 9999) return;
   marked[season] ??= {};
   const known = marked[season][episode];
   if (!known || (on && on < known)) marked[season][episode] = on;

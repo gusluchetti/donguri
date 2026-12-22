@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countWatchedEpisodes } from "~/features/entries/entries.tracking";
-import { inRequests } from "./import";
+import { inRequests, toFind, toWrite } from "./import";
 import { fillGaps, type Known, type PlannedRow, planEntry } from "./import.plan";
 
 const row = (over: Partial<PlannedRow> = {}): PlannedRow => ({
@@ -167,6 +167,15 @@ describe("a title already in the catalog", () => {
     const mine = { status: "planned", rating: null, times: [], note: "Mine" };
     expect(fillGaps(mine, planned)).toBeNull();
   });
+});
+
+it("sends a note only to be written, and only when notes are wanted", () => {
+  const full = row({ note: "Private", rating: 90, times: Array(120).fill({ done: true }) });
+  expect(toFind(full)).toMatchObject({ note: undefined, rating: null, times: [] });
+  expect(toWrite(full, false).note).toBeUndefined();
+  expect(toWrite(full, true).note).toBe("Private");
+  // More than the server takes would lose the whole request.
+  expect(toWrite(full, true).times).toHaveLength(100);
 });
 
 it("never parts the rows of one title over two requests", () => {
