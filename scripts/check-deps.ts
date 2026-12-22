@@ -21,6 +21,7 @@ const COMMANDS: Record<string, string> = {
 };
 // Packages that are needed without ever being named in our code. Each needs a reason.
 const IMPLICIT: Record<string, string> = {
+  "@inlang/plugin-message-format": "reads messages/, named by its path in project.inlang",
   "react-dom": "required by react and TanStack Start to render",
   "@types/bun": "types for the Bun globals",
   "@types/node": "types for node: imports",

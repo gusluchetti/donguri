@@ -17,6 +17,7 @@ import {
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import type { FullWork } from "~/features/works/works.functions";
+import { m } from "~/paraglide/messages";
 import type { TrackingPanelProps } from "./-tracking";
 
 /**
@@ -72,7 +73,7 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
       setCount(totalVolumes);
   }, [status, count, totalVolumes]);
   const oneSitting = isOneSitting(work.mediaType, work.volumeCount);
-  const dayLabel = work.mediaType === "movie" ? "Watched on" : "Done on";
+  const dayLabel = work.mediaType === "movie" ? m.watched_on() : m.done_on();
 
   const watched = useMemo(() => currentEpisodes(times), [times]);
   // The last episode finishes the title: the time under way ends with it.
@@ -117,18 +118,18 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
         ? {
             label: !next
               ? work.mediaType === "podcast"
-                ? "All heard"
-                : "All watched"
+                ? m.all_heard()
+                : m.all_watched()
               : oneRun
-                ? `Episode ${next.episode}`
-                : `Season ${next.season}, episode ${next.episode}`,
+                ? m.episode_n({ n: next.episode })
+                : m.season_episode({ season: next.season, episode: next.episode }),
             watched: countWatchedEpisodes(watched),
             total: totalEpisodes,
             onLogNext: next ? logNext : undefined,
           }
         : totalVolumes > 0
           ? {
-              label: read < totalVolumes ? `Volume ${read + 1}` : "All read",
+              label: read < totalVolumes ? m.volume_n({ n: read + 1 }) : m.all_read(),
               watched: read,
               total: totalVolumes,
               unit: "volume",

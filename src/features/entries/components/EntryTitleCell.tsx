@@ -6,6 +6,7 @@ import type { News } from "~/features/entries/entries.news";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { displayMediaType } from "~/features/works/works.format";
+import { m } from "~/paraglide/messages";
 
 /** The media type an entry's title is shown as: "movie", "tv_series", "anime", "game". */
 export const entryType = (item: CatalogEntry) =>
@@ -17,8 +18,8 @@ export const entryLink = (item: CatalogEntry) =>
 /** Beside a title that has something new since you last opened its page. */
 export function NewMark({ news }: { news: News }) {
   return (
-    <b className="new" title={news}>
-      New
+    <b className="new" title={m[`new_${news}`]()}>
+      {m.new()}
     </b>
   );
 }
@@ -44,11 +45,11 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
         </Link>
         {item.news && <NewMark news={item.news} />}
         {item.isFavorite && (
-          <Star size={12} className="ml-1 inline-block text-ink-3" aria-label="Favorite" />
+          <Star size={12} className="ml-1 inline-block text-ink-3" aria-label={m.favorite()} />
         )}
         {item.note && !item.isFavorite && (
           <span title={item.note}>
-            <Note size={12} className="ml-1 inline-block text-ink-3" aria-label="Has a note" />
+            <Note size={12} className="ml-1 inline-block text-ink-3" aria-label={m.has_a_note()} />
           </span>
         )}
         {item.note && item.isFavorite && (

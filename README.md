@@ -145,6 +145,16 @@ trackable works) and their links to other works (expansion of, follows, based on
 On the VM, `update` runs every
 8 hours and `reconcile` nightly (see `deploy/README.md`).
 
+## Words
+
+The site speaks English and Brazilian Portuguese. Every word on a page is in `messages/en.json`
+and `messages/pt.json` under the same name, and is read as `m.the_name()` from
+`~/paraglide/messages`, which `vite`, the tests and `bun run typecheck` write
+([Paraglide](https://paraglidejs.com)). Genres have theirs in `src/catalog/genre-names.ts`.
+A page is drawn in the language picked in Settings, else the browser's, else English
+(`src/lib/language.ts`). Titles and what Wikidata and Wikipedia say of them stay as they are, and
+so does the exported file.
+
 ## Speed rules
 
 How pages get their data, so that navigation stays instant. Follow these when adding a page.

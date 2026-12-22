@@ -13,6 +13,7 @@ import {
   initiateLogin,
   initiateOAuthLogin,
 } from "~/features/auth/auth.functions";
+import { m } from "~/paraglide/messages";
 
 const PROVIDERS = ["atproto", "google", "github"] as const;
 type Provider = (typeof PROVIDERS)[number];
@@ -47,7 +48,7 @@ export function ConnectedSignIns() {
   const canConnect = PROVIDERS.filter((p) => methods?.[p] && !connected.has(p));
 
   const failed = (err: unknown) => {
-    setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+    setError(err instanceof Error ? err.message : m.something_went_wrong_try_again());
     setBusy(null);
   };
 
@@ -79,7 +80,7 @@ export function ConnectedSignIns() {
   };
 
   const disconnect = async (id: string, label: string) => {
-    if (!window.confirm(`Disconnect ${label}? You will no longer be able to sign in with it.`)) {
+    if (!window.confirm(m.disconnect_ask({ service: label }))) {
       return;
     }
     setBusy(id);
@@ -95,25 +96,28 @@ export function ConnectedSignIns() {
 
   return (
     <section className="mt-4">
-      <SectionHeading>Sign-ins</SectionHeading>
+      <SectionHeading>{m.sign_ins()}</SectionHeading>
 
       {data.merge && (
         <div className="py-2 border-b border-line-strong">
           <p className="m-0">
-            That {NAME[data.merge.provider]} sign-in
-            {data.merge.handle ? ` (${data.merge.handle})` : ""} already has its own account, with{" "}
-            {data.merge.entries} {data.merge.entries === 1 ? "title" : "titles"} in its catalog.
+            {m.merge_ask({
+              service: NAME[data.merge.provider],
+              handle: data.merge.handle ? ` (${data.merge.handle})` : "",
+              count: data.merge.entries,
+            })}
           </p>
-          <p className="meta m-0 mt-1">
-            Merging moves its catalog and sign-ins into this account and deletes the other one.
-            Where both have the same title, the one edited last is kept. This cannot be undone.
-          </p>
+          <p className="meta m-0 mt-1">{m.merging_moves_its_catalog_and_sign()}</p>
           <div className="flex gap-2 mt-2">
             <Button variant="primary" disabled={busy !== null} onClick={() => answer(true)}>
-              {busy === "merge" ? <span className="dg-ellipsis">Merging</span> : "Merge accounts"}
+              {busy === "merge" ? (
+                <span className="dg-ellipsis">{m.merging()}</span>
+              ) : (
+                m.merge_accounts()
+              )}
             </Button>
             <Button disabled={busy !== null} onClick={() => answer(false)}>
-              Keep them separate
+              {m.keep_them_separate()}
             </Button>
           </div>
         </div>
@@ -122,10 +126,10 @@ export function ConnectedSignIns() {
       <table className="rt">
         <thead>
           <tr>
-            <th>Sign-in</th>
-            <th>Last used</th>
+            <th>{m.sign_in()}</th>
+            <th>{m.last_used_2()}</th>
             <th>
-              <span className="sr-only">Change</span>
+              <span className="sr-only">{m.change()}</span>
             </th>
           </tr>
         </thead>
@@ -144,14 +148,18 @@ export function ConnectedSignIns() {
               <td className="when">{day(s.lastLoginAt)}</td>
               <td className="act">
                 {s.current ? (
-                  "Signed in with this"
+                  m.signed_in_with_this()
                 ) : (
                   <Button
                     size="small"
                     disabled={busy !== null}
                     onClick={() => disconnect(s.id, NAME[s.provider])}
                   >
-                    {busy === s.id ? <span className="dg-ellipsis">Removing</span> : "Disconnect"}
+                    {busy === s.id ? (
+                      <span className="dg-ellipsis">{m.removing()}</span>
+                    ) : (
+                      m.disconnect()
+                    )}
                   </Button>
                 )}
               </td>
@@ -165,11 +173,11 @@ export function ConnectedSignIns() {
           {canConnect.map((p) => (
             <Button key={p} disabled={busy !== null} onClick={() => connect(p)}>
               {busy === p ? (
-                <span className="dg-ellipsis">Redirecting</span>
+                <span className="dg-ellipsis">{m.redirecting()}</span>
               ) : (
                 <>
                   {ICON[p]}
-                  Connect {NAME[p]}
+                  {m.connect_x({ service: NAME[p] })}
                 </>
               )}
             </Button>
@@ -177,10 +185,7 @@ export function ConnectedSignIns() {
         </div>
       )}
       {canConnect.includes("atproto") && (
-        <p className="meta m-0 mt-2">
-          Once you sign in with Bluesky, your catalog is saved to your Bluesky account, where it is
-          public.
-        </p>
+        <p className="meta m-0 mt-2">{m.once_you_sign_in_with_bluesky()}</p>
       )}
       {error && (
         <p role="alert" className="m-0 mt-2 font-semibold">

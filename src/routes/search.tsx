@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import * as z from "zod/mini";
-import { genresOfKinds } from "~/catalog/genre-names";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
 import { Tabs } from "~/components/Tabs";
@@ -14,19 +13,19 @@ import { useFilters } from "~/features/works/components/Filters";
 import { KindWord } from "~/features/works/components/KindWord";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
+import { genresOfKinds } from "~/features/works/genre-words";
 import { type FilterSearch, filterSearch, filtersFrom } from "~/features/works/works.filters";
 import {
   displayMediaType,
   genrePair,
   lengthOf,
   mediaTypeLabel,
-  TITLE_COUNT,
 } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
 import {
   type FilterType,
   filterForMediaType,
-  KIND_TABS,
+  kindTabs,
   PAGES,
   type WorkSort,
   type WorkView,
@@ -38,6 +37,7 @@ import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { ogTags, pageTitle } from "~/lib/og";
 import { HITS_SCROLL_ID } from "~/lib/scroll";
+import { m } from "~/paraglide/messages";
 import { Preview, usePreviewPrefetch } from "./-preview";
 
 const rootRoute = getRouteApi("__root__");
@@ -55,20 +55,27 @@ const catalogSearchSchema = z.object({
 const VIEW_OPTIONS = [
   {
     value: "table",
-    label: (
-      <>
-        <span className="sm:hidden">List</span>
-        <span className="max-sm:hidden">Table</span>
-      </>
-    ),
+    get label() {
+      return (
+        <>
+          <span className="sm:hidden">{m.list()}</span>
+          <span className="max-sm:hidden">{m.table()}</span>
+        </>
+      );
+    },
   },
-  { value: "posters", label: "Posters" },
+  {
+    value: "posters",
+    get label() {
+      return m.posters();
+    },
+  },
 ] as const;
 
 /** From this width the picked row opens beside the table. */
 const PREVIEW_FROM = "(min-width: 1024px)";
 
-const SEARCH_DESCRIPTION = `Search ${TITLE_COUNT} movies, TV series, games, books, manga, comics, music and podcasts, and add them to your catalog.`;
+const searchDescription = () => m.search_about({ n: m.title_count() });
 
 export const Route = createFileRoute("/search")({
   validateSearch: catalogSearchSchema,
@@ -87,14 +94,14 @@ export const Route = createFileRoute("/search")({
   staleTime: 5 * 60 * 1000,
   head: ({ match }) => ({
     meta: [
-      { title: pageTitle(match.search.q ? `${match.search.q} · Search` : "Search") },
+      { title: pageTitle(match.search.q ? m.q_search({ q: match.search.q }) : m.search()) },
       {
         name: "description",
-        content: SEARCH_DESCRIPTION,
+        content: searchDescription(),
       },
       ...ogTags({
-        title: pageTitle("Search"),
-        description: SEARCH_DESCRIPTION,
+        title: pageTitle(m.search()),
+        description: searchDescription(),
         path: "/search",
       }),
     ],
@@ -277,13 +284,13 @@ function SearchPage() {
 
   return (
     <main className="flex-1 flex flex-col overflow-hidden">
-      <h1 className="sr-only">Search</h1>
+      <h1 className="sr-only">{m.search()}</h1>
       <div className="page">
         <SearchField className="sm:hidden pt-3 pb-2" />
         <div className="flex flex-wrap items-center gap-x-4 sm:pt-2">
           <Tabs
-            label="Kind"
-            tabs={KIND_TABS}
+            label={m.kind()}
+            tabs={kindTabs()}
             value={mediaType ?? "all"}
             onChange={(kind) => handleTypeChange(kind === "all" ? undefined : kind)}
             className="flex-1"
@@ -291,26 +298,26 @@ function SearchPage() {
           <span className="flex items-center gap-3 sm:hidden">
             {filters.button}
             <button type="button" className="linklike text-meta" {...randomTitle}>
-              Shuffle
+              {m.shuffle()}
             </button>
           </span>
-          <span className="ml-auto flex items-center gap-4 max-sm:my-2 max-sm:w-full max-sm:justify-between">
+          <span className="ml-auto flex items-center gap-4 max-sm:my-2 max-sm:w-full max-sm:flex-wrap max-sm:justify-between max-sm:gap-2">
             <span className="max-sm:hidden">{filters.button}</span>
             <button
               type="button"
               className="linklike text-meta max-lg:hidden"
               onClick={() => setDisplay({ preview: hasPreview ? "hidden" : "shown" })}
             >
-              {hasPreview ? "Hide preview" : "Show preview"}
+              {hasPreview ? m.hide_preview() : m.show_preview()}
             </button>
             <Choice
-              label="Order"
+              label={m.order()}
               size="small"
               options={[
                 // With words typed, the usual order is how well a title matches them.
-                { value: "popular", label: q ? "Best match" : "Popular" },
-                { value: "newest", label: "Newest" },
-                { value: "oldest", label: "Oldest" },
+                { value: "popular", label: q ? m.best_match() : m.popular() },
+                { value: "newest", label: m.newest() },
+                { value: "oldest", label: m.oldest() },
               ]}
               value={sort}
               onChange={(next: WorkSort) =>
@@ -324,7 +331,7 @@ function SearchPage() {
               }
             />
             <Choice
-              label="View"
+              label={m.view()}
               size="small"
               options={VIEW_OPTIONS}
               value={posters ? "posters" : "table"}
@@ -349,12 +356,12 @@ function SearchPage() {
         <div className="hits flex-1 min-w-0 flex flex-col">
           {!posters && (
             <div className="hits-head max-sm:hidden">
-              <span className="col-span-2">Title</span>
-              <span>Type</span>
-              <span className="num">Year</span>
-              <span className="c-genre">Genre</span>
-              <span className="num">Length</span>
-              <span>{auth ? "Status" : null}</span>
+              <span className="col-span-2">{m.title()}</span>
+              <span>{m.type_2()}</span>
+              <span className="num">{m.year()}</span>
+              <span className="c-genre">{m.genre()}</span>
+              <span className="num">{m.length()}</span>
+              <span>{auth ? m.status() : null}</span>
             </div>
           )}
           <div
@@ -366,7 +373,7 @@ function SearchPage() {
           >
             {allItems.length === 0 && !isFetching && (
               <p className="meta m-0 px-4 py-6 sm:px-2">
-                {q ? `No title matches "${q}".` : "No titles here."}
+                {q ? m.no_match({ q }) : m.no_titles_here()}
               </p>
             )}
             {posters ? (
@@ -413,25 +420,25 @@ function SearchPage() {
               </div>
             )}
             {(page > 1 || data?.more) && (
-              <nav aria-label="Pages" className="pager">
+              <nav aria-label={m.pages()} className="pager">
                 {page > 1 ? (
                   <Link
                     from="/search"
                     search={(prev) => ({ ...prev, page: page > 2 ? page - 1 : undefined })}
                     rel="prev"
                   >
-                    Previous
+                    {m.previous()}
                   </Link>
                 ) : (
-                  <span aria-hidden="true">Previous</span>
+                  <span aria-hidden="true">{m.previous()}</span>
                 )}
-                <span className="tabular-nums">Page {page}</span>
+                <span className="tabular-nums">{m.page_n({ n: page })}</span>
                 {data?.more ? (
                   <Link from="/search" search={(prev) => ({ ...prev, page: page + 1 })} rel="next">
-                    Next
+                    {m.next()}
                   </Link>
                 ) : (
-                  <span aria-hidden="true">Next</span>
+                  <span aria-hidden="true">{m.next()}</span>
                 )}
               </nav>
             )}
@@ -527,7 +534,7 @@ const Hit = memo(function Hit({
                 disabled={adding}
                 onClick={() => onAdd(item.wikidataId, item.mediaType)}
               >
-                Add
+                {m.add()}
               </Button>
             )}
       </span>

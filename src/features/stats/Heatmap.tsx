@@ -1,9 +1,10 @@
 import { type ActiveDay, heatOf, yearGrid } from "~/features/activity/activity";
 import { formatWrittenDate, monthName } from "~/lib/partial-date";
+import { m } from "~/paraglide/messages";
 import { usePick } from "./use-pick";
 
 const words = ([day, changes]: ActiveDay) =>
-  `${changes} ${changes === 1 ? "change" : "changes"} on ${formatWrittenDate(day)}`;
+  m.changes_on({ count: changes, day: formatWrittenDate(day) });
 
 /** A year of days, darker to brighter by how much the catalog changed on each. */
 export function Heatmap({ days, today }: { days: readonly ActiveDay[]; today: string }) {
@@ -31,7 +32,7 @@ export function Heatmap({ days, today }: { days: readonly ActiveDay[]; today: st
         aria-valuemax={all.length - 1}
         aria-valuenow={current}
         className="heat"
-        aria-label="Changes a day, over a year"
+        aria-label={m.changes_a_day_over_a_year()}
         aria-valuetext={words(all[current])}
         onPointerOver={(event) => {
           const index = (event.target as HTMLElement).dataset.i;

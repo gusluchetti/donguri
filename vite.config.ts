@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type UserConfig } from "vite";
+import { paraglide } from "./paraglide.config.ts";
 
 // One id per build, shared by the browser and server bundles: it is part of every query key, so
 // if the two disagreed the browser would throw away what the server rendered and fetch it again.
@@ -63,6 +64,7 @@ const config = (command: "build" | "serve"): UserConfig => ({
     },
   },
   plugins: [
+    paraglide(),
     tailwindcss(),
     tanstackStart(),
     react(),

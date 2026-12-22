@@ -1,6 +1,7 @@
 import { Export } from "@phosphor-icons/react/dist/csr/Export";
 import { Button } from "~/components/Button";
 import { Dialog } from "~/components/Dialog";
+import { m } from "~/paraglide/messages";
 import { closeInstall, install, showInstall, useInstallOffer, useOneTapInstall } from "./install";
 
 /** The explanation, shown once on its own and again whenever it is asked for. */
@@ -8,33 +9,34 @@ export function InstallDialog() {
   const oneTap = useOneTapInstall();
   if (useInstallOffer() !== "dialog") return null;
   return (
-    <Dialog title="Add donguri to your home screen">
+    <Dialog title={m.add_donguri_to_your_home_screen()}>
       <ul className="m-0 pl-5 list-disc text-ink-2">
-        <li>Full screen, without the browser's bars.</li>
-        <li>Opens from its own icon, like any app.</li>
+        <li>{m.full_screen_without_the_browsers_bars()}</li>
+        <li>{m.opens_from_its_own_icon_like()}</li>
       </ul>
       {!oneTap && (
         <ol className="m-0 mt-3 pl-5 list-decimal">
           <li>
-            Tap <Export size={16} className="inline align-text-bottom" /> Share in Safari.
+            {m.tap()} <Export size={16} className="inline align-text-bottom" />{" "}
+            {m.share_in_safari()}
           </li>
-          <li>Choose "Add to Home Screen".</li>
+          <li>{m.choose_add_to_home_screen()}</li>
         </ol>
       )}
       <div className="flex flex-wrap justify-end gap-2 mt-4">
         <Button size="small" onClick={() => closeInstall("never")}>
-          Don't show again
+          {m.dont_show_again()}
         </Button>
         <Button
           variant={oneTap ? undefined : "primary"}
           size="small"
           onClick={() => closeInstall("later")}
         >
-          Not now
+          {m.not_now()}
         </Button>
         {oneTap && (
           <Button variant="primary" size="small" onClick={install}>
-            Install
+            {m.install()}
           </Button>
         )}
       </div>
@@ -48,7 +50,7 @@ export function InstallBanner({ className }: { className?: string }) {
   return (
     <div className={className}>
       <Button size="small" onClick={showInstall} className="w-full">
-        Add donguri to your home screen
+        {m.add_donguri_to_your_home_screen()}
       </Button>
     </div>
   );

@@ -1,9 +1,9 @@
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useState } from "react";
-import { GENRE_NAMES } from "~/catalog/genre-names";
 import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
 import { STATUS_LABELS, STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
+import { genreName } from "~/features/works/genre-words";
 import {
   type FilterSearch,
   filtersFrom,
@@ -14,6 +14,7 @@ import {
 } from "~/features/works/works.filters";
 import { mediaTypeLabel } from "~/features/works/works.format";
 import { FILTER_TYPES, type FilterType } from "~/features/works/works.view";
+import { m } from "~/paraglide/messages";
 
 type Change = (change: Partial<FilterSearch>) => void;
 
@@ -63,9 +64,9 @@ function SpanFields({
   return (
     <span className="flex items-center gap-2">
       <span className="meta">{label}</span>
-      {end(0, "from")}
+      {end(0, m.from())}
       <span aria-hidden="true">–</span>
-      {end(1, "to")}
+      {end(1, m.to())}
     </span>
   );
 }
@@ -91,11 +92,11 @@ function FilterFields({
       {types && (
         <select
           className="field"
-          aria-label="Type"
+          aria-label={m.type_2()}
           value={filters.type ?? ""}
           onChange={(event) => onChange({ type: (event.target.value as FilterType) || undefined })}
         >
-          <option value="">Type</option>
+          <option value="">{m.type_2()}</option>
           {types.map((type) => (
             <option key={type} value={type}>
               {mediaTypeLabel(type)}
@@ -106,13 +107,13 @@ function FilterFields({
       {/* Each pick is one more genre a title must have; the chips show those picked. */}
       <select
         className="field"
-        aria-label="Genre"
+        aria-label={m.genre()}
         value=""
         onChange={(event) =>
           onChange({ genre: [...filters.genres, event.target.value].slice(-10).join(".") })
         }
       >
-        <option value="">Genre</option>
+        <option value="">{m.genre()}</option>
         {left.map((genre) => (
           <option key={genre.id} value={genre.id}>
             {genre.name}
@@ -120,7 +121,7 @@ function FilterFields({
         ))}
       </select>
       <SpanFields
-        label="Year"
+        label={m.year()}
         min={0}
         max={9999}
         value={filters.years}
@@ -128,7 +129,7 @@ function FilterFields({
       />
       {mine && (
         <SpanFields
-          label="Your rating"
+          label={m.your_rating()}
           min={0}
           max={100}
           value={filters.ratings}
@@ -138,13 +139,13 @@ function FilterFields({
       {mine === "status and rating" && (
         <select
           className="field"
-          aria-label="Your status"
+          aria-label={m.your_status()}
           value={filters.status ?? ""}
           onChange={(event) =>
             onChange({ status: (event.target.value as StatusValue) || undefined })
           }
         >
-          <option value="">Your status</option>
+          <option value="">{m.your_status()}</option>
           {STATUS_ORDER.map((status) => (
             <option key={status} value={status}>
               {STATUS_LABELS[status]}
@@ -183,7 +184,7 @@ export function useFilters(props: {
     const rest = filters.genres.filter((other) => other !== genre);
     chips.push({
       key: genre,
-      label: GENRE_NAMES[genre]?.[0] ?? genre,
+      label: genreName(genre),
       off: { genre: rest.join(".") || undefined },
     });
   }
@@ -191,7 +192,7 @@ export function useFilters(props: {
     chips.push({ key: "year", label: spanLabel(filters.years), off: { year: undefined } });
   }
   if (filters.ratings) {
-    const label = `Rating ${spanLabel(filters.ratings).toLowerCase()}`;
+    const label = m.rating_span({ span: spanLabel(filters.ratings).toLowerCase() });
     chips.push({ key: "rating", label, off: { rating: undefined } });
   }
   if (statusHere && filters.status) {
@@ -215,7 +216,7 @@ export function useFilters(props: {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? "Hide filters" : "Filters"}
+        {open ? m.hide_filters() : m.filters()}
       </button>
     ),
     row: (
@@ -227,7 +228,7 @@ export function useFilters(props: {
               <Button
                 key={chip.key}
                 size="small"
-                title={`Remove ${chip.label}`}
+                title={m.remove_x({ what: chip.label })}
                 onClick={() => onChange(chip.off)}
               >
                 {chip.label}
@@ -235,7 +236,7 @@ export function useFilters(props: {
               </Button>
             ))}
             <button type="button" className="linklike text-meta" onClick={clear}>
-              Clear all
+              {m.clear_all()}
             </button>
           </div>
         )}

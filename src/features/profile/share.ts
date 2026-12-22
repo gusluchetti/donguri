@@ -2,6 +2,7 @@
  * Sharing a profile: a small public card with a person's handle and four figures, at /u/<name>.
  * Nobody has one until they ask for it, and it is gone when they stop (issue 291).
  */
+import { m } from "~/paraglide/messages";
 
 /** What a shared card shows, and all it shows of a catalog. */
 export type SharedCard = {
@@ -28,7 +29,7 @@ export type SharedCard = {
 
 /** What a card is called: the handle, or words for a person whose handle is not shown. */
 export const cardName = (card: Pick<SharedCard, "handle">) =>
-  card.handle ? shortHandle(card.handle) : "A donguri catalog";
+  card.handle ? shortHandle(card.handle) : m.a_donguri_catalog();
 
 /** A handle as its owner reads it: Bluesky's own ending is left off. */
 export const shortHandle = (handle: string) => handle.replace(/\.bsky\.social$/, "");

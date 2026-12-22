@@ -25,6 +25,7 @@ import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
 import { libraryChanged } from "~/lib/query";
+import { m } from "~/paraglide/messages";
 import { Seasons } from "./-episodes";
 import { useTitleLog } from "./-log";
 import { NoteSection } from "./-note";
@@ -76,7 +77,7 @@ export const Route = createFileRoute("/title/$wikidataId")({
   pendingComponent: WorkSkeleton,
   head: ({ loaderData }) => {
     const work = loaderData?.work;
-    const title = work?.title ?? "Title";
+    const title = work?.title ?? m.title();
 
     // The year tells a remake from the original, as film sites do.
     const tab = pageTitle(work?.startYear ? `${title} (${work.startYear})` : title);
@@ -88,7 +89,7 @@ export const Route = createFileRoute("/title/$wikidataId")({
       if (work.startYear) parts.push(String(work.startYear));
       parts.push(mediaTypeLabel(work.mediaType));
       if (work.genres.length > 0) parts.push(work.genres.map((g) => g.name).join(", "));
-      description = `${parts.join(" \u00b7 ")} \u2014 Track on donguri`;
+      description = m.track_on({ facts: parts.join(" \u00b7 ") });
     }
     if (work?.mediaType === "movie") ogType = "video.movie";
     else if (work?.mediaType === "tv_series") ogType = "video.tv_show";
@@ -134,7 +135,7 @@ function Lead({ text, article }: { text: string; article: string }) {
         href={`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
         target="_blank"
         rel="noopener noreferrer"
-        title="Text from Wikipedia, under the CC BY-SA 4.0 license"
+        title={m.text_from_wikipedia_under_the_cc()}
         className="text-meta whitespace-nowrap"
       >
         Wikipedia, CC BY-SA
@@ -215,15 +216,16 @@ function buildMetaParts(data: Work): Fact[] {
   if (data.countries.length > 0)
     parts.push({ text: data.countries[0], more: data.countries.slice(1) });
   if (data.runtimeMinutes && data.mediaType === "movie")
-    parts.push({ text: `${data.runtimeMinutes} min` });
+    parts.push({ text: m.minutes({ n: data.runtimeMinutes }) });
   const subkind = subkindLabel(data.subkind);
   if (subkind) parts.push({ text: subkind });
-  if (data.volumeCount && data.volumeCount > 1) parts.push({ text: `${data.volumeCount} volumes` });
-  if (data.seasonCount) parts.push({ text: `${data.seasonCount} seasons` });
+  if (data.volumeCount && data.volumeCount > 1)
+    parts.push({ text: m.n_volumes({ n: data.volumeCount }) });
+  if (data.seasonCount) parts.push({ text: m.n_seasons({ count: data.seasonCount }) });
   // A podcast's feed knows its episodes better than Wikidata's count does.
   const fromFeed = data.seasons.find((season) => season.dataSource === "feed")?.episodeCount;
   const episodes = fromFeed ?? data.episodeCount;
-  if (episodes && episodes > 1) parts.push({ text: `${episodes} episodes` });
+  if (episodes && episodes > 1) parts.push({ text: m.n_episodes({ n: episodes }) });
   if (data.ageRatings.length > 0)
     parts.push({ text: data.ageRatings[0], more: data.ageRatings.slice(1) });
   return parts;
@@ -237,9 +239,11 @@ function episodesLabel(season: number, episodes: number[], mediaType?: string): 
   const last = Math.max(...episodes);
   const several = first !== last;
   if (mediaType === "podcast") {
-    return several ? `Heard episodes ${first}\u2013${last}` : `Heard episode ${first}`;
+    return several ? m.heard_episodes({ first, last }) : m.heard_episode({ n: first });
   }
-  return `Watched S${two(season)}E${two(first)}${several ? `\u2013E${two(last)}` : ""}`;
+  return m.watched_code({
+    code: `S${two(season)}E${two(first)}${several ? `\u2013E${two(last)}` : ""}`,
+  });
 }
 
 type Activity = { date: string; label: string };
@@ -268,13 +272,13 @@ function buildActivityItems(
 ): Activity[] {
   const items = times.flatMap(({ startedOn, finishedOn, episodes }) => [
     ...episodeActivity(episodes ?? {}, mediaType),
-    ...(startedOn ? [{ date: startedOn, label: "Started" }] : []),
+    ...(startedOn ? [{ date: startedOn, label: m.started() }] : []),
     ...(finishedOn
-      ? [{ date: finishedOn, label: mediaType === "movie" ? "Watched" : "Done" }]
+      ? [{ date: finishedOn, label: mediaType === "movie" ? m.watched() : m.done() }]
       : []),
   ]);
   if (entry.createdAt) {
-    items.push({ date: new Date(entry.createdAt).toISOString().slice(0, 10), label: "Added" });
+    items.push({ date: new Date(entry.createdAt).toISOString().slice(0, 10), label: m.added() });
   }
   return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 }
@@ -297,7 +301,7 @@ function ActivityTimeline({
 
   return (
     <section className="mt-6">
-      <SectionHeading>Activity</SectionHeading>
+      <SectionHeading>{m.activity()}</SectionHeading>
       <ul className="m-0 p-0 list-none text-cell">
         {visible.map((item) => (
           <li
@@ -322,7 +326,7 @@ function WorkPage({
   entry: EntryView | null | undefined;
 }) {
   const { data } = useSuspenseQuery(workOptions(wikidataId));
-  if (!data) throw new Error("Title not found");
+  if (!data) throw new Error(m.title_not_found());
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
   const handleBack = useNavBack();
@@ -379,7 +383,7 @@ function WorkPage({
             />
           </div>
           <div className="title-about">
-            <SectionHeading>About</SectionHeading>
+            <SectionHeading>{m.about()}</SectionHeading>
             <Facts work={data} />
             <p className="src">
               <span className="font-mono text-[11.5px]">{data.wikidataId}</span>
@@ -415,9 +419,9 @@ function WorkPage({
           ) : (
             <p className="m-0 py-2 border-y border-line-strong">
               <LinkButton to="/login" variant="primary" size="small" className="mr-2">
-                Sign in
+                {m.sign_in_2()}
               </LinkButton>
-              to track and rate this title.
+              {m.to_track_and_rate_this_title()}
             </p>
           )}
 
@@ -433,9 +437,9 @@ function WorkPage({
               {isTv && !hasSeasons && (
                 <section className="mt-6">
                   <SectionHeading>
-                    {data.mediaType === "podcast" ? "Episodes" : "Seasons"}
+                    {data.mediaType === "podcast" ? m.episodes() : m.seasons()}
                   </SectionHeading>
-                  <p className="meta m-0 py-2">No episode list yet.</p>
+                  <p className="meta m-0 py-2">{m.no_episode_list_yet()}</p>
                 </section>
               )}
               {/* A title done once at one go has its day in the band above. */}

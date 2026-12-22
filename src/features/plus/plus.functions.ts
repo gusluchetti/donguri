@@ -3,6 +3,7 @@ import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { requireAuth } from "~/features/auth/auth.session";
 import { getPublicUrl } from "~/lib/env";
+import { m } from "~/paraglide/messages";
 import { isSelling, offersNow, openCheckout, openPortal, plansOnSale } from "./creem";
 import { PLANS } from "./plus";
 import { currentPurchase } from "./plus.data";
@@ -30,8 +31,8 @@ export const buyPlus = createServerFn({ method: "POST" })
   .validator(z.object({ plan: z.enum(PLANS) }))
   .handler(async ({ data: { plan } }): Promise<string> => {
     const { userId } = await requireAuth();
-    if (!plansOnSale().includes(plan)) throw new Error("That plan is not on sale.");
-    if (await currentPurchase(getDb(), userId)) throw new Error("You have Plus already.");
+    if (!plansOnSale().includes(plan)) throw new Error(m.that_plan_is_not_on_sale());
+    if (await currentPurchase(getDb(), userId)) throw new Error(m.you_have_plus_already());
     return openCheckout(plan, userId, `${getPublicUrl()}/plus?paid=true`);
   });
 
@@ -39,6 +40,6 @@ export const buyPlus = createServerFn({ method: "POST" })
 export const managePlus = createServerFn({ method: "POST" }).handler(async (): Promise<string> => {
   const { userId } = await requireAuth();
   const mine = await currentPurchase(getDb(), userId);
-  if (!mine) throw new Error("You do not have Plus.");
+  if (!mine) throw new Error(m.you_do_not_have_plus());
   return openPortal(mine.customerId);
 });

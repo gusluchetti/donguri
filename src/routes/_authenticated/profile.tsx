@@ -28,6 +28,7 @@ import { KindBars } from "~/features/works/components/KindWord";
 import { mediaTypeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
 import { howLong } from "~/lib/relative-day";
+import { m } from "~/paraglide/messages";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   loader: async ({ context }) => {
@@ -41,10 +42,10 @@ export const Route = createFileRoute("/_authenticated/profile")({
   staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
-      { title: pageTitle("Profile") },
+      { title: pageTitle(m.profile()) },
       ...ogTags({
-        title: pageTitle("Profile"),
-        description: "Your figures and what you logged last.",
+        title: pageTitle(m.profile()),
+        description: m.your_figures_and_what_you_logged(),
         path: "/profile",
       }),
     ],
@@ -95,10 +96,10 @@ function ProfilePage() {
   }, [entries]);
 
   const stats = [
-    [entries.length, "titles in the catalog"],
-    [figures.done, "done"],
-    [figures.average ?? "–", "average rating"],
-    [figures.thisYear, "done this year"],
+    [entries.length, m.stat_titles()],
+    [figures.done, m.stat_done()],
+    [figures.average ?? "–", m.stat_average()],
+    [figures.thisYear, m.stat_this_year()],
   ] as const;
 
   return (
@@ -109,24 +110,24 @@ function ProfilePage() {
             <h1 className="page-title">{shortHandle(user.handle)}</h1>
             <span className="flex gap-1.5">
               <Button variant="primary" size="small" onClick={() => setSharing(true)}>
-                Share
+                {m.share()}
               </Button>
               <LinkButton to="/stats" size="small">
-                Stats
+                {m.stats()}
               </LinkButton>
               <LinkButton to="/settings" size="small">
-                Settings
+                {m.settings()}
               </LinkButton>
               <Button size="small" onClick={signOut}>
-                Sign out
+                {m.sign_out()}
               </Button>
             </span>
           </div>
           <p className="meta m-0">
             @{user.handle}
-            {user.since && ` · on donguri since ${user.since}`}
+            {user.since && ` · ${m.since_year({ year: String(user.since) })}`}
             {SIGNED_IN_WITH[user.authMethod] &&
-              ` · signed in with ${SIGNED_IN_WITH[user.authMethod]}`}
+              ` · ${m.signed_in_with({ service: SIGNED_IN_WITH[user.authMethod] })}`}
           </p>
 
           <dl className="stats">
@@ -140,7 +141,8 @@ function ProfilePage() {
 
           {entries.length === 0 ? (
             <p className="m-0 mt-4">
-              Your catalog is empty. <Link to="/search">Search for a title</Link> to add it.
+              {m.your_catalog_is_empty()} <Link to="/search">{m.search_for_a_title()}</Link>{" "}
+              {m.to_add_it()}
             </p>
           ) : (
             <>
@@ -149,25 +151,27 @@ function ProfilePage() {
                   <SectionHeading
                     end={
                       <Link to="/" search={{ status: "done" }}>
-                        All {figures.done}
+                        {m.all_n({ n: figures.done })}
                       </Link>
                     }
                   >
-                    Highest ratings
+                    {m.highest_ratings()}
                   </SectionHeading>
                   <EntryWall items={figures.best} className="wall dense clip mt-2" />
                 </section>
               )}
               <section className="mt-4">
-                <SectionHeading end={<Link to="/">Everything</Link>}>Recent log</SectionHeading>
+                <SectionHeading end={<Link to="/">{m.everything()}</Link>}>
+                  {m.recent_log()}
+                </SectionHeading>
                 <table className="rt tight">
                   <thead>
                     <tr>
-                      <th>When</th>
-                      <th>What</th>
-                      <th>Title</th>
-                      <th className="max-sm:hidden">Type</th>
-                      <th className="num">Rating</th>
+                      <th>{m.when()}</th>
+                      <th>{m.what()}</th>
+                      <th>{m.title()}</th>
+                      <th className="max-sm:hidden">{m.type_2()}</th>
+                      <th className="num">{m.rating()}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -196,28 +200,28 @@ function ProfilePage() {
           <aside className="rail">
             {streak.longest > 0 && (
               <>
-                <h2 className="sh">Streak</h2>
+                <h2 className="sh">{m.streak()}</h2>
                 <p className="m-0">
                   <b className="text-ink">{daysInARow(streak.now)}</b>
                   <span className="meta">
                     {" "}
-                    · longest {streak.longest}
-                    {streak.now > 0 && !streak.today && " · nothing today yet"}
+                    · {m.longest_n({ n: streak.longest })}
+                    {streak.now > 0 && !streak.today && ` · ${m.nothing_today()}`}
                   </span>
                 </p>
               </>
             )}
-            <h2 className="sh">By kind</h2>
+            <h2 className="sh">{m.by_kind()}</h2>
             <KindBars counts={figures.kinds} />
             {figures.best.length > 0 && (
               <>
-                <h2 className="sh">Ratings</h2>
+                <h2 className="sh">{m.ratings()}</h2>
                 <RatingChart counts={figures.ratings} />
               </>
             )}
             {figures.waiting.length > 0 && (
               <>
-                <h2 className="sh">Planned the longest</h2>
+                <h2 className="sh">{m.planned_the_longest()}</h2>
                 <ul className="mini">
                   {figures.waiting.map((item) => (
                     <li key={item.id}>

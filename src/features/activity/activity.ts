@@ -1,4 +1,5 @@
 /** Days on which a catalog changed: the runs they make, and the year's grid they fill. */
+import { m } from "~/paraglide/messages";
 
 /** A day as "2026-03-04", and how many changes it had. */
 export type ActiveDay = readonly [day: string, changes: number];
@@ -72,4 +73,4 @@ export const heatOf = (changes: number): 0 | 1 | 2 | 3 | 4 =>
   changes === 0 ? 0 : changes < 3 ? 1 : changes < 6 ? 2 : changes < 11 ? 3 : 4;
 
 /** "5 days in a row". */
-export const daysInARow = (days: number) => (days === 1 ? "1 day" : `${days} days in a row`);
+export const daysInARow = (days: number) => m.days_in_a_row({ count: days });

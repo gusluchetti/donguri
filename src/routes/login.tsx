@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { PageScroll } from "~/components/PageScroll";
 import { SignInSection } from "~/features/auth/components/SignInSection";
 import { ogTags, pageTitle } from "~/lib/og";
+import { m } from "~/paraglide/messages";
 
 export const Route = createFileRoute("/login")({
   beforeLoad: ({ context }) => {
@@ -9,12 +10,11 @@ export const Route = createFileRoute("/login")({
   },
   head: () => ({
     meta: [
-      { title: pageTitle("Sign in") },
-      { name: "description", content: "Sign in to donguri with Bluesky, Google or GitHub." },
+      { title: pageTitle(m.sign_in_2()) },
+      { name: "description", content: m.sign_in_to_donguri_with_bluesky() },
       ...ogTags({
-        title: pageTitle("Sign in"),
-        description:
-          "Sign in with Bluesky, Google or GitHub to track movies, TV, anime, games, books, manga, comics, music and podcasts.",
+        title: pageTitle(m.sign_in_2()),
+        description: m.sign_in_with_bluesky_google_or(),
         path: "/login",
       }),
     ],
@@ -27,10 +27,10 @@ function LoginPage() {
     <PageScroll>
       <div className="page py-4 sm:py-6">
         <div className="max-w-[420px]">
-          <h1 className="page-title">Sign in</h1>
+          <h1 className="page-title">{m.sign_in_2()}</h1>
           <SignInSection />
           <p className="meta m-0 mt-4">
-            <Link to="/privacy">What donguri keeps about you</Link>
+            <Link to="/privacy">{m.what_donguri_keeps_about_you()}</Link>
           </p>
         </div>
       </div>

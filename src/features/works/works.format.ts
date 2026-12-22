@@ -1,25 +1,38 @@
 /** How a work is worded. Pure, shared by the list and title pages. */
 
-const regionNames =
-  typeof Intl !== "undefined" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
+import { language } from "~/lib/language";
+import { m } from "~/paraglide/messages";
 
-/** How many titles the catalog holds, as the pages say it. Set again after a load that moves it. */
-export const TITLE_COUNT = "1.1M";
+const regionNames = new Map<string, Intl.DisplayNames>();
 
 export function countryName(code: string): string {
   try {
-    return regionNames?.of(code) ?? code;
+    const words = language();
+    let names = regionNames.get(words);
+    if (!names) {
+      names = new Intl.DisplayNames([words], { type: "region" });
+      regionNames.set(words, names);
+    }
+    return names.of(code) ?? code;
   } catch {
     return code;
   }
 }
 
-export function mediaTypeLabel(type: string): string {
-  if (type === "tv_series") return "TV";
-  // The kind is Music; an album is one of its titles.
-  if (type === "album") return "Music";
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
+/** A kind for one title, and for all of them. An album is one title of the kind Music. */
+const KIND_WORDS: Record<string, readonly [one: () => string, many: () => string]> = {
+  movie: [m.kind_movie, m.kinds_movie],
+  tv_series: [m.kind_tv_series, m.kinds_tv_series],
+  anime: [m.kind_anime, m.kinds_anime],
+  game: [m.kind_game, m.kinds_game],
+  book: [m.kind_book, m.kinds_book],
+  manga: [m.kind_manga, m.kinds_manga],
+  comic: [m.kind_comic, m.kinds_comic],
+  album: [m.kind_album, m.kinds_album],
+  podcast: [m.kind_podcast, m.kinds_podcast],
+};
+export const mediaTypeLabel = (type: string): string => KIND_WORDS[type]?.[0]() ?? type;
+export const kindPlural = (type: string): string => KIND_WORDS[type]?.[1]() ?? type;
 
 /** How long a title runs, as short as a column allows: "814 ep", "125 min", "30 vol". */
 export function lengthOf(item: {
@@ -29,34 +42,67 @@ export function lengthOf(item: {
   volumeCount?: number | null;
 }): string | null {
   if (item.mediaType === "tv_series" && item.episodeCount && item.episodeCount > 1)
-    return `${item.episodeCount} ep`;
-  if (item.mediaType === "movie" && item.runtimeMinutes) return `${item.runtimeMinutes} min`;
-  if (item.volumeCount && item.volumeCount > 1) return `${item.volumeCount} vol`;
+    return m.ep_short({ n: item.episodeCount });
+  if (item.mediaType === "movie" && item.runtimeMinutes)
+    return m.minutes({ n: item.runtimeMinutes });
+  if (item.volumeCount && item.volumeCount > 1) return m.vol_short({ n: item.volumeCount });
   return null;
 }
 
 /** A finer type than the kind, worded: a manga that is a manhwa, an album that is an EP. */
 const SUBKIND_LABEL: Record<string, string> = {
-  expansion: "Expansion",
+  get expansion() {
+    return m.expansion();
+  },
   dlc: "DLC",
-  compilation: "Compilation",
-  short: "Short",
-  tv_film: "TV film",
-  miniseries: "Miniseries",
+  get compilation() {
+    return m.compilation();
+  },
+  get short() {
+    return m.short();
+  },
+  get tv_film() {
+    return m.tv_film();
+  },
+  get miniseries() {
+    return m.miniseries();
+  },
   ova: "OVA",
   ona: "ONA",
-  light_novel: "Light novel",
-  novella: "Novella",
-  story_collection: "Story collection",
-  manhwa: "Manhwa",
-  manhua: "Manhua",
-  webtoon: "Webtoon",
-  graphic_novel: "Graphic novel",
-  webcomic: "Webcomic",
+  get light_novel() {
+    return m.light_novel();
+  },
+  get novella() {
+    return m.novella();
+  },
+  get story_collection() {
+    return m.story_collection();
+  },
+  get manhwa() {
+    return m.manhwa();
+  },
+  get manhua() {
+    return m.manhua();
+  },
+  get webtoon() {
+    return m.webtoon();
+  },
+  get graphic_novel() {
+    return m.graphic_novel();
+  },
+  get webcomic() {
+    return m.webcomic();
+  },
   ep: "EP",
-  live: "Live album",
-  soundtrack: "Soundtrack",
-  mixtape: "Mixtape",
+  get live() {
+    return m.live_album();
+  },
+  get soundtrack() {
+    return m.soundtrack();
+  },
+  get mixtape() {
+    return m.mixtape();
+  },
 };
 export const subkindLabel = (subkind: string | null | undefined): string | undefined =>
   subkind ? SUBKIND_LABEL[subkind] : undefined;

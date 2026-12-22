@@ -46,6 +46,7 @@ import {
 import { hasPlus, stopCharging } from "~/features/plus/plus.access";
 import { cleanEnv } from "~/lib/env";
 import { log } from "~/lib/logger";
+import { m } from "~/paraglide/messages";
 
 /** The signed-in person, as the pages know them. */
 export type AuthState = SessionData & {
@@ -139,11 +140,9 @@ export const initiateLogin = createServerFn({ method: "POST" })
       // The user's server refused us, as opposed to the handle not being found. The usual
       // cause is this machine's clock running ahead: the signed request is "from the future".
       if (err instanceof Error && /invalid_client|client_assertion/.test(err.message)) {
-        throw new Error(
-          "Sign-in is not working on our side right now. Try again in a few minutes.",
-        );
+        throw new Error(m.sign_in_is_not_working_on());
       }
-      throw new Error("Could not sign in. Check your handle and try again.");
+      throw new Error(m.could_not_sign_in_check_your());
     }
   });
 
@@ -160,7 +159,7 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     if (data.error) {
       console.error("[callback] OAuth error from PDS:", data.error, data.error_description);
-      throw new Error("Sign-in was canceled or failed. Try again.");
+      throw new Error(m.sign_in_was_canceled_or_failed());
     }
     // No code, or a state this server did not hand out (or one used or expired): the caller's
     // mistake, not a failure here. The page answers it with a 400. The AT client would throw
@@ -275,7 +274,7 @@ export const disconnectSignIn = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string() }))
   .handler(async ({ data }) => {
     const removed = await disconnectIdentity(getDb(), await requireAuth(), data.id);
-    if (!removed) throw new Error("That sign-in cannot be disconnected.");
+    if (!removed) throw new Error(m.that_sign_in_cannot_be_disconnected());
     // Also give up our access to the user's data server; the sign-in is gone either way.
     if (removed.provider === "atproto") {
       try {
@@ -295,7 +294,7 @@ export const answerMerge = createServerFn({ method: "POST" })
     const other = await pendingMerge(session.userId);
     takeBrief(BRIEF.merge);
     if (!data.merge) return { merged: false };
-    if (!other) throw new Error("That took too long. Connect the sign-in again.");
+    if (!other) throw new Error(m.that_took_too_long_connect_the());
     const counts = await mergeUsers(getDb(), other.userId, session.userId);
     log.debug("[merge] accounts merged", counts);
     return { merged: true };
@@ -318,10 +317,10 @@ export const deleteAccount = createServerFn({ method: "POST" })
       await stopCharging(session.userId);
     } catch (err) {
       console.error("[delete-account] canceling Plus failed:", err);
-      throw new Error("Could not cancel your Plus, so nothing was deleted. Try again.");
+      throw new Error(m.could_not_cancel_your_plus_so());
     }
     if (data.removeRecords) {
-      if (!session.did) throw new Error("Sign in with Bluesky to remove your catalog there too.");
+      if (!session.did) throw new Error(m.sign_in_with_bluesky_to_remove());
       let agent: Awaited<ReturnType<typeof getAuthenticatedAgent>>;
       try {
         agent = await getAuthenticatedAgent(session.did);
@@ -329,9 +328,7 @@ export const deleteAccount = createServerFn({ method: "POST" })
       } catch (err) {
         if (err instanceof Error && err.message === "SESSION_EXPIRED") throw err;
         console.error("[delete-account] removing the AT Protocol records failed:", err);
-        throw new Error(
-          "Could not remove your catalog from Bluesky, so nothing was deleted. Try again, or keep it there.",
-        );
+        throw new Error(m.could_not_remove_your_catalog_from());
       }
     }
 

@@ -11,10 +11,11 @@ import { finishWelcome } from "~/features/welcome/welcome.functions";
 import { welcomeTitlesOptions } from "~/features/welcome/welcome.queries";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { KindWord, kindOf } from "~/features/works/components/KindWord";
-import { displayMediaType, genrePair } from "~/features/works/works.format";
+import { displayMediaType, genrePair, kindPlural } from "~/features/works/works.format";
 import type { FilterType } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
 import { pageTitle } from "~/lib/og";
+import { m } from "~/paraglide/messages";
 
 const searchSchema = z.object({
   /** Which screen: the welcome itself when absent. */
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/welcome")({
       await context.queryClient.ensureQueryData(welcomeTitlesOptions(parseKinds(deps.kinds)));
     }
   },
-  head: () => ({ meta: [{ title: pageTitle("Welcome") }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.welcome()) }] }),
   component: WelcomePage,
 });
 
@@ -80,18 +81,12 @@ function Hello() {
   const finish = useFinish();
   return (
     <>
-      <h1 className="page-title">Welcome to donguri</h1>
-      <p className="m-0 mt-1 max-w-[560px] text-ink-2">
-        One catalog for movies, TV, anime, games, books, manga, comics, music and podcasts. Find a
-        title, add it, rate it out of 100.
-      </p>
-      <p className="m-0 mt-2 max-w-[560px] text-ink-2">
-        Your catalog is yours: it is kept in an open format, and you can export it or leave with it
-        at any time.
-      </p>
+      <h1 className="page-title">{m.welcome_to_donguri()}</h1>
+      <p className="m-0 mt-1 max-w-[560px] text-ink-2">{m.one_catalog_for_movies_tv_anime_2()}</p>
+      <p className="m-0 mt-2 max-w-[560px] text-ink-2">{m.your_catalog_is_yours_it_is()}</p>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <LinkButton to="/welcome" search={{ step: "kinds" }} variant="primary">
-          Start
+          {m.start()}
         </LinkButton>
         <button
           type="button"
@@ -99,9 +94,9 @@ function Hello() {
           disabled={finish.isPending}
           onClick={() => finish.mutate([])}
         >
-          Skip to my catalog
+          {m.skip_to_my_catalog()}
         </button>
-        <span className="meta">Two questions. Under a minute.</span>
+        <span className="meta">{m.two_questions_under_a_minute()}</span>
       </div>
       <div className="picks few mt-6" aria-hidden="true">
         {WELCOME_KINDS.map((kind) => (
@@ -109,7 +104,7 @@ function Hello() {
             <KindPoster kind={kind} />
             <span className="pick-name">
               <span className="kind" data-kind={kindOf(kind.type)}>
-                {kind.label}
+                {kindPlural(kind.type)}
               </span>
             </span>
           </div>
@@ -139,10 +134,8 @@ function Kinds({ picked: fromAddress }: { picked: FilterType[] }) {
     setPicked((now) => (now.includes(type) ? now.filter((t) => t !== type) : [...now, type]));
   return (
     <>
-      <h1 className="page-title">What do you usually enjoy?</h1>
-      <p className="m-0 mt-1 text-ink-2">
-        Pick at least one. It decides which titles you see next, and nothing else.
-      </p>
+      <h1 className="page-title">{m.what_do_you_usually_enjoy()}</h1>
+      <p className="m-0 mt-1 text-ink-2">{m.pick_at_least_one_it_decides()}</p>
       <div className="picks few mt-4">
         {WELCOME_KINDS.map((kind) => {
           const on = picked.includes(kind.type);
@@ -155,7 +148,7 @@ function Kinds({ picked: fromAddress }: { picked: FilterType[] }) {
               <span className="pick-name">
                 <input type="checkbox" checked={on} onChange={() => toggle(kind.type)} />
                 <span className="kind" data-kind={kindOf(kind.type)}>
-                  {kind.label}
+                  {kindPlural(kind.type)}
                 </span>
               </span>
             </label>
@@ -169,17 +162,17 @@ function Kinds({ picked: fromAddress }: { picked: FilterType[] }) {
             search={{ step: "titles", kinds: parseKinds(picked.join(",")).join(",") }}
             variant="primary"
           >
-            Next
+            {m.next()}
           </LinkButton>
         ) : (
           <Button variant="primary" disabled>
-            Next
+            {m.next()}
           </Button>
         )}
-        <LinkButton to="/welcome">Back</LinkButton>
-        <span className="meta">{picked.length} picked</span>
+        <LinkButton to="/welcome">{m.back()}</LinkButton>
+        <span className="meta">{m.n_picked({ n: picked.length })}</span>
         <Link to="/welcome" search={{ step: "titles" }} className="ml-auto">
-          Skip
+          {m.skip()}
         </Link>
       </div>
     </>
@@ -200,11 +193,8 @@ function Titles({ kinds }: { kinds: FilterType[] }) {
     <>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
         <div>
-          <h1 className="page-title">Have you finished any of these?</h1>
-          <p className="m-0 mt-1 max-w-[560px] text-ink-2">
-            Pick the ones you have finished. Three is a good start. What you are still on can be
-            added later.
-          </p>
+          <h1 className="page-title">{m.have_you_finished_any_of_these()}</h1>
+          <p className="m-0 mt-1 max-w-[560px] text-ink-2">{m.pick_the_ones_you_have_finished()}</p>
         </div>
         <button
           type="button"
@@ -212,7 +202,7 @@ function Titles({ kinds }: { kinds: FilterType[] }) {
           // Past the last round the list comes back shorter or empty: start over.
           onClick={() => setRound(titles.length < 6 ? 0 : round + 1)}
         >
-          Show other titles
+          {m.show_other_titles()}
         </button>
       </div>
       <div className="picks mt-4">
@@ -254,12 +244,12 @@ function Titles({ kinds }: { kinds: FilterType[] }) {
           disabled={picked.length === 0 || finish.isPending}
           onClick={() => finish.mutate([...picked])}
         >
-          {picked.length > 0 ? `Add ${picked.length} and finish` : "Add and finish"}
+          {picked.length > 0 ? m.add_n({ n: picked.length }) : m.add_and_finish()}
         </Button>
         <LinkButton to="/welcome" search={{ step: "kinds", kinds: kinds.join(",") || undefined }}>
-          Back
+          {m.back()}
         </LinkButton>
-        <span className="meta">{picked.length} picked</span>
+        <span className="meta">{m.n_picked({ n: picked.length })}</span>
         <span className="ml-auto flex items-baseline gap-2">
           <button
             type="button"
@@ -267,14 +257,14 @@ function Titles({ kinds }: { kinds: FilterType[] }) {
             disabled={finish.isPending}
             onClick={() => finish.mutate([])}
           >
-            Skip
+            {m.skip()}
           </button>
-          <span className="meta max-sm:hidden">Your catalog will start empty.</span>
+          <span className="meta max-sm:hidden">{m.your_catalog_will_start_empty()}</span>
         </span>
       </div>
       {finish.isError && (
         <p role="alert" className="m-0 mt-2 font-semibold">
-          That did not save. Try again.
+          {m.that_did_not_save_try_again()}
         </p>
       )}
     </>

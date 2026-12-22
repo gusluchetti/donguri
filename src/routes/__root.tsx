@@ -19,12 +19,12 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-
 import { clear } from "idb-keyval";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageScroll } from "~/components/PageScroll";
 import { rememberZone } from "~/features/activity/zone";
 import type { AuthState } from "~/features/auth/auth.functions";
+import { m } from "~/paraglide/messages";
 import "../app.css";
 import { AcornMark } from "~/components/AcornMark";
 import { Button, buttonClass } from "~/components/Button";
@@ -41,6 +41,7 @@ import { SearchField, useRandomTitle } from "~/features/works/components/SearchF
 import { cn } from "~/lib/cn";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
+import { language } from "~/lib/language";
 import { followNewBuilds } from "~/lib/new-build";
 import { ogTags, pageTitle } from "~/lib/og";
 import { cameFromPath } from "~/lib/page-change";
@@ -62,13 +63,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: pageTitle() },
       {
         name: "description",
-        content:
-          "Track movies, TV, anime, games, books, manga, comics, music and podcasts in one catalog that stays yours.",
+        content: m.track_movies_tv_anime_games_books(),
       },
       ...ogTags({
         title: "donguri",
-        description:
-          "Track movies, TV, anime, games, books, manga, comics, music and podcasts in one catalog that stays yours.",
+        description: m.track_movies_tv_anime_games_books(),
         path: "/",
       }),
     ],
@@ -184,7 +183,7 @@ function RootDocument({ children }: { children: ReactNode }) {
   const { auth } = Route.useRouteContext();
   const { theme } = auth && !auth.plus ? freeLooks(display) : display;
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang={language()} data-theme={theme}>
       <head>
         {/* The browser bar takes the page's own background. */}
         <meta name="theme-color" content={THEMES.find(({ id }) => id === theme)?.ground} />
@@ -266,25 +265,25 @@ function RootComponent() {
           <div className="page h-8 flex items-center justify-between text-meta text-ink-3">
             <p className="m-0">
               <button type="button" className="linklike" onClick={() => setShowHelp(true)}>
-                Shortcuts (?)
+                {m.shortcuts()}
               </button>
               {auth && (
                 <>
                   {" \u00b7 "}
                   <button type="button" className="linklike" onClick={() => setShowFeedback(true)}>
-                    Feedback
+                    {m.feedback()}
                   </button>
                 </>
               )}
             </p>
             <p className="m-0">
-              <Link to="/privacy">Privacy</Link>
+              <Link to="/privacy">{m.privacy()}</Link>
               {" \u00b7 "}
-              Data from{" "}
+              {m.data_from()}{" "}
               <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
                 Wikidata
               </a>{" "}
-              and{" "}
+              {m.and()}{" "}
               <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">
                 IGDB
               </a>
@@ -324,23 +323,23 @@ function RootError({ error, reset }: ErrorComponentProps) {
   }, [error]);
 
   return (
-    <html lang="en" data-theme="dark">
+    <html lang={language()} data-theme="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Something went wrong · donguri</title>
+        <title>{m.something_went_wrong_donguri()}</title>
         <HeadContent />
       </head>
       <body className="bg-bg m-0 p-0">
         <div className="page py-6 text-ink">
-          <h1 className="page-title">Something went wrong</h1>
-          <p className="m-0 mt-1 mb-3 text-ink-2">The page could not be shown.</p>
+          <h1 className="page-title">{m.something_went_wrong_2()}</h1>
+          <p className="m-0 mt-1 mb-3 text-ink-2">{m.the_page_could_not_be_shown()}</p>
           <p className="m-0 flex gap-2">
             <Button variant="primary" onClick={reset}>
-              Try again
+              {m.try_again()}
             </Button>
             <a href="/" className={buttonClass({})}>
-              Go home
+              {m.go_home()}
             </a>
           </p>
         </div>
@@ -354,10 +353,10 @@ function NotFound() {
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
-        <h1 className="page-title">Page not found</h1>
-        <p className="m-0 mt-1 mb-3 text-ink-2">There is nothing at this address.</p>
+        <h1 className="page-title">{m.page_not_found()}</h1>
+        <p className="m-0 mt-1 mb-3 text-ink-2">{m.there_is_nothing_at_this_address()}</p>
         <LinkButton to="/" variant="primary">
-          Go home
+          {m.go_home()}
         </LinkButton>
       </div>
     </PageScroll>
@@ -382,7 +381,7 @@ function TopBar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const offersBack = useCanGoBack() && !TAB_PATHS.includes(pathname);
   const from = useRouterState({ select: (state) => cameFromPath(state.location) });
-  const backTo = from === "/search" ? "Search" : from === "/" && auth ? "Catalog" : "Back";
+  const backTo = from === "/search" ? m.search() : from === "/" && auth ? m.catalog() : m.back();
   const randomTitle = useRandomTitle();
   // Signed out there is no bottom bar, so the places stay up here at every width.
   const place = auth ? "max-sm:hidden" : undefined;
@@ -400,7 +399,9 @@ function TopBar() {
             <span className="wm">donguri</span>
           </span>
           {step && (
-            <span className="text-meta text-ink-3">Step {step === "kinds" ? 1 : 2} of 2</span>
+            <span className="text-meta text-ink-3">
+              {m.step_n({ n: step === "kinds" ? 1 : 2 })}
+            </span>
           )}
         </div>
       </header>
@@ -436,10 +437,10 @@ function TopBar() {
 
         <SearchField className="max-sm:hidden" />
         <button type="button" className="linklike text-cell max-lg:hidden" {...randomTitle}>
-          Shuffle
+          {m.shuffle()}
         </button>
 
-        <nav className="nav ml-auto" aria-label="Main">
+        <nav className="nav ml-auto" aria-label={m.main()}>
           {auth && (
             <Link
               to="/"
@@ -447,11 +448,11 @@ function TopBar() {
               className={place}
               onClick={press("/")}
             >
-              Catalog
+              {m.catalog()}
             </Link>
           )}
           <Link to="/search" className={place} onClick={press()}>
-            Search
+            {m.search()}
           </Link>
           {auth ? (
             <Link to="/profile" onClick={press("/profile")}>
@@ -461,7 +462,7 @@ function TopBar() {
             <span className="flex items-center gap-2">
               <SoundToggle />
               <LinkButton to="/login" size="small" onClick={press()}>
-                Sign in
+                {m.sign_in_2()}
               </LinkButton>
             </span>
           )}
@@ -474,18 +475,18 @@ function TopBar() {
 /** A phone's navigation: the same places as the top bar, under the thumb. */
 function BottomBar({ onFeedback }: { onFeedback: () => void }) {
   return (
-    <nav className="tabbar sm:hidden" aria-label="Sections">
+    <nav className="tabbar sm:hidden" aria-label={m.sections()}>
       <Link to="/" activeOptions={{ exact: true, includeSearch: false }} onClick={press("/")}>
         <Books size={22} />
-        Catalog
+        {m.catalog()}
       </Link>
       <Link to="/search" onClick={press()}>
         <MagnifyingGlass size={22} />
-        Search
+        {m.search()}
       </Link>
       <Link to="/profile" onClick={press("/profile")}>
         <User size={22} />
-        Profile
+        {m.profile()}
       </Link>
       <button
         type="button"
@@ -494,7 +495,7 @@ function BottomBar({ onFeedback }: { onFeedback: () => void }) {
         }}
       >
         <ChatTeardropDots size={22} />
-        Feedback
+        {m.feedback()}
       </button>
     </nav>
   );
@@ -515,7 +516,7 @@ function SoundToggle() {
         setSound(!on);
         setOn(!on);
       }}
-      title={on ? "Turn sound off" : "Turn sound on"}
+      title={on ? m.turn_sound_off() : m.turn_sound_on()}
     >
       {on ? <SpeakerHigh size={14} /> : <SpeakerNone size={14} />}
     </Button>

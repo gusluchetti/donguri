@@ -4,6 +4,8 @@
  * pack keeps what the four mean: press is low, choose is soft, tick rises with the rating and is
  * firmer on each ten, done is two rising notes.
  */
+import { m } from "~/paraglide/messages";
+
 export interface Note {
   wave: OscillatorType | "noise";
   /** Pitch at the start and the end, in hertz; for noise, the band it is heard in. */
@@ -97,8 +99,16 @@ export const PACKS: Record<SoundPack, Pack> = {
 };
 
 export const PACK_NAMES: Record<SoundPack, string> = {
-  default: "Donguri",
-  retro: "Retro Console",
-  pen: "Fountain Pen",
-  porcelain: "Porcelain",
+  get default() {
+    return m.donguri();
+  },
+  get retro() {
+    return m.retro_console();
+  },
+  get pen() {
+    return m.fountain_pen();
+  },
+  get porcelain() {
+    return m.porcelain();
+  },
 };

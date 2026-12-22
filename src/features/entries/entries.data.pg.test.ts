@@ -252,15 +252,15 @@ describe("entries", () => {
     expect(await news()).toBeNull();
 
     await db.insert(seasons).values(season(2));
-    expect(await news()).toBe("New season");
+    expect(await news()).toBe("season");
     // A change to the entry is not a look at the title's page.
     await saveEntry(db, userId, { wikidataId: series, status: "done" });
-    expect(await news()).toBe("New season");
+    expect(await news()).toBe("season");
     await markSeen(db, userId, series);
     expect(await news()).toBeNull();
 
     await db.update(seasons).set({ episodeCount: 9 }).where(eq(seasons.number, 2));
-    expect(await news()).toBe("New episodes");
+    expect(await news()).toBe("episodes");
 
     // A film is not followed.
     expect((await getEntry(db, userId, IN_CATALOG))?.seen ?? null).toBeNull();

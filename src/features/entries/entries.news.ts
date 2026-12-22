@@ -13,12 +13,12 @@ export interface Known {
   dates: number;
 }
 
-export type News = "New season" | "New episodes" | "New volume" | "New date";
+export type News = "season" | "episodes" | "volume" | "date";
 
 export function newsOf(seen: Known | null, now: Known | undefined): News | null {
   if (!seen || !now) return null;
-  if (now.seasons > seen.seasons) return "New season";
-  if (now.episodes > seen.episodes) return "New episodes";
-  if (now.volumes > seen.volumes) return "New volume";
-  return now.dates > seen.dates ? "New date" : null;
+  if (now.seasons > seen.seasons) return "season";
+  if (now.episodes > seen.episodes) return "episodes";
+  if (now.volumes > seen.volumes) return "volume";
+  return now.dates > seen.dates ? "date" : null;
 }

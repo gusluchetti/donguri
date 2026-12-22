@@ -7,10 +7,11 @@
  * change.
  */
 
-import { genreRows } from "~/catalog/genre-names";
 import type { Work, WorkKind } from "~/db/schema";
+import { genreRows } from "~/features/works/genre-words";
 import { formatPartialDate, yearOf } from "~/lib/partial-date";
-import { countryName } from "./works.format";
+import { m } from "~/paraglide/messages";
+import { countryName, kindPlural } from "./works.format";
 import { type SiteLink, siteLinks } from "./works.links";
 
 /**
@@ -138,18 +139,10 @@ export const FILTER_TYPES = [
 export type FilterType = (typeof FILTER_TYPES)[number];
 
 /** The kinds as tabs over a list of titles. */
-export const KIND_TABS = [
-  { value: "all", label: "All" },
-  { value: "movie", label: "Movies" },
-  { value: "tv_series", label: "TV" },
-  { value: "anime", label: "Anime" },
-  { value: "game", label: "Games" },
-  { value: "book", label: "Books" },
-  { value: "manga", label: "Manga" },
-  { value: "comic", label: "Comics" },
-  { value: "album", label: "Music" },
-  { value: "podcast", label: "Podcasts" },
-] as const;
+export const kindTabs = (): { value: "all" | FilterType; label: string }[] => [
+  { value: "all", label: m.all() },
+  ...FILTER_TYPES.map((value) => ({ value, label: kindPlural(value) })),
+];
 
 /** The search page's type filter, as a filter on works. */
 export function filterForMediaType(mediaType: FilterType | undefined): {
@@ -161,4 +154,28 @@ export function filterForMediaType(mediaType: FilterType | undefined): {
   if (mediaType === "tv_series") return { kind: "tv", anime: false };
   if (mediaType === "anime") return { anime: true };
   return { kind: mediaType };
+}
+
+export type PosterSize = "small" | "detail";
+
+export function resolvePoster<T extends { posterUrl: string | null }>(
+  item: T,
+  size: PosterSize,
+): T {
+  const url = item.posterUrl;
+  if (!url || size === "small") return item;
+
+  // TMDB: w92 → w154 (minimum ≥ 152px)
+  if (url.includes("/t/p/w92/")) {
+    return { ...item, posterUrl: url.replace("/w92/", "/w154/") };
+  }
+  // AniList: medium → large
+  if (url.includes("/cover/medium/")) {
+    return { ...item, posterUrl: url.replace("/cover/medium/", "/cover/large/") };
+  }
+  // IGDB: t_cover_small → t_cover_big (no intermediate size exists)
+  if (url.includes("t_cover_small")) {
+    return { ...item, posterUrl: url.replace("t_cover_small", "t_cover_big") };
+  }
+  return item;
 }

@@ -5,6 +5,7 @@ import { getDb } from "~/db";
 import { entries, users } from "~/db/schema";
 import { requireAuth } from "~/features/auth/auth.session";
 import { cleanEnv } from "~/lib/env";
+import { m } from "~/paraglide/messages";
 
 export const FEEDBACK_TYPES = ["bug", "enhancement", "question"] as const;
 
@@ -47,7 +48,7 @@ function checkRateLimit(userId: string): void {
   }
 
   if (entry.count >= RATE_LIMIT) {
-    throw new Error("Too many submissions. Wait a few minutes and try again.");
+    throw new Error(m.too_many_submissions_wait_a_few());
   }
 
   entry.count++;
@@ -81,20 +82,16 @@ export const submitFeedback = createServerFn({ method: "POST" })
       const ageDays = (Date.now() - user.createdAt.getTime()) / (1000 * 60 * 60 * 24);
       if (ageDays < 3) {
         const remaining = Math.ceil(3 - ageDays);
-        throw new Error(
-          `Your account must be at least 3 days old to submit feedback. ${remaining} day${remaining === 1 ? "" : "s"} remaining.`,
-        );
+        throw new Error(m.feedback_wait({ count: remaining }));
       }
     }
 
     if (total === 0) {
-      throw new Error(
-        "You must have at least one item in your catalog before submitting feedback.",
-      );
+      throw new Error(m.you_must_have_at_least_one());
     }
 
     const token = cleanEnv(process.env.GITHUB_FEEDBACK_TOKEN);
-    if (!token) throw new Error("Feedback is not configured on this server.");
+    if (!token) throw new Error(m.feedback_is_not_configured_on_this());
 
     const prefix = TITLE_PREFIX[data.type];
     const authLabel =
@@ -122,7 +119,7 @@ export const submitFeedback = createServerFn({ method: "POST" })
     if (!res.ok) {
       const text = await res.text();
       console.error("[feedback] GitHub API error:", res.status, text);
-      throw new Error("Feedback could not be sent. Try again later.");
+      throw new Error(m.feedback_could_not_be_sent_try());
     }
 
     return { ok: true };

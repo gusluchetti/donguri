@@ -22,6 +22,7 @@ import { GenreTable } from "~/features/stats/GenreTable";
 import { MonthChart } from "~/features/stats/MonthChart";
 import { KindBars } from "~/features/works/components/KindWord";
 import { ogTags, pageTitle } from "~/lib/og";
+import { m } from "~/paraglide/messages";
 
 export const Route = createFileRoute("/_authenticated/year/$year")({
   beforeLoad: ({ params }) => {
@@ -39,13 +40,13 @@ export const Route = createFileRoute("/_authenticated/year/$year")({
       { title: pageTitle(params.year) },
       ...ogTags({
         title: pageTitle(params.year),
-        description: "Your year in review.",
+        description: m.your_year_in_review(),
         path: `/year/${params.year}`,
       }),
     ],
   }),
   component: () =>
-    Route.useRouteContext().auth?.plus ? <YearPage /> : <PlusOnly title="Year in review" />,
+    Route.useRouteContext().auth?.plus ? <YearPage /> : <PlusOnly title={m.year_in_review()} />,
 });
 
 /** How many of the year's best rated the page shows. */
@@ -81,10 +82,10 @@ function YearPage() {
   const { months } = review;
   const most = Math.max(1, ...months.map(({ finished }) => finished));
   const stats = [
-    [review.done.length, "done"],
-    [review.episodes, "episodes"],
-    [review.average ?? "–", "average rating"],
-    [review.streak, "longest streak"],
+    [review.done.length, m.stat_done()],
+    [review.episodes, m.stat_episodes()],
+    [review.average ?? "–", m.stat_average()],
+    [review.streak, m.stat_longest()],
   ] as const;
 
   return (
@@ -92,7 +93,7 @@ function YearPage() {
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">{year}</h1>
         <p className="m-0 mt-1 flex flex-wrap gap-x-3">
-          <Link to="/stats">Stats</Link>
+          <Link to="/stats">{m.stats()}</Link>
           {years
             .filter((other) => other !== year)
             .map((other) => (
@@ -110,30 +111,30 @@ function YearPage() {
           ))}
         </dl>
         {review.done.length === 0 ? (
-          <p className="meta m-0 mt-4">Nothing finished in {year}.</p>
+          <p className="meta m-0 mt-4">{m.nothing_in_year({ year: String(year) })}</p>
         ) : (
           <>
             {review.best.length > 0 && (
               <section className="mt-4">
-                <SectionHeading>Highest ratings</SectionHeading>
+                <SectionHeading>{m.highest_ratings()}</SectionHeading>
                 <EntryWall items={review.best} className="wall dense clip mt-2" />
               </section>
             )}
             <div className="split">
               <div>
                 <section className="mt-4">
-                  <SectionHeading>Finished each month</SectionHeading>
+                  <SectionHeading>{m.finished_each_month()}</SectionHeading>
                   <MonthChart
-                    label="Finished each month"
+                    label={m.finished_each_month()}
                     months={months.map(({ month }) => month)}
                     values={months.map(({ finished }) => finished)}
                     max={most}
                     top={String(most)}
-                    read={(i) => `${months[i].finished} finished`}
+                    read={(i) => m.n_finished({ count: months[i].finished })}
                   />
                 </section>
                 <section className="mt-4">
-                  <SectionHeading>By kind</SectionHeading>
+                  <SectionHeading>{m.by_kind()}</SectionHeading>
                   <div className="mt-2">
                     <KindBars counts={review.kinds} />
                   </div>
@@ -141,7 +142,7 @@ function YearPage() {
               </div>
               {review.genres.length > 0 && (
                 <section className="mt-4">
-                  <SectionHeading>Genres</SectionHeading>
+                  <SectionHeading>{m.genres()}</SectionHeading>
                   <GenreRadar genres={review.genres} />
                   <GenreTable genres={review.genres} />
                 </section>

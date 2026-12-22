@@ -8,27 +8,36 @@ import { Field } from "~/components/Field";
 import { SectionHeading } from "~/components/SectionHeading";
 import { DELETE_PHRASE, deleteAccount, getConnectedSignIns } from "~/features/auth/auth.functions";
 import { watchlistOptions } from "~/features/entries/entries.queries";
+import { m } from "~/paraglide/messages";
 
 /** Settings: the way out. The button only opens the dialog; the dialog asks. */
 export function DeleteAccountSection() {
   const [asking, setAsking] = useState(false);
   return (
     <section className="mt-4">
-      <SectionHeading>Danger zone</SectionHeading>
+      <SectionHeading>{m.danger_zone()}</SectionHeading>
       <Button onClick={() => setAsking(true)} className="mt-3">
-        Delete account
+        {m.delete_account()}
       </Button>
-      <p className="meta m-0 mt-2">
-        Removes your catalog, sign-ins and sessions from donguri. You are asked to confirm first.
-      </p>
+      <p className="meta m-0 mt-2">{m.removes_your_catalog_sign_ins_and()}</p>
       {asking && <DeleteAccountDialog onClose={() => setAsking(false)} />}
     </section>
   );
 }
 
 const ON_BLUESKY = [
-  { value: "keep", label: "Keep it there" },
-  { value: "remove", label: "Remove it there too" },
+  {
+    value: "keep",
+    get label() {
+      return m.keep_it_there();
+    },
+  },
+  {
+    value: "remove",
+    get label() {
+      return m.remove_it_there_too();
+    },
+  },
 ] as const;
 
 function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
@@ -44,7 +53,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const field = useId();
 
   const bluesky = account?.signIns.find((signIn) => signIn.provider === "atproto");
-  const confirmed = typed.trim().toLowerCase() === DELETE_PHRASE;
+  const confirmed = typed.trim().toLowerCase() === m.delete_phrase();
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -67,32 +76,24 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         window.location.href = "/login";
         return;
       }
-      setError(message || "Something went wrong, and nothing was deleted. Try again.");
+      setError(message || m.something_went_wrong_and_nothing_was());
       setDeleting(false);
     }
   };
 
   return (
-    <Dialog title="Delete account" onClose={deleting ? undefined : onClose}>
+    <Dialog title={m.delete_account()} onClose={deleting ? undefined : onClose}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <p className="m-0">
-          This deletes your account on donguri: your catalog
-          {entries ? ` of ${entries.length} ${entries.length === 1 ? "title" : "titles"}` : ""},
-          your sign-ins and your sessions. It cannot be undone.
+          {entries ? m.delete_what_n({ count: entries.length }) : m.delete_what()}
         </p>
-        <p className="meta m-0">
-          To keep your catalog, close this and download it under Your data first. Backups keep a
-          copy for up to 30 days. Feedback you sent stays on GitHub.
-        </p>
+        <p className="meta m-0">{m.to_keep_your_catalog_close_this()}</p>
 
         {bluesky?.current && (
           <div>
-            <p className="m-0 mb-2">
-              Your catalog and public notes are also in your Bluesky account, where anyone can read
-              them.
-            </p>
+            <p className="m-0 mb-2">{m.your_catalog_and_public_notes_are()}</p>
             <Choice
-              label="Your catalog on Bluesky"
+              label={m.your_catalog_on_bluesky()}
               options={ON_BLUESKY}
               value={onBluesky}
               onChange={setOnBluesky}
@@ -101,15 +102,12 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
           </div>
         )}
         {bluesky && !bluesky.current && (
-          <p className="m-0">
-            Your catalog and public notes are also in your Bluesky account, and stay there. To
-            remove them there too, sign in with Bluesky and delete your account from there.
-          </p>
+          <p className="m-0">{m.your_catalog_and_public_notes_are_2()}</p>
         )}
 
         <div>
           <label htmlFor={field}>
-            Type <b>{DELETE_PHRASE}</b> to confirm
+            {m.type()} <b>{m.delete_phrase()}</b> {m.to_confirm()}
           </label>
           <Field
             id={field}
@@ -131,10 +129,10 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
 
         <div className="flex justify-end gap-2">
           <Button size="small" onClick={onClose} disabled={deleting}>
-            Cancel
+            {m.cancel()}
           </Button>
           <Button type="submit" variant="primary" size="small" disabled={!confirmed || deleting}>
-            {deleting ? <span className="dg-ellipsis">Deleting</span> : "Delete account"}
+            {deleting ? <span className="dg-ellipsis">{m.deleting()}</span> : m.delete_account()}
           </Button>
         </div>
       </form>

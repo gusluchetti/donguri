@@ -1,6 +1,5 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { genreRows } from "~/catalog/genre-names";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
 import { ProgressBar } from "~/components/ProgressBar";
@@ -32,16 +31,33 @@ import {
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { typesIn, useFilters } from "~/features/works/components/Filters";
+import { genreRows } from "~/features/works/genre-words";
 import { filtersFrom, passes } from "~/features/works/works.filters";
 import { lengthOf, mediaTypeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
+import { m } from "~/paraglide/messages";
 
 const route = getRouteApi("/");
 
 const VIEW_OPTIONS = [
-  { value: "table", label: "Table" },
-  { value: "posters", label: "Posters" },
-  { value: "list", label: "List" },
+  {
+    value: "table",
+    get label() {
+      return m.table();
+    },
+  },
+  {
+    value: "posters",
+    get label() {
+      return m.posters();
+    },
+  },
+  {
+    value: "list",
+    get label() {
+      return m.list();
+    },
+  },
 ] as const;
 
 /** The sections of "All". What is archived is kept out of the way, on its own tab. */
@@ -60,7 +76,7 @@ function progressOf(item: CatalogEntry) {
   if (!episodic) {
     if (!item.volumeCount || item.volumeCount < 2) return null;
     const read = Math.min(item.episodeProgress ?? 0, item.volumeCount);
-    return { at: read ? `Vol ${read}` : null, watched: read, total: item.volumeCount };
+    return { at: read ? m.vol_at({ n: read }) : null, watched: read, total: item.volumeCount };
   }
   const fromFeed =
     item.mediaType === "podcast" &&
@@ -115,7 +131,7 @@ export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?:
   }, [passing]);
 
   const tabs = [
-    { value: "all" as const, label: "All", count: passing.length },
+    { value: "all" as const, label: m.all(), count: passing.length },
     ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s], count: byStatus[s].length })),
   ];
   const shown = status ? [status] : ON_ALL.filter((s) => byStatus[s].length > 0);
@@ -124,16 +140,18 @@ export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?:
     <div className="page py-4 sm:py-6">
       <div className="ph">
         <div>
-          <h1 className="page-title">Your catalog</h1>
+          <h1 className="page-title">{m.your_catalog()}</h1>
           {/* A streak worth keeping, on a day with nothing yet. */}
           {streak && streak.now > 1 && !streak.today && (
-            <p className="meta m-0">{daysInARow(streak.now)} · nothing today yet</p>
+            <p className="meta m-0">
+              {daysInARow(streak.now)} · {m.nothing_today()}
+            </p>
           )}
         </div>
         <span className="flex items-center gap-4">
           {filters.button}
           <Choice
-            label="View"
+            label={m.view()}
             size="small"
             options={VIEW_OPTIONS}
             value={view}
@@ -143,7 +161,7 @@ export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?:
       </div>
       {filters.row}
       <Tabs
-        label="Status"
+        label={m.status()}
         tabs={tabs}
         value={status ?? "all"}
         onChange={(next) => {
@@ -153,7 +171,7 @@ export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?:
           });
         }}
       />
-      {shown.length === 0 && <p className="meta m-0 py-4">No titles here.</p>}
+      {shown.length === 0 && <p className="meta m-0 py-4">{m.no_titles_here()}</p>}
       {shown.map((s) => (
         <Section key={s} status={s} items={byStatus[s]} whole={!!status} view={view} />
       ))}
@@ -175,7 +193,7 @@ function Section({
 }) {
   const body =
     items.length === 0 ? (
-      <p className="meta m-0 py-2">No titles here.</p>
+      <p className="meta m-0 py-2">{m.no_titles_here()}</p>
     ) : view === "posters" ? (
       <EntryWall
         items={whole ? items : items.slice(0, TILES_ON_ALL)}
@@ -195,7 +213,7 @@ function Section({
         end={
           (status !== "started" || view !== "table") && (
             <Link to="/" search={(prev) => ({ ...prev, status })}>
-              All {items.length}
+              {m.all()} {items.length}
             </Link>
           )
         }
@@ -242,7 +260,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
             logNext.mutate({ wikidataId: item.workWikidataId });
           }}
         >
-          Log next
+          {m.log_next()}
         </Button>
       ),
     };
@@ -253,15 +271,15 @@ function Going({ items }: { items: CatalogEntry[] }) {
       <table className="rt tight max-sm:hidden">
         <thead>
           <tr>
-            <th>Title</th>
-            <th>Type</th>
-            <th className="max-lg:hidden">Genre</th>
-            <th>Where you are</th>
-            <th>Progress</th>
-            <th>Last logged</th>
-            <th className="num">Rating</th>
+            <th>{m.title()}</th>
+            <th>{m.type_2()}</th>
+            <th className="max-lg:hidden">{m.genre()}</th>
+            <th>{m.where_you_are()}</th>
+            <th>{m.progress()}</th>
+            <th>{m.last_logged()}</th>
+            <th className="num">{m.rating()}</th>
             <th>
-              <span className="sr-only">Log</span>
+              <span className="sr-only">{m.log()}</span>
             </th>
           </tr>
         </thead>
@@ -278,12 +296,12 @@ function Going({ items }: { items: CatalogEntry[] }) {
                 {progress ? (
                   <>
                     <ProgressBar
-                      label="Episodes watched"
+                      label={m.episodes_watched()}
                       value={progress.watched}
                       max={progress.total}
                     />
                     <span className="tabular-nums">
-                      {progress.watched} of {progress.total}
+                      {m.n_of_total({ n: progress.watched, total: progress.total })}
                     </span>
                   </>
                 ) : (
@@ -322,12 +340,12 @@ function Going({ items }: { items: CatalogEntry[] }) {
                 </span>
                 <span className="rm">
                   {progress?.at && `${progress.at} · `}
-                  {progress && `${progress.watched} of ${progress.total} · `}
+                  {progress && `${m.n_of_total({ n: progress.watched, total: progress.total })} · `}
                   <RelativeDay date={item.updatedAt} />
                 </span>
                 {progress && (
                   <ProgressBar
-                    label="Episodes watched"
+                    label={m.episodes_watched()}
                     value={progress.watched}
                     max={progress.total}
                   />
@@ -350,18 +368,18 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
     <table className="rt tight">
       <thead>
         <tr>
-          <th>Title</th>
-          <th>Type</th>
-          <th className="num">Year</th>
-          <th className="max-lg:hidden">Genre</th>
-          <th className="max-lg:hidden">Country</th>
-          <th className="num max-md:hidden">Length</th>
-          <th className="max-sm:hidden">Marks</th>
-          <th className="max-sm:hidden">Last logged</th>
-          <th className="num">Rating</th>
+          <th>{m.title()}</th>
+          <th>{m.type_2()}</th>
+          <th className="num">{m.year()}</th>
+          <th className="max-lg:hidden">{m.genre()}</th>
+          <th className="max-lg:hidden">{m.country()}</th>
+          <th className="num max-md:hidden">{m.length()}</th>
+          <th className="max-sm:hidden">{m.marks()}</th>
+          <th className="max-sm:hidden">{m.last_logged()}</th>
+          <th className="num">{m.rating()}</th>
           {anyDone && (
             <th className="max-md:hidden">
-              <span className="sr-only">Again</span>
+              <span className="sr-only">{m.again()}</span>
             </th>
           )}
         </tr>
@@ -392,7 +410,7 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
                     disabled={goAgain.isPending}
                     onClick={() => goAgain.mutate(item.workWikidataId)}
                   >
-                    Again
+                    {m.again()}
                   </Button>
                 )}
               </td>

@@ -1,10 +1,11 @@
 import { Dialog } from "~/components/Dialog";
+import { m } from "~/paraglide/messages";
 import { SHORTCUT_SECTIONS, type ShortcutSection } from "./shortcuts";
 
 export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
   return (
-    <Dialog title="Keyboard shortcuts" onClose={onClose} wide>
+    <Dialog title={m.keyboard_shortcuts()} onClose={onClose} wide>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4">
         {SHORTCUT_SECTIONS.map((section) => (
           <ShortcutGroup key={section.title} section={section} />

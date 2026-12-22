@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { GenreFigure } from "~/features/entries/entries.stats";
+import { m } from "~/paraglide/messages";
 import { RADAR_GENRES } from "./GenreRadar";
 
 /** The most common genres in numbers; each leads to its titles in the catalog. */
@@ -8,9 +9,9 @@ export function GenreTable({ genres }: { genres: readonly GenreFigure[] }) {
     <table className="rt tight">
       <thead>
         <tr>
-          <th>Genre</th>
-          <th className="num">Titles</th>
-          <th className="num">Average rating</th>
+          <th>{m.genre()}</th>
+          <th className="num">{m.titles()}</th>
+          <th className="num">{m.average_rating()}</th>
         </tr>
       </thead>
       <tbody>

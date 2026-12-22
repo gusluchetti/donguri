@@ -1,4 +1,5 @@
 /** What tracking a title involves: statuses and their wording, ratings, watched episodes. */
+import { m } from "~/paraglide/messages";
 
 /** The order statuses are listed in: what is under way first. */
 export const STATUS_ORDER = ["started", "planned", "done", "archived"] as const;
@@ -6,17 +7,27 @@ export type StatusValue = (typeof STATUS_ORDER)[number];
 
 /** One word per status, the same for every kind of media. */
 export const STATUS_LABELS: Record<StatusValue, string> = {
-  started: "Started",
-  planned: "Planned",
-  done: "Done",
-  archived: "Archived",
+  get started() {
+    return m.started();
+  },
+  get planned() {
+    return m.planned();
+  },
+  get done() {
+    return m.done();
+  },
+  get archived() {
+    return m.archived();
+  },
 };
 
 export const TAG_ORDER = ["finished", "mastered"] as const;
 export type TagValue = (typeof TAG_ORDER)[number];
 
 export const TAG_LABELS: Record<TagValue, string> = {
-  finished: "Finished",
+  get finished() {
+    return m.finished();
+  },
   mastered: "100%",
 };
 
@@ -156,7 +167,7 @@ export function again(
 /** "Done 3 times", for a title gone through more than once. */
 export function timesDoneLabel(times: readonly Time[]): string | null {
   const count = timesDone(times);
-  return count > 1 ? `Done ${count} times` : null;
+  return count > 1 ? m.done_times({ count }) : null;
 }
 
 /**
@@ -168,8 +179,8 @@ export function timesHistory(times: readonly Time[], today: string): string[] {
   return times.flatMap(({ finishedOn }) => {
     if (!finishedOn) return [];
     const days = (Date.parse(today) - Date.parse(finishedOn)) / 86_400_000;
-    if (days < 1) return ["today"];
-    if (days < 7) return ["this week"];
+    if (days < 1) return [m.today()];
+    if (days < 7) return [m.this_week()];
     return [finishedOn.slice(0, 4)];
   });
 }

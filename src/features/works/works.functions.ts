@@ -20,34 +20,11 @@ import { summaryOf } from "~/features/works/works.summary";
 import {
   filterForMediaType,
   PAGES,
+  resolvePoster,
   toWorkView,
   WORK_SORTS,
   type WorkView,
 } from "~/features/works/works.view";
-
-export type PosterSize = "small" | "detail";
-
-export function resolvePoster<T extends { posterUrl: string | null }>(
-  item: T,
-  size: PosterSize,
-): T {
-  const url = item.posterUrl;
-  if (!url || size === "small") return item;
-
-  // TMDB: w92 → w154 (minimum ≥ 152px)
-  if (url.includes("/t/p/w92/")) {
-    return { ...item, posterUrl: url.replace("/w92/", "/w154/") };
-  }
-  // AniList: medium → large
-  if (url.includes("/cover/medium/")) {
-    return { ...item, posterUrl: url.replace("/cover/medium/", "/cover/large/") };
-  }
-  // IGDB: t_cover_small → t_cover_big (no intermediate size exists)
-  if (url.includes("t_cover_small")) {
-    return { ...item, posterUrl: url.replace("t_cover_small", "t_cover_big") };
-  }
-  return item;
-}
 
 /** What getWork returns (written out to break circular inference). */
 type WorkDetail = WorkView & {

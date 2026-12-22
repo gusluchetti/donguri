@@ -10,6 +10,7 @@ import { money, PLAN_WORDS, type Plan } from "~/features/plus/plus";
 import { buyPlus, getMyPlus, managePlus } from "~/features/plus/plus.functions";
 import { pageTitle } from "~/lib/og";
 import { formatPartialDate } from "~/lib/partial-date";
+import { m } from "~/paraglide/messages";
 
 const plusOptions = () =>
   queryOptions({ queryKey: ["user", "plus"], queryFn: () => getMyPlus(), staleTime: 60_000 });
@@ -20,15 +21,15 @@ export const Route = createFileRoute("/_authenticated/plus")({
   loader: async ({ context }) => {
     if (!(await context.queryClient.ensureQueryData(plusOptions()))) throw notFound();
   },
-  head: () => ({ meta: [{ title: pageTitle("Plus") }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.plus()) }] }),
   component: PlusPage,
 });
 
-const INCLUDED = [
-  "Stats on your ratings, genres and habits",
-  "Year in review",
-  "Three more themes: Warm Paper, Midnight, Forest",
-  "Three more sound packs",
+const included = () => [
+  m.stats_on_your_ratings_genres_and(),
+  m.year_in_review(),
+  m.three_more_themes_warm_paper_midnight(),
+  m.three_more_sound_packs(),
 ];
 
 /** Creem's word of a payment comes a moment after its buyer does: ask until it is here. */
@@ -70,33 +71,33 @@ function PlusPage() {
   return (
     <PageScroll>
       <div className="page max-w-[640px] py-4 sm:py-6">
-        <h1 className="page-title">donguri Plus</h1>
+        <h1 className="page-title">{m.donguri_plus()}</h1>
         <ul className="mini mt-2">
-          {INCLUDED.map((line) => (
+          {included().map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <p className="meta m-0 mt-2">Tracking, import, export and sync are free for everyone.</p>
+        <p className="meta m-0 mt-2">{m.tracking_import_export_and_sync_are()}</p>
 
         {mine ? (
           <section className="mt-6">
-            <SectionHeading>Your plan</SectionHeading>
+            <SectionHeading>{m.your_plan()}</SectionHeading>
             <p className="m-0 mt-2">
               <b>{PLAN_WORDS[mine.plan].name}</b>
               {mine.until &&
-                ` · ${mine.ending ? "ends" : "renews"} ${formatPartialDate(mine.until, "day")}`}
+                ` · ${(mine.ending ? m.ends_on : m.renews_on)({ date: formatPartialDate(mine.until, "day") })}`}
             </p>
             <Button className="mt-3" disabled={going !== null} onClick={() => goTo("manage")}>
-              {mine.plan === "lifetime" ? "Receipts" : "Manage or cancel"}
+              {mine.plan === "lifetime" ? m.receipts() : m.manage_or_cancel()}
             </Button>
           </section>
         ) : paid && !arrived ? (
           <p className="m-0 mt-6">
-            <span className="dg-ellipsis">Waiting for the payment to arrive</span>
+            <span className="dg-ellipsis">{m.waiting_for_the_payment_to_arrive()}</span>
           </p>
         ) : (
           <section className="mt-6">
-            <SectionHeading>Plans</SectionHeading>
+            <SectionHeading>{m.plans()}</SectionHeading>
             {offers.map(({ plan, price, currency }, i) => (
               <div key={plan} className="pack">
                 <span>
@@ -105,21 +106,20 @@ function PlusPage() {
                 <Button
                   size="small"
                   variant={i === 0 ? "primary" : undefined}
-                  aria-label={`Buy ${PLAN_WORDS[plan].name}`}
+                  aria-label={m.buy_x({ plan: PLAN_WORDS[plan].name })}
                   disabled={going !== null}
                   onClick={() => goTo(plan)}
                 >
-                  Buy
+                  {m.one_time_buy()}
                 </Button>
               </div>
             ))}
             <p className="meta m-0 mt-2">
-              Sold by Creem, which adds sales tax where it is due. Cancel any time.{" "}
-              <Link to="/privacy">Privacy</Link>
+              {m.sold_by_creem_which_adds_sales()} <Link to="/privacy">{m.privacy()}</Link>
             </p>
           </section>
         )}
-        {failed && <p className="m-0 mt-2">Could not reach the shop. Try again.</p>}
+        {failed && <p className="m-0 mt-2">{m.could_not_reach_the_shop_try()}</p>}
       </div>
     </PageScroll>
   );

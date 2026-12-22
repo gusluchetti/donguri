@@ -1,4 +1,5 @@
-import { mediaTypeLabel } from "~/features/works/works.format";
+import { kindPlural, mediaTypeLabel } from "~/features/works/works.format";
+import { FILTER_TYPES } from "~/features/works/works.view";
 
 /**
  * The design's kinds, from the app's media types: "tv_series" is the kind "tv", and an album
@@ -29,30 +30,19 @@ export function KindWord({ type }: { type: string }) {
 }
 
 /** The first four are always shown; a later kind has a bar once the catalog holds one of it. */
-const ROWS = [
-  ["movie", "Movies"],
-  ["tv_series", "TV"],
-  ["anime", "Anime"],
-  ["game", "Games"],
-  ["book", "Books"],
-  ["manga", "Manga"],
-  ["comic", "Comics"],
-  ["album", "Music"],
-  ["podcast", "Podcasts"],
-] as const;
 const ALWAYS = 4;
 
 /** How many titles of each kind, as bars: the longest is the largest count. */
 export function KindBars({ counts }: { counts: Record<string, number> }) {
-  const rows = ROWS.filter(([type], index) => index < ALWAYS || (counts[type] ?? 0) > 0);
-  const max = Math.max(1, ...rows.map(([type]) => counts[type] ?? 0));
+  const rows = FILTER_TYPES.filter((type, index) => index < ALWAYS || (counts[type] ?? 0) > 0);
+  const max = Math.max(1, ...rows.map((type) => counts[type] ?? 0));
   return (
     <dl className="kinds">
-      {rows.map(([type, label]) => {
+      {rows.map((type) => {
         const count = counts[type] ?? 0;
         return (
           <div key={type} data-kind={kindOf(type)}>
-            <dt>{label}</dt>
+            <dt>{kindPlural(type)}</dt>
             <dd>
               <i style={{ width: `${((count / max) * 100).toFixed(0)}%` }} />
               <span>{count}</span>

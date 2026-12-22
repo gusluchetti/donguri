@@ -3,16 +3,18 @@ import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { isPlusOnSale } from "~/features/plus/plus.functions";
 import { ogTags, pageTitle } from "~/lib/og";
-
-const DESCRIPTION =
-  "What donguri keeps about you, why, who can see it, and how to take it with you or remove it.";
+import { m } from "~/paraglide/messages";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: pageTitle("Privacy") },
-      { name: "description", content: DESCRIPTION },
-      ...ogTags({ title: pageTitle("Privacy"), description: DESCRIPTION, path: "/privacy" }),
+      { title: pageTitle(m.privacy()) },
+      { name: "description", content: m.what_donguri_keeps_about_you_why() },
+      ...ogTags({
+        title: pageTitle(m.privacy()),
+        description: m.what_donguri_keeps_about_you_why(),
+        path: "/privacy",
+      }),
     ],
   }),
   loader: async () => ({ onSale: await isPlusOnSale() }),
@@ -38,132 +40,67 @@ function PrivacyPage() {
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
-        <h1 className="page-title">Privacy</h1>
-        <p className="m-0 mt-1 max-w-[640px] text-ink-2">
-          donguri keeps what it needs to show you your catalog. There are no ad networks and no
-          tracking, and nothing here is sold or handed to anyone.
-        </p>
-        <p className="meta m-0 mt-1">Last changed 2026-12-22</p>
+        <h1 className="page-title">{m.privacy()}</h1>
+        <p className="m-0 mt-1 max-w-[640px] text-ink-2">{m.donguri_keeps_what_it_needs_to()}</p>
+        <p className="meta m-0 mt-1">{m.last_changed_2026_12_22()}</p>
 
         <div className="split">
-          <Section title="What is kept">
-            <Item name="Your sign-ins">
-              For each way you sign in: which service it is, the id that service has for you, your
-              handle there, the address of your picture, and when you first and last used it. Google
-              and GitHub also give your email address. It is shown to nobody and donguri sends no
-              email. This is how donguri knows it is you.
-            </Item>
-            <Item name="Your sessions">
-              One for each browser you are signed in on, with when it started and when it was last
-              used. A session ends when you sign out, or after 30 days without a visit.
-            </Item>
-            <Item name="Your catalog">
-              For each title: its status, marks, whether it is a favorite, your note, and each time
-              through it, with its dates, rating and episodes. This is what the app is for.
-            </Item>
-            <Item name="Your days">
-              On which days you changed your catalog and how many times, for your streak and your
-              year. Not which titles.
-            </Item>
-            <Item name="With Bluesky">
-              The permission your account gave donguri to write your catalog there. It is removed
-              when you disconnect that sign-in.
-            </Item>
+          <Section title={m.what_is_kept()}>
+            <Item name={m.your_sign_ins()}>{m.for_each_way_you_sign_in()}</Item>
+            <Item name={m.your_sessions()}>{m.one_for_each_browser_you_are()}</Item>
+            <Item name={m.your_catalog()}>{m.for_each_title_its_status_marks()}</Item>
+            <Item name={m.your_days()}>{m.on_which_days_you_changed_your()}</Item>
+            <Item name={m.with_bluesky()}>{m.the_permission_your_account_gave_donguri()}</Item>
             {onSale && (
-              <Item name="donguri Plus">
-                If you buy it: which plan, until when it is paid, and the number Creem knows you by.
-                Creem sells it and takes the payment, so your name, email address and card go to{" "}
+              <Item name={m.donguri_plus()}>
+                {m.if_you_buy_it_which_plan()}{" "}
                 <a href="https://www.creem.io" target="_blank" rel="noopener noreferrer">
                   Creem
                 </a>{" "}
-                and never to donguri.
+                {m.and_never_to_donguri()}
               </Item>
             )}
           </Section>
 
-          <Section title="Who can see it">
-            <Item name="Signed in with Bluesky">
-              Every entry is also written to your own AT Protocol account: the title, your status,
-              marks, rating, dates and watched episodes. Like your posts there, it is public: anyone
-              can read it with your handle. It stays there when you disconnect Bluesky. If you would
-              rather keep your catalog to yourself, sign in with Google or GitHub.
+          <Section title={m.who_can_see_it()}>
+            <Item name={m.signed_in_with_bluesky()}>{m.every_entry_is_also_written_to()}</Item>
+            <Item name={m.your_notes()}>{m.only_you_unless_you_make_one()}</Item>
+            <Item name={m.signed_in_with_google_or_github()}>
+              {m.your_catalog_is_only_on_donguri()}
             </Item>
-            <Item name="Your notes">
-              Only you, unless you make one public. With Bluesky, a public note is written to your
-              account as a review, and removed from there when you make it private again.
-            </Item>
-            <Item name="Signed in with Google or GitHub">
-              Your catalog is only on donguri. Nobody else can see it.
-            </Item>
-            <Item name="Your shared card">
-              Only if you press Share on your profile: a small page anyone with its link can open.
-              It shows your handle at Bluesky or GitHub (never the one from Google), the year you
-              joined, your top genre, the title you last marked done, how many you have done this
-              year, and your two graphs. Stop sharing and the page is gone.
-            </Item>
-            <Item name="Feedback">
-              What you send with Feedback becomes a public issue on GitHub, with your handle on it.
-            </Item>
-            <Item name="The services you sign in with">
-              Google, GitHub or your AT Protocol host learn that you signed in to donguri, and
-              nothing about what you do here.
+            <Item name={m.your_shared_card()}>{m.only_if_you_press_share_on()}</Item>
+            <Item name={m.feedback()}>{m.what_you_send_with_feedback_becomes()}</Item>
+            <Item name={m.the_services_you_sign_in_with()}>
+              {m.google_github_or_your_at_protocol()}
             </Item>
           </Section>
 
-          <Section title="On your device">
-            <Item name="Cookies">
-              One keeps you signed in. One remembers which sign-in you used last, for a year. One
-              holds your display choices, such as table or posters. One names your time zone, so a
-              day counts as yours does. A few last ten minutes, while a sign-in is under way. None
-              come from anyone but donguri.
-            </Item>
-            <Item name="In the browser">
-              Whether sound is on, whether you turned down the offer to install the app, and a copy
-              of your catalog, kept for a day, so pages open at once.
-            </Item>
+          <Section title={m.on_your_device()}>
+            <Item name={m.cookies()}>{m.one_keeps_you_signed_in_one()}</Item>
+            <Item name={m.in_the_browser()}>{m.whether_sound_is_on_whether_you()}</Item>
           </Section>
 
-          <Section title="Server logs">
-            <p className="m-0 mt-2 text-ink-2">
-              Each request writes one line: what was asked for, how it went, how long it took, the
-              name your browser gives itself, and your network, which is your address with its last
-              part cut off. The whole address is never written. When you are signed in the line also
-              holds your account's internal id, never your handle or email. Cookies and sign-in
-              codes are left out.
-            </p>
-            <p className="m-0 mt-2 text-ink-2">
-              Lines are kept for 30 days. They are used to find faults and to count visits.
-            </p>
+          <Section title={m.server_logs()}>
+            <p className="m-0 mt-2 text-ink-2">{m.each_request_writes_one_line_what()}</p>
+            <p className="m-0 mt-2 text-ink-2">{m.lines_are_kept_for_30_days()}</p>
           </Section>
 
-          <Section title="Where it is kept">
-            <p className="m-0 mt-2 text-ink-2">
-              On one server in New York, rented from DigitalOcean. Logs and copies of the backups
-              also go to a second machine, run by the same person who runs donguri.
-            </p>
-            <Item name="Backups">
-              The database is copied every night. A copy stays on the server for 14 days and on the
-              second machine for 30. So what you remove can remain in a backup for up to 30 days,
-              and is gone after that.
-            </Item>
+          <Section title={m.where_it_is_kept()}>
+            <p className="m-0 mt-2 text-ink-2">{m.on_one_server_in_new_york()}</p>
+            <Item name={m.backups()}>{m.the_database_is_copied_every_night()}</Item>
           </Section>
 
-          <Section title="Your choices">
-            <Item name="Take a copy">
-              <Link to="/settings">Settings</Link>, under Your data, gives you every entry as one
-              file.
+          <Section title={m.your_choices()}>
+            <Item name={m.take_a_copy()}>
+              <Link to="/settings">{m.settings()}</Link>
+              {m.under_your_data_gives_you_every()}
             </Item>
-            <Item name="Remove a title">
-              Removing a title from your catalog removes it from donguri and, with Bluesky, from
-              your account.
+            <Item name={m.remove_a_title()}>{m.removing_a_title_from_your_catalog()}</Item>
+            <Item name={m.delete_your_account()}>
+              <Link to="/settings">{m.settings()}</Link> {m.has_a_button_for_it_your()}
             </Item>
-            <Item name="Delete your account">
-              <Link to="/settings">Settings</Link> has a button for it. Your sign-ins, sessions and
-              catalog are removed from donguri at once. With Bluesky, you choose whether your
-              catalog there goes too. Feedback you sent stays on GitHub.
-            </Item>
-            <Item name="Ask a question">
-              Use Feedback in the app, or open an issue on{" "}
+            <Item name={m.ask_a_question()}>
+              {m.use_feedback_in_the_app_or()}{" "}
               <a
                 href="https://github.com/gusluchetti/donguri/issues"
                 target="_blank"
@@ -171,7 +108,7 @@ function PrivacyPage() {
               >
                 GitHub
               </a>
-              . Both are public.
+              {m.both_are_public()}
             </Item>
           </Section>
         </div>

@@ -6,6 +6,7 @@ import { sharedCardOptions } from "~/features/profile/profile.queries";
 import { cardName, sharePath, sharePicturePath } from "~/features/profile/share";
 import { KindBars } from "~/features/works/components/KindWord";
 import { ogTags, pageTitle } from "~/lib/og";
+import { m } from "~/paraglide/messages";
 
 /** A shared card: a few lines and two graphs of one person's catalog, for anyone with the link. */
 export const Route = createFileRoute("/u/$name")({
@@ -17,12 +18,12 @@ export const Route = createFileRoute("/u/$name")({
   },
   head: ({ loaderData }) => {
     const card = loaderData?.card;
-    if (!card) return { meta: [{ title: pageTitle("Not shared") }] };
+    if (!card) return { meta: [{ title: pageTitle(m.not_shared()) }] };
     const title = pageTitle(cardName(card));
     const description = [
-      card.topGenre && `Top genre: ${card.topGenre}`,
-      card.latest && `Latest done: ${card.latest}`,
-      `Done in ${card.year}: ${card.thisYear}`,
+      card.topGenre && m.top_genre_is({ genre: card.topGenre }),
+      card.latest && m.latest_done_is({ title: card.latest }),
+      m.done_in_is({ year: String(card.year), n: card.thisYear }),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -47,9 +48,9 @@ function SharedCardPage() {
   const { card } = Route.useLoaderData();
   const { auth } = Route.useRouteContext();
   const lines = [
-    ["top genre", card.topGenre ?? "–"],
-    ["latest done", card.latest ?? "–"],
-    [`done in ${card.year}`, card.thisYear],
+    [m.top_genre(), card.topGenre ?? "–"],
+    [m.latest_done(), card.latest ?? "–"],
+    [m.done_in_year({ year: String(card.year) }), card.thisYear],
   ] as const;
   const rated = card.ratings.some((count) => count > 0);
 
@@ -58,7 +59,10 @@ function SharedCardPage() {
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">{cardName(card)}</h1>
         <p className="meta m-0">
-          {[card.handle && `@${card.handle}`, card.since && `on donguri since ${card.since}`]
+          {[
+            card.handle && `@${card.handle}`,
+            card.since && m.since_year({ year: String(card.since) }),
+          ]
             .filter(Boolean)
             .join(" · ")}
         </p>
@@ -72,19 +76,19 @@ function SharedCardPage() {
         </dl>
         <div className="mt-6 grid gap-6 sm:grid-cols-2">
           <section>
-            <h2 className="sh">By kind</h2>
+            <h2 className="sh">{m.by_kind()}</h2>
             <KindBars counts={card.kinds} />
           </section>
           {rated && (
             <section>
-              <h2 className="sh">Ratings</h2>
+              <h2 className="sh">{m.ratings()}</h2>
               <RatingChart counts={card.ratings} />
             </section>
           )}
         </div>
         {!auth && (
           <LinkButton to="/login" variant="primary" className="mt-6">
-            Start your own
+            {m.start_your_own()}
           </LinkButton>
         )}
       </div>

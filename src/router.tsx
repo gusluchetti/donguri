@@ -1,5 +1,6 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import "~/lib/language";
 import { DefaultPendingComponent } from "~/components/DefaultPendingComponent";
 import { setUpPageChange } from "~/lib/page-change";
 import { createQueryClient } from "~/lib/query";

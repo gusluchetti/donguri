@@ -16,6 +16,7 @@ import { filterSearch } from "~/features/works/works.filters";
 import { displayMediaType, genrePair } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
+import { m } from "~/paraglide/messages";
 import { Catalog } from "./-catalog";
 import { Landing } from "./-landing";
 
@@ -50,9 +51,8 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: pageTitle() },
       ...ogTags({
-        title: "donguri — track movies, TV, anime, games, books, manga, comics, music and podcasts",
-        description:
-          "Track movies, TV, anime, games, books, manga, comics, music and podcasts in one catalog. Rate what you have finished and keep a list of what is next.",
+        title: m.donguri_track_movies_tv_anime_games(),
+        description: m.track_movies_tv_anime_games_books_2(),
         path: "/",
       }),
     ],
@@ -67,16 +67,16 @@ function EmptyCatalog() {
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
-        <h1 className="page-title">Your catalog</h1>
-        <p className="m-0 mt-1 mb-3 text-ink-2">
-          Nothing here yet. Search for a title, or add one of these.
-        </p>
+        <h1 className="page-title">{m.your_catalog()}</h1>
+        <p className="m-0 mt-1 mb-3 text-ink-2">{m.nothing_here_yet_search_for_a()}</p>
         <LinkButton to="/search" variant="primary">
-          Search titles
+          {m.search_titles()}
         </LinkButton>
         {known.length > 0 && (
           <section className="mt-4">
-            <SectionHeading end={<Link to="/search">More</Link>}>Well known</SectionHeading>
+            <SectionHeading end={<Link to="/search">{m.more_2()}</Link>}>
+              {m.well_known()}
+            </SectionHeading>
             <div className="wall clip mt-2">
               {known.map((work) => (
                 <div key={work.id} className="min-w-0 pb-3">
@@ -94,7 +94,7 @@ function EmptyCatalog() {
                     disabled={save.isPending}
                     onClick={() => save.mutate({ wikidataId: work.wikidataId, status: "planned" })}
                   >
-                    Add
+                    {m.add()}
                   </Button>
                 </div>
               ))}
@@ -102,11 +102,11 @@ function EmptyCatalog() {
           </section>
         )}
         <section className="mt-6 max-w-[560px]">
-          <SectionHeading>How a catalog works</SectionHeading>
+          <SectionHeading>{m.how_a_catalog_works()}</SectionHeading>
           <ul className="mini mt-1">
-            <li>Add a title from search or from its page.</li>
-            <li>Set its status: planned, started or done.</li>
-            <li>Rate it out of 100, and mark your favorites.</li>
+            <li>{m.add_a_title_from_search_or()}</li>
+            <li>{m.set_its_status_planned_started_or()}</li>
+            <li>{m.rate_it_out_of_100_and()}</li>
           </ul>
         </section>
         <InstallBanner className="mt-6" />

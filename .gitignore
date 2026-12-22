@@ -38,3 +38,6 @@ Thumbs.db
 # Claude Code session files and worktrees
 .claude/
 .vitest/
+
+# What Paraglide keeps between builds
+project.inlang/cache/
