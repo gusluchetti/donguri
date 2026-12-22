@@ -7,7 +7,7 @@ import { SectionHeading } from "~/components/SectionHeading";
 import { Spinner } from "~/components/Spinner";
 import type { EntryView } from "~/features/entries/entries.functions";
 import { entryOptions, trackedIdsOptions } from "~/features/entries/entries.queries";
-import type { WatchedEpisodes } from "~/features/entries/entries.tracking";
+import type { Time, WatchedEpisodes } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { Facts } from "~/features/works/components/Facts";
 import { KindWord } from "~/features/works/components/KindWord";
@@ -26,6 +26,8 @@ import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
 import { Seasons } from "./-episodes";
 import { useTitleLog } from "./-log";
+import { NoteSection } from "./-note";
+import { Times } from "./-times";
 import { TrackingPanel } from "./-tracking";
 
 const rootRoute = getRouteApi("__root__");
@@ -226,77 +228,68 @@ function buildMetaParts(data: Work): Fact[] {
   return parts;
 }
 
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** "Watched S01E02–E05": the episodes of one season watched on one day. A podcast's are heard. */
+function episodesLabel(season: number, episodes: number[], mediaType?: string): string {
+  const first = Math.min(...episodes);
+  const last = Math.max(...episodes);
+  const several = first !== last;
+  if (mediaType === "podcast") {
+    return several ? `Heard episodes ${first}\u2013${last}` : `Heard episode ${first}`;
+  }
+  return `Watched S${two(season)}E${two(first)}${several ? `\u2013E${two(last)}` : ""}`;
+}
+
+type Activity = { date: string; label: string };
+
+/** What was watched, a line for each day and season. */
+function episodeActivity(episodes: WatchedEpisodes, mediaType?: string): Activity[] {
+  const groups = new Map<string, { date: string; season: number; numbers: number[] }>();
+  for (const [season, watched] of Object.entries(episodes)) {
+    for (const [number, date] of Object.entries(watched)) {
+      const key = `${date} ${season}`;
+      const group = groups.get(key) ?? { date, season: Number(season), numbers: [] };
+      group.numbers.push(Number(number));
+      groups.set(key, group);
+    }
+  }
+  return [...groups.values()].map(({ date, season, numbers }) => ({
+    date,
+    label: episodesLabel(season, numbers, mediaType),
+  }));
+}
+
 function buildActivityItems(
-  entry: { createdAt?: Date | null; watchedAt?: string | null },
-  watchedEpisodes?: WatchedEpisodes | null,
-  seasons?: { seasonNumber: number; episodeCount: number | null }[],
+  entry: { createdAt?: Date | null },
+  times: Time[],
   mediaType?: string,
-): { date: string; label: string }[] {
-  const items: { date: string; label: string }[] = [];
-
-  if (watchedEpisodes && seasons) {
-    const dateGroups: Record<string, { season: number; eps: number[] }[]> = {};
-    for (const [sn, eps] of Object.entries(watchedEpisodes)) {
-      for (const [ep, date] of Object.entries(eps)) {
-        if (!dateGroups[date]) dateGroups[date] = [];
-        let group = dateGroups[date].find((g) => g.season === Number(sn));
-        if (!group) {
-          group = { season: Number(sn), eps: [] };
-          dateGroups[date].push(group);
-        }
-        group.eps.push(Number(ep));
-      }
-    }
-    for (const [date, groups] of Object.entries(dateGroups)) {
-      for (const g of groups) {
-        g.eps.sort((a, b) => a - b);
-        const epRange =
-          g.eps.length === 1
-            ? `E${String(g.eps[0]).padStart(2, "0")}`
-            : `E${String(g.eps[0]).padStart(2, "0")}\u2013E${String(g.eps[g.eps.length - 1]).padStart(2, "0")}`;
-        // A podcast's episodes are one run, and heard.
-        const first = g.eps[0];
-        const last = g.eps[g.eps.length - 1];
-        items.push({
-          date,
-          label:
-            mediaType === "podcast"
-              ? `Heard episode${first === last ? ` ${first}` : `s ${first}\u2013${last}`}`
-              : `Watched S${String(g.season).padStart(2, "0")}${epRange}`,
-        });
-      }
-    }
-  }
-
-  if (entry.watchedAt) {
-    items.push({ date: entry.watchedAt, label: mediaType === "movie" ? "Watched" : "Done" });
-  }
-
+): Activity[] {
+  const items = times.flatMap(({ startedOn, finishedOn, episodes }) => [
+    ...episodeActivity(episodes ?? {}, mediaType),
+    ...(startedOn ? [{ date: startedOn, label: "Started" }] : []),
+    ...(finishedOn
+      ? [{ date: finishedOn, label: mediaType === "movie" ? "Watched" : "Done" }]
+      : []),
+  ]);
   if (entry.createdAt) {
-    items.push({
-      date: new Date(entry.createdAt).toISOString().slice(0, 10),
-      label: "Added",
-    });
+    items.push({ date: new Date(entry.createdAt).toISOString().slice(0, 10), label: "Added" });
   }
-
-  items.sort((a, b) => b.date.localeCompare(a.date));
-  return items.slice(0, 10);
+  return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 }
 
 function ActivityTimeline({
   entry,
-  watchedEpisodes,
-  seasons,
+  times,
   mediaType,
 }: {
-  entry: { createdAt?: Date | null; watchedAt?: string | null };
-  watchedEpisodes?: WatchedEpisodes | null;
-  seasons?: { seasonNumber: number; episodeCount: number | null }[];
+  entry: { createdAt?: Date | null };
+  times: Time[];
   mediaType?: string;
 }) {
   const visible = useMemo(
-    () => buildActivityItems(entry, watchedEpisodes, seasons, mediaType),
-    [entry, watchedEpisodes, seasons, mediaType],
+    () => buildActivityItems(entry, times, mediaType),
+    [entry, times, mediaType],
   );
 
   if (visible.length === 0) return null;
@@ -432,16 +425,26 @@ function WorkPage({
                   <p className="meta m-0 py-2">No episode list yet.</p>
                 </section>
               )}
+              {/* A title done once at one go has its day in the band above. */}
+              {auth && log.status && log.times.length > (log.oneSitting ? 1 : 0) && (
+                <Times times={log.times} oneSitting={log.oneSitting} onChange={log.changeTimes} />
+              )}
               {auth && log.status && (
                 <ActivityTimeline
                   entry={entryQuery.data ?? {}}
-                  watchedEpisodes={log.watched}
-                  seasons={hasSeasons ? data.seasons : undefined}
+                  times={log.times}
                   mediaType={data.mediaType}
                 />
               )}
             </div>
             <div>
+              {auth && log.status && entryQuery.data && (
+                <NoteSection
+                  wikidataId={wikidataId}
+                  entry={entryQuery.data}
+                  canPublish={!!auth.did}
+                />
+              )}
               <RelatedSections
                 related={data.related}
                 currentId={data.wikidataId}

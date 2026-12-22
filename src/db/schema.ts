@@ -16,7 +16,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { ulid } from "ulid";
-import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/entries/entries.tracking";
+import type { Time } from "~/features/entries/entries.tracking";
 
 export const users = pgTable("users", {
   id: text("id")
@@ -644,14 +644,26 @@ export const entries = pgTable(
     /** 0–100. */
     rating: integer("rating"),
     isFavorite: boolean("is_favorite").notNull().default(false),
-    replayCount: integer("replay_count").notNull().default(0),
-    /** The day the user says they watched it. */
-    watchedOn: date("watched_on"),
-    /** Series: which episodes were watched and when, per season; see entries.tracking.ts. */
-    watchedEpisodes: jsonb("watched_episodes").$type<WatchedEpisodes | RunWatchedEpisodes>(),
-    /** Series without episode-level data: how many episodes in. */
+    /**
+     * Each time through the title, oldest first: its days, its rating, its episodes. Written
+     * only through `saveEntry`, which keeps `rating` the newest rating in here.
+     */
+    times: jsonb("times").$type<Time[]>().notNull().default(sql`'[]'::jsonb`),
+    /**
+     * A private note. `notePublic` puts it, as a review, in the person's own AT Protocol
+     * account, where anyone can read it; it never goes there otherwise. Null is a title that
+     * never had one, "" one whose note was removed (see `syncReviewsWithPds`).
+     */
+    note: text("note"),
+    noteSpoilers: boolean("note_spoilers").notNull().default(false),
+    notePublic: boolean("note_public").notNull().default(false),
+    /** Comics, manga and light novels: how many volumes in. */
     episodeProgress: integer("episode_progress"),
-    /** When the entry first became "done". */
+    /** Replaced by `times`. The version before reads them; the next migration drops them. */
+    replayCount: integer("replay_count").notNull().default(0),
+    watchedOn: date("watched_on"),
+    watchedEpisodes: jsonb("watched_episodes"),
+    /** When the entry first became "done"; kept while it is gone through again. */
     completedAt: timestamp("completed_at"),
     /** AT Protocol users: when this row was last written to their PDS. Null = not yet. */
     syncedAt: timestamp("synced_at"),

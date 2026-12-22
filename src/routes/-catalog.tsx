@@ -15,17 +15,16 @@ import {
   entryType,
 } from "~/features/entries/components/EntryTitleCell";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
-import { useLogNextEpisode } from "~/features/entries/entries.mutations";
+import { useGoAgain, useLogNextEpisode } from "~/features/entries/entries.mutations";
 import {
   countWatchedEpisodes,
-  currentRunWatched,
+  currentEpisodes,
   lastEpisode,
-  normalizeRuns,
-  replayCountLabel,
   STATUS_LABELS,
   STATUS_ORDER,
   type StatusValue,
   TAG_LABELS,
+  timesDoneLabel,
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { lengthOf, mediaTypeLabel } from "~/features/works/works.format";
@@ -60,7 +59,7 @@ function progressOf(item: CatalogEntry) {
     item.seasons?.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
   const total = fromFeed || item.episodeCount;
   if (!total) return null;
-  const watched = currentRunWatched(normalizeRuns(item.watchedEpisodes), item.replayCount);
+  const watched = currentEpisodes(item.times);
   const last = lastEpisode(watched);
   const at = last
     ? item.mediaType === "podcast"
@@ -73,7 +72,7 @@ function progressOf(item: CatalogEntry) {
 /** What marks a done title beyond its rating: "100%", "Done 3 times". */
 function marksOf(item: CatalogEntry): string {
   const tag = item.tags.at(-1);
-  return [tag && TAG_LABELS[tag], replayCountLabel(item.replayCount)].filter(Boolean).join(" · ");
+  return [tag && TAG_LABELS[tag], timesDoneLabel(item.times)].filter(Boolean).join(" · ");
 }
 
 /** Your catalog: what you have started, with its next step, then what is planned and done. */
@@ -285,6 +284,8 @@ function Going({ items }: { items: CatalogEntry[] }) {
 
 /** Planned, done or archived titles as a table: what each is, when you last touched it, your rating. A narrow screen keeps the first columns. */
 function EntriesTable({ items }: { items: CatalogEntry[] }) {
+  const goAgain = useGoAgain();
+  const anyDone = items.some((item) => item.status === "done");
   return (
     <table className="rt tight">
       <thead>
@@ -298,6 +299,11 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
           <th className="max-sm:hidden">Marks</th>
           <th className="max-sm:hidden">Last logged</th>
           <th className="num">Rating</th>
+          {anyDone && (
+            <th className="max-md:hidden">
+              <span className="sr-only">Again</span>
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -318,6 +324,19 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
             <td className="num">
               <b className="text-ink">{item.rating}</b>
             </td>
+            {anyDone && (
+              <td className="act max-md:hidden">
+                {item.status === "done" && (
+                  <Button
+                    size="small"
+                    disabled={goAgain.isPending}
+                    onClick={() => goAgain.mutate(item.workWikidataId)}
+                  >
+                    Again
+                  </Button>
+                )}
+              </td>
+            )}
           </tr>
         ))}
       </tbody>

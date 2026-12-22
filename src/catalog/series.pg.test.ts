@@ -190,17 +190,18 @@ describe("episode progress on an entry", () => {
     await saveEntry(db, userId, {
       wikidataId: SERIES,
       status: "started",
-      watchedEpisodes: watched,
+      times: [{ done: false, episodes: watched }],
       episodeProgress: 2,
     });
     expect(await getEntry(db, userId, SERIES)).toMatchObject({
-      watchedEpisodes: watched,
+      times: [{ done: false, episodes: watched }],
       episodeProgress: 2,
     });
 
-    await saveEntry(db, userId, { wikidataId: SERIES, status: "started", watchedEpisodes: {} });
+    const none = [{ done: false, episodes: {} }];
+    await saveEntry(db, userId, { wikidataId: SERIES, status: "started", times: none });
     expect(await getEntry(db, userId, SERIES)).toMatchObject({
-      watchedEpisodes: {},
+      times: none,
       episodeProgress: null,
     });
     expect((await db.select().from(entries).where(eq(entries.userId, userId))).length).toBe(1);

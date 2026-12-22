@@ -40,7 +40,7 @@ function PrivacyPage() {
           donguri keeps what it needs to show you your catalog. There are no ad networks and no
           tracking, and nothing here is sold or handed to anyone.
         </p>
-        <p className="meta m-0 mt-1">Last changed 2026-12-17</p>
+        <p className="meta m-0 mt-1">Last changed 2026-12-22</p>
 
         <div className="split">
           <Section title="What is kept">
@@ -55,9 +55,8 @@ function PrivacyPage() {
               used. A session ends when you sign out, or after 30 days without a visit.
             </Item>
             <Item name="Your catalog">
-              For each title: its status, marks, rating, whether it is a favorite, the dates you
-              gave, the episodes you watched, and how many times you have done it again. This is
-              what the app is for.
+              For each title: its status, marks, whether it is a favorite, your note, and each time
+              through it, with its dates, rating and episodes. This is what the app is for.
             </Item>
             <Item name="With Bluesky">
               The permission your account gave donguri to write your catalog there. It is removed
@@ -71,6 +70,10 @@ function PrivacyPage() {
               marks, rating, dates and watched episodes. Like your posts there, it is public: anyone
               can read it with your handle. It stays there when you disconnect Bluesky. If you would
               rather keep your catalog to yourself, sign in with Google or GitHub.
+            </Item>
+            <Item name="Your notes">
+              Only you, unless you make one public. With Bluesky, a public note is written to your
+              account as a review, and removed from there when you make it private again.
             </Item>
             <Item name="Signed in with Google or GitHub">
               Your catalog is only on donguri. Nobody else can see it.

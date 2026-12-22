@@ -60,11 +60,7 @@ export const finishWelcome = createServerFn({ method: "POST" })
     let added = 0;
     for (const wikidataId of new Set(data.picks)) {
       if (wikidataId in tracked || !(await workFor(db, wikidataId))) continue;
-      const entry = await saveEntry(db, userId, {
-        wikidataId,
-        status: "done",
-        watchedEpisodes: {},
-      });
+      const entry = await saveEntry(db, userId, { wikidataId, status: "done" });
       await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
       added++;
     }

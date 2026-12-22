@@ -34,32 +34,27 @@
           },
           "rating": {
             "type": "integer",
-            "description": "The person's rating, from 0 to 100.",
+            "description": "The person's rating, from 0 to 100: the newest one given in times.",
             "minimum": 0,
             "maximum": 100
           },
           "episodeProgress": {
             "type": "integer",
-            "description": "How many episodes in, for a series with no list of episodes.",
+            "description": "How many volumes in, for a title counted in volumes.",
             "minimum": 0
           },
           "isFavorite": {
             "type": "boolean",
             "description": "Whether this is a favorite."
           },
-          "replayCount": {
-            "type": "integer",
-            "description": "How many times it was done again after the first.",
-            "minimum": 0
-          },
-          "watchedEpisodes": {
-            "type": "unknown",
-            "description": "Episodes watched and the day each was watched. Either a map of season number to a map of episode number to a day (YYYY-MM-DD), or, for a series started again, an object with one such map per time through: { runs: [map, map] }. This shape will change when each time through becomes a list of its own."
-          },
-          "watchedAt": {
-            "type": "string",
-            "description": "The day the person says they watched or played it (YYYY-MM-DD).",
-            "maxLength": 10
+          "times": {
+            "type": "array",
+            "description": "Each time through the title, oldest first. Records written before 2026-12-22 hold replayCount, watchedAt and watchedEpisodes in its place.",
+            "items": {
+              "type": "ref",
+              "ref": "#time"
+            },
+            "maxLength": 100
           },
           "title": {
             "type": "string",
@@ -100,8 +95,66 @@
           "completedAt": {
             "type": "string",
             "format": "datetime",
-            "description": "When the entry first became done. Absent while it is not done, and from records written before 2026-12-16."
+            "description": "When the entry first became done. Absent if it never was, and from records written before 2026-12-16."
           }
+        }
+      }
+    },
+    "time": {
+      "type": "object",
+      "description": "One time through a title.",
+      "required": ["done"],
+      "properties": {
+        "done": {
+          "type": "boolean",
+          "description": "Gone through to the end. Only the last time can be open."
+        },
+        "startedOn": {
+          "type": "string",
+          "description": "The day it was started (YYYY-MM-DD), where known.",
+          "maxLength": 10
+        },
+        "finishedOn": {
+          "type": "string",
+          "description": "The day it was done (YYYY-MM-DD), where known.",
+          "maxLength": 10
+        },
+        "rating": {
+          "type": "integer",
+          "description": "The rating given this time, from 0 to 100.",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "episodes": {
+          "type": "array",
+          "description": "The episodes watched this time, for a series or a podcast.",
+          "items": {
+            "type": "ref",
+            "ref": "#episode"
+          },
+          "maxLength": 20000
+        }
+      }
+    },
+    "episode": {
+      "type": "object",
+      "description": "One episode watched.",
+      "required": ["season", "number", "watchedOn"],
+      "properties": {
+        "season": {
+          "type": "integer",
+          "description": "The season's number; 0 for specials, 1 for a podcast.",
+          "minimum": 0
+        },
+        "number": {
+          "type": "integer",
+          "description": "The episode's number in its season.",
+          "minimum": 0
+        },
+        "watchedOn": {
+          "type": "string",
+          "description": "The day it was watched (YYYY-MM-DD).",
+          "maxLength": 30
         }
       }
     }

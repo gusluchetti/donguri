@@ -5,12 +5,18 @@
  *         so the file reads the same as what is in the person's own repository
  *   CSV   one row per entry, for a spreadsheet
  *
- * Both hold the same things. An entry whose title is not in the catalog (yet) is in the file
+ * Both hold the same things, notes included, which the records do not (a note is private). An entry whose title is not in the catalog (yet) is in the file
  * too, without a title: it is still theirs.
  */
 import type { Entry, Work } from "~/db/schema";
 import { COLLECTION, toRecord } from "./entries.pds";
-import { countWatchedEpisodes, normalizeRuns, STATUS_LABELS, TAG_LABELS } from "./entries.tracking";
+import {
+  countWatchedEpisodes,
+  currentEpisodes,
+  STATUS_LABELS,
+  TAG_LABELS,
+  timesDone,
+} from "./entries.tracking";
 
 export const EXPORT_FORMATS = ["csv", "json"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
@@ -31,6 +37,16 @@ export function exportJson(rows: ExportRow[], at: Date): string {
     exportedAt: at.toISOString(),
     collection: COLLECTION,
     records: rows.map(({ entry, work }) => toRecord(entry, work)),
+    notes: rows.flatMap(({ entry }) =>
+      entry.note
+        ? {
+            mediaRef: entry.wikidataId,
+            text: entry.note,
+            spoilers: entry.noteSpoilers,
+            public: entry.notePublic,
+          }
+        : [],
+    ),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -52,10 +68,9 @@ const moment = (date: Date): string => date.toISOString().slice(0, 19).replace("
 
 /** How many episodes in: the current time through where episodes are kept, else the count. */
 function episodesWatched({ entry }: ExportRow): number | null {
-  if (entry.watchedEpisodes) {
-    return countWatchedEpisodes(normalizeRuns(entry.watchedEpisodes).runs.at(-1));
-  }
-  return entry.episodeProgress;
+  return entry.times.at(-1)?.episodes
+    ? countWatchedEpisodes(currentEpisodes(entry.times))
+    : entry.episodeProgress;
 }
 
 const COLUMNS: [string, (row: ExportRow) => string | number | null][] = [
@@ -67,9 +82,10 @@ const COLUMNS: [string, (row: ExportRow) => string | number | null][] = [
   ["Marks", ({ entry }) => entry.tags.map((tag) => TAG_LABELS[tag]).join(", ") || null],
   ["Rating (0 to 100)", ({ entry }) => entry.rating],
   ["Favorite", ({ entry }) => (entry.isFavorite ? "yes" : null)],
-  ["Times done again", ({ entry }) => entry.replayCount || null],
-  ["Watched on", ({ entry }) => entry.watchedOn],
+  ["Times done", ({ entry }) => timesDone(entry.times) || null],
+  ["Done on", ({ entry }) => entry.times.flatMap((t) => t.finishedOn ?? []).join(", ") || null],
   ["Episodes watched", episodesWatched],
+  ["Note", ({ entry }) => entry.note || null],
   ["Added (UTC)", ({ entry }) => moment(entry.createdAt)],
   ["First done (UTC)", ({ entry }) => (entry.completedAt ? moment(entry.completedAt) : null)],
   ["Changed (UTC)", ({ entry }) => moment(entry.updatedAt)],

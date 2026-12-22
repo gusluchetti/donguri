@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import type { Entry, Work } from "~/db/schema";
 import {
   COLLECTION,
-  deleteAllEntryRecords,
+  deleteAllRecords,
   type EntryRecord,
   fromRecord,
-  hasOldNames,
+  isOldShape,
   recordDates,
   syncAction,
   toRecord,
@@ -21,10 +21,14 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   tags: [],
   rating: 90,
   isFavorite: true,
-  replayCount: 2,
-  watchedOn: "2024-03-02",
-  watchedEpisodes: null,
+  times: [{ done: true }, { done: true, finishedOn: "2024-03-02", rating: 90 }],
+  note: null,
+  noteSpoilers: false,
+  notePublic: false,
   episodeProgress: null,
+  replayCount: 0,
+  watchedOn: null,
+  watchedEpisodes: null,
   completedAt: at("2024-03-02T20:00:00Z"),
   syncedAt: null,
   createdAt: at("2024-03-01T10:00:00Z"),
@@ -78,8 +82,7 @@ describe("toRecord", () => {
       status: "done",
       rating: 90,
       isFavorite: true,
-      replayCount: 2,
-      watchedAt: "2024-03-02",
+      times: [{ done: true }, { done: true, finishedOn: "2024-03-02", rating: 90 }],
       title: "The Godfather",
       mediaType: "movie",
       createdAt: "2024-03-01T10:00:00.000Z",
@@ -94,27 +97,41 @@ describe("toRecord", () => {
       episodeProgress: 1,
       rating: 50,
       watchedAt: "2020-01-01",
+      replayCount: 0,
+      fromAnotherApp: "kept",
     });
-    const record = toRecord(entry({ rating: null, watchedOn: null }), null, previous);
-    expect(record.watchedEpisodes).toEqual({ 1: { 1: "2020-01-01" } });
+    const record = toRecord(entry({ rating: null, times: [{ done: true }] }), null, previous);
+    // Nothing is known here of the episodes: what the record says of them moves to its new place.
+    expect(record.times).toEqual([
+      { done: true, episodes: [{ season: 1, number: 1, watchedOn: "2020-01-01" }] },
+    ]);
+    expect(record.fromAnotherApp).toBe("kept");
     expect(record.episodeProgress).toBe(1);
     expect(record.createdAt).toBe("2020-01-01T00:00:00.000Z");
-    expect(record).not.toHaveProperty("rating");
-    expect(record).not.toHaveProperty("watchedAt");
+    for (const gone of ["rating", "watchedAt", "watchedEpisodes", "replayCount"]) {
+      expect(record).not.toHaveProperty(gone);
+    }
   });
 
   it("writes episode data, and clears it only when the entry says none were watched", () => {
-    const previous = remote({ watchedEpisodes: { 1: { 1: "2020-01-01" } }, episodeProgress: 1 });
-    const watched = { 1: { 1: "2020-01-01", 2: "2020-01-02" } };
-    const written = toRecord(
-      entry({ watchedEpisodes: watched, episodeProgress: 2 }),
-      null,
-      previous,
-    );
-    expect(written).toMatchObject({ watchedEpisodes: watched, episodeProgress: 2 });
-    expect(toRecord(entry({ watchedEpisodes: {} }), null, previous)).not.toHaveProperty(
-      "watchedEpisodes",
-    );
+    const episodes = { 1: { 1: "2020-01-01", 2: "2020-01-02" } };
+    const written = toRecord(entry({ times: [{ done: false, episodes }] }), null);
+    expect(written.times).toEqual([
+      {
+        done: false,
+        episodes: [
+          { season: 1, number: 1, watchedOn: "2020-01-01" },
+          { season: 1, number: 2, watchedOn: "2020-01-02" },
+        ],
+      },
+    ]);
+    const cleared = entry({ times: [{ done: false, episodes: {} }] });
+    expect(toRecord(cleared, null, written).times).toEqual([{ done: false }]);
+  });
+
+  it("never holds the note, public or not", () => {
+    const noted = entry({ note: "For my eyes", notePublic: true });
+    expect(JSON.stringify(toRecord(noted, work))).not.toContain("For my eyes");
   });
 
   it("writes tags only when the entry has some", () => {
@@ -139,9 +156,7 @@ describe("fromRecord", () => {
       tags: [],
       rating: 80,
       isFavorite: true,
-      replayCount: 0,
-      watchedOn: null,
-      watchedEpisodes: null,
+      times: [{ done: false, rating: 80 }],
       episodeProgress: null,
     });
   });
@@ -169,17 +184,36 @@ describe("fromRecord", () => {
     expect(fromRecord(remote({ tags: "finished" }))?.tags).toEqual([]);
   });
 
+  it("reads back what it wrote", () => {
+    const times = [
+      { done: true, startedOn: "2019-01-01", finishedOn: "2019-02-01", rating: 70 },
+      { done: false, episodes: { "1": { "1": "2020-01-01", "2": "2020-01-02" } } },
+    ];
+    expect(fromRecord(toRecord(entry({ times }), null))?.times).toEqual(times);
+  });
+
   it("reads episode data in either of v1's shapes and ignores anything else", () => {
     const season = { "1": { "1": "2020-01-01", "2": "2020-01-02" } };
-    expect(fromRecord(remote({ watchedEpisodes: season, episodeProgress: 2 }))).toMatchObject({
-      watchedEpisodes: season,
-      episodeProgress: 2,
-    });
-    expect(
-      fromRecord(remote({ watchedEpisodes: { runs: [season, {}] } }))?.watchedEpisodes,
-    ).toEqual({ runs: [season, {}] });
-    expect(fromRecord(remote({ watchedEpisodes: "all of them" }))?.watchedEpisodes).toBeNull();
-    expect(fromRecord(remote({ watchedEpisodes: { one: { a: 1 } } }))?.watchedEpisodes).toBeNull();
+    const read = (watchedEpisodes: unknown) => fromRecord(remote({ watchedEpisodes }))?.times;
+    expect(read(season)).toEqual([{ done: true, episodes: season }]);
+    expect(read({ runs: [season, {}] })).toEqual([
+      { done: true, episodes: season },
+      { done: true, episodes: {} },
+    ]);
+    expect(read("all of them")).toEqual([{ done: true }]);
+    expect(read({ one: { a: 1 } })).toEqual([{ done: true }]);
+  });
+
+  it("drops what is not a time, a day or a rating", () => {
+    const times = [
+      "twice",
+      { done: "yes", finishedOn: "spring", rating: 900, episodes: [{ season: "one" }, null] },
+      { done: true, finishedOn: "2020-01-01", mood: "good" },
+    ];
+    expect(fromRecord(remote({ times }))?.times).toEqual([
+      { done: false, episodes: {} },
+      { done: true, finishedOn: "2020-01-01" },
+    ]);
   });
 
   it("rejects records it cannot store and drops out-of-range ratings", () => {
@@ -189,15 +223,15 @@ describe("fromRecord", () => {
   });
 });
 
-describe("deleteAllEntryRecords", () => {
+describe("deleteAllRecords", () => {
   /** A repository holding `count` entry records, behind the two calls the delete uses. */
   const repository = (count: number, deletes = true) => {
-    const kept = new Set(Array.from({ length: count }, (_, i) => `Q${i + 1}`));
+    const kept = new Set<string>(Array.from({ length: count }, (_, i) => `Q${i + 1}`));
     const requests: { collection: string; rkeys: string[] }[] = [];
     const repo = {
-      listRecords: async ({ limit }: { limit: number }) => ({
+      listRecords: async ({ limit, collection }: { limit: number; collection: string }) => ({
         data: {
-          records: [...kept].slice(0, limit).map((rkey) => ({
+          records: (collection === COLLECTION ? [...kept] : []).slice(0, limit).map((rkey) => ({
             uri: `at://did:plc:ann/${COLLECTION}/${rkey}`,
           })),
         },
@@ -217,7 +251,7 @@ describe("deleteAllEntryRecords", () => {
 
   it("removes every record, a hundred at a time, and only from our collection", async () => {
     const { agent, kept, requests } = repository(250);
-    expect(await deleteAllEntryRecords(agent, "did:plc:ann")).toBe(250);
+    expect(await deleteAllRecords(agent, "did:plc:ann")).toBe(250);
     expect(kept.size).toBe(0);
     expect(requests.map((r) => r.rkeys.length)).toEqual([100, 100, 50]);
     expect(new Set(requests.map((r) => r.collection))).toEqual(new Set([COLLECTION]));
@@ -225,13 +259,13 @@ describe("deleteAllEntryRecords", () => {
 
   it("does nothing where there is nothing", async () => {
     const { agent, requests } = repository(0);
-    expect(await deleteAllEntryRecords(agent, "did:plc:ann")).toBe(0);
+    expect(await deleteAllRecords(agent, "did:plc:ann")).toBe(0);
     expect(requests).toEqual([]);
   });
 
   it("stops, and says so, if the server keeps the records", async () => {
     const { agent } = repository(3, false);
-    await expect(deleteAllEntryRecords(agent, "did:plc:ann")).rejects.toThrow();
+    await expect(deleteAllRecords(agent, "did:plc:ann")).rejects.toThrow();
   });
 });
 
@@ -257,12 +291,13 @@ describe("the moments a record carries", () => {
     });
   });
 
-  it("knows a record under a status name from before the four statuses", () => {
+  it("knows a record in an older shape", () => {
     const record = toRecord(entry(), null);
-    expect(hasOldNames(record)).toBe(false);
-    expect(hasOldNames({ ...record, status: "completed" })).toBe(true);
-    expect(hasOldNames({ ...record, status: "in_progress" })).toBe(true);
+    expect(isOldShape(record)).toBe(false);
+    expect(isOldShape({ ...record, status: "completed" })).toBe(true);
+    expect(isOldShape({ ...record, status: "in_progress" })).toBe(true);
+    expect(isOldShape({ ...record, watchedAt: "2020-01-01" })).toBe(true);
     // Not ours to rename: a status this app has never written.
-    expect(hasOldNames({ ...record, status: "someday" })).toBe(false);
+    expect(isOldShape({ ...record, status: "someday" })).toBe(false);
   });
 });

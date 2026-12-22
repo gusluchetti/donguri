@@ -41,44 +41,178 @@ export function toggleTag(tags: readonly TagValue[], tag: TagValue): TagValue[] 
   return TAG_ORDER.filter((t) => on.has(t));
 }
 
-/** "Done 3 times", for a title gone through more than once. */
-export function replayCountLabel(count: number): string | null {
-  return count > 0 ? `Done ${count + 1} times` : null;
-}
-
+/** Season number, to episode number, to the day it was watched. */
 export type WatchedEpisodes = Record<string, Record<string, string>>;
-export type RunWatchedEpisodes = { runs: WatchedEpisodes[] };
 
-/** Normalize raw DB value into runs shape. Flat → single-run wrapper. */
-export function normalizeRuns(
-  raw: WatchedEpisodes | RunWatchedEpisodes | null | undefined,
-): RunWatchedEpisodes {
-  if (!raw) return { runs: [{}] };
-  if ("runs" in raw && Array.isArray((raw as RunWatchedEpisodes).runs))
-    return raw as RunWatchedEpisodes;
-  return { runs: [raw as WatchedEpisodes] };
+/**
+ * One time through a title. An entry keeps a list of them, oldest first; the last is the one
+ * under way, or the latest finished. A day not known is left out.
+ */
+export interface Time {
+  /** Gone through to the end. Only the last time can be open. */
+  done: boolean;
+  startedOn?: string;
+  finishedOn?: string;
+  /** 0 to 100. The title's rating is the newest of these. */
+  rating?: number;
+  /** Series and podcasts. Left out means nothing is known; `{}` means none watched. */
+  episodes?: WatchedEpisodes;
 }
 
-/** Get watched data for a specific run index. */
-export function currentRunWatched(
-  normalized: RunWatchedEpisodes,
-  runIndex: number,
-): WatchedEpisodes {
-  return normalized.runs[runIndex] ?? {};
+/** A time with its fields in one order and nothing empty in it, so two can be compared as text. */
+export function tidyTime(time: Time): Time {
+  const tidy: Time = { done: time.done };
+  if (time.startedOn) tidy.startedOn = time.startedOn;
+  if (time.finishedOn && time.done) tidy.finishedOn = time.finishedOn;
+  if (time.rating != null) tidy.rating = time.rating;
+  if (time.episodes) tidy.episodes = time.episodes;
+  return tidy;
 }
 
-/** For saving: if only 1 run, return flat for backwards compat. Otherwise return runs shape. */
-export function flattenForSave(
-  normalized: RunWatchedEpisodes,
-): WatchedEpisodes | RunWatchedEpisodes {
-  if (normalized.runs.length <= 1) return normalized.runs[0] ?? {};
-  // Prune trailing empty runs
-  const pruned = [...normalized.runs];
-  while (pruned.length > 1 && Object.keys(pruned[pruned.length - 1]).length === 0) {
-    pruned.pop();
+/** Whether two lists say the same. "No episodes watched" and "nothing known" read alike here. */
+export function sameTimes(a: readonly Time[], b: readonly Time[]): boolean {
+  const text = (times: readonly Time[]) =>
+    JSON.stringify(
+      times.map((time) => {
+        const tidy = tidyTime(time);
+        if (countWatchedEpisodes(tidy.episodes) === 0) delete tidy.episodes;
+        return tidy;
+      }),
+    );
+  return text(a) === text(b);
+}
+
+export const timesDone = (times: readonly Time[]): number =>
+  times.filter((time) => time.done).length;
+
+/** The episodes watched this time through. */
+export const currentEpisodes = (times: readonly Time[]): WatchedEpisodes =>
+  times.at(-1)?.episodes ?? {};
+
+/** Change the last time through; the first change to a title with none starts one. */
+export function changeCurrent(times: readonly Time[], change: Partial<Time>): Time[] {
+  const last = times.at(-1) ?? { done: false };
+  return [...times.slice(0, -1), tidyTime({ ...last, ...change })];
+}
+
+/** The newest rating given: the title's rating. Null when no time has one. */
+export const newestRating = (times: readonly Time[]): number | null =>
+  times.filter((time) => time.rating != null).at(-1)?.rating ?? null;
+
+/** A title taken in at one go: a movie, an album, a book that is not counted in volumes. */
+export function isOneSitting(mediaType: string | null, volumeCount?: number | null): boolean {
+  if (mediaType === "book") return (volumeCount ?? 0) < 2;
+  return mediaType === "movie" || mediaType === "album";
+}
+
+/**
+ * The times through after the status is set by hand. Setting it corrects the time under way
+ * (done back to started opens it again); going through a title again is `again`.
+ *
+ * A day is filled in only for a title that was already in the catalog: one added as done was
+ * often seen years ago.
+ */
+export function timesAfterStatus(
+  times: readonly Time[],
+  from: string | null,
+  to: string,
+  today: string,
+): Time[] {
+  if (from === to) return [...times];
+  const last = times.at(-1);
+  const onDay = from ? today : undefined;
+  if (to === "started") {
+    if (!last || (last.done && from !== "done")) {
+      return [...times, tidyTime({ done: false, startedOn: onDay })];
+    }
+    return changeCurrent(times, { done: false, finishedOn: undefined });
   }
-  if (pruned.length <= 1) return pruned[0] ?? {};
-  return { runs: pruned };
+  if (to === "done") {
+    if (last && !last.done) return changeCurrent(times, { done: true, finishedOn: onDay });
+    if (!last || from === "planned") {
+      return [...times, tidyTime({ done: true, finishedOn: onDay })];
+    }
+    return [...times];
+  }
+  // Planned after all: a time that was opened and holds nothing is taken back.
+  const bare = last && !last.done && last.rating == null && !countWatchedEpisodes(last.episodes);
+  return to === "planned" && bare ? times.slice(0, -1) : [...times];
+}
+
+/**
+ * Going through a done title once more. One taken in at one go is done again there and then;
+ * any other is started again, and done when that time through is.
+ */
+export function again(
+  times: readonly Time[],
+  oneSitting: boolean,
+  today: string,
+): { status: "started" | "done"; times: Time[] } {
+  return oneSitting
+    ? { status: "done", times: [...times, { done: true, finishedOn: today }] }
+    : { status: "started", times: [...times, { done: false, startedOn: today }] };
+}
+
+/** "Done 3 times", for a title gone through more than once. */
+export function timesDoneLabel(times: readonly Time[]): string | null {
+  const count = timesDone(times);
+  return count > 1 ? `Done ${count} times` : null;
+}
+
+/**
+ * When the title was done, oldest first, where the day is known: "2019", "2023", and a day of
+ * the last weeks in words. Nothing for a title done once: its day has its own place.
+ */
+export function timesHistory(times: readonly Time[], today: string): string[] {
+  if (timesDone(times) < 2) return [];
+  return times.flatMap(({ finishedOn }) => {
+    if (!finishedOn) return [];
+    const days = (Date.parse(today) - Date.parse(finishedOn)) / 86_400_000;
+    if (days < 1) return ["today"];
+    if (days < 7) return ["this week"];
+    return [finishedOn.slice(0, 4)];
+  });
+}
+
+/** How an entry was kept before 2026-12-22: a count, one day, and episodes in one of two shapes. */
+export interface OldTimes {
+  status: string;
+  rating?: number | null;
+  replayCount?: number | null;
+  watchedOn?: string | null;
+  watchedEpisodes?: WatchedEpisodes | { runs: WatchedEpisodes[] } | null;
+}
+
+/** The list of times an old entry or record stands for. Migration 0048 does the same in SQL. */
+export function timesFromOld(old: OldTimes): Time[] {
+  const raw = old.watchedEpisodes;
+  const runs = !raw
+    ? []
+    : Array.isArray((raw as { runs?: unknown }).runs)
+      ? (raw as { runs: WatchedEpisodes[] }).runs
+      : [raw as WatchedEpisodes];
+  const more = old.replayCount ?? 0;
+  const filled = runs.filter((run) => countWatchedEpisodes(run) > 0).length;
+  // A planned title has been gone through only if something says so.
+  const planned = old.status === "planned";
+  const count = planned
+    ? Math.max(more && more + 1, filled, old.watchedOn ? 1 : 0)
+    : Math.max(more + 1, runs.length);
+  return Array.from({ length: count }, (_, i) => {
+    const last = i === count - 1;
+    const day = last ? (old.watchedOn ?? undefined) : undefined;
+    const started = old.status === "started";
+    const holds = planned ? countWatchedEpisodes(runs[i]) > 0 : true;
+    const done = old.status === "done" || !last || !holds || (!!day && !started);
+    return tidyTime({
+      done,
+      // A day given for a title still under way is as close to its start as is known.
+      startedOn: done ? undefined : day,
+      finishedOn: day,
+      rating: last ? (old.rating ?? undefined) : undefined,
+      episodes: runs[i],
+    });
+  });
 }
 
 export function todayISO(): string {
@@ -173,40 +307,44 @@ export function lastEpisode(
 }
 
 /**
- * What logging the next episode changes on an entry: the episode is marked in the run being
- * watched, and the title is done once that was the last one. Null when nothing is left to watch.
+ * What logging the next episode changes on an entry: the episode is marked in the time under
+ * way, and the title is done once that was the last one. Null when nothing is left to watch.
  */
 export function logNextEpisode(
-  entry: {
-    replayCount: number;
-    watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes | null;
-  },
+  entry: { times: readonly Time[] },
   seasons: readonly { seasonNumber: number; episodeCount: number | null }[],
   date: string,
-): { status: "started" | "done"; watchedEpisodes: WatchedEpisodes | RunWatchedEpisodes } | null {
-  const runs = [...normalizeRuns(entry.watchedEpisodes).runs];
-  while (runs.length <= entry.replayCount) runs.push({});
-  const next = nextEpisode(seasons, runs[entry.replayCount]);
+): { status: StatusValue; times: Time[] } | null {
+  const before = currentEpisodes(entry.times);
+  const next = nextEpisode(seasons, before);
   if (!next) return null;
-  runs[entry.replayCount] = markEpisode(runs[entry.replayCount], next.season, next.episode, date);
-  const total = seasons.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
-  return {
-    status: countWatchedEpisodes(runs[entry.replayCount]) >= total ? "done" : "started",
-    watchedEpisodes: flattenForSave({ runs }),
-  };
+  const episodes = markEpisode(before, next.season, next.episode, date);
+  return episodesChanged({ status: null, times: entry.times }, episodes, seasons, date);
 }
 
-/** Returns highest N where episodes 1..N are all watched for the given season. */
-export function highestConsecutiveEpisode(
-  watched: WatchedEpisodes | null | undefined,
-  seasonNumber: number,
-): number {
-  if (!watched) return 0;
-  const eps = watched[String(seasonNumber)];
-  if (!eps) return 0;
-  let n = 0;
-  while (eps[String(n + 1)]) n++;
-  return n;
+/**
+ * An entry after the episodes of the time under way change: done once that is all of them. A
+ * title set to done or archived by hand stays so, whatever is ticked.
+ */
+export function episodesChanged(
+  { status, times }: { status: string | null; times: readonly Time[] },
+  episodes: WatchedEpisodes,
+  seasons: readonly { episodeCount: number | null }[],
+  date: string,
+): { status: "started" | "done" | "archived"; times: Time[] } {
+  const total = seasons.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
+  const done = status === "done" || (total > 0 && countWatchedEpisodes(episodes) >= total);
+  const last = times.at(-1);
+  const first = countWatchedEpisodes(last?.episodes) === 0;
+  return {
+    status: done ? "done" : status === "archived" ? "archived" : "started",
+    times: changeCurrent(times, {
+      episodes,
+      done,
+      startedOn: last?.startedOn ?? (first ? date : undefined),
+      finishedOn: done ? (last?.finishedOn ?? date) : undefined,
+    }),
+  };
 }
 
 /** Remove episodes in [fromEp, toEp] for a given season. Cleans up empty season keys. */

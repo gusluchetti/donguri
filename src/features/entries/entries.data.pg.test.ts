@@ -10,6 +10,7 @@ import {
   listEntries,
   removeEntry,
   saveEntry,
+  saveNote,
   trackedStatuses,
 } from "./entries.data";
 
@@ -48,7 +49,7 @@ describe("entries", () => {
       status: "started",
       rating: 70,
       isFavorite: true,
-      watchedOn: "2024-03-02",
+      times: [{ done: false, startedOn: "2024-03-02" }],
     });
 
     expect(second.id).toBe(first.id);
@@ -56,7 +57,7 @@ describe("entries", () => {
       status: "started",
       rating: 70,
       isFavorite: true,
-      watchedOn: "2024-03-02",
+      times: [{ done: false, startedOn: "2024-03-02", rating: 70 }],
       completedAt: null,
     });
     expect(second.createdAt).toEqual(first.createdAt);
@@ -126,7 +127,7 @@ describe("entries", () => {
     await db.delete(entries).where(eq(entries.wikidataId, title));
   });
 
-  it("keeps tags only while a title is done, and only the ones it knows", async () => {
+  it("keeps tags only on a title that was done, and only the ones it knows", async () => {
     const done = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,
       status: "done",
@@ -152,13 +153,58 @@ describe("entries", () => {
     ).rejects.toThrow();
   });
 
-  it("ignores a watched date that is not a date", async () => {
-    const saved = await saveEntry(db, userId, {
+  it("keeps the times, the status and the rating in agreement", async () => {
+    const save = (input: Omit<Parameters<typeof saveEntry>[2], "wikidataId">) =>
+      saveEntry(db, userId, { wikidataId: IN_CATALOG, ...input });
+
+    // Done says every time is; the title's rating is the newest one given.
+    const twice = await save({
+      status: "done",
+      rating: 10,
+      times: [
+        { done: true, rating: 60, finishedOn: "2019-01-01" },
+        { done: false, rating: 80 },
+      ],
+    });
+    expect(twice.rating).toBe(80);
+    expect(twice.times.map((time) => time.done)).toEqual([true, true]);
+
+    // Started again: still done once, so the first-done moment and the marks stay.
+    const again = await save({
+      status: "started",
+      tags: ["finished"],
+      times: [...twice.times, { done: false }],
+    });
+    expect(again.completedAt).toEqual(twice.completedAt);
+    expect(again.tags).toEqual(["finished"]);
+    expect(again.rating).toBe(80);
+
+    // A title added as done has one time, which takes the rating given.
+    expect((await save({ status: "done", rating: 75 })).times).toEqual([
+      { done: true, rating: 75 },
+    ]);
+    expect((await save({ status: "planned" })).times).toEqual([]);
+    await save({ status: "done" });
+  });
+
+  it("keeps a note through every other change, and says when one was removed", async () => {
+    const note = { text: "  Bring tissues. ", spoilers: true, isPublic: false };
+    expect((await getEntry(db, userId, IN_CATALOG))?.note).toBeNull();
+    expect(await saveNote(db, userId, IN_CATALOG, note)).toMatchObject({
+      note: "Bring tissues.",
+      noteSpoilers: true,
+      notePublic: false,
+    });
+    const rated = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,
       status: "done",
-      watchedOn: "yesterday",
+      rating: 5,
     });
-    expect(saved.watchedOn).toBeNull();
+    expect(rated.note).toBe("Bring tissues.");
+    expect(await saveNote(db, userId, IN_CATALOG, { ...note, text: " ", isPublic: true })).toEqual(
+      expect.objectContaining({ note: "", noteSpoilers: false, notePublic: false }),
+    );
+    expect(await saveNote(db, userId, "Q990000000009", note)).toBeNull();
   });
 
   it("keeps each user's library to themselves", async () => {

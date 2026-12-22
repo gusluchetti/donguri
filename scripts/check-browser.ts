@@ -491,12 +491,42 @@ try {
     await own.getByRole("button", { name: "Log next episode" }).click();
     const logged = await until(
       () => kept(series.wikidataId),
-      (entry) => JSON.stringify(entry?.watchedEpisodes ?? {}).length > 2,
+      (entry) => JSON.stringify(entry?.times.at(-1)?.episodes ?? {}).length > 2,
     );
     check(
-      JSON.stringify(logged?.watchedEpisodes ?? {}).length > 2 && logged?.status === "started",
+      JSON.stringify(logged?.times.at(-1)?.episodes ?? {}).length > 2 && logged?.status === "started",
       "Log next episode marks one episode of the series watched",
     );
+    // A film done twice, each time with its day and rating, and a note on it.
+    await own.goto(`${base}/title/${mine.wikidataId}`, { waitUntil: "networkidle" });
+    const before = await kept(mine.wikidataId);
+    await own.getByRole("radio", { name: "Done", exact: true }).click();
+    await until(() => kept(mine.wikidataId), (entry) => entry?.status === "done");
+    await own.getByRole("button", { name: "Again", exact: true }).click();
+    await own.getByLabel("Time 1 done").fill("2019-05-04");
+    await own.getByLabel("Time 1 rating").fill("60");
+    await own.getByLabel("Time 2 rating").fill("85");
+    const twice = await until(
+      () => kept(mine.wikidataId),
+      (entry) => entry?.rating === 85 && entry.times[0]?.finishedOn === "2019-05-04",
+    );
+    check(
+      twice?.status === "done" && twice.times.length === 2 && twice.times[0].rating === 60,
+      `Again keeps both times, and the newest rating is the title's (${JSON.stringify(twice?.times)})`,
+    );
+    check(
+      (await own.locator(".logfoot").innerText()).includes("Done 2 times · 2019 · today"),
+      "and the log says when",
+    );
+    await own.getByRole("button", { name: "Add note" }).click();
+    await own.getByRole("textbox", { name: "Note" }).fill("The one with the horse.");
+    await own.getByRole("button", { name: "Save", exact: true }).click();
+    const noted = await until(() => kept(mine.wikidataId), (entry) => !!entry?.note);
+    check(noted?.note === "The one with the horse." && !noted.notePublic, "a note is kept, private");
+    await own.getByText("The one with the horse.").waitFor();
+    // Put back as it was, for the checks that follow.
+    if (before) await saveEntry(db, keeper.userId, before);
+
     await own.goto(`${base}/title/${added.wikidataId}`, { waitUntil: "networkidle" });
     await own.getByRole("button", { name: "Remove", exact: true }).click();
     const removed = await until(() => kept(added.wikidataId), (entry) => entry === null);

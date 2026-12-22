@@ -1,6 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { logMyNextEpisode, removeMyEntry, saveMyEntry } from "~/features/entries/entries.functions";
+import {
+  goAgain,
+  logMyNextEpisode,
+  removeMyEntry,
+  saveMyEntry,
+} from "~/features/entries/entries.functions";
 import {
   entryOptions,
   trackedIdsOptions,
@@ -78,6 +83,19 @@ export function useLogNextEpisode() {
     onSettled: async () => {
       // More presses are waiting their turn: reading the list back now would undo them on screen.
       if (queryClient.isMutating({ mutationKey: LOG_NEXT }) > 1) return;
+      await libraryChanged(queryClient);
+      await router.invalidate();
+    },
+  });
+}
+
+/** "Again" on a done title in a list: one more time through, from today. */
+export function useGoAgain() {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return useMutation({
+    mutationFn: (wikidataId: string) => goAgain({ data: { wikidataId, on: todayISO() } }),
+    onSettled: async () => {
       await libraryChanged(queryClient);
       await router.invalidate();
     },

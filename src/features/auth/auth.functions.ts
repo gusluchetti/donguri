@@ -37,7 +37,11 @@ import {
   readMergeTicket,
   signInWithIdentity,
 } from "~/features/auth/auth.store";
-import { deleteAllEntryRecords, syncEntriesWithPds } from "~/features/entries/entries.pds";
+import {
+  deleteAllRecords,
+  syncEntriesWithPds,
+  syncReviewsWithPds,
+} from "~/features/entries/entries.pds";
 import { cleanEnv } from "~/lib/env";
 import { log } from "~/lib/logger";
 
@@ -169,7 +173,9 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
     // Connecting does not: the library goes to the PDS the first time they sign in this way.
     if (result.to === "/") {
       try {
-        await syncEntriesWithPds(await getAuthenticatedAgent(did), result.userId, did);
+        const agent = await getAuthenticatedAgent(did);
+        await syncEntriesWithPds(agent, result.userId, did);
+        await syncReviewsWithPds(agent, result.userId, did);
       } catch (err) {
         console.error("[callback] PDS sync failed (sign-in continues):", err);
       }
@@ -302,7 +308,7 @@ export const deleteAccount = createServerFn({ method: "POST" })
       let agent: Awaited<ReturnType<typeof getAuthenticatedAgent>>;
       try {
         agent = await getAuthenticatedAgent(session.did);
-        await deleteAllEntryRecords(agent, session.did);
+        await deleteAllRecords(agent, session.did);
       } catch (err) {
         if (err instanceof Error && err.message === "SESSION_EXPIRED") throw err;
         console.error("[delete-account] removing the AT Protocol records failed:", err);
