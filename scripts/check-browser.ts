@@ -494,6 +494,16 @@ try {
       "a big import leaves ten started titles on All, the last logged first",
     );
     check((await started.getByRole("link", { name: "All 13" }).count()) === 1, "with a link to all of them");
+    // The tables of "All" line up: a column they share starts at the same place in each.
+    const starts = await main.locator("table.rt").evaluateAll((tables) =>
+      tables.map((table) =>
+        ["Type", "Year", "Genre", "Last logged", "Rating"].map((name) => {
+          const head = [...table.querySelectorAll("th")].find((th) => th.textContent === name);
+          return head && Math.round(head.getBoundingClientRect().left);
+        }).join(" "),
+      ),
+    );
+    check(starts.length > 1 && new Set(starts).size === 1, `the tables of All line up (${starts.join(" / ")})`);
     await main.getByRole("tab", { name: "Started 13" }).click();
     await own.waitForURL((url) => url.searchParams.get("status") === "started");
     check((await until(() => main.locator("tbody tr").count(), (n) => n === 13)) === 13, "and every one on their own tab");
