@@ -10,9 +10,6 @@
 @import "./layouts.css";
 
 @layer base {
-  :root {
-    color-scheme: dark;
-  }
   html {
     -webkit-tap-highlight-color: transparent;
   }

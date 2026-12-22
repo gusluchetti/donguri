@@ -6,13 +6,16 @@ import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { DeleteAccountSection } from "~/features/auth/components/DeleteAccount";
+import { useDisplay } from "~/features/display/display.queries";
+import { THEMES } from "~/features/display/themes";
 import type { ExportFormat } from "~/features/entries/entries.export";
 import { exportMyEntries } from "~/features/entries/entries.functions";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { latestBuild } from "~/lib/new-build";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
-import { setSound, soundIsOn } from "~/lib/sound";
+import { previewPack, setSound, soundIsOn } from "~/lib/sound";
+import { PACK_NAMES, type SoundPack } from "~/lib/sound-packs";
 import { getVersion } from "~/lib/version";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -28,6 +31,7 @@ function SettingsPage() {
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">Settings</h1>
         <div className="split">
+          <ThemeSection />
           <SoundSection />
           <ConnectedSignIns />
           <YourDataSection />
@@ -45,7 +49,38 @@ const ON_OFF = [
   { value: "off", label: "Off" },
 ] as const;
 
+/** Each theme as it looks: a card that wears it. */
+function ThemeSection() {
+  const [{ theme: picked }, setDisplay] = useDisplay();
+  return (
+    <section className="mt-4">
+      <SectionHeading>Theme</SectionHeading>
+      <fieldset className="options" aria-label="Theme">
+        {THEMES.map((theme) => (
+          <label key={theme.id} className="option">
+            <span className="look" data-theme={theme.id} aria-hidden="true">
+              <b>Title</b>
+              <span>Link</span>
+              <i />
+            </span>
+            <span className="name">
+              <input
+                type="radio"
+                name="theme"
+                checked={theme.id === picked}
+                onChange={() => setDisplay({ theme: theme.id })}
+              />
+              {theme.name}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    </section>
+  );
+}
+
 function SoundSection() {
+  const [{ sounds }, setDisplay] = useDisplay();
   const [on, setOn] = useState(true);
   useEffect(() => setOn(soundIsOn()), []);
 
@@ -62,7 +97,28 @@ function SoundSection() {
         }}
         className="mt-3 max-w-[320px]"
       />
-      <p className="meta m-0 mt-2">Short, quiet sounds on buttons, choices and the rating knob.</p>
+      <fieldset className="m-0 mt-2 border-0 p-0" aria-label="Sounds" disabled={!on}>
+        {(Object.keys(PACK_NAMES) as SoundPack[]).map((pack) => (
+          <div key={pack} className="pack">
+            <label>
+              <input
+                type="radio"
+                name="sounds"
+                checked={pack === sounds}
+                onChange={() => setDisplay({ sounds: pack })}
+              />
+              {PACK_NAMES[pack]}
+            </label>
+            <Button
+              size="small"
+              aria-label={`Play ${PACK_NAMES[pack]}`}
+              onClick={() => previewPack(pack)}
+            >
+              Play
+            </Button>
+          </div>
+        ))}
+      </fieldset>
     </section>
   );
 }

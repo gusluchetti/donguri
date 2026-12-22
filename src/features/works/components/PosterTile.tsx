@@ -17,6 +17,7 @@ export const PosterTile = memo(function PosterTile({
   posterUrl,
   seen,
   picked,
+  echo,
   end,
 }: {
   wikidataId: string;
@@ -31,6 +32,8 @@ export const PosterTile = memo(function PosterTile({
   seen?: boolean;
   /** The tile the keyboard is on, or the one open beside the wall. */
   picked?: boolean;
+  /** The same tile a second time, for the eye alone: a screen reader and Tab pass it by. */
+  echo?: boolean;
   end?: React.ReactNode;
 }) {
   return (
@@ -38,7 +41,8 @@ export const PosterTile = memo(function PosterTile({
       to="/title/$wikidataId"
       params={{ wikidataId }}
       preload="intent"
-      className={cn("tile", seen && "seen", picked && "picked")}
+      className={cn("tile", seen && "seen", picked && "picked", echo && "echo")}
+      {...(echo && { "aria-hidden": true, tabIndex: -1 })}
     >
       <span className="tile-poster">
         <CoverThumb

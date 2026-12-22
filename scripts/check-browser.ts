@@ -413,6 +413,18 @@ try {
   });
   await out.getByRole("heading", { name: "Sign-in failed" }).waitFor({ timeout: 8000 });
   const cookies = await nobody.cookies(base);
+  // The signed-out page: its posters go by, unless less motion was asked for.
+  const strip = () =>
+    out.locator(".strip-run").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+  await out.goto(base, { waitUntil: "networkidle" });
+  const at = await strip();
+  await Bun.sleep(500);
+  check((await strip()) < at, "the signed-out page's posters go by");
+  await out.emulateMedia({ reducedMotion: "reduce" });
+  check(
+    (await strip()) === 0 && !(await out.locator(".strip .echo").first().isVisible()),
+    "and stand still, each once, with less motion",
+  );
   check(
     !cookies.some((cookie) => cookie.name === "donguri-session"),
     "a sign-in answer this browser did not ask for signs nobody in",
@@ -599,6 +611,20 @@ try {
     check(
       csv.length === 4 && ours.every((id) => csv.some((line) => line.startsWith(`${id},`))),
       `the CSV file holds a heading and the three titles (it has ${csv.length} lines)`,
+    );
+
+    // A theme and a sound pack: worn at once, and by the server's first byte from then on.
+    await own.goto(`${base}/settings`, { waitUntil: "networkidle" });
+    await own.getByRole("radio", { name: "Warm Paper" }).click();
+    await own.getByRole("radio", { name: "Fountain Pen" }).click();
+    const worn = () => own.evaluate(() => document.documentElement.dataset.theme);
+    check((await until(worn, (theme) => theme === "paper", 2000)) === "paper", "a picked theme is worn at once");
+    const first = await home.request.get(`${base}/settings`);
+    check(/<html[^>]*data-theme="paper"/.test(await first.text()), "and the server draws the next page in it");
+    await own.reload({ waitUntil: "networkidle" });
+    check(
+      (await worn()) === "paper" && (await own.getByRole("radio", { name: "Fountain Pen" }).isChecked()),
+      "both are still picked after a reload",
     );
 
     // Signing out ends the session itself, so a copy of the cookie is worth nothing.
