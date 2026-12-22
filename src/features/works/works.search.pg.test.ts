@@ -7,7 +7,15 @@ import refsJson from "~/catalog/fixtures/refs.json";
 import { loadWorks } from "~/catalog/load";
 import type { WikidataEntity } from "~/catalog/wikidata";
 import { getDb } from "~/db";
-import { collections, entities as namedEntities, users, workEntities, works } from "~/db/schema";
+import {
+  collections,
+  entities as namedEntities,
+  users,
+  workEntities,
+  workSearch,
+  workSearchWords,
+  works,
+} from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import { saveEntry } from "~/features/entries/entries.data";
 import { listWorkRows, searchWorkRows, type WorkFilter } from "./works.data";
@@ -150,6 +158,26 @@ describe("title search", () => {
   it("puts an exact match ahead of longer titles with the same start", async () => {
     const results = await search("wanted");
     expect(results[0]).toBe("Q4444");
+  });
+
+  it("does not let another name of a title pass for its own", async () => {
+    // As The Return, which is also "Return", stood above The Return of the King for "return".
+    const db = getDb();
+    const idOf = async (qid: string) =>
+      (await db.select({ id: works.id }).from(works).where(eq(works.wikidataId, qid)))[0].id;
+    await db.insert(workSearch).values({
+      workId: await idOf("Q4444"),
+      term: "zzyzxalias",
+      kind: "movie",
+      rank: 995_000_000,
+    });
+    await db.insert(workSearchWords).values({
+      workId: await idOf("Q25188"),
+      word: "zzyzxalias",
+      kind: "movie",
+      rank: 999_800_000,
+    });
+    expect(await search("zzyzxalias")).toEqual(["Q25188", "Q4444"]);
   });
 
   it("applies the anime filter", async () => {
