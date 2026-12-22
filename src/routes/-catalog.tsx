@@ -202,7 +202,7 @@ function Section({
     ) : view === "list" ? (
       <Names items={whole ? items : items.slice(0, NAMES_ON_ALL)} />
     ) : status === "started" ? (
-      <Going items={items} />
+      <Going items={whole ? items : items.slice(0, ROWS_ON_ALL)} />
     ) : (
       <EntriesTable items={whole ? items : items.slice(0, ROWS_ON_ALL)} />
     );
@@ -211,11 +211,9 @@ function Section({
     <section className="mt-4">
       <SectionHeading
         end={
-          (status !== "started" || view !== "table") && (
-            <Link to="/" search={(prev) => ({ ...prev, status })}>
-              {m.all()} {items.length}
-            </Link>
-          )
+          <Link to="/" search={(prev) => ({ ...prev, status })}>
+            {m.all()} {items.length}
+          </Link>
         }
       >
         {STATUS_LABELS[status]}
