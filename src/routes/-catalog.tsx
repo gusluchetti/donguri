@@ -225,6 +225,26 @@ function Section({
   );
 }
 
+/**
+ * The columns of both tables, so they line up from one section to the next: each has a set width
+ * and the title takes what is left. Where you are and the progress are together as wide as what
+ * they stand in for: the country, the length and the marks (from 1280 wide), the length and the
+ * marks (from 1024), or the year and the marks.
+ */
+const COL = {
+  type: "w-[68px] sm:w-[80px]",
+  year: "num w-[48px] sm:w-[52px]",
+  genre: "max-lg:hidden lg:w-[132px] xl:w-[156px]",
+  country: "max-xl:hidden w-[116px]",
+  length: "num max-lg:hidden w-[72px]",
+  marks: "max-sm:hidden w-[128px] lg:w-[154px] xl:w-[140px]",
+  where: "w-[100px] xl:w-[116px]",
+  progress: "w-[80px] lg:w-[126px] xl:w-[212px]",
+  logged: "max-sm:hidden w-[112px]",
+  rating: "num w-[60px]",
+  act: "max-md:hidden w-[128px]",
+};
+
 /** Titles by name alone, in columns: the most of a catalog that fits on a screen. */
 function Names({ items }: { items: CatalogEntry[] }) {
   return (
@@ -243,7 +263,7 @@ function Names({ items }: { items: CatalogEntry[] }) {
 }
 
 /**
- * What you have started, with where you are and the button that moves you on: a table from 640
+ * What you have started, with where you are and the button that moves you on: a table from 768
  * wide, rows a thumb can hit under it.
  */
 function Going({ items }: { items: CatalogEntry[] }) {
@@ -268,17 +288,18 @@ function Going({ items }: { items: CatalogEntry[] }) {
 
   return (
     <>
-      <table className="rt tight max-sm:hidden">
+      <table className="rt tight table-fixed max-md:hidden">
         <thead>
           <tr>
             <th>{m.title()}</th>
-            <th>{m.type_2()}</th>
-            <th className="max-lg:hidden">{m.genre()}</th>
-            <th>{m.where_you_are()}</th>
-            <th>{m.progress()}</th>
-            <th>{m.last_logged()}</th>
-            <th className="num">{m.rating()}</th>
-            <th>
+            <th className={COL.type}>{m.type_2()}</th>
+            <th className={cn(COL.year, "max-lg:hidden")}>{m.year()}</th>
+            <th className={COL.genre}>{m.genre()}</th>
+            <th className={COL.where}>{m.where_you_are()}</th>
+            <th className={COL.progress}>{m.progress()}</th>
+            <th className={COL.logged}>{m.last_logged()}</th>
+            <th className={COL.rating}>{m.rating()}</th>
+            <th className={COL.act}>
               <span className="sr-only">{m.log()}</span>
             </th>
           </tr>
@@ -290,9 +311,10 @@ function Going({ items }: { items: CatalogEntry[] }) {
                 <EntryTitleCell item={item} />
               </td>
               <td>{mediaTypeLabel(entryType(item))}</td>
+              <td className="num max-lg:hidden">{item.startYear}</td>
               <td className="max-lg:hidden">{item.genres.join(", ")}</td>
               <td>{progress?.at ?? playedFor(item.minutesPlayed) ?? "–"}</td>
-              <td className="wbar">
+              <td className="wbar max-xl:[&>.pbar]:w-10 max-lg:[&>.pbar]:hidden">
                 {progress ? (
                   <>
                     <ProgressBar
@@ -319,7 +341,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
           ))}
         </tbody>
       </table>
-      <ul className="rows sm:hidden">
+      <ul className="rows md:hidden">
         {rows.map(({ item, progress, button }) => (
           <li key={item.id} className="row">
             <Link {...entryLink(item)} className="seen">
@@ -366,23 +388,19 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
   const goAgain = useGoAgain();
   const anyDone = items.some((item) => item.status === "done");
   return (
-    <table className="rt tight">
+    <table className="rt tight table-fixed">
       <thead>
         <tr>
           <th>{m.title()}</th>
-          <th>{m.type_2()}</th>
-          <th className="num">{m.year()}</th>
-          <th className="max-lg:hidden">{m.genre()}</th>
-          <th className="max-lg:hidden">{m.country()}</th>
-          <th className="num max-md:hidden">{m.length()}</th>
-          <th className="max-sm:hidden">{m.marks()}</th>
-          <th className="max-sm:hidden">{m.last_logged()}</th>
-          <th className="num">{m.rating()}</th>
-          {anyDone && (
-            <th className="max-md:hidden">
-              <span className="sr-only">{m.again()}</span>
-            </th>
-          )}
+          <th className={COL.type}>{m.type_2()}</th>
+          <th className={COL.year}>{m.year()}</th>
+          <th className={COL.genre}>{m.genre()}</th>
+          <th className={COL.country}>{m.country()}</th>
+          <th className={COL.length}>{m.length()}</th>
+          <th className={COL.marks}>{m.marks()}</th>
+          <th className={COL.logged}>{m.last_logged()}</th>
+          <th className={COL.rating}>{m.rating()}</th>
+          <th className={COL.act}>{anyDone && <span className="sr-only">{m.again()}</span>}</th>
         </tr>
       </thead>
       <tbody>
@@ -394,8 +412,8 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
             <td>{mediaTypeLabel(entryType(item))}</td>
             <td className="num">{item.startYear}</td>
             <td className="max-lg:hidden">{item.genres.join(", ")}</td>
-            <td className="max-lg:hidden">{item.country}</td>
-            <td className="num max-md:hidden">{lengthOf(item)}</td>
+            <td className="max-xl:hidden">{item.country}</td>
+            <td className="num max-lg:hidden">{lengthOf(item)}</td>
             <td className="max-sm:hidden">{marksOf(item)}</td>
             <td className="when max-sm:hidden">
               <RelativeDay date={item.loggedAt} none="–" />
@@ -403,19 +421,17 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
             <td className="num">
               <b className="text-ink">{item.rating}</b>
             </td>
-            {anyDone && (
-              <td className="act max-md:hidden">
-                {item.status === "done" && (
-                  <Button
-                    size="small"
-                    disabled={goAgain.isPending}
-                    onClick={() => goAgain.mutate(item.workWikidataId)}
-                  >
-                    {m.again()}
-                  </Button>
-                )}
-              </td>
-            )}
+            <td className="act max-md:hidden">
+              {item.status === "done" && (
+                <Button
+                  size="small"
+                  disabled={goAgain.isPending}
+                  onClick={() => goAgain.mutate(item.workWikidataId)}
+                >
+                  {m.again()}
+                </Button>
+              )}
+            </td>
           </tr>
         ))}
       </tbody>
