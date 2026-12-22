@@ -6,6 +6,7 @@ import {
   lastEpisode,
   logNextEpisode,
   markEpisode,
+  markThroughEpisode,
   newestRating,
   nextEpisode,
   timesAfterStatus,
@@ -49,6 +50,17 @@ describe("nextEpisode", () => {
     };
     expect(nextEpisode(seasons, all)).toBeNull();
     expect(nextEpisode([{ seasonNumber: 1, episodeCount: null }], {})).toBeNull();
+  });
+});
+
+describe("an episode watched on a day nobody knows", () => {
+  const seasons = [{ seasonNumber: 1, episodeCount: 3 }];
+  it("is watched, and keeps no day when others are marked", () => {
+    const watched = { "1": { "1": "", "2": "" } };
+    expect(nextEpisode(seasons, watched)).toEqual({ season: 1, episode: 3 });
+    expect(markThroughEpisode(watched, 1, 3, "2026-01-01")).toEqual({
+      "1": { "1": "", "2": "", "3": "2026-01-01" },
+    });
   });
 });
 

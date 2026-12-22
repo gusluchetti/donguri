@@ -7,6 +7,7 @@ import { signInWithIdentity } from "~/features/auth/auth.store";
 import { saveEntry, saveNote } from "./entries.data";
 import {
   COLLECTION,
+  deleteEntryRecords,
   type EntryRecord,
   pushEntries,
   REVIEWS,
@@ -70,6 +71,20 @@ function repository(records: Record<string, unknown>, collection = COLLECTION) {
   const agent = { com: { atproto: { repo } } } as unknown as Agent;
   return { agent, written, removed, batches };
 }
+
+describe("deleteEntryRecords", () => {
+  it("takes out the records that are there, and asks for no other", async () => {
+    const { agent, batches } = repository({ Q1: {}, Q2: {}, Q3: {} });
+    // The host refuses a whole batch when one of its records does not exist.
+    await deleteEntryRecords(agent, DID, ["Q1", "Q3", "Q9"]);
+    expect(batches.map((writes) => writes.map((write) => [write.$type, write.rkey]))).toEqual([
+      [
+        ["com.atproto.repo.applyWrites#delete", "Q1"],
+        ["com.atproto.repo.applyWrites#delete", "Q3"],
+      ],
+    ]);
+  });
+});
 
 describe("syncEntriesWithPds", () => {
   it("brings an entry back with the moments its record carries", async () => {

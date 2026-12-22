@@ -118,6 +118,15 @@ describe("entries", () => {
     );
     expect([again.createdAt, again.completedAt]).toEqual([added, firstDone]);
 
+    // Done on a day nobody knows: a later change does not make one up.
+    const undated = "Q990000000004";
+    const input = { wikidataId: undated, status: "done" } as const;
+    expect(
+      (await saveEntry(db, userId, input, changed, { completedAt: null })).completedAt,
+    ).toBeNull();
+    expect((await saveEntry(db, userId, { ...input, rating: 70 })).completedAt).toBeNull();
+    await db.delete(entries).where(eq(entries.wikidataId, undated));
+
     // Never done where it came from: no first-done moment is made up from one that was passed.
     const planned = await saveEntry(
       db,

@@ -49,6 +49,7 @@ function PrivacyPage() {
             <Item name={m.your_sign_ins()}>{m.for_each_way_you_sign_in()}</Item>
             <Item name={m.your_sessions()}>{m.one_for_each_browser_you_are()}</Item>
             <Item name={m.your_catalog()}>{m.for_each_title_its_status_marks()}</Item>
+            <Item name={m.files_you_import()}>{m.read_in_your_browser_and_never()}</Item>
             <Item name={m.your_days()}>{m.on_which_days_you_changed_your()}</Item>
             <Item name={m.with_bluesky()}>{m.the_permission_your_account_gave_donguri()}</Item>
             {onSale && (

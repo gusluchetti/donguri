@@ -12,8 +12,8 @@
  *              companies that works point at, for those not named yet
  *   episodes   with each update: how many episode items point at each season (for the seasons
  *              that do not state an episode count themselves), and the episodes' names,
- *              numbers and air dates for seasons whose list changed; run by itself or with
- *              reconcile, it refreshes every season
+ *              numbers and air dates for seasons whose list changed; and each season's
+ *              MyAnimeList ids; run by itself or with reconcile, it refreshes every season
  */
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb } from "~/db";
@@ -327,6 +327,34 @@ export async function applyEpisodeItems(counted: Map<string, number>): Promise<n
   return changed + stale.length;
 }
 
+/** Set each season's MyAnimeList ids; `listed` maps season id -> ids. */
+export async function applyMalIds(listed: Map<string, string[]>): Promise<number> {
+  const db = getDb();
+  const held = await db
+    .select({ id: seasons.wikidataId, malIds: seasons.malIds })
+    .from(seasons)
+    .where(sql`${seasons.malIds} <> '{}' or ${inArray(seasons.wikidataId, [...listed.keys()])}`);
+  const changed = held.filter(({ id, malIds }) => (listed.get(id) ?? []).join() !== malIds.join());
+  for (const { id } of changed) {
+    await db
+      .update(seasons)
+      .set({ malIds: listed.get(id) ?? [] })
+      .where(eq(seasons.wikidataId, id));
+  }
+  return changed.length;
+}
+
+/** The MyAnimeList ids of every item that has one, seasons among them. */
+async function fetchMalIds(): Promise<Map<string, string[]>> {
+  const listed = new Map<string, string[]>();
+  for (const row of await sparql("SELECT ?item ?id WHERE { ?item wdt:P4086 ?id } ORDER BY ?id")) {
+    const id = qid(row.item);
+    if (/^\d+$/.test(row.id ?? "")) listed.set(id, [...(listed.get(id) ?? []), row.id]);
+  }
+  if (listed.size < 1000) throw new Error(`only ${listed.size} items with a MyAnimeList id listed`);
+  return listed;
+}
+
 export interface EpisodeRow {
   wikidataId: string;
   seasonWikidataId: string;
@@ -486,6 +514,7 @@ export async function episodesStage(
   if (counted.size < 1000) throw new Error(`only ${counted.size} seasons with episodes listed`);
   const changed = await applyEpisodeItems(counted);
   options.log(`${counted.size} seasons have episode items; ${changed} counts changed here`);
+  const malIds = await applyMalIds(await fetchMalIds());
 
   const db = getDb();
   const stored = new Map(
@@ -511,6 +540,7 @@ export async function episodesStage(
   return {
     seasonsWithEpisodeItems: counted.size,
     changed,
+    malIds,
     seasonsRead: wanted.length,
     episodes: written,
   };

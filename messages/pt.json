@@ -753,5 +753,60 @@
   "has_a_button_for_it_your": "tem um botão para isso. Seus logins, sessões e catálogo são removidos do donguri na hora. Com o Bluesky, você escolhe se o catálogo de lá também vai. O feedback que você enviou continua no GitHub.",
   "ask_a_question": "Pergunte",
   "use_feedback_in_the_app_or": "Use o Feedback no app, ou abra uma issue no",
-  "both_are_public": ". Os dois são públicos."
+  "both_are_public": ". Os dois são públicos.",
+  "import_": "Importar",
+  "anime_and_manga": "Animes e mangás",
+  "ratings_or_watchlist": "Notas ou watchlist",
+  "movies_and_tv": "Filmes e séries",
+  "podcast_apps": "Apps de podcast",
+  "an_opml_file": "Arquivo OPML",
+  "reading": "Lendo {percent}%",
+  "pick_a_file": "Escolher arquivo",
+  "donguri_cannot_read_that_file": "O donguri não consegue ler esse arquivo.",
+  "get_the_file": "Obter o arquivo",
+  "last_import": "Última importação",
+  "titles_in_it": [
+    {
+      "declarations": [
+        "input count",
+        "local n = count: plural"
+      ],
+      "selectors": [
+        "n"
+      ],
+      "match": {
+        "n=one": "{count} título",
+        "n=*": "{count} títulos"
+      }
+    }
+  ],
+  "undo": "Desfazer",
+  "undone": "Desfeito.",
+  "found": "Encontrados",
+  "to_check": "A conferir",
+  "not_found": "Não encontrados",
+  "bring_notes_too": "Anotações também",
+  "importing": "Importando {percent}%",
+  "import_n_titles": [
+    {
+      "declarations": [
+        "input count",
+        "local n = count: plural"
+      ],
+      "selectors": [
+        "n"
+      ],
+      "match": {
+        "n=one": "Importar {count} título",
+        "n=*": "Importar {count} títulos"
+      }
+    }
+  ],
+  "download": "Baixar",
+  "filled_in": "Completados",
+  "there_already": "Já estavam",
+  "your_account_did_not_answer": "Sua conta não respondeu. Tente de novo.",
+  "files_you_import": "Arquivos que você importa",
+  "read_in_your_browser_and_never": "Lidos no seu navegador e nunca enviados. O donguri recebe os títulos para procurá-los, guarda os que você importa e lembra o que a última importação mudou, para você poder desfazer.",
+  "services": "Serviços"
 }

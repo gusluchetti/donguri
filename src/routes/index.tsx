@@ -69,9 +69,12 @@ function EmptyCatalog() {
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">{m.your_catalog()}</h1>
         <p className="m-0 mt-1 mb-3 text-ink-2">{m.nothing_here_yet_search_for_a()}</p>
-        <LinkButton to="/search" variant="primary">
-          {m.search_titles()}
-        </LinkButton>
+        <div className="flex gap-2">
+          <LinkButton to="/search" variant="primary">
+            {m.search_titles()}
+          </LinkButton>
+          <LinkButton to="/import">{m.import_()}</LinkButton>
+        </div>
         {known.length > 0 && (
           <section className="mt-4">
             <SectionHeading end={<Link to="/search">{m.more_2()}</Link>}>

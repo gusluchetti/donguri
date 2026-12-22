@@ -739,5 +739,60 @@
   "has_a_button_for_it_your": "has a button for it. Your sign-ins, sessions and catalog are removed from donguri at once. With Bluesky, you choose whether your catalog there goes too. Feedback you sent stays on GitHub.",
   "ask_a_question": "Ask a question",
   "use_feedback_in_the_app_or": "Use Feedback in the app, or open an issue on",
-  "both_are_public": ". Both are public."
+  "both_are_public": ". Both are public.",
+  "import_": "Import",
+  "anime_and_manga": "Anime and manga",
+  "ratings_or_watchlist": "Ratings or watchlist",
+  "movies_and_tv": "Movies and TV",
+  "podcast_apps": "Podcast apps",
+  "an_opml_file": "OPML file",
+  "reading": "Reading {percent}%",
+  "pick_a_file": "Pick a file",
+  "donguri_cannot_read_that_file": "donguri cannot read that file.",
+  "get_the_file": "Get the file",
+  "last_import": "Last import",
+  "titles_in_it": [
+    {
+      "declarations": [
+        "input count",
+        "local n = count: plural"
+      ],
+      "selectors": [
+        "n"
+      ],
+      "match": {
+        "n=one": "{count} title",
+        "n=*": "{count} titles"
+      }
+    }
+  ],
+  "undo": "Undo",
+  "undone": "Undone.",
+  "found": "Found",
+  "to_check": "To check",
+  "not_found": "Not found",
+  "bring_notes_too": "Notes too",
+  "importing": "Importing {percent}%",
+  "import_n_titles": [
+    {
+      "declarations": [
+        "input count",
+        "local n = count: plural"
+      ],
+      "selectors": [
+        "n"
+      ],
+      "match": {
+        "n=one": "Import {count} title",
+        "n=*": "Import {count} titles"
+      }
+    }
+  ],
+  "download": "Download",
+  "filled_in": "Filled in",
+  "there_already": "There already",
+  "your_account_did_not_answer": "Your account did not answer. Try again.",
+  "files_you_import": "Files you import",
+  "read_in_your_browser_and_never": "Read in your browser and never sent. donguri gets the titles in them to look them up, keeps the ones you import, and remembers what the last import changed so you can undo it.",
+  "services": "Services"
 }

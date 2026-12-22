@@ -1,0 +1,221 @@
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { getDb } from "~/db";
+import { activityDays, seasons, users, workExternalIds, workSearch, works } from "~/db/schema";
+import { signInWithIdentity } from "~/features/auth/auth.store";
+import { getEntry, listEntries, saveEntry } from "~/features/entries/entries.data";
+import { countWatchedEpisodes } from "~/features/entries/entries.tracking";
+import { searchKey } from "~/lib/search";
+import type { ImportRow } from "./import";
+import {
+  addedByImport,
+  beginImport,
+  importTitles,
+  lastImport,
+  matchRows,
+  seasonInTitle,
+  undoImport,
+} from "./import.data";
+
+const db = getDb();
+// Made-up ids, so a catalog already in the database is left alone.
+const FILM = "Q990000000100";
+const TWIN = "Q990000000101";
+const REMAKE = "Q990000000102";
+const SHOW = "Q990000000103";
+const SEASONS = ["Q990000000104", "Q990000000105"];
+const NAME = "Zzyx Import Film";
+const SHOW_NAME = "Zzyx Import Show";
+let userId: string;
+
+const row = (over: Partial<ImportRow>): ImportRow => ({
+  title: NAME,
+  year: null,
+  kinds: ["movie"],
+  ids: [],
+  status: "done",
+  rating: null,
+  times: [{ done: true }],
+  ...over,
+});
+const clear = async () => {
+  await db.delete(works).where(inArray(works.wikidataId, [FILM, TWIN, REMAKE, SHOW]));
+  await db.delete(seasons).where(inArray(seasons.wikidataId, SEASONS));
+};
+
+beforeAll(async () => {
+  await clear();
+  const identity = {
+    provider: "google" as const,
+    subject: `import-${crypto.randomUUID()}`,
+    handle: "i",
+  };
+  userId = (await signInWithIdentity(db, identity)).userId;
+  const made = await db
+    .insert(works)
+    .values([
+      {
+        wikidataId: FILM,
+        kind: "movie",
+        title: NAME,
+        releaseDate: "1999-03-01",
+        releasePrecision: "day" as const,
+        sitelinks: 9,
+      },
+      {
+        wikidataId: TWIN,
+        kind: "movie",
+        title: NAME,
+        releaseDate: "2010-03-01",
+        releasePrecision: "day" as const,
+      },
+      {
+        wikidataId: REMAKE,
+        kind: "movie",
+        title: NAME,
+        releaseDate: "2010-09-01",
+        releasePrecision: "day" as const,
+      },
+      {
+        wikidataId: SHOW,
+        kind: "tv",
+        title: SHOW_NAME,
+        releaseDate: "2015-01-01",
+        releasePrecision: "day" as const,
+        isAnime: true,
+      },
+    ])
+    .returning({
+      id: works.id,
+      wikidataId: works.wikidataId,
+      title: works.title,
+      kind: works.kind,
+    });
+  const idOf = (id: string) => made.find((work) => work.wikidataId === id)?.id ?? "";
+  await db
+    .insert(workSearch)
+    .values(made.map(({ id, title, kind }) => ({ workId: id, term: searchKey(title), kind })));
+  await db.insert(workExternalIds).values([
+    { workId: idOf(FILM), source: "imdb", value: "tt990000100" },
+    { workId: idOf(SHOW), source: "mal", value: "990000001" },
+  ]);
+  await db.insert(seasons).values(
+    SEASONS.map((wikidataId, i) => ({
+      wikidataId,
+      seriesWikidataId: SHOW,
+      number: i + 1,
+      title: `${SHOW_NAME} ${i + 1}`,
+      episodeCount: 12,
+      malIds: [`99000000${i + 1}`],
+    })),
+  );
+});
+afterAll(async () => {
+  await db.delete(users).where(eq(users.id, userId));
+  await clear();
+});
+
+describe("finding a file's titles", () => {
+  it("goes by id first, whatever the name says", async () => {
+    const ids = [{ source: "imdb", value: "tt990000100" }];
+    const [match] = await matchRows(db, [row({ title: "Something Else", ids })]);
+    expect(match).toMatchObject({ sure: true, candidates: [{ id: FILM, season: null }] });
+  });
+
+  it("finds the season of a show by its own MyAnimeList id", async () => {
+    const mal = (value: string) => row({ kinds: ["tv", "movie"], ids: [{ source: "mal", value }] });
+    const matches = await matchRows(db, [mal("990000001"), mal("990000002")]);
+    expect(
+      matches.map(({ sure, candidates }) => [sure, candidates[0].id, candidates[0].season]),
+    ).toEqual([
+      [true, SHOW, 1],
+      [true, SHOW, 2],
+    ]);
+  });
+
+  it("takes name and year when only one title has both, and asks otherwise", async () => {
+    const [one, two, none, unknown] = await matchRows(db, [
+      row({ year: 1999 }),
+      row({ year: 2010 }),
+      row({}),
+      row({ title: "Zzyx Nothing At All", year: 2010 }),
+    ]);
+    expect(one).toMatchObject({ sure: true, candidates: [{ id: FILM }] });
+    expect(two.sure).toBe(false);
+    expect(two.candidates.map(({ id }) => id).sort()).toEqual([TWIN, REMAKE]);
+    expect([none.sure, none.candidates.length]).toEqual([false, 3]);
+    expect(unknown).toEqual({ sure: false, candidates: [] });
+  });
+
+  it("offers the show for a season known only by its name", async () => {
+    const [match] = await matchRows(db, [row({ title: `${SHOW_NAME} 2nd Season`, kinds: ["tv"] })]);
+    expect(match).toMatchObject({ sure: false, candidates: [{ id: SHOW, season: 2 }] });
+    expect(seasonInTitle("Show Season 3")).toEqual({ title: "Show", season: 3 });
+    expect(seasonInTitle("Show II")).toEqual({ title: "Show", season: 2 });
+    expect(seasonInTitle("Show")).toBeNull();
+  });
+});
+
+describe("importing", () => {
+  it("adds, fills gaps, and puts it all back", async () => {
+    await saveEntry(db, userId, { wikidataId: TWIN, status: "done", rating: null });
+    const mine = await saveEntry(db, userId, { wikidataId: REMAKE, status: "done", rating: 50 });
+    const twin = await getEntry(db, userId, TWIN);
+
+    await beginImport(db, userId, "myanimelist");
+    const seasonRow = (season: number) => ({
+      id: SHOW,
+      season,
+      row: row({ kinds: ["tv"], watched: 12, length: 12, note: "Loved it" }),
+    });
+    const counts = await importTitles(
+      db,
+      userId,
+      [
+        seasonRow(1),
+        seasonRow(2),
+        { id: TWIN, season: null, row: row({ rating: 80 }) },
+        { id: REMAKE, season: null, row: row({ rating: 80 }) },
+        { id: "Q990000000199", season: null, row: row({}) },
+      ],
+      { notes: false },
+    );
+    expect(counts).toEqual({ added: 1, filled: 1, same: 1 });
+    expect(await lastImport(db, userId)).toMatchObject({ source: "myanimelist", titles: 2 });
+
+    const show = await getEntry(db, userId, SHOW);
+    expect(show).toMatchObject({ status: "done", note: null, completedAt: null });
+    expect(countWatchedEpisodes(show?.times[0].episodes)).toBe(24);
+    expect((await getEntry(db, userId, TWIN))?.rating).toBe(80);
+    expect(await getEntry(db, userId, REMAKE)).toEqual(mine);
+    // An import is no day of use: it neither starts nor keeps a streak.
+    expect(await db.select().from(activityDays).where(eq(activityDays.userId, userId))).toEqual([]);
+
+    expect(await addedByImport(db, userId)).toEqual([SHOW]);
+    expect(await undoImport(db, userId)).toBe(2);
+    expect(await getEntry(db, userId, SHOW)).toBeNull();
+    const back = await getEntry(db, userId, TWIN);
+    expect({ ...back, updatedAt: null }).toEqual({ ...twin, updatedAt: null });
+    expect(await lastImport(db, userId)).toBeNull();
+  });
+
+  it("leaves a title changed since the import alone, and brings notes only when asked", async () => {
+    await beginImport(db, userId, "imdb");
+    const picks = [
+      { id: FILM, season: null, row: row({ note: "Loved it" }) },
+      { id: SHOW, season: null, row: row({ kinds: ["tv"], status: "planned", times: [] }) },
+    ];
+    await importTitles(db, userId, picks, { notes: true });
+    expect(await getEntry(db, userId, FILM)).toMatchObject({ note: "Loved it", notePublic: false });
+    // Sent again after a lost answer: nothing twice.
+    expect(await importTitles(db, userId, picks, { notes: true })).toMatchObject({
+      added: 0,
+      same: 2,
+    });
+    await saveEntry(db, userId, { wikidataId: FILM, status: "done", rating: 90 });
+    expect(await undoImport(db, userId)).toBe(1);
+    const left = (await listEntries(db, userId)).map(({ entry }) => entry.wikidataId);
+    expect(left).toContain(FILM);
+    expect(left).not.toContain(SHOW);
+  });
+});

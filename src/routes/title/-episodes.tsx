@@ -59,7 +59,7 @@ function SeasonEpisodes({
 
   const press = (episode: number, through: boolean) => {
     if (through) change(markThroughEpisode(watched, number, episode, date));
-    else if (seen[String(episode)]) change(clearSeasonFrom(watched, number, episode, episode));
+    else if (episode in seen) change(clearSeasonFrom(watched, number, episode, episode));
     else change(markEpisode(watched, number, episode, date));
   };
   // The episode that completes the season, or "Mark all", is answered with the done sound.
@@ -74,13 +74,15 @@ function SeasonEpisodes({
       <div className="ep-grid">
         {Array.from({ length: count }, (_, i) => {
           const episode = i + 1;
-          const on = seen[String(episode)];
+          const on = episode in seen;
+          // Empty for one watched on a day nobody noted.
+          const day = seen[String(episode)];
           const info = known.get(episode);
           // What the episode is, on hover: "Cancer Man · aired Feb 17, 2008 · watched Dec 14, 2026".
           const hint = [
             info?.title,
             info?.airDate && m.aired({ date: formatWrittenDate(info.airDate) }),
-            on && m.watched_date({ date: formatWrittenDate(on) }),
+            day && m.watched_date({ date: formatWrittenDate(day) }),
           ]
             .filter(Boolean)
             .join(" · ");
@@ -88,7 +90,7 @@ function SeasonEpisodes({
             <Button
               key={episode}
               size="small"
-              aria-pressed={!!on}
+              aria-pressed={on}
               aria-label={m.episode_n({ n: episode })}
               title={hint || undefined}
               onClick={(e) => press(episode, e.shiftKey)}
@@ -159,7 +161,7 @@ function FeedEpisodes({
   };
   const press = (episode: number, through: boolean) => {
     if (through) change(markThroughEpisode(watched, number, episode, date));
-    else if (seen[String(episode)]) change(clearSeasonFrom(watched, number, episode, episode));
+    else if (episode in seen) change(clearSeasonFrom(watched, number, episode, episode));
     else change(markEpisode(watched, number, episode, date));
   };
 
@@ -199,7 +201,9 @@ function FeedEpisodes({
         <tbody>
           {shown.map((episode) => {
             const info = known.get(episode);
-            const on = seen[String(episode)];
+            const on = episode in seen;
+            // Empty for one watched on a day nobody noted.
+            const day = seen[String(episode)];
             return (
               <tr key={episode}>
                 <td className="num">{episode}</td>
@@ -211,9 +215,9 @@ function FeedEpisodes({
                   <td className="num">
                     <Button
                       size="small"
-                      aria-pressed={!!on}
+                      aria-pressed={on}
                       aria-label={m.heard_episode({ n: episode })}
-                      title={on ? m.heard_date({ date: formatWrittenDate(on) }) : undefined}
+                      title={day ? m.heard_date({ date: formatWrittenDate(day) }) : undefined}
                       onClick={(e) => press(episode, e.shiftKey)}
                     >
                       {on ? m.heard() : m.mark()}

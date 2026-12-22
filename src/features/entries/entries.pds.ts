@@ -214,14 +214,19 @@ export function fromRecord(record: EntryRecord) {
 /**
  * The moments a record carries that are not its last change: when the entry was added and when
  * it first became done. Read when a record is pulled, so an entry that comes back from the PDS
- * (a new device, an account made again) keeps them. Anything that is not a moment is left out.
+ * (a new device, an account made again) keeps them. Anything that is not a moment is left out; a
+ * record of today's shape with no `completedAt` was done on a day nobody knows.
  */
-export function recordDates(record: EntryRecord): { createdAt?: Date; completedAt?: Date } {
+export function recordDates(record: EntryRecord): { createdAt?: Date; completedAt?: Date | null } {
   const moment = (value: unknown) => {
     const date = typeof value === "string" ? new Date(value) : null;
     return date && !Number.isNaN(date.getTime()) ? date : undefined;
   };
-  return { createdAt: moment(record.createdAt), completedAt: moment(record.completedAt) };
+  const unknown = record.completedAt === undefined && !isOldShape(record) ? null : undefined;
+  return {
+    createdAt: moment(record.createdAt),
+    completedAt: moment(record.completedAt) ?? unknown,
+  };
 }
 
 /** A record in an older shape: a status name from before the four, or no list of times. */
@@ -346,6 +351,22 @@ async function listAll<T>(agent: Agent, did: string, collection: string): Promis
     cursor = page.data.cursor;
   } while (cursor);
   return found;
+}
+
+/** Take these titles' records out of the user's repository, those that are there. */
+export async function deleteEntryRecords(agent: Agent, did: string, wikidataIds: string[]) {
+  const there = await listAll<EntryRecord>(agent, did, COLLECTION);
+  const rkeys = wikidataIds.filter((id) => there.has(id));
+  for (let at = 0; at < rkeys.length; at += PDS_BATCH) {
+    await agent.com.atproto.repo.applyWrites({
+      repo: did,
+      writes: rkeys.slice(at, at + PDS_BATCH).map((rkey) => ({
+        $type: "com.atproto.repo.applyWrites#delete",
+        collection: COLLECTION,
+        rkey,
+      })),
+    });
+  }
 }
 
 /**

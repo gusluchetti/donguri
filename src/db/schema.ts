@@ -195,6 +195,11 @@ export const seasons = pgTable(
      * not state an episode count; written by the `episodes` stage, not by the loader.
      */
     episodeItems: integer("episode_items"),
+    /**
+     * The season's ids on MyAnimeList, which lists each season as a title of its own: what an
+     * import finds it by. Written by the `episodes` stage too.
+     */
+    malIds: text("mal_ids").array().notNull().default(sql`'{}'::text[]`),
     /** Unknown month or day is stored as 01; `startPrecision` says how much is real. */
     startDate: date("start_date", { mode: "string" }),
     startPrecision: text("start_precision", { enum: ["year", "month", "day"] }),
@@ -203,6 +208,7 @@ export const seasons = pgTable(
   },
   (table) => [
     index("idx_seasons_series").on(table.seriesWikidataId, table.number),
+    index("idx_seasons_mal").using("gin", table.malIds),
     partialDate("seasons_start_date_precision", "start_date", "start_precision"),
   ],
 );
@@ -701,6 +707,28 @@ export const activityDays = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.day] })],
 );
+
+/**
+ * The last file a person brought in from elsewhere (features/import), so it can be undone: each
+ * title it touched, with the entry as it was before, or null for one it added.
+ */
+export const lastImports = pgTable("last_imports", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  source: text("source").notNull(),
+  /** Also the `updated_at` of every entry it wrote: one changed since is left alone. */
+  madeAt: timestamp("made_at").notNull(),
+  changes: jsonb("changes").$type<{ id: string; before: ImportedOver | null }[]>().notNull(),
+});
+
+/** What an import can change on an entry that was there. */
+export interface ImportedOver {
+  rating: number | null;
+  times: Time[];
+  note: string | null;
+  completedAt: string | null;
+}
 
 /**
  * What people bought of donguri Plus, as Creem tells it (features/plus/creem.ts): one row for a

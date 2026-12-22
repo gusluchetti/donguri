@@ -11,10 +11,10 @@
 // browser. Going from one title straight to another (Shuffle, back) once kept the first title's
 // log on screen and saved it to the second: these are the three ways that showed, each checked
 // against what was saved, not only what is on screen.
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { chromium, type Page } from "playwright";
 import { getDb } from "~/db";
-import { entries, users, works } from "~/db/schema";
+import { entries, users, workExternalIds, works } from "~/db/schema";
 import {
   createSession,
   deleteUser,
@@ -612,6 +612,37 @@ try {
       csv.length === 4 && ours.every((id) => csv.some((line) => line.startsWith(`${id},`))),
       `the CSV file holds a heading and the three titles (it has ${csv.length} lines)`,
     );
+
+    // Importing: a file from elsewhere is read here, shown first, written, and taken back.
+    const [known] = await db
+      .select({ id: works.wikidataId, imdb: workExternalIds.value })
+      .from(works)
+      .innerJoin(workExternalIds, eq(workExternalIds.workId, works.id))
+      .where(and(eq(workExternalIds.source, "imdb"), eq(works.kind, "movie"), ne(works.wikidataId, mine.wikidataId)))
+      .orderBy(desc(works.sitelinks))
+      .limit(1);
+    await db
+      .delete(entries)
+      .where(and(eq(entries.userId, keeper.userId), eq(entries.wikidataId, known.id)));
+    const sent: string[] = [];
+    own.on("request", (request) => sent.push(request.postData() ?? ""));
+    await own.getByRole("link", { name: "Import", exact: true }).click();
+    await own.locator("input[type=file]").setInputFiles({
+      name: "ratings.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        `Const,Your Rating,Date Rated,Title,Title Type,Year,Secret\n${known.imdb},9,2024-01-01,Anything,Movie,1901,unsent\ntt000,8,2024-01-01,Zzyx Of Nowhere,Movie,1901,unsent\n`,
+      ),
+    });
+    await own.getByText("Zzyx Of Nowhere (1901)").waitFor();
+    check((await kept(known.id)) === null, "an import shows what it found before it writes anything");
+    await own.getByRole("button", { name: "Import 1 title" }).click();
+    const imported = await until(() => kept(known.id), (entry) => entry !== null);
+    check(imported?.status === "done" && imported.rating === 90, "then adds it, with its rating");
+    check(!sent.some((body) => body.includes("unsent")), "and the file itself is never sent");
+    await own.getByRole("button", { name: "Undo" }).click();
+    await own.getByText("Undone.").waitFor();
+    check((await kept(known.id)) === null, "undoing takes it out again");
 
     // A theme and a sound pack: worn at once, and by the server's first byte from then on.
     await own.goto(`${base}/settings`, { waitUntil: "networkidle" });

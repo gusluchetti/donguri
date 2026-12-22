@@ -155,6 +155,15 @@ A page is drawn in the language picked in Settings, else the browser's, else Eng
 (`src/lib/language.ts`). Titles and what Wikidata and Wikipedia say of them stay as they are, and
 so does the exported file.
 
+## Importing
+
+`/import` brings a catalog in from another service (`src/features/import/`). The file is read in
+the browser by a reader per service (`import.files.ts`), and only its rows are sent: the server
+finds each title by its ids, then by name and year (`matchRows`), and asks about any it is not
+sure of. Several rows can be one title here, a season each (`planEntry`). A title already in the
+catalog keeps what it has and only gains what it lacks (`fillGaps`). The last import can be
+undone; a title changed since stays. To add a service: a reader, its line on the page, a test.
+
 ## Speed rules
 
 How pages get their data, so that navigation stays instant. Follow these when adding a page.
