@@ -22,6 +22,7 @@ import {
   signInWithIdentity,
 } from "~/features/auth/auth.store";
 import { saveEntry } from "~/features/entries/entries.data";
+import { applyChange } from "~/features/plus/plus.data";
 import { listWorkRows } from "~/features/works/works.data";
 
 const PORT = process.env.CHECK_PORT || "3112";
@@ -544,6 +545,31 @@ try {
       JSON.stringify(logged?.times.at(-1)?.episodes ?? {}).length > 2 && logged?.status === "started",
       "Log next episode marks one episode of the series watched",
     );
+    // What comes with Plus is locked, and leads to the plans. Then it is paid for.
+    await own.goto(`${base}/settings`, { waitUntil: "networkidle" });
+    check((await own.getByRole("radio", { name: "Warm Paper" }).count()) === 0, "a paid theme cannot be picked without Plus");
+    for (const [name, open] of [
+      ["a locked theme", () => own.getByRole("link", { name: "Warm Paper" }).click()],
+      ["a locked sound", () => own.getByRole("link", { name: "Fountain Pen" }).click()],
+      ["the stats", () => own.goto(`${base}/stats`)],
+      ["a year in review", () => own.goto(`${base}/year/${new Date().getFullYear()}`)],
+    ] as const) {
+      await own.goto(`${base}/settings`, { waitUntil: "networkidle" });
+      await open();
+      const there = await until(async () => new URL(own.url()).pathname, (path) => path === "/plus");
+      check(there === "/plus", `${name} leads to the plans`);
+    }
+    await own.getByRole("heading", { name: "Plans" }).waitFor();
+    await applyChange(db, {
+      type: "paid",
+      at: new Date(),
+      id: `check_${keeper.userId}`,
+      userId: keeper.userId,
+      customerId: "check",
+      plan: "lifetime",
+      until: null,
+    });
+
     // That change is today's: the streak starts, and the stats show the day.
     await own.goto(`${base}/profile`, { waitUntil: "networkidle" });
     check(await own.getByText("1 day", { exact: true }).isVisible(), "a change starts a streak on the profile");

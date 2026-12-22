@@ -49,6 +49,9 @@ cloudflared tunnel run donguri-dev
 To try the signed-in pages without a real provider, `bun run dev:session` prints a session token
 for a demo account (it refuses to run in production).
 
+`bun run dev:plus on` gives the account you last used on the dev site donguri Plus, and `off` takes
+it away. Both take a handle to pick another account, and `--prod_copy` as `dev` does.
+
 The dev server runs Vite on Bun (`bun --bun vite dev`), the same runtime as production, so start
 it through `bun run dev` rather than a bare `vite dev`.
 

@@ -1550,7 +1550,7 @@
     accent-color: var(--color-accent);
   }
   .option > .name,
-  .pack > label {
+  .pack > .name {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -1564,9 +1564,23 @@
     padding: 5px 0;
     border-bottom: 1px solid var(--color-line);
   }
-  .pack > label {
+  .pack > .name {
     flex: 1;
     padding: 0;
+  }
+  /* Comes with Plus: the whole of it leads to the plans. */
+  .locked {
+    color: var(--color-ink-3);
+    text-decoration: none;
+  }
+  .locked > .look {
+    opacity: 0.45;
+  }
+  .locked:hover {
+    color: var(--color-ink);
+  }
+  .locked:hover > .look {
+    opacity: 0.8;
   }
 }
 

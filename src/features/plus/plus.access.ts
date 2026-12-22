@@ -4,9 +4,9 @@ import { log } from "~/lib/logger";
 import { cancelNow, isSelling, isSigned, readEvent } from "./creem";
 import { applyChange, currentPurchase, openSubscriptions } from "./plus.data";
 
-/** Whether someone has the extras: everyone does where nothing is for sale. */
+/** Whether someone has the extras. Before anything is for sale, that is nobody. */
 export const hasPlus = async (userId: string): Promise<boolean> =>
-  !isSelling() || (await currentPurchase(getDb(), userId)) !== null;
+  (await currentPurchase(getDb(), userId)) !== null;
 
 /** Creem's messages, at /api/creem. Any answer but a 2xx has it send the message again. */
 export async function creemWebhook(request: Request): Promise<Response> {

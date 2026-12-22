@@ -8,13 +8,13 @@ import { isSelling, offersNow, openCheckout, openPortal, plansOnSale } from "./c
 import { PLANS } from "./plus";
 import { currentPurchase } from "./plus.data";
 
-/** The plans to pick from, and the one this person has. Null where nothing is for sale. */
+/** The plans to pick from (without a price, and not for sale, until Creem is set up), and mine. */
 export const getMyPlus = createServerFn({ method: "GET" }).handler(async () => {
-  if (!isSelling()) return null;
   const { userId } = await requireAuth();
   const [offers, mine] = await Promise.all([offersNow(), currentPurchase(getDb(), userId)]);
   return {
-    offers,
+    selling: isSelling(),
+    offers: isSelling() ? offers : PLANS.map((plan) => ({ plan, price: null, currency: "" })),
     mine: mine && {
       plan: mine.plan,
       until: mine.paidUntil?.toISOString().slice(0, 10) ?? null,

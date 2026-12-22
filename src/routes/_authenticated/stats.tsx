@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMemo } from "react";
 import * as z from "zod/mini";
 import { PageScroll } from "~/components/PageScroll";
@@ -18,7 +18,6 @@ import {
   ratingCounts,
   yearsDone,
 } from "~/features/entries/entries.stats";
-import { PlusOnly } from "~/features/plus/PlusOnly";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { Heatmap } from "~/features/stats/Heatmap";
@@ -31,6 +30,9 @@ import { m } from "~/paraglide/messages";
 
 export const Route = createFileRoute("/_authenticated/stats")({
   validateSearch: z.object({ type: filterSearch.type }),
+  beforeLoad: ({ context }) => {
+    if (!context.auth?.plus) throw redirect({ to: "/plus" });
+  },
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.prefetchQuery(watchlistOptions()),
@@ -48,8 +50,7 @@ export const Route = createFileRoute("/_authenticated/stats")({
       }),
     ],
   }),
-  component: () =>
-    Route.useRouteContext().auth?.plus ? <StatsPage /> : <PlusOnly title={m.stats()} />,
+  component: StatsPage,
 });
 
 const percent = (part: number, whole: number) => Math.round((part / Math.max(1, whole)) * 100);

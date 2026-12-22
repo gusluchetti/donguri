@@ -104,13 +104,16 @@ webhook to `https://donguri.app/api/creem`. Put their ids and the two keys in `d
 Prices are set in Creem and read from there. Try it first with a `creem_test_` key and the card
 4111 1111 1111 1111.
 
-**To pause it.** Remove the keys. Nothing is for sale, everyone has the extras, and plans already
-sold go on being charged: cancel those in Creem's dashboard first.
+**To pause it.** Remove the keys. Nothing is for sale and the plans say "Soon". Who paid keeps the
+extras, and plans already sold go on being charged: cancel those in Creem's dashboard first.
+
+**To try it without Creem.** `bun run dev:plus on` gives the account you last used on the dev site
+Plus, and `off` takes it away. It writes the purchase a message from Creem would.
 
 **To take it out.**
 
 1. Cancel the open subscriptions in Creem's dashboard.
-2. Delete `src/features/plus/`, `plus.tsx`, the `/api/creem` line, the `stopCharging` block, the
+2. Delete `src/features/plus/`, `scripts/dev-plus.ts`, `plus.tsx`, the `/api/creem` line, the `stopCharging` block, the
    `Plus` parts of `settings.tsx`, `stats.tsx`, `year.$year.tsx`, `privacy.tsx` and `__root.tsx`,
    and `plus` from `AuthState`.
 3. Delete `creemPurchases` from `src/db/schema.ts` and its line in `mergeUsers`, and run

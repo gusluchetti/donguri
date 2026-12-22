@@ -21,6 +21,7 @@
     "bench": "bash scripts/bench.sh",
     "bench:search": "bun run scripts/bench-search.ts",
     "dev:session": "bun run scripts/dev-session.ts",
+    "dev:plus": "bun run scripts/dev-plus.ts",
     "start": "bun scripts/start.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun scripts/migrate.ts",
