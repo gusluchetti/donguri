@@ -15,6 +15,8 @@ import {
   type Match,
   MOST_ROWS,
   ROWS_A_REQUEST,
+  toFind,
+  toWrite,
 } from "~/features/import/import";
 import { type ReadFile, readFile, UnknownFile } from "~/features/import/import.files";
 import {
@@ -86,7 +88,7 @@ function Start({ onRead }: { onRead: (file: Matched) => void }) {
       const matches: Match[] = [];
       for (let at = 0; at < file.rows.length; at += ROWS_A_REQUEST) {
         setDone(Math.round((at / file.rows.length) * 100));
-        const rows = file.rows.slice(at, at + ROWS_A_REQUEST);
+        const rows = file.rows.slice(at, at + ROWS_A_REQUEST).map(toFind);
         matches.push(...(await matchMyRows({ data: { rows } })));
       }
       return { ...file, matches };
@@ -237,7 +239,7 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
       const total = { added: 0, filled: 0, same: 0 };
       let sent = 0;
       for (const request of inRequests(
-        picks.map(({ row, to }) => ({ id: to.id, season: to.season, row })),
+        picks.map(({ row, to }) => ({ id: to.id, season: to.season, row: toWrite(row, notes) })),
       )) {
         const counts = await importMyRows({ data: { picks: request, notes } });
         total.added += counts.added;

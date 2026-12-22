@@ -168,6 +168,14 @@ describe("a Trakt file", () => {
             show,
           },
         ]),
+        "watched/history-2.json": JSON.stringify([
+          {
+            watched_at: "2024-01-02T10:00:00.000Z",
+            type: "episode",
+            episode: { season: 2024, number: 1 },
+            show,
+          },
+        ]),
         "watched/watched-movies.json": JSON.stringify([
           { plays: 2, last_watched_at: "2024-05-02T20:00:00.000Z", movie },
         ]),
@@ -196,7 +204,9 @@ describe("a Trakt file", () => {
         { done: true, finishedOn: "2024-05-02" },
       ],
     });
-    expect(rows[1]).toMatchObject({ rating: null, episodes: { 1: { 1: "2023-01-02" } } });
+    // The season numbered by its year is not there.
+    expect(rows[1].rating).toBeNull();
+    expect(rows[1].episodes).toEqual({ 1: { 1: "2023-01-02" } });
     expect(rows[2]).toMatchObject({ title: "Later", status: "planned" });
   });
 });
