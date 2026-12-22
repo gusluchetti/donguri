@@ -2,12 +2,12 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "~/components/Button";
-import { TITLE_COUNT } from "~/features/works/works.format";
 import { getRandomWorkId } from "~/features/works/works.functions";
 import { workSuggestOptions } from "~/features/works/works.queries";
 import { useSettled } from "~/hooks/use-settled";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
+import { m } from "~/paraglide/messages";
 
 /**
  * The list under the field, fetched when the field is first used. Held in state and not
@@ -102,8 +102,8 @@ export function SearchField({ className }: { className?: string }) {
         ref={input}
         type="search"
         className="field"
-        placeholder={`Search ${TITLE_COUNT} titles`}
-        aria-label="Search titles"
+        placeholder={m.search_n_titles({ n: m.title_count() })}
+        aria-label={m.search_titles()}
         value={value}
         // Off the search page the field opens a list: say so to a screen reader.
         {...(!onSearch && {
@@ -142,7 +142,7 @@ export function SearchField({ className }: { className?: string }) {
           }
         }}
       />
-      <Button type="submit">Search</Button>
+      <Button type="submit">{m.search()}</Button>
       {titles && List && (
         <List
           listId={listId}
@@ -155,9 +155,7 @@ export function SearchField({ className }: { className?: string }) {
       )}
       <span role="status" className="sr-only">
         {titles &&
-          (titles.length === 0
-            ? "No title matches"
-            : `${titles.length} ${titles.length === 1 ? "title" : "titles"} listed`)}
+          (titles.length === 0 ? m.no_title_matches() : m.n_listed({ count: titles.length }))}
       </span>
     </form>
   );

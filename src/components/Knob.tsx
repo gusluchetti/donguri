@@ -1,6 +1,7 @@
 import { type Ref, useRef, useState } from "react";
 import { cn } from "~/lib/cn";
 import { playSound } from "~/lib/sound";
+import { m } from "~/paraglide/messages";
 
 /** Three quarters of a circle, open at the bottom: the ring a rating fills. */
 const ARC = "M8.73 39.27A21.6 21.6 0 1 1 39.27 39.27";
@@ -29,7 +30,7 @@ function ratingAt(el: HTMLElement, e: { clientX: number; clientY: number }) {
 export function Knob({
   value,
   onChange,
-  label = "Your rating",
+  label = m.your_rating(),
   className,
   ref,
 }: {
@@ -77,7 +78,7 @@ export function Knob({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value ?? 0}
-      aria-valuetext={value == null ? "Not rated" : undefined}
+      aria-valuetext={value == null ? m.not_rated() : undefined}
       tabIndex={0}
       className={cn("knob", value == null && "none", held && "held", className)}
       style={{ "--v": value ?? 0 } as React.CSSProperties}

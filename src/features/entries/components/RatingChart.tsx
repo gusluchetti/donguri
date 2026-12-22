@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { m } from "~/paraglide/messages";
 import { softened } from "../entries.stats";
 
 const W = 248;
@@ -75,21 +76,24 @@ export function RatingChart({ counts }: { counts: readonly number[] }) {
       <figcaption>
         <span>
           <i />
-          Average across each ten
+          {m.average_across_each_ten()}
         </span>
         <span>
           <i className="k2" />
-          Titles at each rating
+          {m.titles_at_each_rating()}
         </span>
       </figcaption>
       <div
         role="slider"
         tabIndex={0}
-        aria-label={`Ratings from 0 to 100. The most common rating is ${mostCommon}.`}
+        aria-label={m.rating_chart({ n: mostCommon })}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={at ?? last.current}
-        aria-valuetext={`${counts[at ?? last.current]} rated ${at ?? last.current}`}
+        aria-valuetext={m.rated_at({
+          count: counts[at ?? last.current],
+          rating: at ?? last.current,
+        })}
         onFocus={() => show(last.current)}
         onBlur={() => setAt(null)}
         onKeyDown={(event) => {
@@ -137,10 +141,13 @@ export function RatingChart({ counts }: { counts: readonly number[] }) {
       <output className="tip">
         {at !== null && ten && (
           <>
-            <b>
-              {counts[at]} {counts[at] === 1 ? "title" : "titles"}
-            </b>{" "}
-            rated {at} · {meanOf(ten).toFixed(1)} a rating from {ten.from} to {ten.to}
+            <b>{m.titles_n({ count: counts[at] })}</b>{" "}
+            {m.rated_line({
+              rating: at,
+              mean: meanOf(ten).toFixed(1),
+              from: ten.from,
+              to: ten.to,
+            })}
           </>
         )}
       </output>

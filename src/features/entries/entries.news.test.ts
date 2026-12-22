@@ -5,10 +5,10 @@ const seen = { seasons: 2, episodes: 20, volumes: 0, dates: 1 };
 
 describe("newsOf", () => {
   it("names the biggest thing that arrived", () => {
-    expect(newsOf(seen, { ...seen, seasons: 3, episodes: 30 })).toBe("New season");
-    expect(newsOf(seen, { ...seen, episodes: 21 })).toBe("New episodes");
-    expect(newsOf(seen, { ...seen, volumes: 1 })).toBe("New volume");
-    expect(newsOf(seen, { ...seen, dates: 2 })).toBe("New date");
+    expect(newsOf(seen, { ...seen, seasons: 3, episodes: 30 })).toBe("season");
+    expect(newsOf(seen, { ...seen, episodes: 21 })).toBe("episodes");
+    expect(newsOf(seen, { ...seen, volumes: 1 })).toBe("volume");
+    expect(newsOf(seen, { ...seen, dates: 2 })).toBe("date");
   });
   it("is nothing when nothing arrived, a count was put right, or the kind is not followed", () => {
     expect(newsOf(seen, seen)).toBeNull();

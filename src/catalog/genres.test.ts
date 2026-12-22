@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { genreRows } from "./genre-names";
+import { genreRows } from "~/features/works/genre-words";
 import { genreSlugs } from "./genres";
 
 describe("genres", () => {

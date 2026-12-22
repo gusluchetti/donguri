@@ -4,6 +4,7 @@ import { KindWord } from "~/features/works/components/KindWord";
 import { displayMediaType, genrePair } from "~/features/works/works.format";
 import type { WorkView } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
+import { m } from "~/paraglide/messages";
 
 const root = getRouteApi("__root__");
 
@@ -32,9 +33,9 @@ export function SearchSuggestions({
     // biome-ignore lint/a11y/noStaticElementInteractions: a press on the list must not take the keyboard from the field, or the list would close under it
     <div className="sug" onMouseDown={(e) => e.preventDefault()}>
       {titles.length === 0 ? (
-        <p className="meta m-0">No title matches "{term}".</p>
+        <p className="meta m-0">{m.no_match({ q: term })}</p>
       ) : (
-        <div id={listId} role="listbox" aria-label="Titles">
+        <div id={listId} role="listbox" aria-label={m.titles()}>
           {titles.map((item, index) => {
             const type = displayMediaType(item.mediaType, item.animationOrigin);
             return (
@@ -79,7 +80,7 @@ export function SearchSuggestions({
             onMouseMove={() => onActive(titles.length)}
             onClick={onPick}
           >
-            See all results
+            {m.see_all_results()}
           </Link>
         </div>
       )}

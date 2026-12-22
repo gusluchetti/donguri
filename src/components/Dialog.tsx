@@ -1,6 +1,7 @@
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
+import { m } from "~/paraglide/messages";
 import { Button } from "./Button";
 
 /**
@@ -32,7 +33,7 @@ export function Dialog({
         <div className="mh mb-3">
           <h2>{title}</h2>
           {onClose && (
-            <Button size="small" icon title="Close" onClick={onClose}>
+            <Button size="small" icon title={m.close()} onClick={onClose}>
               <X size={14} />
             </Button>
           )}

@@ -1,4 +1,6 @@
 /** Check if an input-like element is focused (for sequence guards). */
+import { m } from "~/paraglide/messages";
+
 export function isInputFocused(): boolean {
   const el = document.activeElement;
   if (!el) return false;
@@ -21,38 +23,126 @@ export interface ShortcutSection {
 
 export const SHORTCUT_SECTIONS: ShortcutSection[] = [
   {
-    title: "Global",
+    get title() {
+      return m.global();
+    },
     shortcuts: [
-      { keys: ["?"], description: "This help" },
-      { keys: ["g c"], description: "Go to your catalog" },
-      { keys: ["g s"], description: "Go to search" },
-      { keys: ["g p"], description: "Go to your profile" },
+      {
+        keys: ["?"],
+        get description() {
+          return m.this_help();
+        },
+      },
+      {
+        keys: ["g c"],
+        get description() {
+          return m.go_to_your_catalog();
+        },
+      },
+      {
+        keys: ["g s"],
+        get description() {
+          return m.go_to_search();
+        },
+      },
+      {
+        keys: ["g p"],
+        get description() {
+          return m.go_to_your_profile();
+        },
+      },
     ],
   },
   {
-    title: "Search",
+    get title() {
+      return m.search();
+    },
     shortcuts: [
-      { keys: ["j / ↓", "k / ↑"], description: "Cursor down / up" },
-      { keys: ["Enter", "l / →"], description: "Open item" },
-      { keys: ["/"], description: "Search" },
-      { keys: ["Esc"], description: "Leave the search box" },
-      { keys: ["g g", "G"], description: "First / last item" },
+      {
+        keys: ["j / ↓", "k / ↑"],
+        get description() {
+          return m.cursor_down_up();
+        },
+      },
+      {
+        keys: ["Enter", "l / →"],
+        get description() {
+          return m.open_item();
+        },
+      },
+      {
+        keys: ["/"],
+        get description() {
+          return m.search();
+        },
+      },
+      {
+        keys: ["Esc"],
+        get description() {
+          return m.leave_the_search_box();
+        },
+      },
+      {
+        keys: ["g g", "G"],
+        get description() {
+          return m.first_last_item();
+        },
+      },
       {
         keys: ["f f", "f m", "f t", "f a", "f g"],
-        description: "Filter: all / movie / tv / anime / game",
+        get description() {
+          return m.filter_all_movie_tv_anime_game();
+        },
       },
-      { keys: ["a"], description: "Add to your catalog" },
+      {
+        keys: ["a"],
+        get description() {
+          return m.add_to_your_catalog();
+        },
+      },
     ],
   },
   {
-    title: "Title page",
+    get title() {
+      return m.title_page();
+    },
     shortcuts: [
-      { keys: ["h / ←"], description: "Go back" },
-      { keys: ["f"], description: "Favorite" },
-      { keys: ["s"], description: "Save" },
-      { keys: ["D"], description: "Remove" },
-      { keys: ["p", "w", "d", "a"], description: "Planned, started, done, archived" },
-      { keys: ["= N"], description: "Set rating (0–100)" },
+      {
+        keys: ["h / ←"],
+        get description() {
+          return m.go_back();
+        },
+      },
+      {
+        keys: ["f"],
+        get description() {
+          return m.favorite();
+        },
+      },
+      {
+        keys: ["s"],
+        get description() {
+          return m.save();
+        },
+      },
+      {
+        keys: ["D"],
+        get description() {
+          return m.remove();
+        },
+      },
+      {
+        keys: ["p", "w", "d", "a"],
+        get description() {
+          return m.planned_started_done_archived();
+        },
+      },
+      {
+        keys: ["= N"],
+        get description() {
+          return m.set_rating_0_100();
+        },
+      },
     ],
   },
 ];

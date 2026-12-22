@@ -18,6 +18,7 @@ import { seasonEpisodesOptions } from "~/features/works/works.queries";
 import { cn } from "~/lib/cn";
 import { formatWrittenDate } from "~/lib/partial-date";
 import { playSound } from "~/lib/sound";
+import { m } from "~/paraglide/messages";
 
 export type Season = {
   id: string;
@@ -78,8 +79,8 @@ function SeasonEpisodes({
           // What the episode is, on hover: "Cancer Man · aired Feb 17, 2008 · watched Dec 14, 2026".
           const hint = [
             info?.title,
-            info?.airDate && `aired ${formatWrittenDate(info.airDate)}`,
-            on && `watched ${formatWrittenDate(on)}`,
+            info?.airDate && m.aired({ date: formatWrittenDate(info.airDate) }),
+            on && m.watched_date({ date: formatWrittenDate(on) }),
           ]
             .filter(Boolean)
             .join(" · ");
@@ -88,7 +89,7 @@ function SeasonEpisodes({
               key={episode}
               size="small"
               aria-pressed={!!on}
-              aria-label={`Episode ${episode}`}
+              aria-label={m.episode_n({ n: episode })}
               title={hint || undefined}
               onClick={(e) => press(episode, e.shiftKey)}
             >
@@ -99,20 +100,20 @@ function SeasonEpisodes({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="small" disabled={seenCount >= count} onClick={() => press(count, true)}>
-          Mark all
+          {m.mark_all()}
         </Button>
         <Button
           size="small"
           disabled={seenCount === 0}
           onClick={() => onChange(clearSeasonFrom(watched, number, 1, count))}
         >
-          Clear
+          {m.clear()}
         </Button>
         <span className="ml-auto flex items-center gap-2 text-ink-2">
-          Watched on
+          {m.watched_on()}
           <Field
             type="date"
-            aria-label="Watched on"
+            aria-label={m.watched_on()}
             value={date}
             max={today}
             onChange={(e) => setDate(e.target.value || today)}
@@ -173,26 +174,26 @@ function FeedEpisodes({
                 className="linklike"
                 onClick={() => setDisplay({ episodes: order === "oldest" ? "newest" : "oldest" })}
               >
-                {order === "oldest" ? "Newest first" : "Oldest first"}
+                {order === "oldest" ? m.newest_first() : m.oldest_first()}
               </button>
             )}
             {count > EPISODES_SHOWN && (
               <button type="button" className="linklike" onClick={() => setAll(!all)}>
-                {all ? "Fewer" : `All ${count}`}
+                {all ? m.fewer() : m.all_n({ n: count })}
               </button>
             )}
           </span>
         }
       >
-        Episodes
+        {m.episodes()}
       </SectionHeading>
       <table className="rt tight">
         <thead>
           <tr>
-            <th className="num w-px">No.</th>
-            <th>Episode</th>
-            <th className="num w-px">Out</th>
-            {onChange && <th className="num w-px">Heard</th>}
+            <th className="num w-px">{m.no()}</th>
+            <th>{m.episode()}</th>
+            <th className="num w-px">{m.out()}</th>
+            {onChange && <th className="num w-px">{m.heard()}</th>}
           </tr>
         </thead>
         <tbody>
@@ -202,7 +203,7 @@ function FeedEpisodes({
             return (
               <tr key={episode}>
                 <td className="num">{episode}</td>
-                <td>{info?.title ?? `Episode ${episode}`}</td>
+                <td>{info?.title ?? m.episode_n({ n: episode })}</td>
                 <td className="num whitespace-nowrap">
                   {info?.airDate ? formatWrittenDate(info.airDate) : "–"}
                 </td>
@@ -211,11 +212,11 @@ function FeedEpisodes({
                     <Button
                       size="small"
                       aria-pressed={!!on}
-                      aria-label={`Heard episode ${episode}`}
-                      title={on ? `heard ${formatWrittenDate(on)}` : undefined}
+                      aria-label={m.heard_episode({ n: episode })}
+                      title={on ? m.heard_date({ date: formatWrittenDate(on) }) : undefined}
                       onClick={(e) => press(episode, e.shiftKey)}
                     >
-                      {on ? "Heard" : "Mark"}
+                      {on ? m.heard() : m.mark()}
                     </Button>
                   </td>
                 )}
@@ -227,23 +228,23 @@ function FeedEpisodes({
       {onChange && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Button size="small" disabled={seenCount >= count} onClick={() => press(count, true)}>
-            Mark all
+            {m.mark_all()}
           </Button>
           <Button
             size="small"
             disabled={seenCount === 0}
             onClick={() => onChange(clearSeasonFrom(watched, number, 1, count))}
           >
-            Clear
+            {m.clear()}
           </Button>
           <span className="tabular-nums text-ink-2">
-            {seenCount} of {count} heard
+            {m.n_heard({ n: seenCount, total: count })}
           </span>
           <span className="ml-auto flex items-center gap-2 text-ink-2">
-            Heard on
+            {m.heard_on()}
             <Field
               type="date"
-              aria-label="Heard on"
+              aria-label={m.heard_on()}
               value={date}
               max={today}
               onChange={(e) => setDate(e.target.value || today)}
@@ -295,19 +296,19 @@ export function Seasons({
         end={
           seasons.length > SEASONS_SHOWN && (
             <button type="button" className="linklike" onClick={() => setAll(!all)}>
-              {all ? "Fewer" : `All ${seasons.length}`}
+              {all ? m.fewer() : m.all_seasons({ n: seasons.length })}
             </button>
           )
         }
       >
-        Seasons
+        {m.seasons()}
       </SectionHeading>
       <table className="rt tight">
         <thead>
           <tr>
-            <th>Season</th>
-            <th className="num">Episodes</th>
-            {onWatchedChange && <th>Watched</th>}
+            <th>{m.season()}</th>
+            <th className="num">{m.episodes()}</th>
+            {onWatchedChange && <th>{m.watched_2()}</th>}
           </tr>
         </thead>
         <tbody>
@@ -316,7 +317,7 @@ export function Seasons({
             const count = season.episodeCount ?? 0;
             const seenCount = countSeasonWatched(watched, number);
             const isOpen = open === number;
-            const name = number === 0 ? "Specials" : `Season ${number}`;
+            const name = number === 0 ? m.specials() : m.season_n({ n: number });
             return (
               <Fragment key={season.id}>
                 <tr className={isOpen ? "picked" : undefined}>
@@ -337,11 +338,7 @@ export function Seasons({
                   <td className="num">{season.episodeCount ?? "–"}</td>
                   {onWatchedChange && (
                     <td className="wbar">
-                      <ProgressBar
-                        label={`Episodes watched of ${name}`}
-                        value={seenCount}
-                        max={count}
-                      />
+                      <ProgressBar label={m.watched_of({ name })} value={seenCount} max={count} />
                       <span className="tabular-nums">{seenCount}</span>
                     </td>
                   )}
@@ -367,7 +364,7 @@ export function Seasons({
         </tbody>
       </table>
       {seasons.some((s) => s.episodeCount == null) && (
-        <p className="meta m-0 mt-1">Some seasons have no episode count yet.</p>
+        <p className="meta m-0 mt-1">{m.some_seasons_have_no_episode_count()}</p>
       )}
     </section>
   );

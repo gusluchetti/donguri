@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "~/components/Button";
 import { Dialog } from "~/components/Dialog";
 import { Field } from "~/components/Field";
+import { m } from "~/paraglide/messages";
 import { setSharing } from "./profile.functions";
 import { profileDataOptions } from "./profile.queries";
 import { sharePath } from "./share";
@@ -42,23 +43,23 @@ export function ShareDialog({
   };
 
   return (
-    <Dialog title="Share your profile" onClose={onClose}>
+    <Dialog title={m.share_your_profile()} onClose={onClose}>
       <div className="flex flex-col gap-3">
         {shareName ? (
           <Field
             readOnly
             value={url}
-            aria-label="Link to your card"
+            aria-label={m.link_to_your_card()}
             className="w-full"
             onFocus={(event) => event.target.select()}
           />
         ) : (
-          <p className="m-0">Anyone with the link can see your card.</p>
+          <p className="m-0">{m.anyone_with_the_link_can_see()}</p>
         )}
 
         {failed && (
           <p role="alert" className="m-0 font-semibold">
-            That did not work. Try again.
+            {m.that_did_not_work_try_again()}
           </p>
         )}
 
@@ -71,16 +72,16 @@ export function ShareDialog({
               disabled={busy}
               onClick={() => set(false)}
             >
-              Stop sharing
+              {m.stop_sharing()}
             </Button>
             {hasSheet && (
               <Button
                 type="button"
                 size="small"
                 // Closing the sheet without sharing is not a fault.
-                onClick={() => navigator.share({ title: "My donguri", url }).catch(() => {})}
+                onClick={() => navigator.share({ title: m.my_donguri(), url }).catch(() => {})}
               >
-                Share
+                {m.share()}
               </Button>
             )}
             <Button
@@ -92,13 +93,13 @@ export function ShareDialog({
                 setCopied(true);
               }}
             >
-              {copied ? "Copied" : "Copy link"}
+              {copied ? m.copied() : m.copy_link()}
             </Button>
           </div>
         ) : (
           <div className="flex justify-end gap-2">
             <Button type="button" size="small" onClick={onClose}>
-              Cancel
+              {m.cancel()}
             </Button>
             <Button
               type="button"
@@ -107,7 +108,7 @@ export function ShareDialog({
               disabled={busy}
               onClick={() => set(true)}
             >
-              Make the link
+              {m.make_the_link()}
             </Button>
           </div>
         )}

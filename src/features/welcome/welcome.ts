@@ -7,30 +7,26 @@ export const MOST_PICKS = 48;
 /** The kinds in the order the welcome shows them, each with a well-known title for its poster. */
 export const WELCOME_KINDS: readonly {
   type: FilterType;
-  label: string;
   poster: { title: string; year: number; genre: string };
 }[] = [
   {
     type: "movie",
-    label: "Movies",
     poster: { title: "The Godfather", year: 1972, genre: "crime drama" },
   },
   {
     type: "tv_series",
-    label: "TV",
     poster: { title: "Breaking Bad", year: 2008, genre: "crime drama" },
   },
   {
     type: "anime",
-    label: "Anime",
     poster: { title: "Spirited Away", year: 2001, genre: "fantasy adventure" },
   },
-  { type: "manga", label: "Manga", poster: { title: "One Piece", year: 1997, genre: "adventure" } },
-  { type: "book", label: "Books", poster: { title: "Dune", year: 1965, genre: "sci-fi" } },
-  { type: "comic", label: "Comics", poster: { title: "Watchmen", year: 1986, genre: "drama" } },
-  { type: "album", label: "Music", poster: { title: "Kind of Blue", year: 1959, genre: "music" } },
-  { type: "podcast", label: "Podcasts", poster: { title: "Serial", year: 2014, genre: "crime" } },
-  { type: "game", label: "Games", poster: { title: "Minecraft", year: 2011, genre: "adventure" } },
+  { type: "manga", poster: { title: "One Piece", year: 1997, genre: "adventure" } },
+  { type: "book", poster: { title: "Dune", year: 1965, genre: "sci-fi" } },
+  { type: "comic", poster: { title: "Watchmen", year: 1986, genre: "drama" } },
+  { type: "album", poster: { title: "Kind of Blue", year: 1959, genre: "music" } },
+  { type: "podcast", poster: { title: "Serial", year: 2014, genre: "crime" } },
+  { type: "game", poster: { title: "Minecraft", year: 2011, genre: "adventure" } },
 ];
 
 /** The kinds named in the address, in the welcome's order; anything else in it is dropped. */

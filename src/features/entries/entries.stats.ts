@@ -1,6 +1,7 @@
 /** Figures about a catalog, counted from its entries: for the profile, the stats and a year. */
-import { genreRows } from "~/catalog/genre-names";
+
 import type { Time } from "~/features/entries/entries.tracking";
+import { genreRows } from "~/features/works/genre-words";
 import { displayMediaType } from "~/features/works/works.format";
 
 type Kinded = { mediaType: string | null; animationOrigin: string | null };

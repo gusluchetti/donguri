@@ -2,9 +2,9 @@
  * A user's entries, as the pages use them. Reads and writes `entries` (see entries.data.ts)
  * and gives each row the title and type of its work.
  */
+
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
-import { genreRows } from "~/catalog/genre-names";
 import { getDb } from "~/db";
 import type { Entry, Work } from "~/db/schema";
 import { noteActivity } from "~/features/activity/activity.session";
@@ -38,10 +38,12 @@ import {
   STATUS_ORDER,
   TAG_ORDER,
 } from "~/features/entries/entries.tracking";
+import { genreRows } from "~/features/works/genre-words";
 import { seasonsOf } from "~/features/works/works.data";
 import { countryName } from "~/features/works/works.format";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
+import { m } from "~/paraglide/messages";
 
 /** An entry as the pages use it: with its title and type, which live on the work. */
 export type EntryView = ReturnType<typeof toEntryView>;
@@ -203,7 +205,7 @@ export const saveMyEntry = createServerFn({ method: "POST" })
     const { userId, did } = await requireAuth();
     const db = getDb();
     const work = await workFor(db, data.wikidataId);
-    if (!work) throw new Error("That title is not in donguri.");
+    if (!work) throw new Error(m.that_title_is_not_in_donguri());
     // The form shows every episode there is, so one that lists none means none are watched.
     const episodic = work.kind === "tv" || work.kind === "podcast";
 
@@ -239,7 +241,7 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
       getEntry(db, userId, data.wikidataId),
       workFor(db, data.wikidataId),
     ]);
-    if (!existing || !work) throw new Error("That title is not in your catalog.");
+    if (!existing || !work) throw new Error(m.that_title_is_not_in_your());
     // A title counted in volumes moves on by one volume; any other by its next episode.
     const volumes = work.kind !== "tv" && work.kind !== "podcast" ? (work.volumeCount ?? 0) : 0;
     const read = existing.episodeProgress ?? 0;
@@ -286,7 +288,7 @@ export const goAgain = createServerFn({ method: "POST" })
       getEntry(db, userId, data.wikidataId),
       workFor(db, data.wikidataId),
     ]);
-    if (!existing || !work) throw new Error("That title is not in your catalog.");
+    if (!existing || !work) throw new Error(m.that_title_is_not_in_your());
     if (existing.status !== "done") return { ok: true };
     const oneSitting = isOneSitting(mediaTypeOf(work.kind), work.volumeCount);
     const entry = await saveEntry(db, userId, {
@@ -322,7 +324,7 @@ export const saveMyNote = createServerFn({ method: "POST" })
       ...data,
       isPublic: data.isPublic && !!did,
     });
-    if (!before || !entry) throw new Error("That title is not in your catalog.");
+    if (!before || !entry) throw new Error(m.that_title_is_not_in_your());
     await noteActivity(userId);
     if (!did || (!before.notePublic && !entry.notePublic)) return { reached: true };
     let reached = false;

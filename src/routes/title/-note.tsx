@@ -5,6 +5,7 @@ import { TextArea } from "~/components/Field";
 import { SectionHeading } from "~/components/SectionHeading";
 import { type EntryView, saveMyNote } from "~/features/entries/entries.functions";
 import { libraryChanged } from "~/lib/query";
+import { m } from "~/paraglide/messages";
 
 /** As in entries.data.ts, which only the server loads. */
 const NOTE_MAX = 10_000;
@@ -49,7 +50,9 @@ export function NoteSection({
     }
   };
 
-  const facts = [entry.notePublic && "Public", entry.noteSpoilers && "Spoilers"].filter(Boolean);
+  const facts = [entry.notePublic && m.public(), entry.noteSpoilers && m.spoilers()].filter(
+    Boolean,
+  );
   return (
     <section className="mt-6">
       <SectionHeading
@@ -57,12 +60,12 @@ export function NoteSection({
           draft === null &&
           entry.note && (
             <button type="button" className="linklike" onClick={edit}>
-              Edit
+              {m.edit()}
             </button>
           )
         }
       >
-        Note
+        {m.note()}
       </SectionHeading>
       {draft !== null ? (
         <form
@@ -73,7 +76,7 @@ export function NoteSection({
           }}
         >
           <TextArea
-            aria-label="Note"
+            aria-label={m.note()}
             className="w-full"
             rows={5}
             maxLength={NOTE_MAX}
@@ -86,22 +89,22 @@ export function NoteSection({
               <Button
                 size="small"
                 aria-pressed={isPublic}
-                title="Anyone can read it in your Bluesky account"
+                title={m.anyone_can_read_it_in_your()}
                 onClick={() => setIsPublic(!isPublic)}
               >
-                Public
+                {m.public()}
               </Button>
             )}
             {canPublish && isPublic && (
               <Button size="small" aria-pressed={spoilers} onClick={() => setSpoilers(!spoilers)}>
-                Spoilers
+                {m.spoilers()}
               </Button>
             )}
             <Button size="small" className="ml-auto" onClick={() => setDraft(null)}>
-              Cancel
+              {m.cancel()}
             </Button>
             <Button type="submit" size="small" variant="primary" disabled={state === "saving"}>
-              Save
+              {m.save()}
             </Button>
           </div>
         </form>
@@ -112,17 +115,17 @@ export function NoteSection({
         </>
       ) : (
         <Button size="small" className="mt-2" onClick={edit}>
-          Add note
+          {m.add_note()}
         </Button>
       )}
       {state === "failed" && (
         <p role="alert" className="meta m-0 mt-1">
-          Not saved. Try again.
+          {m.not_saved_try_again()}
         </p>
       )}
       {state === "unreached" && (
         <p role="alert" className="meta m-0 mt-1">
-          Saved here. Your Bluesky account did not answer: it is updated when you next sign in.
+          {m.saved_here_your_bluesky_account_did()}
         </p>
       )}
     </section>

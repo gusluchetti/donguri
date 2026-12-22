@@ -13,8 +13,8 @@ import { COLLECTION, toRecord } from "./entries.pds";
 import {
   countWatchedEpisodes,
   currentEpisodes,
-  STATUS_LABELS,
-  TAG_LABELS,
+  type StatusValue,
+  type TagValue,
   timesDone,
 } from "./entries.tracking";
 
@@ -73,13 +73,22 @@ function episodesWatched({ entry }: ExportRow): number | null {
     : entry.episodeProgress;
 }
 
+/** The file says the same in every language, so what reads it needs to know one. */
+const STATUS_WORDS: Record<StatusValue, string> = {
+  started: "Started",
+  planned: "Planned",
+  done: "Done",
+  archived: "Archived",
+};
+const TAG_WORDS: Record<TagValue, string> = { finished: "Finished", mastered: "100%" };
+
 const COLUMNS: [string, (row: ExportRow) => string | number | null][] = [
   ["Wikidata ID", ({ entry }) => entry.wikidataId],
   ["Title", ({ work }) => work?.title ?? null],
   ["Kind", ({ work }) => work?.kind ?? null],
   ["Anime", ({ work }) => (work?.isAnime ? "yes" : null)],
-  ["Status", ({ entry }) => STATUS_LABELS[entry.status]],
-  ["Marks", ({ entry }) => entry.tags.map((tag) => TAG_LABELS[tag]).join(", ") || null],
+  ["Status", ({ entry }) => STATUS_WORDS[entry.status]],
+  ["Marks", ({ entry }) => entry.tags.map((tag) => TAG_WORDS[tag]).join(", ") || null],
   ["Rating (0 to 100)", ({ entry }) => entry.rating],
   ["Favorite", ({ entry }) => (entry.isFavorite ? "yes" : null)],
   ["Times done", ({ entry }) => timesDone(entry.times) || null],

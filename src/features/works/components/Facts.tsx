@@ -1,25 +1,58 @@
 import { type ReactNode, useState } from "react";
 import type { EntityRole } from "~/features/works/works.entities";
 import type { FullWork } from "~/features/works/works.functions";
+import { m } from "~/paraglide/messages";
 
 /** What each kind of link from a work is called. */
 const ENTITY_LABELS: Record<EntityRole, string> = {
-  director: "Director",
-  creator: "Creator",
-  author: "Author",
-  illustrator: "Illustrator",
-  performer: "Artist",
-  label: "Label",
-  host: "Host",
-  composer: "Music",
-  developer: "Developer",
-  publisher: "Publisher",
-  company: "Studio",
-  broadcaster: "Network",
-  subject: "About",
-  location: "Set in",
-  cast: "Cast",
-  voice: "Voices",
+  get director() {
+    return m.director();
+  },
+  get creator() {
+    return m.creator();
+  },
+  get author() {
+    return m.author();
+  },
+  get illustrator() {
+    return m.illustrator();
+  },
+  get performer() {
+    return m.artist();
+  },
+  get label() {
+    return m.label();
+  },
+  get host() {
+    return m.host();
+  },
+  get composer() {
+    return m.kind_album();
+  },
+  get developer() {
+    return m.developer();
+  },
+  get publisher() {
+    return m.publisher();
+  },
+  get company() {
+    return m.studio();
+  },
+  get broadcaster() {
+    return m.network();
+  },
+  get subject() {
+    return m.about();
+  },
+  get location() {
+    return m.set_in();
+  },
+  get cast() {
+    return m.cast();
+  },
+  get voice() {
+    return m.voices();
+  },
 };
 
 /** Long lists few readers want at a glance: shown once asked for. */
@@ -62,13 +95,13 @@ export function Facts({ work, more }: { work: FullWork; more?: ReactNode }) {
         ))}
         {work.platforms.length > 0 && (
           <div>
-            <dt>Platforms</dt>
+            <dt>{m.platforms()}</dt>
             <dd>{names(work.platforms)}</dd>
           </div>
         )}
         {work.tags.length > 0 && (
           <div>
-            <dt>Tags</dt>
+            <dt>{m.tags()}</dt>
             <dd>{names(work.tags)}</dd>
           </div>
         )}
@@ -80,7 +113,7 @@ export function Facts({ work, more }: { work: FullWork; more?: ReactNode }) {
             className="linklike text-meta mt-1"
             onClick={() => setShowDetails(!showDetails)}
           >
-            {showDetails ? "Fewer facts" : "More facts"}
+            {showDetails ? m.fewer_facts() : m.more_facts()}
           </button>
         ))}
     </>

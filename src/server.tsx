@@ -11,6 +11,7 @@ import { movedTo } from "./lib/moved";
 import { asRefused, logged, messageOf, note, noteFailedRoute } from "./lib/request-log";
 import { serverVersion } from "./lib/version";
 import { formatSamples, productSamples } from "./metrics";
+import { paraglideMiddleware } from "./paraglide/server";
 import { sitemapResponse } from "./sitemap";
 
 const startHandler = createStartHandler((page) => {
@@ -107,7 +108,8 @@ const respond = async (request: Request) => {
     }
   }
 
-  return asRefused(await startHandler(request));
+  // Pages and server functions answer in the reader's language (lib/language.ts).
+  return paraglideMiddleware(request, async () => asRefused(await startHandler(request)));
 };
 
 const fetch = (request: Request) => logged(request, respond);

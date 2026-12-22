@@ -413,7 +413,7 @@
   }
   @container (min-width: 700px) {
     .logband {
-      grid-template-columns: 300px minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(300px, max-content) minmax(0, 1fr) auto auto;
       grid-template-rows: auto;
       grid-template-areas: "status detail rating action";
       align-items: center;

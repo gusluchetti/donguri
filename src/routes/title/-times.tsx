@@ -3,6 +3,7 @@ import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
 import { SectionHeading } from "~/components/SectionHeading";
 import { type Time, tidyTime, todayISO } from "~/features/entries/entries.tracking";
+import { m } from "~/paraglide/messages";
 
 /** Each time through a title, newest first: its days and its rating, to put right by hand. */
 export function Times({
@@ -21,17 +22,17 @@ export function Times({
 
   return (
     <section className="mt-6">
-      <SectionHeading>Times</SectionHeading>
+      <SectionHeading>{m.times()}</SectionHeading>
       <table className="rt tight">
         <thead>
           <tr>
-            <th className="num w-px">No.</th>
-            {!oneSitting && <th>Started</th>}
-            <th>Done</th>
-            <th className="num">Rating</th>
+            <th className="num w-px">{m.no()}</th>
+            {!oneSitting && <th>{m.started()}</th>}
+            <th>{m.done()}</th>
+            <th className="num">{m.rating()}</th>
             {times.length > 1 && (
               <th className="w-px">
-                <span className="sr-only">Remove</span>
+                <span className="sr-only">{m.remove()}</span>
               </th>
             )}
           </tr>
@@ -44,7 +45,7 @@ export function Times({
                 <td>
                   <Field
                     type="date"
-                    aria-label={`Time ${at + 1} started`}
+                    aria-label={m.time_started({ n: at + 1 })}
                     value={time.startedOn ?? ""}
                     max={time.finishedOn ?? today}
                     onChange={(e) => change(at, { startedOn: e.target.value || undefined })}
@@ -55,7 +56,7 @@ export function Times({
                 {time.done ? (
                   <Field
                     type="date"
-                    aria-label={`Time ${at + 1} done`}
+                    aria-label={m.time_done({ n: at + 1 })}
                     value={time.finishedOn ?? ""}
                     min={time.startedOn}
                     max={today}
@@ -69,7 +70,7 @@ export function Times({
                 <Field
                   type="number"
                   className="w-16"
-                  aria-label={`Time ${at + 1} rating`}
+                  aria-label={m.time_rating({ n: at + 1 })}
                   min={0}
                   max={100}
                   value={time.rating ?? ""}
@@ -84,7 +85,7 @@ export function Times({
                   <Button
                     size="small"
                     icon
-                    title={`Remove time ${at + 1}`}
+                    title={m.time_remove({ n: at + 1 })}
                     onClick={() => onChange(times.filter((_, i) => i !== at))}
                   >
                     <X size={12} />

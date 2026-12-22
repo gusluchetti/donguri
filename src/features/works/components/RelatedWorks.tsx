@@ -12,10 +12,9 @@ import {
 import type { Related, RelatedWork } from "~/features/works/works.related";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
+import { m } from "~/paraglide/messages";
 
 type Tracked = Record<string, string | null>;
-
-const COLLECTION_LABEL = { series: "series", franchise: "franchise", universe: "universe" };
 
 /** How many titles of a series, franchise or universe a title's page lists before being asked. */
 const TITLES_FIRST = 5;
@@ -45,10 +44,10 @@ function TitlesTable({
       <thead>
         <tr>
           {lead && <th className={lead.numeric ? "num" : undefined}>{lead.heading}</th>}
-          <th>Title</th>
-          <th>Type</th>
-          <th className="num">Year</th>
-          {hasStatus && <th>Status</th>}
+          <th>{m.title()}</th>
+          <th>{m.type_2()}</th>
+          <th className="num">{m.year()}</th>
+          {hasStatus && <th>{m.status()}</th>}
         </tr>
       </thead>
       <tbody>
@@ -132,11 +131,11 @@ export function SeriesTable({
         rows={listed.map((work) => ({ work, lead: numbered ? work.ordinal : undefined }))}
         tracked={tracked}
         currentId={currentId}
-        lead={numbered ? { heading: "No.", numeric: true } : undefined}
+        lead={numbered ? { heading: m.no(), numeric: true } : undefined}
       />
       {more > 0 && (
         <button type="button" className="linklike text-meta mt-1" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show ${more} more`}
+          {all ? m.show_fewer() : m.show_n_more({ n: more })}
         </button>
       )}
     </>
@@ -173,7 +172,7 @@ export function useAdultTitles(works: RelatedWork[]) {
     toggle:
       count > 0 ? (
         <button type="button" onClick={() => setShown(!shown)} className="linklike meta mt-4">
-          {shown ? "Hide" : "Show"} {count} adult {count === 1 ? "title" : "titles"}
+          {shown ? m.adult_hide({ count }) : m.adult_show({ count })}
         </button>
       ) : null,
   };
@@ -202,12 +201,12 @@ export function RelatedSections({
   const expansionOf = visible(related.expansionOf);
   const expansions = visible(related.expansions);
   const links: [string, RelatedWork[]][] = [
-    ["Preceded by", visible(related.previous)],
-    ["Followed by", visible(related.next)],
-    ["Based on", visible(related.basedOn)],
-    ["Derived work", visible(related.adaptations)],
-    ["Spin-off of", visible(related.spinOffOf)],
-    ["Spin-off", visible(related.spinOffs)],
+    [m.preceded_by(), visible(related.previous)],
+    [m.followed_by(), visible(related.next)],
+    [m.based_on(), visible(related.basedOn)],
+    [m.derived_work(), visible(related.adaptations)],
+    [m.spin_off_of(), visible(related.spinOffOf)],
+    [m.spin_off(), visible(related.spinOffs)],
   ];
   // One table for all of them: how each is related is its first column, said once per group.
   const linked = links.flatMap(([label, works]) =>
@@ -217,19 +216,19 @@ export function RelatedSections({
   return (
     <>
       {expansionOf.length > 0 && (
-        <Section title="Add-on for">
+        <Section title={m.add_on_for()}>
           <TitlesTable rows={plain(expansionOf)} tracked={tracked} />
         </Section>
       )}
 
       {expansions.length > 0 && (
-        <Section title="Expansions and DLC" end={expansions.length}>
+        <Section title={m.expansions_and_dlc()} end={expansions.length}>
           <TitlesTable rows={plain(expansions)} tracked={tracked} />
         </Section>
       )}
 
       {collections.map((collection) => {
-        const label = COLLECTION_LABEL[collection.type];
+        const label = collection.type;
         const members = visible(collection.members);
         // Counted only where the page has every title, not a part of a long list.
         const done =
@@ -243,17 +242,17 @@ export function RelatedSections({
             title={
               collection.title.toLowerCase().includes(label)
                 ? collection.title
-                : `${collection.title} ${label}`
+                : m[`collection_${collection.type}`]({ title: collection.title })
             }
             end={
               <span>
-                {done > 0 && `${done} done · `}
+                {done > 0 && `${m.n_done({ count: done })} · `}
                 <Link
                   to="/collection/$wikidataId"
                   params={{ wikidataId: collection.wikidataId }}
                   preload="intent"
                 >
-                  All {collection.total}
+                  {m.all_n({ n: collection.total })}
                 </Link>
               </span>
             }
@@ -269,8 +268,8 @@ export function RelatedSections({
       })}
 
       {linked.length > 0 && (
-        <Section title="Related">
-          <TitlesTable rows={linked} tracked={tracked} lead={{ heading: "How" }} />
+        <Section title={m.related()}>
+          <TitlesTable rows={linked} tracked={tracked} lead={{ heading: m.how() }} />
         </Section>
       )}
 

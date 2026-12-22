@@ -627,6 +627,21 @@ try {
       "both are still picked after a reload",
     );
 
+    // The language: the browser's own, then the one picked, drawn by the server either way.
+    const brazil = await browser.newContext({ locale: "pt-BR", viewport: { width: 1280, height: 900 } });
+    await brazil.addCookies([{ name: "donguri-session", value: session, url: base }]);
+    const inPortuguese = await brazil.newPage();
+    inPortuguese.on("pageerror", (error) => errors.push(String(error)));
+    inPortuguese.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+    await inPortuguese.goto(`${base}/settings`, { waitUntil: "networkidle" });
+    const heading = () => inPortuguese.getByRole("heading", { level: 1 }).innerText();
+    check((await heading()) === "Ajustes", "a Portuguese browser gets Portuguese pages");
+    await inPortuguese.getByRole("radio", { name: "English" }).click();
+    check((await until(heading, (text) => text === "Settings")) === "Settings", "picking English changes the page");
+    const drawn = await (await brazil.request.get(`${base}/settings`)).text();
+    check(/<html[^>]*lang="en-US"/.test(drawn), "and the server draws the next page in it");
+    await brazil.close();
+
     // Signing out ends the session itself, so a copy of the cookie is worth nothing.
     await own.goto(`${base}/profile`, { waitUntil: "networkidle" });
     await own.getByRole("button", { name: "Sign out" }).click();

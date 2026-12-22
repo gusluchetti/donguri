@@ -124,7 +124,7 @@ Between 640 and 1023 use the phone layout up to 640 wide, with the infobox back 
 
 ## Voice
 
-Plain and literal, sentence case, no exclamation marks. Name the thing and the action: "Log next episode", "Add note", "Search titles". Status is one of four words: Planned, Watching (Playing for games), Finished, Dropped. Counts are numerals with their unit: "254 of 814 episodes", "86 min".
+Plain and literal, sentence case, no exclamation marks. Name the thing and the action: "Log next episode", "Add note", "Search titles". Status is one of four words: Planned, Started, Done, Archived. In Portuguese: Planejado, Iniciado, Concluído, Arquivado; a rating is a "nota", so a note is an "anotação". Portuguese runs longer: look at a new control in both. Counts are numerals with their unit: "254 of 814 episodes", "86 min".
 
 ## Logo and icons
 

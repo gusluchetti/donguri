@@ -25,8 +25,9 @@ import { Heatmap } from "~/features/stats/Heatmap";
 import { MonthChart } from "~/features/stats/MonthChart";
 import { filterSearch } from "~/features/works/works.filters";
 import { mediaTypeLabel } from "~/features/works/works.format";
-import { KIND_TABS } from "~/features/works/works.view";
+import { kindTabs } from "~/features/works/works.view";
 import { ogTags, pageTitle } from "~/lib/og";
+import { m } from "~/paraglide/messages";
 
 export const Route = createFileRoute("/_authenticated/stats")({
   validateSearch: z.object({ type: filterSearch.type }),
@@ -39,16 +40,16 @@ export const Route = createFileRoute("/_authenticated/stats")({
   staleTime: 5 * 60 * 1000,
   head: () => ({
     meta: [
-      { title: pageTitle("Stats") },
+      { title: pageTitle(m.stats()) },
       ...ogTags({
-        title: pageTitle("Stats"),
-        description: "Your catalog in figures.",
+        title: pageTitle(m.stats()),
+        description: m.your_catalog_in_figures(),
         path: "/stats",
       }),
     ],
   }),
   component: () =>
-    Route.useRouteContext().auth?.plus ? <StatsPage /> : <PlusOnly title="Stats" />,
+    Route.useRouteContext().auth?.plus ? <StatsPage /> : <PlusOnly title={m.stats()} />,
 });
 
 const percent = (part: number, whole: number) => Math.round((part / Math.max(1, whole)) * 100);
@@ -61,10 +62,12 @@ function StatsPage() {
 
   const kinds = useMemo(() => {
     const count = (value: string) => entries.filter((entry) => entryType(entry) === value).length;
-    return KIND_TABS.map((tab) => ({
-      ...tab,
-      count: tab.value === "all" ? entries.length : count(tab.value),
-    })).filter((tab) => tab.count > 0);
+    return kindTabs()
+      .map((tab) => ({
+        ...tab,
+        count: tab.value === "all" ? entries.length : count(tab.value),
+      }))
+      .filter((tab) => tab.count > 0);
   }, [entries]);
   const figures = useMemo(() => {
     const shown = type ? entries.filter((entry) => entryType(entry) === type) : entries;
@@ -85,16 +88,17 @@ function StatsPage() {
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
-        <h1 className="page-title">Stats</h1>
+        <h1 className="page-title">{m.stats()}</h1>
         {entries.length === 0 ? (
           <p className="m-0 mt-2">
-            Your catalog is empty. <Link to="/search">Search for a title</Link> to add it.
+            {m.your_catalog_is_empty()} <Link to="/search">{m.search_for_a_title()}</Link>{" "}
+            {m.to_add_it()}
           </p>
         ) : (
           <>
             {years.length > 0 && (
               <p className="m-0 mt-1 flex flex-wrap gap-x-3">
-                <span className="meta">Year in review</span>
+                <span className="meta">{m.year_in_review()}</span>
                 {years.map((year) => (
                   <Link key={year} to="/year/$year" params={{ year: String(year) }}>
                     {year}
@@ -104,9 +108,12 @@ function StatsPage() {
             )}
             <section className="mt-4">
               <SectionHeading
-                end={streak.longest > 0 && `${daysInARow(streak.now)} · longest ${streak.longest}`}
+                end={
+                  streak.longest > 0 &&
+                  `${daysInARow(streak.now)} · ${m.longest_n({ n: streak.longest })}`
+                }
               >
-                Your days
+                {m.your_days()}
               </SectionHeading>
               <div className="mt-2">
                 <Heatmap days={days} today={today} />
@@ -114,7 +121,7 @@ function StatsPage() {
             </section>
             {kinds.length > 2 && (
               <Tabs
-                label="Kind"
+                label={m.kind()}
                 className="mt-2"
                 tabs={kinds}
                 value={type ?? "all"}
@@ -126,39 +133,43 @@ function StatsPage() {
             <div className="split">
               <div>
                 <section className="mt-4">
-                  <SectionHeading>Finished each month</SectionHeading>
+                  <SectionHeading>{m.finished_each_month()}</SectionHeading>
                   <MonthChart
-                    label="Finished each month"
+                    label={m.finished_each_month()}
                     months={names}
                     values={months.map(({ finished }) => finished)}
                     max={most}
                     top={String(most)}
-                    read={(i) => `${months[i].finished} finished`}
+                    read={(i) => m.n_finished({ count: months[i].finished })}
                   />
                 </section>
                 <section className="mt-4">
-                  <SectionHeading>Share done</SectionHeading>
+                  <SectionHeading>{m.share_done()}</SectionHeading>
                   <MonthChart
                     line
-                    label="Share of the catalog done, by month"
+                    label={m.share_of_the_catalog_done_by()}
                     months={names}
                     values={months.map(({ added, done }) => (added ? percent(done, added) : null))}
                     max={100}
                     top="100%"
                     read={(i) =>
-                      `${percent(months[i].done, months[i].added)}%, ${months[i].done} of ${months[i].added}`
+                      m.percent_of({
+                        percent: percent(months[i].done, months[i].added),
+                        n: months[i].done,
+                        total: months[i].added,
+                      })
                     }
                   />
                 </section>
                 {figures.lengths.length > 0 && (
                   <section className="mt-4">
-                    <SectionHeading>Days to finish</SectionHeading>
+                    <SectionHeading>{m.days_to_finish()}</SectionHeading>
                     <table className="rt tight">
                       <thead>
                         <tr>
-                          <th>Type</th>
-                          <th className="num">Average</th>
-                          <th className="num">Titles</th>
+                          <th>{m.type_2()}</th>
+                          <th className="num">{m.average()}</th>
+                          <th className="num">{m.titles()}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -177,7 +188,9 @@ function StatsPage() {
               <div>
                 {figures.average !== null && (
                   <section className="mt-4">
-                    <SectionHeading end={`Average ${figures.average}`}>Ratings</SectionHeading>
+                    <SectionHeading end={m.average_n({ n: figures.average })}>
+                      {m.ratings()}
+                    </SectionHeading>
                     <div className="mt-2">
                       <RatingChart counts={figures.ratings} />
                     </div>
@@ -185,7 +198,7 @@ function StatsPage() {
                 )}
                 {figures.genres.length > 0 && (
                   <section className="mt-4">
-                    <SectionHeading>Genres</SectionHeading>
+                    <SectionHeading>{m.genres()}</SectionHeading>
                     <GenreRadar genres={figures.genres} />
                     <GenreTable genres={figures.genres} />
                   </section>

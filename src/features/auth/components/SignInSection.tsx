@@ -10,6 +10,7 @@ import {
   initiateLogin,
   initiateOAuthLogin,
 } from "~/features/auth/auth.functions";
+import { m } from "~/paraglide/messages";
 
 /** The ways to sign in: Bluesky first, then whatever else this server can complete. */
 export function SignInSection() {
@@ -25,12 +26,12 @@ export function SignInSection() {
       <BlueskyLoginForm lastUsed={methods?.lastUsed === "atproto"} />
       {others && (
         <section className="mt-6">
-          <SectionHeading>Other ways</SectionHeading>
+          <SectionHeading>{m.other_ways()}</SectionHeading>
           <div className="flex flex-col gap-2 pt-3">
             {methods?.google && (
               <OAuthButton
                 provider="google"
-                label="Continue with Google"
+                label={m.continue_with_google()}
                 lastUsed={methods.lastUsed === "google"}
                 icon={<GoogleLogo size={16} />}
               />
@@ -38,15 +39,13 @@ export function SignInSection() {
             {methods?.github && (
               <OAuthButton
                 provider="github"
-                label="Continue with GitHub"
+                label={m.continue_with_github()}
                 lastUsed={methods.lastUsed === "github"}
                 icon={<GithubLogo size={16} />}
               />
             )}
           </div>
-          <p className="meta m-0 mt-2">
-            With Google or GitHub, your catalog is private and kept on donguri only.
-          </p>
+          <p className="meta m-0 mt-2">{m.with_google_or_github_your_catalog()}</p>
         </section>
       )}
     </>
@@ -54,7 +53,7 @@ export function SignInSection() {
 }
 
 /** Said beside the sign-in this browser used last, so a returning person picks the same one. */
-const LAST_USED = "last used";
+const LAST_USED = m.last_used;
 
 function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
   const [handle, setHandle] = useState("");
@@ -71,7 +70,7 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
       const result = await initiateLogin({ data: { handle: withHandle } });
       window.location.href = result.url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to initiate login");
+      setError(err instanceof Error ? err.message : m.failed_to_initiate_login());
       setLoading(false);
     }
   };
@@ -83,22 +82,22 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
 
   return (
     <section className="mt-4">
-      <SectionHeading end={lastUsed ? `Recommended · ${LAST_USED}` : "Recommended"}>
+      <SectionHeading end={lastUsed ? `${m.recommended()} · ${LAST_USED()}` : m.recommended()}>
         Bluesky
       </SectionHeading>
       <div className="pt-3">
         {!useHandle ? (
           <Button variant="primary" disabled={loading} onClick={() => signIn()} className="w-full">
             {loading ? (
-              <span className="dg-ellipsis">Opening Bluesky</span>
+              <span className="dg-ellipsis">{m.opening_bluesky()}</span>
             ) : (
-              "Sign in with Bluesky"
+              m.sign_in_with_bluesky()
             )}
           </Button>
         ) : (
           <form onSubmit={onSubmit} className="flex gap-2">
             <label htmlFor={inputId} className="sr-only">
-              Your handle
+              {m.your_handle()}
             </label>
             <Field
               id={inputId}
@@ -112,7 +111,7 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
               className="flex-1 min-w-0"
             />
             <Button type="submit" variant="primary" disabled={loading || !handle.trim()}>
-              {loading ? <span className="dg-ellipsis">Signing in</span> : "Sign in"}
+              {loading ? <span className="dg-ellipsis">{m.signing_in()}</span> : m.sign_in_2()}
             </Button>
           </form>
         )}
@@ -130,14 +129,14 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
         }}
         className="linklike text-meta mt-2"
       >
-        {useHandle ? "Sign in with Bluesky instead" : "Account on another server? Use your handle"}
+        {useHandle ? m.sign_in_with_bluesky_instead() : m.account_on_another_server_use_your()}
       </button>
       <p className="meta m-0 mt-2">
-        Your catalog is saved to your Bluesky account, in the open{" "}
+        {m.your_catalog_is_saved_to_your()}{" "}
         <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">
           AT Protocol
-        </a>{" "}
-        format, so you can take it with you. Like your posts there, it is public.
+        </a>
+        {m.format_so_you_can_take_it()}
       </p>
     </section>
   );
@@ -169,12 +168,12 @@ function OAuthButton({
   return (
     <Button onClick={onClick} disabled={loading} className="w-full">
       {loading ? (
-        <span className="dg-ellipsis">Redirecting</span>
+        <span className="dg-ellipsis">{m.redirecting()}</span>
       ) : (
         <>
           {icon}
           {label}
-          {lastUsed && <span className="font-normal text-ink-3">{` · ${LAST_USED}`}</span>}
+          {lastUsed && <span className="font-normal text-ink-3">{` · ${LAST_USED()}`}</span>}
         </>
       )}
     </Button>

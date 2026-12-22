@@ -3,6 +3,7 @@ import type { getDb } from "~/db";
 import { entries, userIdentities, users, works } from "~/db/schema";
 import { doneIn, genreFigures, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
 import { mediaTypeOf } from "~/features/works/works.view";
+import { m } from "~/paraglide/messages";
 import { type SharedCard, shareNameFrom } from "./share";
 
 type Db = ReturnType<typeof getDb>;
@@ -58,7 +59,7 @@ export async function startSharing(db: Db, userId: string): Promise<string> {
       .returning({ shareName: users.shareName });
     if (set) return name;
   }
-  throw new Error("No free name for this card.");
+  throw new Error(m.no_free_name_for_this_card());
 }
 
 /** Takes the card down. Its address answers 404 from now on, and the name is free again. */

@@ -5,22 +5,23 @@ import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { PosterTile } from "~/features/works/components/PosterTile";
-import { displayMediaType, genrePair, TITLE_COUNT } from "~/features/works/works.format";
+import { displayMediaType, genrePair, kindPlural } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
+import { m } from "~/paraglide/messages";
 
 /** What the catalog holds, by kind. Round figures, updated by hand when they are far off. */
 const KINDS = [
-  { type: "movie", label: "movies", count: "340k" },
-  { type: "tv_series", label: "TV series", count: "120k" },
-  { type: "anime", label: "anime", count: "7k" },
-  { type: "game", label: "games", count: "175k" },
-  { type: "book", label: "books", count: "115k" },
-  { type: "manga", label: "manga", count: "19k" },
-  { type: "comic", label: "comics", count: "8k" },
-  { type: "album", label: "music", count: "315k" },
-  { type: "podcast", label: "podcasts", count: "6k" },
+  { type: "movie", thousands: 340 },
+  { type: "tv_series", thousands: 120 },
+  { type: "anime", thousands: 7 },
+  { type: "game", thousands: 175 },
+  { type: "book", thousands: 115 },
+  { type: "manga", thousands: 19 },
+  { type: "comic", thousands: 8 },
+  { type: "album", thousands: 315 },
+  { type: "podcast", thousands: 6 },
 ] as const;
 
 /** How many figures go on a row so that no row is left holding one: three, else two, four or five. */
@@ -62,18 +63,13 @@ export function Landing() {
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
-        <h1 className="page-title">
-          One catalog for movies, TV, anime, games, books, manga, comics, music and podcasts
-        </h1>
-        <p className="m-0 mt-1 mb-3 max-w-[640px] text-ink-2">
-          Keep what you watch and play in one place, rate it from 0 to 100, and keep a list of what
-          is next.
-        </p>
+        <h1 className="page-title">{m.one_catalog_for_movies_tv_anime()}</h1>
+        <p className="m-0 mt-1 mb-3 max-w-[640px] text-ink-2">{m.keep_what_you_watch_and_play()}</p>
         <p className="m-0 flex flex-wrap gap-2">
           <LinkButton to="/login" variant="primary">
-            Sign in
+            {m.sign_in_2()}
           </LinkButton>
-          <LinkButton to="/search">Search titles</LinkButton>
+          <LinkButton to="/search">{m.search_titles()}</LinkButton>
         </p>
 
         <dl className="stats each" data-cols={kindsPerRow(KINDS.length)}>
@@ -81,41 +77,42 @@ export function Landing() {
             <div key={kind.type}>
               <dt>
                 <Link to="/search" search={{ type: kind.type }}>
-                  {kind.label}
+                  {kindPlural(kind.type)}
                 </Link>
               </dt>
-              <dd>{kind.count}</dd>
+              <dd>{m.thousands({ n: kind.thousands })}</dd>
             </div>
           ))}
         </dl>
 
         {samples && samples.length > 0 && (
           <section className="mt-4">
-            <SectionHeading end={<Link to="/search">Search all</Link>}>Popular</SectionHeading>
+            <SectionHeading end={<Link to="/search">{m.search_all()}</Link>}>
+              {m.popular()}
+            </SectionHeading>
             <Strip items={samples} />
           </section>
         )}
 
         <div className="split">
           <section className="mt-4">
-            <SectionHeading>Yours to keep</SectionHeading>
+            <SectionHeading>{m.yours_to_keep()}</SectionHeading>
             <p className="m-0 mt-2 text-ink-2">
-              Sign in with Bluesky and your catalog is saved to your own account, in the open{" "}
+              {m.sign_in_with_bluesky_and_your()}{" "}
               <a href="https://atproto.com" target="_blank" rel="noopener noreferrer">
                 AT Protocol
-              </a>{" "}
-              format. It is public there, like your posts: other apps can read it, and you can leave
-              with it.
+              </a>
+              {m.format_it_is_public_there_like()}
             </p>
           </section>
           <section className="mt-4">
-            <SectionHeading>{TITLE_COUNT} titles</SectionHeading>
+            <SectionHeading>{m.n_titles({ n: m.title_count() })}</SectionHeading>
             <p className="m-0 mt-2 text-ink-2">
-              From{" "}
+              {m.from_2()}{" "}
               <a href="https://www.wikidata.org" target="_blank" rel="noopener noreferrer">
                 Wikidata
               </a>
-              , updated three times a day. How well known a game is comes in part from{" "}
+              {m.updated_three_times_a_day_how()}{" "}
               <a href="https://www.igdb.com" target="_blank" rel="noopener noreferrer">
                 IGDB
               </a>
@@ -123,10 +120,10 @@ export function Landing() {
             </p>
           </section>
           <section className="mt-4">
-            <SectionHeading>Free and open source</SectionHeading>
+            <SectionHeading>{m.free_and_open_source()}</SectionHeading>
             <p className="m-0 mt-2 text-ink-2">
-              No ad networks, no tracking. Tracking your titles stays free.{" "}
-              <Link to="/privacy">What donguri keeps about you</Link>.
+              {m.no_ad_networks_no_tracking_tracking()}{" "}
+              <Link to="/privacy">{m.what_donguri_keeps_about_you()}</Link>.
             </p>
           </section>
         </div>

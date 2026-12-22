@@ -35,6 +35,7 @@ import { useAction } from "~/hooks/use-action";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { libraryChanged } from "~/lib/query";
+import { m } from "~/paraglide/messages";
 import type { Season } from "./-episodes";
 
 /**
@@ -128,7 +129,9 @@ function useTrackingShortcuts({
 // In the order a title moves through them.
 const STATUS_OPTIONS = (["planned", "started", "done", "archived"] as const).map((value) => ({
   value,
-  label: STATUS_LABELS[value],
+  get label() {
+    return STATUS_LABELS[value];
+  },
 }));
 const asStatus = (value: string | null) => STATUS_ORDER.find((s) => s === value) ?? null;
 
@@ -202,11 +205,11 @@ function LogFoot({
   return (
     <div className="logfoot">
       <Button size="small" aria-pressed={isFavorite} onClick={onFavorite}>
-        Favorite
+        {m.favorite()}
       </Button>
       {onAgain && (
         <Button size="small" onClick={onAgain}>
-          Again
+          {m.again()}
         </Button>
       )}
       {history.length > 1 && <span className="meta">{history.join(" · ")}</span>}
@@ -215,10 +218,10 @@ function LogFoot({
           size="small"
           onClick={onRemove}
           disabled={actionState === "pending"}
-          title="Remove from your catalog"
+          title={m.remove_from_your_catalog()}
           className="ml-auto"
         >
-          Remove
+          {m.remove()}
         </Button>
       )}
       {actionState === "error" ? (
@@ -228,16 +231,16 @@ function LogFoot({
           onClick={onSave}
           className={hasServerEntry ? undefined : "ml-auto"}
         >
-          Not saved. Try again
+          {m.not_saved_try_again_2()}
         </Button>
       ) : (
         // Both words hold the one place, so nothing beside them moves as they trade.
         <span className={cn("swap meta", !hasServerEntry && "ml-auto")}>
           <span className="dg-ellipsis" aria-hidden={!saving} data-on={saving}>
-            Saving
+            {m.saving()}
           </span>
           <span aria-hidden={saving} data-on={!saving}>
-            <Check size={12} /> Saved
+            <Check size={12} /> {m.saved()}
           </span>
         </span>
       )}
@@ -250,8 +253,8 @@ type Progress = NonNullable<TrackingPanelProps["progress"]>;
 /** What a title is counted in, and what is done to one: episodes are watched, volumes read. */
 const unitOf = (progress: Progress) =>
   progress.unit === "volume"
-    ? { one: "volume", plural: "Volumes", done: "read" }
-    : { one: "episode", plural: "Episodes", done: "watched" };
+    ? { done: m.volumes_read, of: m.of_volumes, next: m.log_next_volume }
+    : { done: m.episodes_watched, of: m.of_episodes, next: m.log_next_episode };
 
 /** Where you are in a title: the next one, how many of how many, and the bar. */
 function ProgressRows({ progress }: { progress: Progress }) {
@@ -264,26 +267,22 @@ function ProgressRows({ progress }: { progress: Progress }) {
           <span className="flex items-center gap-1">
             <Field
               type="number"
-              aria-label={`${unit.plural} ${unit.done}`}
+              aria-label={unit.done()}
               className="w-16"
               min={0}
               max={progress.total}
               value={progress.watched}
               onChange={(e) => progress.onSet?.(Number(e.target.value))}
             />
-            of {progress.total} {unit.plural.toLowerCase()}
+            {unit.of({ total: progress.total })}
           </span>
         ) : (
           <span>
-            {progress.watched} of {progress.total} {unit.plural.toLowerCase()}
+            {progress.watched} {unit.of({ total: progress.total })}
           </span>
         )}
       </p>
-      <ProgressBar
-        label={`${unit.plural} ${unit.done}`}
-        value={progress.watched}
-        max={progress.total}
-      />
+      <ProgressBar label={unit.done()} value={progress.watched} max={progress.total} />
     </>
   );
 }
@@ -300,7 +299,7 @@ export function TrackingPanel({
   countState,
   onAgain,
   oneSitting,
-  dayLabel = "Watched on",
+  dayLabel = m.watched_on(),
   totalEpisodes = 0,
   seasons = [],
   progress,
@@ -568,9 +567,9 @@ export function TrackingPanel({
 
   return (
     <div className="log">
-      <section className="logband" aria-label="Your log">
+      <section className="logband" aria-label={m.your_log()}>
         <Choice
-          label="Status"
+          label={m.status()}
           options={STATUS_OPTIONS}
           value={asStatus(localStatus)}
           onChange={handleStatusChange}
@@ -600,24 +599,24 @@ export function TrackingPanel({
           />
         </div>
         <div className="log-rating">
-          <span>Your rating</span>
+          <span>{m.your_rating()}</span>
           <Knob ref={knob} value={localRating} onChange={rate} />
         </div>
         {progress?.onLogNext && (
           <Button variant="primary" className="log-action" onClick={progress.onLogNext}>
-            Log next {unitOf(progress).one}
+            {unitOf(progress).next()}
           </Button>
         )}
       </section>
 
       {showMarkAllPrompt && (
         <p className="flex flex-wrap items-center gap-2 m-0 py-2 border-b border-line">
-          Mark all episodes as watched?
+          {m.mark_all_episodes_as_watched()}
           <Button variant="primary" size="small" onClick={handleMarkAllEpisodes}>
-            Yes, mark all
+            {m.yes_mark_all()}
           </Button>
           <Button size="small" onClick={handleCancelMarkAll}>
-            No, only the status
+            {m.no_only_the_status()}
           </Button>
         </p>
       )}

@@ -12,6 +12,7 @@ import { workOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
 import { useSettled } from "~/hooks/use-settled";
 import { cn } from "~/lib/cn";
+import { m } from "~/paraglide/messages";
 import { useTitleLog } from "./title/-log";
 import { TrackingPanel } from "./title/-tracking";
 
@@ -86,7 +87,7 @@ export function Preview(props: PreviewProps) {
   const shown = changed ? now : held;
 
   return (
-    <aside className="preview" aria-label="The picked title" aria-busy={!now}>
+    <aside className="preview" aria-label={m.the_picked_title()} aria-busy={!now}>
       {shown && <PreviewTitle {...shown} />}
     </aside>
   );
@@ -128,7 +129,7 @@ function PreviewTitle({ item, meta, seen, signedIn, work, entry }: Shown) {
           work={work}
           more={
             <Link {...title} className="text-meta self-start">
-              More…
+              {m.more()}
             </Link>
           }
         />

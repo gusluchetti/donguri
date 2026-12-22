@@ -3,8 +3,10 @@
  * it is written in the address, and which of a person's own titles pass. In the database it is
  * `narrowed` in works.data.ts.
  */
+
 import * as z from "zod/mini";
 import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
+import { m } from "~/paraglide/messages";
 import { FILTER_TYPES, type FilterType } from "./works.view";
 
 /** From one number to another, both counted in; an open end is null. */
@@ -70,8 +72,8 @@ export function spanParam([from, to]: Span): string | number | undefined {
 /** "2020–2024", "From 2020", "To 1999", "2020". */
 export function spanLabel([from, to]: Span): string {
   if (from === to) return String(from);
-  if (from === null) return `To ${to}`;
-  return to === null ? `From ${from}` : `${from}\u2013${to}`;
+  if (from === null) return m.to_n({ n: String(to) });
+  return to === null ? m.from_n({ n: String(from) }) : `${from}\u2013${to}`;
 }
 
 export function filtersFrom(search: FilterSearch): Filters {

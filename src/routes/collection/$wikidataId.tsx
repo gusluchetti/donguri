@@ -11,12 +11,23 @@ import { displayMediaType } from "~/features/works/works.format";
 import { collectionOptions } from "~/features/works/works.queries";
 import type { RelatedWork } from "~/features/works/works.related";
 import { storyOrder } from "~/features/works/works.story";
-import { KIND_TABS, mediaTypeOf } from "~/features/works/works.view";
+import { kindTabs, mediaTypeOf } from "~/features/works/works.view";
 import { ogTags, pageTitle } from "~/lib/og";
+import { m } from "~/paraglide/messages";
 
 const rootRoute = getRouteApi("__root__");
 
-const TYPE_LABEL = { series: "Series", franchise: "Franchise", universe: "Universe" };
+const TYPE_LABEL = {
+  get series() {
+    return m.series();
+  },
+  get franchise() {
+    return m.franchise();
+  },
+  get universe() {
+    return m.universe();
+  },
+};
 
 const ORDERS = ["series", "release", "story"] as const;
 
@@ -34,13 +45,13 @@ export const Route = createFileRoute("/collection/$wikidataId")({
   },
   staleTime: 5 * 60 * 1000,
   head: ({ loaderData }) => {
-    const title = pageTitle(loaderData?.title ?? "Collection");
+    const title = pageTitle(loaderData?.title ?? m.collection());
     return {
       meta: [
         { title },
         ...ogTags({
           title,
-          description: "Every title in this collection, in order.",
+          description: m.every_title_in_this_collection_in(),
           path: loaderData ? `/collection/${loaderData.wikidataId}` : "/search",
           type: "website",
         }),
@@ -51,7 +62,17 @@ export const Route = createFileRoute("/collection/$wikidataId")({
 });
 
 type Order = (typeof ORDERS)[number];
-const ORDER_LABEL: Record<Order, string> = { series: "Series", release: "Release", story: "Story" };
+const ORDER_LABEL: Record<Order, string> = {
+  get series() {
+    return m.series();
+  },
+  get release() {
+    return m.release();
+  },
+  get story() {
+    return m.story();
+  },
+};
 
 /**
  * The orders these titles can be read in, the usual one first: as the series numbers them, as
@@ -90,10 +111,12 @@ function CollectionPage() {
   const typeOf = (work: RelatedWork) =>
     displayMediaType(mediaTypeOf(work.kind), work.isAnime ? "anime" : null);
   const count = (value: string) => all.filter((work) => typeOf(work) === value).length;
-  const tabs = KIND_TABS.map((tab) => ({
-    ...tab,
-    count: tab.value === "all" ? all.length : count(tab.value),
-  })).filter((tab) => tab.count > 0);
+  const tabs = kindTabs()
+    .map((tab) => ({
+      ...tab,
+      count: tab.value === "all" ? all.length : count(tab.value),
+    }))
+    .filter((tab) => tab.count > 0);
   const orders = ordersOf(type ? all.filter((work) => typeOf(work) === type) : all);
   const { order: shown, members } = orders.find((one) => one.order === order) ?? orders[0];
   const done = members.filter((work) => trackedIds[work.wikidataId] === "done").length;
@@ -103,14 +126,14 @@ function CollectionPage() {
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">{data.title}</h1>
         <p className="meta m-0 mt-0.5">
-          {TYPE_LABEL[data.type]} · {all.length} {all.length === 1 ? "title" : "titles"}
+          {TYPE_LABEL[data.type]} · {m.titles_n({ count: all.length })}
         </p>
         {data.description && <p className="m-0 mt-1 mb-3">{data.description}</p>}
 
         {/* All, and one kind: the tabs would say the same thing twice. */}
         {tabs.length > 2 && (
           <Tabs
-            label="Kind"
+            label={m.kind()}
             tabs={tabs}
             value={type ?? "all"}
             onChange={(next) =>
@@ -125,16 +148,16 @@ function CollectionPage() {
           {done > 0 && (
             <div className="flex items-center gap-2">
               <span className="w-32">
-                <ProgressBar label="Done" value={done} max={members.length} />
+                <ProgressBar label={m.done()} value={done} max={members.length} />
               </span>
               <span className="meta tabular-nums">
-                {done} of {members.length} done
+                {m.n_of_total_done({ n: done, total: members.length })}
               </span>
             </div>
           )}
           {orders.length > 1 && (
             <Choice
-              label="Order"
+              label={m.order()}
               size="small"
               className="ml-auto"
               options={orders.map((one) => ({ value: one.order, label: ORDER_LABEL[one.order] }))}
@@ -153,7 +176,7 @@ function CollectionPage() {
         </div>
 
         {members.length === 0 ? (
-          <p className="meta m-0">No titles here.</p>
+          <p className="meta m-0">{m.no_titles_here()}</p>
         ) : (
           <SeriesTable members={members} tracked={trackedIds} />
         )}

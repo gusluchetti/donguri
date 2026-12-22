@@ -3,12 +3,19 @@ import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
 import { Dialog } from "~/components/Dialog";
 import { Field, TextArea } from "~/components/Field";
+import { m } from "~/paraglide/messages";
 import { FEEDBACK_TYPES, submitFeedback } from "./feedback.functions";
 
 const TYPE_LABELS: Record<(typeof FEEDBACK_TYPES)[number], string> = {
-  bug: "Bug",
-  enhancement: "Enhancement",
-  question: "Question",
+  get bug() {
+    return m.bug();
+  },
+  get enhancement() {
+    return m.enhancement();
+  },
+  get question() {
+    return m.question();
+  },
 };
 
 type FeedbackType = (typeof FEEDBACK_TYPES)[number];
@@ -23,12 +30,9 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
-  const titleError =
-    title.length < MIN_TITLE ? `Title must be at least ${MIN_TITLE} characters` : null;
+  const titleError = title.length < MIN_TITLE ? m.title_min({ n: MIN_TITLE }) : null;
   const descriptionError =
-    description.length < MIN_DESCRIPTION
-      ? `Description must be at least ${MIN_DESCRIPTION} characters`
-      : null;
+    description.length < MIN_DESCRIPTION ? m.description_min({ n: MIN_DESCRIPTION }) : null;
   const sending = status === "sending";
   const canSubmit = !titleError && !descriptionError && !sending;
 
@@ -43,20 +47,20 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
       setTimeout(onClose, 2000);
     } catch (err) {
       setStatus("error");
-      setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
+      setErrorMsg(err instanceof Error ? err.message : m.something_went_wrong());
     }
   };
 
   return (
-    <Dialog title="Send feedback" onClose={onClose}>
+    <Dialog title={m.send_feedback()} onClose={onClose}>
       {status === "success" ? (
         <p className="m-0 py-4">
-          <b>Sent. Thank you.</b> A GitHub issue has been created.
+          <b>{m.sent_thank_you()}</b> {m.a_github_issue_has_been_created()}
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <Choice
-            label="Kind of feedback"
+            label={m.kind_of_feedback()}
             options={FEEDBACK_TYPES.map((value) => ({ value, label: TYPE_LABELS[value] }))}
             value={type}
             onChange={setType}
@@ -67,8 +71,8 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, title: true }))}
-              placeholder="Short summary"
-              aria-label="Short summary"
+              placeholder={m.short_summary()}
+              aria-label={m.short_summary()}
               maxLength={200}
               className="w-full"
             />
@@ -80,8 +84,8 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, description: true }))}
-              placeholder="What happened? What did you expect?"
-              aria-label="What happened? What did you expect?"
+              placeholder={m.what_happened_what_did_you_expect()}
+              aria-label={m.what_happened_what_did_you_expect()}
               rows={4}
               maxLength={5000}
               className="w-full"
@@ -99,10 +103,10 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
 
           <div className="flex justify-end gap-2">
             <Button type="button" size="small" onClick={onClose}>
-              Cancel
+              {m.cancel()}
             </Button>
             <Button type="submit" variant="primary" size="small" disabled={!canSubmit}>
-              {sending ? <span className="dg-ellipsis">Sending</span> : "Send"}
+              {sending ? <span className="dg-ellipsis">{m.sending()}</span> : m.send()}
             </Button>
           </div>
         </form>
