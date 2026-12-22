@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getMyLastImport } from "./import.functions";
+import { getMyImport } from "./import.functions";
 
-export const lastImportOptions = () =>
-  queryOptions({ queryKey: ["user", "lastImport"], queryFn: () => getMyLastImport() });
+export const importOptions = () =>
+  queryOptions({ queryKey: ["user", "import"], queryFn: () => getMyImport() });

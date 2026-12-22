@@ -21,22 +21,24 @@ import {
   beginMyImport,
   importMyRows,
   matchMyRows,
+  readSteam,
   shareMyImport,
   undoMyImport,
 } from "~/features/import/import.functions";
-import { lastImportOptions } from "~/features/import/import.queries";
-import { displayMediaType, mediaTypeLabel } from "~/features/works/works.format";
+import { importOptions } from "~/features/import/import.queries";
+import { displayMediaType, kindPlural, mediaTypeLabel } from "~/features/works/works.format";
 import { pageTitle } from "~/lib/og";
 import { libraryChanged } from "~/lib/query";
 import { m } from "~/paraglide/messages";
 
 export const Route = createFileRoute("/_authenticated/import")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(lastImportOptions()),
+  loader: ({ context }) => context.queryClient.ensureQueryData(importOptions()),
   head: () => ({ meta: [{ title: pageTitle(m.import_()) }] }),
   component: ImportPage,
 });
 
-const SOURCES: Record<ImportSource, { name: () => string; brings: () => string; at: string }> = {
+/** Each service: what it brings, and the page where it gives you your file. */
+const SOURCES: Record<ImportSource, { name: () => string; brings: () => string; at?: string }> = {
   myanimelist: {
     name: () => "MyAnimeList",
     brings: () => m.anime_and_manga(),
@@ -47,17 +49,42 @@ const SOURCES: Record<ImportSource, { name: () => string; brings: () => string; 
     brings: () => m.ratings_or_watchlist(),
     at: "https://www.imdb.com/exports/",
   },
+  letterboxd: {
+    name: () => "Letterboxd",
+    brings: () => kindPlural("movie"),
+    at: "https://letterboxd.com/settings/data/",
+  },
   trakt: {
     name: () => "Trakt",
     brings: () => m.movies_and_tv(),
     at: "https://trakt.tv/settings/data",
   },
+  goodreads: {
+    name: () => "Goodreads",
+    brings: () => kindPlural("book"),
+    at: "https://www.goodreads.com/review/import",
+  },
+  storygraph: {
+    name: () => "StoryGraph",
+    brings: () => kindPlural("book"),
+    at: "https://app.thestorygraph.com/user-export",
+  },
+  spotify: {
+    name: () => "Spotify",
+    brings: () => m.saved_albums_and_podcasts(),
+    at: "https://www.spotify.com/account/privacy/",
+  },
+  // Not a file: its games are asked for by the name of a profile.
+  steam: { name: () => "Steam", brings: () => kindPlural("game") },
   podcasts: {
     name: () => m.podcast_apps(),
     brings: () => m.an_opml_file(),
     at: "https://support.pocketcasts.com/article/opml-export",
   },
 };
+
+/** What a person is told when there is nothing to read. */
+class Refused extends Error {}
 
 interface Matched extends ReadFile {
   matches: Match[];
@@ -79,10 +106,11 @@ function ImportPage() {
 function Start({ onRead }: { onRead: (file: Matched) => void }) {
   const [done, setDone] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const { data } = useQuery(importOptions());
   const read = useMutation({
-    mutationFn: async (blob: File) => {
-      const file = await readFile(blob);
-      if (!file.rows.length || file.rows.length > MOST_ROWS) throw new UnknownFile("no titles");
+    mutationFn: async (from: File | string) => {
+      const file = typeof from === "string" ? await readProfile(from) : await readFile(from);
+      if (file.rows.length > MOST_ROWS) throw new UnknownFile("too many titles");
       const matches: Match[] = [];
       for (let at = 0; at < file.rows.length; at += ROWS_A_REQUEST) {
         setDone(Math.round((at / file.rows.length) * 100));
@@ -109,7 +137,7 @@ function Start({ onRead }: { onRead: (file: Matched) => void }) {
           ref={input}
           type="file"
           hidden
-          accept=".xml,.gz,.csv,.zip,.opml"
+          accept=".xml,.gz,.csv,.zip,.opml,.json"
           onChange={(e) => {
             const [picked] = e.target.files ?? [];
             // Emptied, so the same file can be picked again after a failure.
@@ -119,9 +147,11 @@ function Start({ onRead }: { onRead: (file: Matched) => void }) {
         />
         {read.isError && (
           <span role="alert">
-            {read.error instanceof UnknownFile || read.error instanceof SyntaxError
-              ? m.donguri_cannot_read_that_file()
-              : m.something_went_wrong_try_again()}
+            {read.error instanceof Refused
+              ? read.error.message
+              : read.error instanceof UnknownFile || read.error instanceof SyntaxError
+                ? m.donguri_cannot_read_that_file()
+                : m.something_went_wrong_try_again()}
           </span>
         )}
       </div>
@@ -130,21 +160,50 @@ function Start({ onRead }: { onRead: (file: Matched) => void }) {
           <SectionHeading>{m.services()}</SectionHeading>
           <table className="rt tight">
             <tbody>
-              {Object.entries(SOURCES).map(([id, { name, brings, at }]) => (
-                <tr key={id}>
-                  <td>
-                    <b>{name()}</b>
-                  </td>
-                  <td>{brings()}</td>
-                  <td className="num">
-                    <a href={at} target="_blank" rel="noopener noreferrer">
-                      {m.get_the_file()}
-                    </a>
-                  </td>
-                </tr>
-              ))}
+              {Object.entries(SOURCES).map(
+                ([id, { name, brings, at }]) =>
+                  at && (
+                    <tr key={id}>
+                      <td>
+                        <b>{name()}</b>
+                      </td>
+                      <td>{brings()}</td>
+                      <td className="num">
+                        <a href={at} target="_blank" rel="noopener noreferrer">
+                          {m.get_the_file()}
+                        </a>
+                      </td>
+                    </tr>
+                  ),
+              )}
             </tbody>
           </table>
+          {data?.steam && (
+            <form
+              className="mt-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                read.mutate(String(new FormData(e.currentTarget).get("profile")));
+              }}
+            >
+              <SectionHeading>Steam</SectionHeading>
+              <div className="mt-2 flex gap-2">
+                <input
+                  name="profile"
+                  required
+                  className="field flex-1"
+                  aria-label={m.steam_profile()}
+                  placeholder="steamcommunity.com/id/…"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+                <Button type="submit" disabled={read.isPending}>
+                  {m.get_games()}
+                </Button>
+              </div>
+            </form>
+          )}
         </section>
         <LastImport />
       </div>
@@ -152,9 +211,16 @@ function Start({ onRead }: { onRead: (file: Matched) => void }) {
   );
 }
 
+async function readProfile(profile: string): Promise<ReadFile> {
+  const rows = await readSteam({ data: { profile } });
+  if (rows === "unknown") throw new Refused(m.steam_has_no_such_profile());
+  if (rows === "hidden") throw new Refused(m.that_profile_hides_its_games());
+  return { source: "steam", rows };
+}
+
 /** The import before, for as long as it can be undone. */
 function LastImport() {
-  const { data: last } = useQuery(lastImportOptions());
+  const last = useQuery(importOptions()).data?.last;
   const undo = useUndo();
   if (!last) return null;
   return (
@@ -206,9 +272,24 @@ const ROWS_SHOWN = 20;
 function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
   const queryClient = useQueryClient();
   const router = useRouter();
-  const { source, rows, matches } = file;
+  const { source, matches } = file;
+  // Saving an album on Spotify does not say it was heard: the person says, once for all.
+  const [albums, setAlbums] = useState<"done" | "planned">("done");
+  const hasAlbums = source === "spotify" && file.rows.some((row) => row.kinds[0] === "album");
+  const rows = useMemo(
+    () =>
+      albums === "done"
+        ? file.rows
+        : file.rows.map(
+            (row): ImportRow =>
+              row.kinds[0] === "album" ? { ...row, status: albums, times: [] } : row,
+          ),
+    [file.rows, albums],
+  );
   // What was picked for the rows that could be several titles, by the row's place.
   const [picked, setPicked] = useState<Record<number, Candidate>>({});
+  // The found rows that are not to be brought, by their place.
+  const [left, setLeft] = useState<ReadonlySet<number>>(new Set());
   const [notes, setNotes] = useState(false);
   const [all, setAll] = useState(false);
   const [done, setDone] = useState(0);
@@ -224,7 +305,9 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
     };
   }, [rows, matches]);
   const picks = [
-    ...found.map(({ row, match }) => ({ row, to: match.candidates[0] })),
+    ...found.flatMap(({ row, at, match }) =>
+      left.has(at) ? [] : [{ row, to: match.candidates[0] }],
+    ),
     ...unsure.flatMap(({ row, at }) => (picked[at] ? { row, to: picked[at] } : [])),
   ];
   const titles = new Set(picks.map(({ to }) => to.id)).size;
@@ -266,6 +349,19 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
         <Figure n={unsure.length} of={m.to_check()} />
         <Figure n={missing.length} of={m.not_found()} />
       </dl>
+      {hasAlbums && (
+        <label className="mt-3 flex items-center gap-2">
+          {kindPlural("album")}
+          <select
+            className="field"
+            value={albums}
+            onChange={(e) => setAlbums(e.target.value as typeof albums)}
+          >
+            <option value="done">{STATUS_LABELS.done}</option>
+            <option value="planned">{STATUS_LABELS.planned}</option>
+          </select>
+        </label>
+      )}
       {hasNotes && (
         <label className="mt-3 flex items-center gap-2">
           <input type="checkbox" checked={notes} onChange={(e) => setNotes(e.target.checked)} />
@@ -343,8 +439,8 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
             {missing
               .slice(0, ROWS_SHOWN)
               .map(({ row }) => fileTitle(row))
-              .join(" · ")}
-            {missing.length > ROWS_SHOWN && ` · +${missing.length - ROWS_SHOWN}`}
+              .join(", ")}
+            {missing.length > ROWS_SHOWN && `, +${missing.length - ROWS_SHOWN}`}
           </p>
         </section>
       )}
@@ -365,6 +461,16 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
           <table className="rt tight">
             <thead>
               <tr>
+                <th className="w-px">
+                  <input
+                    type="checkbox"
+                    aria-label={m.everything()}
+                    checked={left.size === 0}
+                    onChange={() =>
+                      setLeft(new Set(left.size === 0 ? found.map(({ at }) => at) : []))
+                    }
+                  />
+                </th>
                 <th>{m.title()}</th>
                 <th className="max-sm:hidden">{m.type_2()}</th>
                 <th>{m.status()}</th>
@@ -374,6 +480,19 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
             <tbody>
               {shown.map(({ row, at, match: { candidates } }) => (
                 <tr key={at}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={candidates[0].title}
+                      checked={!left.has(at)}
+                      onChange={(e) => {
+                        const next = new Set(left);
+                        if (e.target.checked) next.delete(at);
+                        else next.add(at);
+                        setLeft(next);
+                      }}
+                    />
+                  </td>
                   <td>
                     {candidates[0].title}
                     {candidates[0].season !== null && (
@@ -393,7 +512,8 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
   );
 }
 
-const fileTitle = ({ title, year }: ImportRow) => (year ? `${title} (${year})` : title);
+const fileTitle = ({ title, by, year }: ImportRow) =>
+  [year ? `${title} (${year})` : title, by].filter(Boolean).join(" · ");
 
 function saveList(titles: string[]) {
   const url = URL.createObjectURL(new Blob([`${titles.join("\n")}\n`], { type: "text/plain" }));

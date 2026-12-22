@@ -1,7 +1,16 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
-import { activityDays, seasons, users, workExternalIds, workSearch, works } from "~/db/schema";
+import {
+  activityDays,
+  entities,
+  seasons,
+  users,
+  workEntities,
+  workExternalIds,
+  workSearch,
+  works,
+} from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import { getEntry, listEntries, saveEntry } from "~/features/entries/entries.data";
 import { countWatchedEpisodes } from "~/features/entries/entries.tracking";
@@ -153,6 +162,77 @@ describe("finding a file's titles", () => {
     expect(seasonInTitle("Show Season 3")).toEqual({ title: "Show", season: 3 });
     expect(seasonInTitle("Show II")).toEqual({ title: "Show", season: 2 });
     expect(seasonInTitle("Show")).toBeNull();
+  });
+});
+
+describe("finding books and albums", () => {
+  const BOOKS = ["Q990000000110", "Q990000000111", "Q990000000112"];
+  const [ANN, BOB] = ["Q990000000120", "Q990000000121"];
+  const none = async () => new Map<string, string[]>();
+  const book = (over: Partial<ImportRow>) => row({ title: "Zzyx Poems", kinds: ["book"], ...over });
+  const clearBooks = async () => {
+    await db.delete(workEntities).where(inArray(workEntities.workWikidataId, BOOKS));
+    await db.delete(works).where(inArray(works.wikidataId, BOOKS));
+    await db.delete(entities).where(inArray(entities.wikidataId, [ANN, BOB]));
+  };
+  beforeAll(async () => {
+    await clearBooks();
+    const made = await db
+      .insert(works)
+      .values(
+        BOOKS.map((wikidataId, i) => ({
+          wikidataId,
+          kind: "book" as const,
+          title: "Zzyx Poems",
+          releaseDate: `199${i}-01-01`,
+          releasePrecision: "year" as const,
+        })),
+      )
+      .returning({ id: works.id });
+    await db
+      .insert(workSearch)
+      .values(made.map(({ id }) => ({ workId: id, term: "zzyx poems", kind: "book" as const })));
+    await db
+      .insert(workExternalIds)
+      .values({ workId: made[2].id, source: "openlibrary", value: "OL990000001W" });
+    await db.insert(entities).values([
+      { wikidataId: ANN, name: "A. N. Zzyx", searchKey: searchKey("A. N. Zzyx") },
+      { wikidataId: BOB, name: "Bob Zzyx", searchKey: searchKey("Bob Zzyx") },
+    ]);
+    await db.insert(workEntities).values([
+      { workWikidataId: BOOKS[0], role: "author", entityWikidataId: ANN, ordinal: 0 },
+      { workWikidataId: BOOKS[1], role: "author", entityWikidataId: BOB, ordinal: 0 },
+    ]);
+  });
+  afterAll(clearBooks);
+
+  it("goes from an edition's ISBN to the book", async () => {
+    const asked: string[] = [];
+    const find = async (isbns: readonly string[]) => {
+      asked.push(...isbns);
+      return new Map([["9780000000001", ["OL990000001W", "OL990000009M"]]]);
+    };
+    const isbn = book({ title: "Other", ids: [{ source: "isbn", value: "9780000000001" }] });
+    const [match] = await matchRows(db, [isbn], find);
+    expect(match).toMatchObject({ sure: true, candidates: [{ id: BOOKS[2] }] });
+    expect(asked).toEqual(["9780000000001"]);
+  });
+
+  it("tells books of one name apart by their author, however it is spaced", async () => {
+    const [ann, stranger, longer] = await matchRows(
+      db,
+      [
+        book({ by: "A.N. Zzyx" }),
+        book({ by: "Somebody Else", year: 1990 }),
+        book({ by: "Bob Zzyx", title: "Zzyx Poems: The Second Edition" }),
+      ],
+      none,
+    );
+    expect(ann).toMatchObject({ sure: true, candidates: [{ id: BOOKS[0] }] });
+    // The year fits and the name does not: that is for the person to say.
+    expect(stranger.sure).toBe(false);
+    expect(stranger.candidates.map(({ id }) => id)).toEqual([BOOKS[0], BOOKS[2]]);
+    expect(longer).toMatchObject({ sure: false, candidates: [{ id: BOOKS[1] }] });
   });
 });
 

@@ -1,7 +1,16 @@
 /** Finding a file's titles in the catalog, writing them, and taking them out again. Server only. */
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { getDb } from "~/db";
-import { entries, lastImports, seasons, workExternalIds, workSearch, works } from "~/db/schema";
+import {
+  entities,
+  entries,
+  lastImports,
+  seasons,
+  workEntities,
+  workExternalIds,
+  workSearch,
+  works,
+} from "~/db/schema";
 import { getEntry, saveEntry, saveNote } from "~/features/entries/entries.data";
 import { seasonsOf } from "~/features/works/works.data";
 import { mediaTypeOf } from "~/features/works/works.view";
@@ -9,6 +18,7 @@ import { yearOf } from "~/lib/partial-date";
 import { searchKey } from "~/lib/search";
 import type { Candidate, ImportRow, Match } from "./import";
 import { fillGaps, type PlannedRow, planEntry } from "./import.plan";
+import { booksByIsbn } from "./openlibrary";
 
 type Db = ReturnType<typeof getDb>;
 
@@ -113,6 +123,27 @@ async function byNames(db: Db, names: string[]): Promise<Map<string, Found[]>> {
   );
 }
 
+/** "Dune: The Graphic Novel" and "Kind of Blue (Legacy Edition)", without what comes after. */
+const shorter = (title: string) => title.split(/\s*(?:[:([]| - )/)[0];
+
+/** "J.K. Rowling" and "J. K. Rowling" are one person. */
+const makerKey = (name: string) => searchKey(name).replaceAll(" ", "");
+
+/** Title -> who made it. */
+async function makersOf(db: Db, ids: string[]): Promise<Map<string, Set<string>>> {
+  const makers = new Map<string, Set<string>>();
+  if (!ids.length) return makers;
+  const rows = await db
+    .select({ id: workEntities.workWikidataId, name: entities.searchKey })
+    .from(workEntities)
+    .innerJoin(entities, eq(entities.wikidataId, workEntities.entityWikidataId))
+    .where(inArray(workEntities.workWikidataId, ids));
+  for (const { id, name } of rows) {
+    if (name) makers.set(id, (makers.get(id) ?? new Set()).add(makerKey(name)));
+  }
+  return makers;
+}
+
 const shown = ({ id, title, year, mediaType, animationOrigin, season }: Found): Candidate => ({
   id,
   title,
@@ -122,29 +153,84 @@ const shown = ({ id, title, year, mediaType, animationOrigin, season }: Found): 
   season,
 });
 
-/** Same title and year, and only one such: a match. Anything less is for the person to say. */
-function byName(row: ImportRow, names: Map<string, Found[]>): Match {
+/**
+ * Same title and year, or same title and maker, and only one such: a match. Anything less is
+ * for the person to say.
+ */
+function byName(
+  row: ImportRow,
+  names: Map<string, Found[]>,
+  makers: Map<string, Set<string>>,
+): Match {
   const isAnime = row.ids.some((id) => id.source === "mal");
-  const fits = (hit: Found) =>
-    (row.kinds as string[]).includes(hit.kind) && (!isAnime || hit.animationOrigin === "anime");
-  let hits = (names.get(searchKey(row.title)) ?? []).filter(fits);
-  const part = hits.length ? null : seasonInTitle(row.title);
-  if (part) {
-    hits = (names.get(searchKey(part.title)) ?? [])
-      .filter(fits)
-      .map((hit) => ({ ...hit, season: hit.kind === "tv" ? part.season : null }));
-  }
+  const named = (title: string) =>
+    (names.get(searchKey(title)) ?? []).filter(
+      (hit) =>
+        (row.kinds as string[]).includes(hit.kind) && (!isAnime || hit.animationOrigin === "anime"),
+    );
   const away = (hit: Found) =>
     row.year === null || hit.year === null ? 2 : Math.abs(row.year - hit.year);
-  const near = row.year === null ? hits : hits.filter((hit) => away(hit) <= 2);
-  near.sort((a, b) => away(a) - away(b) || b.sitelinks - a.sitelinks);
-  const exact = near.filter((hit) => hit.year !== null && hit.year === row.year);
-  if (exact.length === 1) return { sure: true, candidates: [shown(exact[0])] };
-  return { sure: false, candidates: near.slice(0, MOST_CANDIDATES).map(shown) };
+  const by = row.by && makerKey(row.by);
+  const isBy = (hit: Found) => !!by && !!makers.get(hit.id)?.has(by);
+  const unsure = (hits: Found[]): Match => ({
+    sure: false,
+    candidates: hits
+      .sort(
+        (a, b) =>
+          Number(isBy(b)) - Number(isBy(a)) || away(a) - away(b) || b.sitelinks - a.sitelinks,
+      )
+      .slice(0, MOST_CANDIDATES)
+      .map(shown),
+  });
+
+  const hits = named(row.title);
+  if (hits.length) {
+    const made = hits.filter(isBy);
+    if (made.length === 1) return { sure: true, candidates: [shown(made[0])] };
+    if (made.length) return unsure(made);
+    // Somebody else's book of the same name is not it, unless it is of the same year: then the
+    // two may only spell the name differently. One with no maker known might be it.
+    const isYear = (hit: Found) => hit.year !== null && hit.year === row.year;
+    const others = (hit: Found) => !!by && makers.has(hit.id);
+    const near = hits.filter((hit) =>
+      others(hit) ? isYear(hit) : row.year === null || away(hit) <= 2,
+    );
+    const exact = near.filter((hit) => isYear(hit) && !others(hit));
+    if (exact.length === 1) return { sure: true, candidates: [shown(exact[0])] };
+    return unsure(near);
+  }
+  if (by) return unsure(named(shorter(row.title)).filter(isBy));
+  const part = seasonInTitle(row.title);
+  return unsure(
+    part
+      ? named(part.title).map((hit) => ({ ...hit, season: hit.kind === "tv" ? part.season : null }))
+      : [],
+  );
+}
+
+/** Rows with an ISBN, which is an edition's, get the ids of the book it is an edition of. */
+async function withBookIds(rows: readonly ImportRow[], find: typeof booksByIsbn) {
+  const isIsbn = (id: ImportRow["ids"][number]) => id.source === "isbn";
+  const editions = rows.flatMap((row) => row.ids.find(isIsbn)?.value ?? []);
+  if (!editions.length) return rows;
+  const books = await find(editions);
+  return rows.map((row) => ({
+    ...row,
+    ids: row.ids.flatMap((id) =>
+      isIsbn(id)
+        ? (books.get(id.value) ?? []).map((value) => ({ source: "openlibrary", value }))
+        : id,
+    ),
+  }));
 }
 
 /** Which titles of the catalog a file's rows are, in the rows' order. */
-export async function matchRows(db: Db, rows: readonly ImportRow[]): Promise<Match[]> {
+export async function matchRows(
+  db: Db,
+  asRead: readonly ImportRow[],
+  findBooks = booksByIsbn,
+): Promise<Match[]> {
+  const rows = await withBookIds(asRead, findBooks);
   const ids = await byIds(db, rows);
   const matches = rows.map((row): Match | null => {
     for (const { source, value } of row.ids) {
@@ -161,9 +247,16 @@ export async function matchRows(db: Db, rows: readonly ImportRow[]): Promise<Mat
   const rest = rows.filter((_, i) => matches[i] === null);
   const names = await byNames(
     db,
-    rest.flatMap(({ title }) => [title, seasonInTitle(title)?.title ?? title]),
+    rest.flatMap(({ title, by }) => [
+      title,
+      by ? shorter(title) : (seasonInTitle(title)?.title ?? title),
+    ]),
   );
-  return rows.map((row, i) => matches[i] ?? byName(row, names));
+  const makers = await makersOf(
+    db,
+    rest.some((row) => row.by) ? [...names.values()].flat().map((hit) => hit.id) : [],
+  );
+  return rows.map((row, i) => matches[i] ?? byName(row, names, makers));
 }
 
 export interface PickedRow {

@@ -794,5 +794,12 @@
   "your_account_did_not_answer": "Your account did not answer. Try again.",
   "files_you_import": "Files you import",
   "read_in_your_browser_and_never": "Read in your browser and never sent. donguri gets the titles in them to look them up, keeps the ones you import, and remembers what the last import changed so you can undo it.",
-  "services": "Services"
+  "services": "Services",
+  "saved_albums_and_podcasts": "Saved albums and podcasts",
+  "steam_profile": "Steam profile",
+  "get_games": "Get games",
+  "steam_has_no_such_profile": "Steam has no such profile.",
+  "that_profile_hides_its_games": "That profile hides its games. Make “Game details” public on Steam.",
+  "services_an_import_asks": "Services an import asks",
+  "open_library_gets_the_isbns": "Open Library gets the ISBNs in a book list, and Steam the profile you type, only when you ask. Neither learns who you are here."
 }

@@ -3,16 +3,28 @@
 import type { WorkKind } from "~/db/schema";
 import type { StatusValue, Time, WatchedEpisodes } from "~/features/entries/entries.tracking";
 
-export const IMPORT_SOURCES = ["myanimelist", "imdb", "trakt", "podcasts"] as const;
+export const IMPORT_SOURCES = [
+  "myanimelist",
+  "imdb",
+  "letterboxd",
+  "trakt",
+  "goodreads",
+  "storygraph",
+  "steam",
+  "spotify",
+  "podcasts",
+] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
 
 /** One title as a file has it. A reader (import.files.ts) makes these and nothing else. */
 export interface ImportRow {
   title: string;
+  /** Who made it, for a kind whose titles are often alike: an author, an artist. */
+  by?: string;
   year: number | null;
   /** The kinds it can be here. MyAnimeList lists manga and light novels together. */
   kinds: WorkKind[];
-  /** Its ids, as `work_external_ids` names their sources, the surest first. */
+  /** Its ids, as `work_external_ids` names their sources, the surest first; or an "isbn". */
   ids: { source: string; value: string }[];
   status: StatusValue;
   rating: number | null;

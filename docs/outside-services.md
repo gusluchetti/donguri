@@ -119,3 +119,35 @@ sold go on being charged: cancel those in Creem's dashboard first.
 
 Another seller takes the place of `creem.ts` alone: it needs the same functions and the same
 `Change` out of its messages.
+
+## Open Library
+
+**What it does.** A Goodreads or StoryGraph file names editions by ISBN; the catalog holds books.
+Open Library says which book an ISBN is an edition of. It is asked during an import only, 50
+ISBNs at a time, and nothing it says is stored.
+
+**Terms** (openlibrary.org/developers/api, read 2026-12-22). Free, no key, for light use with a
+named client. It is not for loading a catalog: that is their monthly file.
+
+**Where it lives.** `src/features/import/openlibrary.ts` and its test; `withBookIds` in
+`import.data.ts` calls it. A line on the privacy page.
+
+**To take it out.** Delete the file and `withBookIds`. Books are then found by title and author.
+
+## Steam
+
+**What it does.** Lists the games of a profile somebody types on the import page. Only what they
+import is stored, as entries like any other: nothing says it came from Steam.
+
+**Terms** (steamcommunity.com/dev/apiterms, read 2026-12-22). Free with a key. A person's data may
+be read only when they ask, the privacy page must say what is kept and where, nothing may suggest
+Valve backs donguri, and 100,000 calls a day are allowed. An import makes two.
+
+**Where it lives.** `src/features/import/steam.ts` and its test; `readSteam` and `hasSteam` in
+`import.functions.ts`; the Steam form in `src/routes/_authenticated/import.tsx`; `STEAM_API_KEY` in
+`.env` and `deploy/prod.env`. A line on the privacy page.
+
+**To pause it.** Remove the key: the form goes away.
+
+**To take it out.** Delete the file, the form, the two uses in `import.functions.ts`, `steam` in
+`IMPORT_SOURCES` and the key.

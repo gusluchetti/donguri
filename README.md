@@ -158,8 +158,8 @@ so does the exported file.
 ## Importing
 
 `/import` brings a catalog in from another service (`src/features/import/`). The file is read in
-the browser by a reader per service (`import.files.ts`), and only its rows are sent: the server
-finds each title by its ids, then by name and year (`matchRows`), and asks about any it is not
+the browser by a reader per service (`import.readers.ts`), and only its rows are sent: the server
+finds each title by its ids, then by name and year or maker (`matchRows`), and asks about any it is not
 sure of. Several rows can be one title here, a season each (`planEntry`). A title already in the
 catalog keeps what it has and only gains what it lacks (`fillGaps`). The last import can be
 undone; a title changed since stays. To add a service: a reader, its line on the page, a test.
