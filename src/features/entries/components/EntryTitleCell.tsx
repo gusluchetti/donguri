@@ -61,7 +61,7 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
   );
 }
 
-/** Your titles as posters, each with its rating at the end of its line, or that it has news. */
+/** Your titles as posters, each with what is new and its rating at the end of its line. */
 export function EntryWall({ items, className }: { items: CatalogEntry[]; className?: string }) {
   return (
     <div className={className}>
@@ -75,7 +75,11 @@ export function EntryWall({ items, className }: { items: CatalogEntry[]; classNa
           genre={item.genre}
           posterUrl={item.posterUrl}
           seen
-          end={item.news ? <NewMark news={item.news} /> : item.rating}
+          end={
+            <>
+              {item.news && <NewMark news={item.news} />} {item.rating}
+            </>
+          }
         />
       ))}
     </div>
