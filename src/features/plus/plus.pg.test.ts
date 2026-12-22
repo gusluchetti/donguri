@@ -1,10 +1,21 @@
 import { inArray } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "~/db";
 import { users } from "~/db/schema";
 import { mergeUsers, signInWithIdentity } from "~/features/auth/auth.store";
 import type { Change } from "./creem";
+import { FEATURES, type Feature, NEEDS_PLUS } from "./features";
+import { canOf, requireFeature } from "./plus.access";
 import { applyChange, currentPurchase, openSubscriptions } from "./plus.data";
+
+/** Who the request is from: the cookie is not what is tested here. */
+const asking = vi.hoisted(() => ({ userId: "" }));
+vi.mock("~/features/auth/auth.session", () => ({
+  requireAuth: async () => {
+    if (!asking.userId) throw new Error("Not authenticated");
+    return asking;
+  },
+}));
 
 const db = getDb();
 const made: string[] = [];
@@ -94,5 +105,28 @@ describe("purchases", () => {
     expect(
       await applyChange(db, paid("2026-01-01", "2026-02-01", { id: "sub_x", userId: "gone" })),
     ).toBe(true);
+  });
+});
+
+describe("a feature that comes with Plus", () => {
+  const paidOnes = (Object.keys(FEATURES) as Feature[]).filter((one) => FEATURES[one] === "plus");
+
+  it("is given by the server to who has paid, and to nobody else", async () => {
+    asking.userId = "";
+    await expect(requireFeature("stats")).rejects.toThrow("Not authenticated");
+
+    ann = await person();
+    asking.userId = ann;
+    for (const one of paidOnes) await expect(requireFeature(one)).rejects.toThrow(NEEDS_PLUS);
+    for (const one of paidOnes) expect((await canOf(ann))[one]).toBe(false);
+
+    await applyChange(db, paid("2026-01-01", null));
+    for (const one of paidOnes) expect(await requireFeature(one)).toMatchObject({ userId: ann });
+    expect(Object.values(await canOf(ann))).not.toContain(false);
+
+    // The money went back: the next request is refused, whatever the page still shows.
+    const back = { type: "refunded", at: day("2026-01-02"), ids: [`sub_${ann}`] };
+    await applyChange(db, { ...back, customerId: `cust_${ann}`, once: true } as Change);
+    await expect(requireFeature("stats")).rejects.toThrow(NEEDS_PLUS);
   });
 });

@@ -37,7 +37,6 @@ import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { InstallDialog } from "~/features/install/InstallOffer";
-import { freeLooks } from "~/features/plus/plus";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
 import { cn } from "~/lib/cn";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
@@ -180,9 +179,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
-  const [display] = useDisplay();
-  const { auth } = Route.useRouteContext();
-  const { theme } = auth && !auth.plus ? freeLooks(display) : display;
+  const [{ theme }] = useDisplay();
   return (
     <html lang={language()} data-theme={theme}>
       <head>
@@ -217,14 +214,6 @@ function RootComponent() {
   useEffect(listenForSounds, []);
 
   useEffect(rememberZone, []);
-
-  // Plus has ended: the paid looks go back to the usual ones, sounds included.
-  const [display, setDisplay] = useDisplay();
-  useEffect(() => {
-    if (!auth || auth.plus) return;
-    const { theme, sounds } = freeLooks(display);
-    if (theme !== display.theme || sounds !== display.sounds) setDisplay({ theme, sounds });
-  });
 
   // Global error handler: stale deploys + expired AT Protocol sessions
   useEffect(() => {

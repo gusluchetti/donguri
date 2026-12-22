@@ -11,12 +11,12 @@ import { noteActivity } from "~/features/activity/activity.session";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { getSessionData, requireAuth } from "~/features/auth/auth.session";
 import { alsoOnPds } from "~/features/entries/entries.also";
+import { catalogOf } from "~/features/entries/entries.catalog";
 import {
   allEntries,
   getEntry,
   knownNow,
   libraryFingerprint,
-  listEntries,
   markSeen,
   NOTE_MAX,
   ratingSchema,
@@ -39,11 +39,8 @@ import {
   STATUS_ORDER,
   TAG_ORDER,
 } from "~/features/entries/entries.tracking";
-import { genreRows } from "~/features/works/genre-words";
 import { seasonsOf } from "~/features/works/works.data";
-import { countryName } from "~/features/works/works.format";
 import { mediaTypeOf } from "~/features/works/works.view";
-import { yearOf } from "~/lib/partial-date";
 import { m } from "~/paraglide/messages";
 
 /** An entry as the pages use it: with its title and type, which live on the work. */
@@ -100,75 +97,13 @@ export const markMySeen = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const GENRES_IN_A_ROW = 2;
-
 export const getMyEntries = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
-  const db = getDb();
-  const rows = await listEntries(db, userId);
-  const now = await knownNow(
-    db,
-    rows.flatMap(({ entry }) => (entry.seen ? [entry.wikidataId] : [])),
-  );
-  // A started series carries its seasons, so "Log next" can show the next episode before the
-  // server has answered. A person has a handful of these, so each is looked up on its own.
-  const seasonsBySeries = new Map(
-    await Promise.all(
-      rows
-        .filter(
-          ({ entry, work }) =>
-            entry.status === "started" && (work.kind === "tv" || work.kind === "podcast"),
-        )
-        .map(async ({ work }) => {
-          const seasons = await seasonsOf(work);
-          const counts = seasons.map(({ seasonNumber, episodeCount }) => ({
-            seasonNumber,
-            episodeCount,
-          }));
-          return [work.wikidataId, counts] as const;
-        }),
-    ),
-  );
-  return rows.map(({ entry, work }) => ({
-    id: entry.id,
-    workWikidataId: entry.wikidataId,
-    status: entry.status,
-    tags: entry.tags,
-    rating: entry.rating,
-    isFavorite: entry.isFavorite,
-    times: entry.times,
-    note: entry.note || null,
-    news: newsOf(entry.seen, now.get(entry.wikidataId)),
-    createdAt: entry.createdAt,
-    completedAt: entry.completedAt,
-    loggedAt: entry.loggedAt,
-    minutesPlayed: entry.minutesPlayed,
-    updatedAt: entry.updatedAt,
-    workTitle: work.title as string | null,
-    mediaType: mediaTypeOf(work.kind) as string | null,
-    animationOrigin: work.isAnime ? "anime" : null,
-    episodeCount: work.episodeCount,
-    /** Manga, comics and light novels: how many volumes there are, and how many are read. */
-    volumeCount: work.volumeCount,
-    episodeProgress: entry.episodeProgress,
-    seasons: seasonsBySeries.get(work.wikidataId) ?? null,
-    runtimeMinutes: work.runtimeMinutes,
-    /** The first two, by name: what a table's column has room for. */
-    genres: genreRows(work.genres)
-      .slice(0, GENRES_IN_A_ROW)
-      .map((genre) => genre.name),
-    /** All of them as stored, for the filters. */
-    genreIds: work.genres,
-    /** The first two as stored, with a space between: what the poster reads. */
-    genre: work.genres.slice(0, 2).join(" ") || null,
-    country: work.countries[0] ? countryName(work.countries[0]) : null,
-    posterUrl: null as string | null,
-    startYear: yearOf(work.releaseDate),
-  }));
+  return catalogOf(getDb(), userId);
 });
 
 /** One row of a person's catalog: the entry, with what its title needs to be drawn. */
-export type CatalogEntry = Awaited<ReturnType<typeof getMyEntries>>[number];
+export type CatalogEntry = Awaited<ReturnType<typeof catalogOf>>[number];
 
 export const getMyTrackedIds = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();

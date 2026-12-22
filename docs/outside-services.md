@@ -96,7 +96,7 @@ yearly plan loses less to the 40 cents than twelve monthly payments do.
 | Code | `src/features/plus/creem.ts`, `creem.test.ts` |
 | Data | the `creem_purchases` table (`creemPurchases` in `src/db/schema.ts`): Creem's numbers, the plan and its dates, never a name, address or card |
 | What uses it | the rest of `src/features/plus/`, `src/routes/_authenticated/plus.tsx`, `/api/creem` in `src/server.tsx`, `stopCharging` in `deleteAccount` |
-| The gate | `auth.plus`, on the session: everything that is paid asks this |
+| The gate | the list in `src/features/plus/features.ts`; the server asks it through `requireFeature` in `plus.access.ts` before it gives anything paid out. Pages read `auth.can` to draw locks |
 | Keys | the five `CREEM_` lines in `.env` and `deploy/prod.env` |
 
 **To start selling.** Make three products in Creem (a yearly, a monthly and one paid once), and a
@@ -115,7 +115,8 @@ Plus, and `off` takes it away. It writes the purchase a message from Creem would
 1. Cancel the open subscriptions in Creem's dashboard.
 2. Delete `src/features/plus/`, `scripts/dev-plus.ts`, `plus.tsx`, the `/api/creem` line, the `stopCharging` block, the
    `Plus` parts of `settings.tsx`, `stats.tsx`, `year.$year.tsx`, `privacy.tsx` and `__root.tsx`,
-   and `plus` from `AuthState`.
+   and `plus` and `can` from `AuthState`. In `stats.functions.ts`, `requireFeature` becomes
+   `requireAuth`; `theirs` goes from `display.functions.ts`.
 3. Delete `creemPurchases` from `src/db/schema.ts` and its line in `mergeUsers`, and run
    `bun run db:generate`: the migration it writes drops the table.
 4. Remove the keys from `.env.example`, `deploy/prod.env.example` and the droplet's `prod.env`.
