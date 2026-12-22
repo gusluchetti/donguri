@@ -15,7 +15,6 @@ const declared = new Set<string>([
 // Packages used as a command in a package.json script rather than imported.
 const COMMANDS: Record<string, string> = {
   "@biomejs/biome": "biome",
-  concurrently: "concurrently",
   "drizzle-kit": "drizzle-kit",
   typescript: "tsc",
 };
@@ -27,6 +26,7 @@ const IMPLICIT: Record<string, string> = {
   "@types/node": "types for node: imports",
   "@types/react-dom": "types for react-dom",
   "@vitest/coverage-v8": "what vitest loads for --coverage, which CI passes",
+  concurrently: "scripts/dev.ts runs it, for the site and the tunnel together",
 };
 
 // Our own code: src, scripts and the config files at the top level.

@@ -4,7 +4,8 @@
 #
 #   bun run bench
 #
-# Locally this uses the dev Postgres from docker-compose.yml and leaves the dev database alone.
+# Locally this uses the dev Postgres from docker-compose.yml, leaves dev_copy and prod_copy alone,
+# and drops its own database when it is done.
 # In CI the database is created by the workflow; set BENCH_SKIP_CREATE=1 and DATABASE_URL.
 # With BENCH_SKIP_BUILD=1 the catalog is taken as already there (CI restores a cached snapshot);
 # migrations still run, so a snapshot older than the newest migration is brought up to date.
@@ -16,6 +17,7 @@ if [[ -z "${BENCH_SKIP_CREATE:-}" ]]; then
   export DATABASE_URL="postgresql://postgres:password@localhost:5433/donguri_bench"
   docker compose up --detach --wait db
   psql -d postgres -qc "drop database if exists donguri_bench" -c "create database donguri_bench"
+  trap 'psql -d postgres -qc "drop database if exists donguri_bench with (force)"' EXIT
   psql -d donguri_bench -q -f /docker-entrypoint-initdb.d/01-extensions.sql
 fi
 

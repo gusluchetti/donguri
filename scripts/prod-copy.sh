@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Load a production backup into a second local database, prod_copy, beside the seed one.
+# Load a production backup into prod_copy, the local database with production's data.
 #
 #   bun run db:prod-copy <donguri-stamp.dump>     a file written by deploy/backup.sh
 #
-# The seed database is not touched: development uses whichever one DATABASE_URL names, so
-# going back to the seed is changing that one line. An earlier copy is replaced.
+# dev_copy, the seed one, is not touched. An earlier prod_copy is replaced.
 #
 # Sessions and sign-in tokens are left out, so nothing that signs a person in on production
 # reaches this machine. Accounts and libraries are loaded; the dump file itself holds email
@@ -38,5 +37,4 @@ DATABASE_URL="$url" bun run db:migrate
 
 in_db psql --username postgres --dbname "$name" --tuples-only --command \
   "select count(*) || ' works, ' || pg_size_pretty(pg_database_size(current_database())) from works"
-echo "To use it, set this in .env and restart the dev server:"
-echo "  DATABASE_URL=\"$url\""
+echo "To use it: bun run dev:all --prod_copy"
