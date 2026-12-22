@@ -166,6 +166,8 @@ describe("movies: traps", () => {
       title: "Werewolf by Night",
     });
     expect(rejectedBy("Q3239412")).toBe("not_alone"); // Treehouse of Horror, The Simpsons
+    // The Office's "A Benihana Christmas": only typed as a special, but of a season.
+    expect(rejectedBy("Q111426635", (e) => set(e, "P4908", [item("Q1")]))).toBe("not_alone");
     // The Grammys: a special and an award ceremony.
     expect(
       rejectedBy("Q111426635", (e) => set(e, P.INSTANCE_OF, [item("Q1261214"), item("Q4504495")])),

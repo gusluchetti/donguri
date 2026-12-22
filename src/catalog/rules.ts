@@ -21,7 +21,7 @@ export interface KindRule {
   /**
    * P31 values accepted only when every other type is one the rule takes too, and nothing says
    * the entity is episodic. "Television special" is also put on award shows, concerts, wrestling
-   * nights and Simpsons episodes, and the second type is what tells them apart.
+   * nights and Simpsons episodes; the second type, or a season it belongs to, tells them apart.
    */
   acceptAlone?: Record<string, Traits>;
   /**

@@ -393,7 +393,10 @@ function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): Kin
   const episodic = isEpisodic(entity);
   const episodicType = types.find((t) => rule.episodicTypes.includes(t));
   const alone = rule.acceptAlone ?? {};
-  const onlyOurs = types.every((t) => rule.accept[t] || rule.acceptIfNotEpisodic[t] || alone[t]);
+  // What belongs to a season is an episode, whatever its type ("A Benihana Christmas").
+  const onlyOurs =
+    entityIds(entity, P.SEASON).length === 0 &&
+    types.every((t) => rule.accept[t] || rule.acceptIfNotEpisodic[t] || alone[t]);
   const accepted = types.filter((t) => rule.accept[t] || (onlyOurs && !episodic && alone[t]));
   const conditional = types.filter((t) => rule.acceptIfNotEpisodic[t]);
   const forms = entityIds(entity, P.FORM_OF_CREATIVE_WORK);
