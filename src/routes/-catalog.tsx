@@ -33,7 +33,7 @@ import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { typesIn, useFilters } from "~/features/works/components/Filters";
 import { genreRows } from "~/features/works/genre-words";
 import { filtersFrom, passes } from "~/features/works/works.filters";
-import { lengthOf, mediaTypeLabel } from "~/features/works/works.format";
+import { lengthOf, mediaTypeLabel, playedFor } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
 import { m } from "~/paraglide/messages";
 
@@ -93,10 +93,12 @@ function progressOf(item: CatalogEntry) {
   return { at, watched: countWatchedEpisodes(watched), total };
 }
 
-/** What marks a done title beyond its rating: "100%", "Done 3 times". */
+/** What marks a title beyond its rating: "100%", "Done 3 times", "812 h". */
 function marksOf(item: CatalogEntry): string {
   const tag = item.tags.at(-1);
-  return [tag && TAG_LABELS[tag], timesDoneLabel(item.times)].filter(Boolean).join(" · ");
+  return [tag && TAG_LABELS[tag], timesDoneLabel(item.times), playedFor(item.minutesPlayed)]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** Your catalog: what you have started, with its next step, then what is planned and done. */
@@ -289,7 +291,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
               </td>
               <td>{mediaTypeLabel(entryType(item))}</td>
               <td className="max-lg:hidden">{item.genres.join(", ")}</td>
-              <td>{progress?.at ?? "–"}</td>
+              <td>{progress?.at ?? playedFor(item.minutesPlayed) ?? "–"}</td>
               <td className="wbar">
                 {progress ? (
                   <>
@@ -338,6 +340,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
                 </span>
                 <span className="rm">
                   {progress?.at && `${progress.at} · `}
+                  {item.minutesPlayed && `${playedFor(item.minutesPlayed)} · `}
                   {progress && `${m.n_of_total({ n: progress.watched, total: progress.total })} · `}
                   <RelativeDay date={item.loggedAt} none="–" />
                 </span>

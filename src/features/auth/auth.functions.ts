@@ -50,7 +50,7 @@ import { m } from "~/paraglide/messages";
 
 /** The signed-in person, as the pages know them. */
 export type AuthState = SessionData & {
-  /** They have the paid extras; everyone does where nothing is for sale (features/plus). */
+  /** They have the paid extras (features/plus). Where nothing is for sale, nobody does. */
   plus: boolean;
 };
 

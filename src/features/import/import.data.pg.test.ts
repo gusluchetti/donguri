@@ -4,6 +4,7 @@ import { getDb } from "~/db";
 import {
   activityDays,
   entities,
+  entries,
   seasons,
   users,
   workEntities,
@@ -319,5 +320,36 @@ describe("importing", () => {
     const left = (await listEntries(db, userId)).map(({ entry }) => entry.wikidataId);
     expect(left).toContain(FILM);
     expect(left).not.toContain(SHOW);
+  });
+
+  it("keeps the time played and the last day, takes more later, and puts it back", async () => {
+    const played = (minutesPlayed: number, lastOn: string) => ({
+      id: FILM,
+      season: null,
+      row: row({ status: "started", times: [{ done: false }], minutesPlayed, lastOn }),
+    });
+    const now = async () => {
+      const entry = await getEntry(db, userId, FILM);
+      return [entry?.minutesPlayed, entry?.loggedAt?.toISOString().slice(0, 10)];
+    };
+    await db.delete(entries).where(eq(entries.userId, userId));
+    await beginImport(db, userId, "steam");
+    // Two editions of one game add up.
+    const editions = [played(100, "2020-01-02"), played(20, "2021-03-04")];
+    await importTitles(db, userId, editions, { notes: false });
+    expect(await now()).toEqual([120, "2021-03-04"]);
+
+    await beginImport(db, userId, "steam");
+    const again = (minutes: number) =>
+      importTitles(db, userId, [played(minutes, "2022-01-01")], { notes: false });
+    expect(await again(90)).toMatchObject({ filled: 0, same: 1 });
+    expect(await again(300)).toMatchObject({ filled: 1, same: 0 });
+    expect(await now()).toEqual([300, "2021-03-04"]);
+    await undoImport(db, userId);
+    expect(await now()).toEqual([120, "2021-03-04"]);
+
+    // Changing the log by hand leaves it.
+    await saveEntry(db, userId, { wikidataId: FILM, status: "done" });
+    expect((await now())[0]).toBe(120);
   });
 });

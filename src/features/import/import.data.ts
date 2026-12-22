@@ -323,7 +323,10 @@ export async function importTitles(
     if (!notes) planned.note = null;
     const mine = await getEntry(db, userId, id);
     const gained = mine && fillGaps(mine, planned);
-    if (mine && !gained) {
+    // Two editions of a game are one title here. Time played only grows.
+    const minutes = rows.reduce((sum, { row }) => sum + (row.minutesPlayed ?? 0), 0);
+    const playedMore = minutes > (mine?.minutesPlayed ?? 0);
+    if (mine && !gained && !playedMore) {
       counts.same++;
       continue;
     }
@@ -333,26 +336,34 @@ export async function importTitles(
       times: mine.times,
       note: mine.note,
       completedAt: mine.completedAt?.toISOString() ?? null,
+      loggedAt: mine.loggedAt?.toISOString() ?? null,
+      minutesPlayed: mine.minutesPlayed,
     };
     await db
       .update(lastImports)
       .set({ changes: sql`${lastImports.changes} || ${JSON.stringify([{ id, before }])}::jsonb` })
       .where(eq(lastImports.userId, userId));
     const finished = planned.times.flatMap((time) => time.finishedOn ?? []).sort()[0];
-    const last = planned.times
-      .flatMap((time) => [time.startedOn ?? [], time.finishedOn ?? []].flat())
+    const last = [
+      ...planned.times.flatMap((time) => [time.startedOn ?? [], time.finishedOn ?? []].flat()),
+      ...rows.flatMap(({ row }) => row.lastOn ?? []),
+    ]
       .sort()
       .at(-1);
     const noon = (day: string | undefined) => (day ? new Date(`${day}T12:00:00Z`) : null);
     await saveEntry(
       db,
       userId,
-      mine && gained ? { ...mine, ...gained } : { wikidataId: id, ...planned },
+      mine ? { ...mine, ...gained } : { wikidataId: id, ...planned },
       at,
       // With no day in the file, none is made up: it was not done today.
-      { completedAt: noon(finished), loggedAt: mine ? mine.loggedAt : noon(last) },
+      {
+        completedAt: noon(finished),
+        loggedAt: mine?.loggedAt ?? noon(last),
+        minutesPlayed: playedMore ? minutes : undefined,
+      },
     );
-    const note = mine ? gained?.note !== mine.note && gained?.note : planned.note;
+    const note = mine ? gained && gained.note !== mine.note && gained.note : planned.note;
     if (note) await saveNote(db, userId, id, { text: note, spoilers: false, isPublic: false }, at);
     counts[mine ? "filled" : "added"]++;
   }
@@ -396,12 +407,13 @@ export async function undoImport(db: Db, userId: string): Promise<number> {
     if (added.length) await tx.delete(entries).where(inArray(entries.id, added));
     for (const { entry, before } of rows) {
       if (!before) continue;
-      const { completedAt, ...was } = before;
+      const { completedAt, loggedAt, ...was } = before;
       await tx
         .update(entries)
         .set({
           ...was,
           completedAt: completedAt ? new Date(completedAt) : null,
+          loggedAt: typeof loggedAt === "string" ? new Date(loggedAt) : loggedAt,
           updatedAt: new Date(),
         })
         .where(eq(entries.id, entry));

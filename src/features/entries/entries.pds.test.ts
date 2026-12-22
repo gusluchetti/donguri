@@ -31,6 +31,7 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   syncedAt: null,
   createdAt: at("2024-03-01T10:00:00Z"),
   loggedAt: at("2024-03-02T20:00:00Z"),
+  minutesPlayed: null,
   updatedAt: at("2024-03-02T20:00:00Z"),
   ...over,
 });

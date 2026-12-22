@@ -51,6 +51,8 @@
   "ep_short": "{n} ep.",
   "vol_short": "{n} vol.",
   "minutes": "{n} min",
+  "hours": "{n} h",
+  "played": "Jogado",
   "vol_at": "Vol. {n}",
   "n_of_total": "{n} de {total}",
   "nothing_today": "nada hoje ainda",
@@ -526,7 +528,7 @@
   "from_2": "Da",
   "updated_three_times_a_day_how": ", atualizado três vezes ao dia. A popularidade dos jogos vem em parte da",
   "free_and_open_source": "Livre e de código aberto",
-  "no_ad_networks_no_tracking_tracking": "Sem redes de anúncios, sem rastreamento. Acompanhar seus títulos continua grátis.",
+  "no_ad_networks_no_tracking_tracking": "Sem redes de anúncios, sem rastreamento. Acompanhar seus títulos é grátis.",
   "what_donguri_keeps_about_you": "O que o donguri guarda sobre você",
   "the_picked_title": "O título escolhido",
   "more": "Mais…",
@@ -555,7 +557,7 @@
   "year_in_review": "Retrospectiva do ano",
   "three_more_themes_warm_paper_midnight": "Mais três temas: Papel, Meia-noite, Floresta",
   "three_more_sound_packs": "Mais três pacotes de sons",
-  "tracking_import_export_and_sync_are": "Acompanhar, importar, exportar e sincronizar são grátis para todos.",
+  "tracking_import_and_export_are_free": "Acompanhar, importar e exportar é grátis.",
   "your_plan": "Seu plano",
   "receipts": "Recibos",
   "manage_or_cancel": "Gerenciar ou cancelar",
@@ -711,7 +713,7 @@
   "for_each_way_you_sign_in": "Para cada forma de entrar: qual é o serviço, o id que ele tem para você, seu usuário lá, o endereço da sua foto e quando você o usou pela primeira e pela última vez. Google e GitHub também informam seu email. Ele não é mostrado a ninguém, e o donguri não envia emails. É assim que o donguri sabe que é você.",
   "your_sessions": "Suas sessões",
   "one_for_each_browser_you_are": "Uma para cada navegador em que você entrou, com quando começou e quando foi usada por último. Uma sessão termina quando você sai, ou após 30 dias sem visita.",
-  "for_each_title_its_status_marks": "Para cada título: o status, os destaques, se é favorito, sua anotação e cada vez que você passou por ele, com datas, nota e episódios. É para isso que o app existe.",
+  "for_each_title_its_status_marks": "Para cada título: o status, os destaques, se é favorito, sua anotação e cada vez que você passou por ele, com datas, nota e episódios, e quanto você jogou um jogo importado. É para isso que o app existe.",
   "on_which_days_you_changed_your": "Em quais dias você mudou seu catálogo e quantas vezes, para sua sequência e seu ano. Não quais títulos.",
   "with_bluesky": "Com o Bluesky",
   "the_permission_your_account_gave_donguri": "A permissão que sua conta deu ao donguri para gravar seu catálogo lá. Ela é removida quando você desconecta esse login.",
@@ -813,5 +815,5 @@
   "steam_has_no_such_profile": "A Steam não tem esse perfil.",
   "that_profile_hides_its_games": "Esse perfil esconde os jogos. Deixe “Detalhes dos jogos” público na Steam.",
   "services_an_import_asks": "Serviços que uma importação consulta",
-  "open_library_gets_the_isbns": "A Open Library recebe os ISBNs de uma lista de livros, e a Steam o perfil que você digita, só quando você pede. Nenhuma sabe quem você é aqui."
+  "open_library_gets_the_isbns": "A Open Library recebe os ISBNs de uma lista de livros, e a Steam o perfil que você digita, só quando você pede. A Steam responde com os jogos, quanto cada um foi jogado e os dias das conquistas. Nenhuma sabe quem você é aqui."
 }

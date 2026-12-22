@@ -26,6 +26,7 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   syncedAt: null,
   createdAt: at("2024-03-01T10:00:00Z"),
   loggedAt: at("2024-03-02T20:00:00Z"),
+  minutesPlayed: null,
   updatedAt: at("2024-03-02T20:00:00Z"),
   ...over,
 });
@@ -112,6 +113,7 @@ describe("export", () => {
       "Times done",
       "Done on",
       "Episodes watched",
+      "Minutes played",
       "Note",
       "Added (UTC)",
       "First done (UTC)",
@@ -131,12 +133,13 @@ describe("export", () => {
       ' 2024-03-02"',
       "",
       "",
+      "",
       "2024-03-01 10:00:00",
       "2024-03-02 20:00:00",
       "2024-03-02 20:00:00",
     ]);
     // The second time through is the one under way: two episodes in.
-    expect(second.slice(0, 12)).toEqual([
+    expect(second.slice(0, 13)).toEqual([
       "Q2",
       "Frieren",
       "tv",
@@ -148,6 +151,7 @@ describe("export", () => {
       "1",
       "",
       "2",
+      "",
       "Slow start",
     ]);
   });

@@ -77,7 +77,7 @@ function PlusPage() {
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <p className="meta m-0 mt-2">{m.tracking_import_export_and_sync_are()}</p>
+            <p className="meta m-0 mt-2">{m.tracking_import_and_export_are_free()}</p>
           </section>
           {mine ? (
             <section className="mt-4">

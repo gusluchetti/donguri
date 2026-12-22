@@ -37,6 +37,9 @@ export interface ImportRow {
   episodes?: WatchedEpisodes;
   isFavorite?: boolean;
   note?: string;
+  /** How long a game was played, and the last day something was done in it. */
+  minutesPlayed?: number;
+  lastOn?: string;
 }
 
 /** A title of the catalog a row may be. `season` when the row is one season of it. */
@@ -66,6 +69,8 @@ export const toFind = (row: ImportRow): ImportRow => ({
   times: [],
   episodes: undefined,
   note: undefined,
+  minutesPlayed: undefined,
+  lastOn: undefined,
 });
 
 /** The most times through one title that are kept: the latest. */

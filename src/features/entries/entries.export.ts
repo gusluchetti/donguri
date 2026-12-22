@@ -47,6 +47,9 @@ export function exportJson(rows: ExportRow[], at: Date): string {
           }
         : [],
     ),
+    played: rows.flatMap(({ entry }) =>
+      entry.minutesPlayed ? { mediaRef: entry.wikidataId, minutes: entry.minutesPlayed } : [],
+    ),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -94,6 +97,7 @@ const COLUMNS: [string, (row: ExportRow) => string | number | null][] = [
   ["Times done", ({ entry }) => timesDone(entry.times) || null],
   ["Done on", ({ entry }) => entry.times.flatMap((t) => t.finishedOn ?? []).join(", ") || null],
   ["Episodes watched", episodesWatched],
+  ["Minutes played", ({ entry }) => entry.minutesPlayed],
   ["Note", ({ entry }) => entry.note || null],
   ["Added (UTC)", ({ entry }) => moment(entry.createdAt)],
   ["First done (UTC)", ({ entry }) => (entry.completedAt ? moment(entry.completedAt) : null)],

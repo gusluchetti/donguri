@@ -1,0 +1,1 @@
+ALTER TABLE "entries" ADD COLUMN "minutes_played" integer;

@@ -31,6 +31,7 @@ import {
   toggleTag,
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
+import { playedFor } from "~/features/works/works.format";
 import { useAction } from "~/hooks/use-action";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
@@ -174,6 +175,7 @@ type LogFootProps = {
   isFavorite: boolean;
   onFavorite: () => void;
   times: Time[];
+  minutesPlayed?: number | null;
   /** Only for a title that is done. */
   onAgain?: () => void;
   isDirty: boolean;
@@ -191,6 +193,7 @@ function LogFoot({
   isFavorite,
   onFavorite,
   times,
+  minutesPlayed,
   onAgain,
   isDirty,
   hasServerEntry,
@@ -201,6 +204,7 @@ function LogFoot({
   // Every change saves itself a moment later, so an unsaved change is one being saved.
   const saving = isDirty || actionState === "pending";
   const history = [timesDoneLabel(times), ...timesHistory(times, todayISO())].filter(Boolean);
+  const facts = [playedFor(minutesPlayed), ...(history.length > 1 ? history : [])].filter(Boolean);
 
   return (
     <div className="logfoot">
@@ -212,7 +216,7 @@ function LogFoot({
           {m.again()}
         </Button>
       )}
-      {history.length > 1 && <span className="meta">{history.join(" · ")}</span>}
+      {facts.length > 0 && <span className="meta">{facts.join(" · ")}</span>}
       {hasServerEntry && (
         <Button
           size="small"
@@ -628,6 +632,7 @@ export function TrackingPanel({
           isFavorite={localIsFavorite}
           onFavorite={() => setLocalIsFavorite(!localIsFavorite)}
           times={times}
+          minutesPlayed={entry?.minutesPlayed}
           onAgain={localStatus === "done" ? onAgain : undefined}
           isDirty={isDirty}
           hasServerEntry={!!serverEntry.current?.status}

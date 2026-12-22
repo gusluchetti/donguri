@@ -43,6 +43,44 @@ it("takes a played game as started and any other as planned, never done", async 
   ]);
 });
 
+it("brings the time played and the day of the last achievement, the most played first", async () => {
+  const day = (iso: string) => Date.parse(iso) / 1000;
+  const game = (appid: number, minutes: number, stats = true) => ({
+    appid,
+    name: String(appid),
+    playtime_forever: minutes,
+    has_community_visible_stats: stats,
+  });
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (!url.includes("GetPlayerAchievements")) {
+      const games = [game(1, 30), game(2, 9000), game(3, 0), game(4, 20, false), game(5, 10)];
+      return Response.json({ response: { games } });
+    }
+    const appid = new URL(url).searchParams.get("appid") ?? "";
+    asked.push(appid);
+    // One game Steam will not answer for: it is only left without a day.
+    if (appid === "1") return new Response("no", { status: 403 });
+    const achievements =
+      appid === "5"
+        ? [{ achieved: 0, unlocktime: 0 }]
+        : [
+            { achieved: 1, unlocktime: day("2024-05-06T23:00:00Z") },
+            { achieved: 1, unlocktime: day("2019-01-02T03:00:00Z") },
+          ];
+    return Response.json({ playerstats: { success: true, achievements } });
+  });
+  const rows = await steamGames(ID);
+  expect(rows).toMatchObject([
+    { title: "2", minutesPlayed: 9000, lastOn: "2024-05-06" },
+    { title: "1", minutesPlayed: 30, lastOn: undefined },
+    { title: "4", minutesPlayed: 20, lastOn: undefined },
+    { title: "5", minutesPlayed: 10, lastOn: undefined },
+    { title: "3", minutesPlayed: undefined, status: "planned" },
+  ]);
+  expect(asked.sort()).toEqual(["1", "2", "5"]);
+});
+
 it("says whether the profile is unknown or hides its games", async () => {
   answers({ ResolveVanityURL: { success: 42 }, GetOwnedGames: {} });
   expect(await steamGames("nobody_here")).toBe("unknown");
