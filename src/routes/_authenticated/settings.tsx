@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
+import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
@@ -11,6 +12,8 @@ import { THEMES } from "~/features/display/themes";
 import type { ExportFormat } from "~/features/entries/entries.export";
 import { exportMyEntries } from "~/features/entries/entries.functions";
 import { showInstall, useInstallOffer } from "~/features/install/install";
+import { isFreePack, isFreeTheme } from "~/features/plus/plus";
+import { isPlusOnSale } from "~/features/plus/plus.functions";
 import { latestBuild } from "~/lib/new-build";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
@@ -19,18 +22,22 @@ import { PACK_NAMES, type SoundPack } from "~/lib/sound-packs";
 import { getVersion } from "~/lib/version";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  loader: async () => ({ version: await getVersion() }),
+  loader: async () => {
+    const [version, onSale] = await Promise.all([getVersion(), isPlusOnSale()]);
+    return { version, onSale };
+  },
   head: () => ({ meta: [{ title: pageTitle("Settings") }] }),
   component: SettingsPage,
 });
 
 function SettingsPage() {
-  const { version } = Route.useLoaderData();
+  const { version, onSale } = Route.useLoaderData();
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">Settings</h1>
         <div className="split">
+          {onSale && <PlusSection />}
           <ThemeSection />
           <SoundSection />
           <ConnectedSignIns />
@@ -49,9 +56,24 @@ const ON_OFF = [
   { value: "off", label: "Off" },
 ] as const;
 
+function PlusSection() {
+  return (
+    <section className="mt-4">
+      <SectionHeading>Plus</SectionHeading>
+      <LinkButton to="/plus" className="mt-3">
+        {Route.useRouteContext().auth?.plus ? "Your plan" : "See plans"}
+      </LinkButton>
+    </section>
+  );
+}
+
+/** Beside a look that comes with Plus, for someone without it. */
+const PlusMark = () => <Link to="/plus">Plus</Link>;
+
 /** Each theme as it looks: a card that wears it. */
 function ThemeSection() {
   const [{ theme: picked }, setDisplay] = useDisplay();
+  const plus = Route.useRouteContext().auth?.plus;
   return (
     <section className="mt-4">
       <SectionHeading>Theme</SectionHeading>
@@ -68,9 +90,11 @@ function ThemeSection() {
                 type="radio"
                 name="theme"
                 checked={theme.id === picked}
+                disabled={!plus && !isFreeTheme(theme.id)}
                 onChange={() => setDisplay({ theme: theme.id })}
               />
               {theme.name}
+              {!plus && !isFreeTheme(theme.id) && <PlusMark />}
             </span>
           </label>
         ))}
@@ -81,6 +105,7 @@ function ThemeSection() {
 
 function SoundSection() {
   const [{ sounds }, setDisplay] = useDisplay();
+  const plus = Route.useRouteContext().auth?.plus;
   const [on, setOn] = useState(true);
   useEffect(() => setOn(soundIsOn()), []);
 
@@ -105,9 +130,11 @@ function SoundSection() {
                 type="radio"
                 name="sounds"
                 checked={pack === sounds}
+                disabled={!plus && !isFreePack(pack)}
                 onChange={() => setDisplay({ sounds: pack })}
               />
               {PACK_NAMES[pack]}
+              {!plus && !isFreePack(pack) && <PlusMark />}
             </label>
             <Button
               size="small"

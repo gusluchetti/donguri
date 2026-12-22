@@ -4,7 +4,14 @@
  */
 import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
 import type { getDb } from "~/db";
-import { entries, type IdentityProvider, sessions, userIdentities, users } from "~/db/schema";
+import {
+  creemPurchases,
+  entries,
+  type IdentityProvider,
+  sessions,
+  userIdentities,
+  users,
+} from "~/db/schema";
 
 type Db = ReturnType<typeof getDb>;
 
@@ -331,6 +338,11 @@ export async function mergeUsers(
       select ${intoUserId}, day, changes from activity_days where user_id = ${fromUserId}
       on conflict (user_id, day)
       do update set changes = activity_days.changes + excluded.changes`);
+
+    await tx
+      .update(creemPurchases)
+      .set({ userId: intoUserId })
+      .where(eq(creemPurchases.userId, fromUserId));
 
     await tx
       .update(userIdentities)

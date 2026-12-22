@@ -2,6 +2,7 @@ import { JoseKey } from "@atproto/jwk-jose";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { catalogStatus } from "~/catalog/runs";
 import { getDb } from "~/db";
+import { creemWebhook } from "~/features/plus/plus.access";
 import { SHARE_PICTURE_PATH } from "~/features/profile/share";
 import { sharedCard } from "~/features/profile/share.data";
 import { sharePicture } from "~/features/profile/share.picture";
@@ -63,6 +64,8 @@ const respond = async (request: Request) => {
       headers: { "Content-Type": "text/plain; version=0.0.4" },
     });
   }
+
+  if (url.pathname === "/api/creem") return creemWebhook(request);
 
   if (url.pathname.startsWith("/sitemap")) {
     const sitemap = await sitemapResponse(url.pathname, getPublicUrl());

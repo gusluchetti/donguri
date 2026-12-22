@@ -78,3 +78,44 @@ site answers. Nothing about accounts or people is in it.
    `src/catalog/stages.ts`.
 2. Remove the keys from `.env.example`, `deploy/prod.env.example` and the droplet's `prod.env`,
    and the importer's `PUBLIC_URL` line in `docker-compose.prod.yml`.
+
+## Creem
+
+**What it does.** Sells donguri Plus. Creem is the seller on the receipt: it takes the payment,
+works out and pays the sales tax, sends receipts, and pays out what is left. donguri sends a
+buyer to Creem's checkout and hears back at `/api/creem` when something is paid, canceled or
+refunded.
+
+**Terms** (creem.io/pricing, read 2026-12-22). 3.9% and 40 cents a sale, no monthly fee. A
+yearly plan loses less to the 40 cents than twelve monthly payments do.
+
+**Where it lives.**
+
+| What | Where |
+|---|---|
+| Code | `src/features/plus/creem.ts`, `creem.test.ts` |
+| Data | the `creem_purchases` table (`creemPurchases` in `src/db/schema.ts`): Creem's numbers, the plan and its dates, never a name, address or card |
+| What uses it | the rest of `src/features/plus/`, `src/routes/_authenticated/plus.tsx`, `/api/creem` in `src/server.tsx`, `stopCharging` in `deleteAccount` |
+| The gate | `auth.plus`, on the session: everything that is paid asks this |
+| Keys | the five `CREEM_` lines in `.env` and `deploy/prod.env` |
+
+**To start selling.** Make three products in Creem (a yearly, a monthly and one paid once), and a
+webhook to `https://donguri.app/api/creem`. Put their ids and the two keys in `deploy/prod.env`.
+Prices are set in Creem and read from there. Try it first with a `creem_test_` key and the card
+4111 1111 1111 1111.
+
+**To pause it.** Remove the keys. Nothing is for sale, everyone has the extras, and plans already
+sold go on being charged: cancel those in Creem's dashboard first.
+
+**To take it out.**
+
+1. Cancel the open subscriptions in Creem's dashboard.
+2. Delete `src/features/plus/`, `plus.tsx`, the `/api/creem` line, the `stopCharging` block, the
+   `Plus` parts of `settings.tsx`, `stats.tsx`, `year.$year.tsx`, `privacy.tsx` and `__root.tsx`,
+   and `plus` from `AuthState`.
+3. Delete `creemPurchases` from `src/db/schema.ts` and its line in `mergeUsers`, and run
+   `bun run db:generate`: the migration it writes drops the table.
+4. Remove the keys from `.env.example`, `deploy/prod.env.example` and the droplet's `prod.env`.
+
+Another seller takes the place of `creem.ts` alone: it needs the same functions and the same
+`Change` out of its messages.

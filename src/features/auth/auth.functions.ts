@@ -35,6 +35,7 @@ import {
   mergeUsers,
   otherAccount,
   readMergeTicket,
+  type SessionData,
   signInWithIdentity,
 } from "~/features/auth/auth.store";
 import {
@@ -42,12 +43,22 @@ import {
   syncEntriesWithPds,
   syncReviewsWithPds,
 } from "~/features/entries/entries.pds";
+import { hasPlus, stopCharging } from "~/features/plus/plus.access";
 import { cleanEnv } from "~/lib/env";
 import { log } from "~/lib/logger";
 
-export type { SessionData } from "~/features/auth/auth.store";
+/** The signed-in person, as the pages know them. */
+export type AuthState = SessionData & {
+  /** They have the paid extras; everyone does where nothing is for sale (features/plus). */
+  plus: boolean;
+};
 
-export const getAuthState = createServerFn({ method: "GET" }).handler(() => getSessionData());
+export const getAuthState = createServerFn({ method: "GET" }).handler(
+  async (): Promise<AuthState | null> => {
+    const session = await getSessionData();
+    return session && { ...session, plus: await hasPlus(session.userId) };
+  },
+);
 
 // ── What a callback does with a proven sign-in ──────────────────────────────
 
@@ -303,6 +314,12 @@ export const deleteAccount = createServerFn({ method: "POST" })
   .validator(z.object({ confirm: z.literal(DELETE_PHRASE), removeRecords: z.boolean() }))
   .handler(async ({ data }) => {
     const session = await requireAuth();
+    try {
+      await stopCharging(session.userId);
+    } catch (err) {
+      console.error("[delete-account] canceling Plus failed:", err);
+      throw new Error("Could not cancel your Plus, so nothing was deleted. Try again.");
+    }
     if (data.removeRecords) {
       if (!session.did) throw new Error("Sign in with Bluesky to remove your catalog there too.");
       let agent: Awaited<ReturnType<typeof getAuthenticatedAgent>>;
