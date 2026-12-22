@@ -67,60 +67,64 @@ function PlusPage() {
 
   return (
     <PageScroll>
-      <div className="page max-w-[640px] py-4 sm:py-6">
+      <div className="page py-4 sm:py-6">
         <h1 className="page-title">{m.donguri_plus()}</h1>
-        <ul className="mini mt-2">
-          {included().map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-        <p className="meta m-0 mt-2">{m.tracking_import_export_and_sync_are()}</p>
-
-        {mine ? (
-          <section className="mt-6">
-            <SectionHeading>{m.your_plan()}</SectionHeading>
-            <p className="m-0 mt-2">
-              <b>{PLAN_WORDS[mine.plan].name}</b>
-              {mine.until &&
-                ` · ${(mine.ending ? m.ends_on : m.renews_on)({ date: formatPartialDate(mine.until, "day") })}`}
-            </p>
-            {selling && (
-              <Button className="mt-3" disabled={going !== null} onClick={() => goTo("manage")}>
-                {mine.plan === "lifetime" ? m.receipts() : m.manage_or_cancel()}
-              </Button>
-            )}
+        <div className="split">
+          <section className="mt-4">
+            <SectionHeading>{m.extras()}</SectionHeading>
+            <ul className="mini">
+              {included().map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <p className="meta m-0 mt-2">{m.tracking_import_export_and_sync_are()}</p>
           </section>
-        ) : paid && !arrived ? (
-          <p className="m-0 mt-6">
-            <span className="dg-ellipsis">{m.waiting_for_the_payment_to_arrive()}</span>
-          </p>
-        ) : (
-          <section className="mt-6">
-            <SectionHeading end={!selling && m.soon()}>{m.plans()}</SectionHeading>
-            {offers.map(({ plan, price, currency }, i) => (
-              <div key={plan} className="pack">
-                <span>
-                  <b>{PLAN_WORDS[plan].name}</b>
-                  {price !== null && ` · ${money(price, currency)} ${PLAN_WORDS[plan].per}`}
-                </span>
-                <Button
-                  size="small"
-                  variant={i === 0 ? "primary" : undefined}
-                  aria-label={m.buy_x({ plan: PLAN_WORDS[plan].name })}
-                  disabled={!selling || going !== null}
-                  onClick={() => goTo(plan)}
-                >
-                  {m.one_time_buy()}
-                </Button>
-              </div>
-            ))}
-            {selling && (
-              <p className="meta m-0 mt-2">
-                {m.sold_by_creem_which_adds_sales()} <Link to="/privacy">{m.privacy()}</Link>
+          {mine ? (
+            <section className="mt-4">
+              <SectionHeading>{m.your_plan()}</SectionHeading>
+              <p className="m-0 mt-2">
+                <b>{PLAN_WORDS[mine.plan].name}</b>
+                {mine.until &&
+                  ` · ${(mine.ending ? m.ends_on : m.renews_on)({ date: formatPartialDate(mine.until, "day") })}`}
               </p>
-            )}
-          </section>
-        )}
+              {selling && (
+                <Button className="mt-3" disabled={going !== null} onClick={() => goTo("manage")}>
+                  {mine.plan === "lifetime" ? m.receipts() : m.manage_or_cancel()}
+                </Button>
+              )}
+            </section>
+          ) : paid && !arrived ? (
+            <p className="m-0 mt-4">
+              <span className="dg-ellipsis">{m.waiting_for_the_payment_to_arrive()}</span>
+            </p>
+          ) : (
+            <section className="mt-4">
+              <SectionHeading end={!selling && m.soon()}>{m.plans()}</SectionHeading>
+              {offers.map(({ plan, price, currency }, i) => (
+                <div key={plan} className="pack">
+                  <span>
+                    <b>{PLAN_WORDS[plan].name}</b>
+                    {price !== null && ` · ${money(price, currency)} ${PLAN_WORDS[plan].per}`}
+                  </span>
+                  <Button
+                    size="small"
+                    variant={i === 0 ? "primary" : undefined}
+                    aria-label={m.buy_x({ plan: PLAN_WORDS[plan].name })}
+                    disabled={!selling || going !== null}
+                    onClick={() => goTo(plan)}
+                  >
+                    {m.one_time_buy()}
+                  </Button>
+                </div>
+              ))}
+              {selling && (
+                <p className="meta m-0 mt-2">
+                  {m.sold_by_creem_which_adds_sales()} <Link to="/privacy">{m.privacy()}</Link>
+                </p>
+              )}
+            </section>
+          )}
+        </div>
         {failed && <p className="m-0 mt-2">{m.could_not_reach_the_shop_try()}</p>}
       </div>
     </PageScroll>
