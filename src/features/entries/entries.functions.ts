@@ -8,8 +8,9 @@ import * as z from "zod/mini";
 import { getDb } from "~/db";
 import type { Entry, Work } from "~/db/schema";
 import { noteActivity } from "~/features/activity/activity.session";
-import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
-import { endSession, getSessionData, requireAuth } from "~/features/auth/auth.session";
+import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
+import { getSessionData, requireAuth } from "~/features/auth/auth.session";
+import { alsoOnPds } from "~/features/entries/entries.also";
 import {
   allEntries,
   getEntry,
@@ -72,25 +73,6 @@ function toEntryView(entry: Entry, work: Work | null, now?: Known) {
     createdAt: entry.createdAt,
     updatedAt: entry.updatedAt,
   };
-}
-
-/**
- * Run a write against the user's PDS after Postgres has it. A PDS that is down must not
- * lose the change (it is sent at the next sign-in); a PDS that has signed the user out
- * signs them out here too.
- */
-export async function alsoOnPds(did: string | undefined, write: (did: string) => Promise<void>) {
-  if (!did) return;
-  try {
-    await write(did);
-  } catch (err) {
-    if (isSessionExpired(err)) {
-      await endSession();
-      throw new Error("SESSION_EXPIRED");
-    }
-    if (err instanceof Error && err.message === "SESSION_EXPIRED") throw err;
-    console.error("[entries] PDS write failed; will retry at next sign-in:", err);
-  }
 }
 
 export const getMyEntry = createServerFn({ method: "GET" })

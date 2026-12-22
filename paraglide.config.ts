@@ -5,7 +5,9 @@ export const paraglide = () =>
   paraglideVitePlugin({
     project: "./project.inlang",
     outdir: "./src/paraglide",
-    outputStructure: "message-modules",
+    // A file per text lets the build leave out what a page does not use. The dev server hands
+    // files over one by one, so there it is a file per language.
+    outputStructure: process.env.NODE_ENV === "production" ? "message-modules" : "locale-modules",
     emitTsDeclarations: true,
     strategy: ["cookie", "preferredLanguage", "baseLocale"],
     cookieName: "donguri-language",
