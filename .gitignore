@@ -36,6 +36,5 @@ Thumbs.db
 /.workmux.yaml
 
 # Claude Code session files and worktrees; the project's rules are kept
-.claude/*
-!.claude/rules/
+.claude/
 .vitest/
