@@ -4,7 +4,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
-import { genreRows } from "~/catalog/genres";
+import { genreRows } from "~/catalog/genre-names";
 import { getDb } from "~/db";
 import type { Entry, Work } from "~/db/schema";
 import { getAuthenticatedAgent, isSessionExpired } from "~/features/auth/auth.agent";
@@ -12,8 +12,10 @@ import { endSession, getSessionData, requireAuth } from "~/features/auth/auth.se
 import {
   allEntries,
   getEntry,
+  knownNow,
   libraryFingerprint,
   listEntries,
+  markSeen,
   NOTE_MAX,
   ratingSchema,
   removeEntry,
@@ -24,6 +26,7 @@ import {
   workFor,
 } from "~/features/entries/entries.data";
 import { EXPORT_FORMATS, type ExportFile, exportFile } from "~/features/entries/entries.export";
+import { type Known, newsOf } from "~/features/entries/entries.news";
 import { deleteEntryRecord, pushEntry, pushReview } from "~/features/entries/entries.pds";
 import {
   again,
@@ -42,8 +45,9 @@ import { yearOf } from "~/lib/partial-date";
 /** An entry as the pages use it: with its title and type, which live on the work. */
 export type EntryView = ReturnType<typeof toEntryView>;
 
-function toEntryView(entry: Entry, work: Work | null) {
+function toEntryView(entry: Entry, work: Work | null, now?: Known) {
   return {
+    news: newsOf(entry.seen, now),
     id: entry.id,
     userId: entry.userId,
     workWikidataId: entry.wikidataId,
@@ -92,14 +96,33 @@ export const getMyEntry = createServerFn({ method: "GET" })
     const { userId } = await requireAuth();
     const db = getDb();
     const entry = await getEntry(db, userId, data.wikidataId);
-    return entry ? toEntryView(entry, await workFor(db, data.wikidataId)) : null;
+    if (!entry) return null;
+    const [work, now] = await Promise.all([
+      workFor(db, data.wikidataId),
+      knownNow(db, [data.wikidataId]),
+    ]);
+    return toEntryView(entry, work, now.get(data.wikidataId));
+  });
+
+/** The owner has opened the page of a title that had news: see entries.news.ts. */
+export const markMySeen = createServerFn({ method: "POST" })
+  .validator(z.object({ wikidataId: z.string() }))
+  .handler(async ({ data }) => {
+    const { userId } = await requireAuth();
+    await markSeen(getDb(), userId, data.wikidataId);
+    return { ok: true };
   });
 
 const GENRES_IN_A_ROW = 2;
 
 export const getMyEntries = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
-  const rows = await listEntries(getDb(), userId);
+  const db = getDb();
+  const rows = await listEntries(db, userId);
+  const now = await knownNow(
+    db,
+    rows.flatMap(({ entry }) => (entry.seen ? [entry.wikidataId] : [])),
+  );
   // A started series carries its seasons, so "Log next" can show the next episode before the
   // server has answered. A person has a handful of these, so each is looked up on its own.
   const seasonsBySeries = new Map(
@@ -128,6 +151,7 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     isFavorite: entry.isFavorite,
     times: entry.times,
     note: entry.note || null,
+    news: newsOf(entry.seen, now.get(entry.wikidataId)),
     createdAt: entry.createdAt,
     completedAt: entry.completedAt,
     updatedAt: entry.updatedAt,
@@ -144,6 +168,8 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     genres: genreRows(work.genres)
       .slice(0, GENRES_IN_A_ROW)
       .map((genre) => genre.name),
+    /** All of them as stored, for the filters. */
+    genreIds: work.genres,
     /** The first two as stored, with a space between: what the poster reads. */
     genre: work.genres.slice(0, 2).join(" ") || null,
     country: work.countries[0] ? countryName(work.countries[0]) : null,

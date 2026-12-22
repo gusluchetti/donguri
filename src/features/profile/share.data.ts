@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, notExists, sql } from "drizzle-orm";
-import { genreRows } from "~/catalog/genres";
+import { genreRows } from "~/catalog/genre-names";
 import type { getDb } from "~/db";
 import { entries, userIdentities, users, works } from "~/db/schema";
 import { doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";

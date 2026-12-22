@@ -425,7 +425,12 @@ function TopBar() {
 
         <nav className="nav ml-auto" aria-label="Main">
           {auth && (
-            <Link to="/" activeOptions={{ exact: true }} className={place} onClick={press("/")}>
+            <Link
+              to="/"
+              activeOptions={{ exact: true, includeSearch: false }}
+              className={place}
+              onClick={press("/")}
+            >
               Catalog
             </Link>
           )}
@@ -454,7 +459,7 @@ function TopBar() {
 function BottomBar({ onFeedback }: { onFeedback: () => void }) {
   return (
     <nav className="tabbar sm:hidden" aria-label="Sections">
-      <Link to="/" activeOptions={{ exact: true }} onClick={press("/")}>
+      <Link to="/" activeOptions={{ exact: true, includeSearch: false }} onClick={press("/")}>
         <Books size={22} />
         Catalog
       </Link>

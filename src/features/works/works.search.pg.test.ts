@@ -7,8 +7,10 @@ import refsJson from "~/catalog/fixtures/refs.json";
 import { loadWorks } from "~/catalog/load";
 import type { WikidataEntity } from "~/catalog/wikidata";
 import { getDb } from "~/db";
-import { collections, entities as namedEntities, workEntities, works } from "~/db/schema";
-import { searchWorkRows } from "./works.data";
+import { collections, entities as namedEntities, users, workEntities, works } from "~/db/schema";
+import { signInWithIdentity } from "~/features/auth/auth.store";
+import { saveEntry } from "~/features/entries/entries.data";
+import { listWorkRows, searchWorkRows, type WorkFilter } from "./works.data";
 import { addNameWords, refreshSearchWords, type SearchFilter, searchWorkIds } from "./works.search";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
@@ -53,6 +55,44 @@ describe("title search", () => {
     expect(await search("ince")).toContain("Q25188");
     expect(await search("spiri")).toContain("Q155653");
     expect(await search("sp")).toContain("Q155653");
+  });
+
+  it("narrows a list and a search by genre, year and the reader's own titles", async () => {
+    const db = getDb();
+    const { userId } = await signInWithIdentity(db, {
+      provider: "google",
+      subject: `filters-test-${crypto.randomUUID()}`,
+      handle: "fil",
+    });
+    await saveEntry(db, userId, { wikidataId: "Q25188", status: "done", rating: 80 });
+    const listed = async (filter: WorkFilter) =>
+      (await listWorkRows(filter, { limit: 100 })).items
+        .map((work) => work.wikidataId)
+        .filter((id) => IDS.includes(id));
+    const found = async (query: string, filter: WorkFilter) =>
+      (await searchWorkRows(query, filter, { limit: 20 })).items.map((work) => work.wikidataId);
+    // The year beside the score is written with the scores, which this test does not run.
+    await db.execute(sql`update work_popularity p set year = extract(year from w.release_date)
+      from works w where w.id = p.work_id and w.wikidata_id = 'Q25188'`);
+
+    const genres = ["sci-fi", "thriller"];
+    await db
+      .update(works)
+      .set({ genres: ["sci-fi", "action", "thriller"] })
+      .where(eq(works.wikidataId, "Q25188"));
+    for (const narrow of [listed, (filter: WorkFilter) => found("inception", filter)]) {
+      expect(await narrow({ genres })).toContain("Q25188");
+      expect(await narrow({ genres: [...genres, "western"] })).not.toContain("Q25188");
+      expect(await narrow({ years: [2010, 2010] })).toContain("Q25188");
+      expect(await narrow({ years: [2011, null] })).not.toContain("Q25188");
+      expect(await narrow({ years: [null, 2009] })).not.toContain("Q25188");
+      expect(await narrow({ mine: { userId, status: "done", ratings: [70, 90] } })).toEqual([
+        "Q25188",
+      ]);
+      expect(await narrow({ mine: { userId, status: "planned" } })).toEqual([]);
+      expect(await narrow({ mine: { userId, ratings: [81, null] } })).toEqual([]);
+    }
+    await db.delete(users).where(eq(users.id, userId));
   });
 
   it("finds a title despite a typo", async () => {

@@ -2,6 +2,7 @@ import { Note } from "@phosphor-icons/react/dist/csr/Note";
 import { Star } from "@phosphor-icons/react/dist/csr/Star";
 import { Link } from "@tanstack/react-router";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
+import type { News } from "~/features/entries/entries.news";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { displayMediaType } from "~/features/works/works.format";
@@ -12,6 +13,15 @@ export const entryType = (item: CatalogEntry) =>
 export const entryTitle = (item: CatalogEntry) => item.workTitle ?? item.workWikidataId;
 export const entryLink = (item: CatalogEntry) =>
   ({ to: "/title/$wikidataId", params: { wikidataId: item.workWikidataId } }) as const;
+
+/** Beside a title that has something new since you last opened its page. */
+export function NewMark({ news }: { news: News }) {
+  return (
+    <b className="new" title={news}>
+      New
+    </b>
+  );
+}
 
 /**
  * One of your titles in a table cell: a small poster, its name in the seen color, a star when it
@@ -32,6 +42,7 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
         <Link {...entryLink(item)} className="seen">
           {entryTitle(item)}
         </Link>
+        {item.news && <NewMark news={item.news} />}
         {item.isFavorite && (
           <Star size={12} className="ml-1 inline-block text-ink-3" aria-label="Favorite" />
         )}
@@ -50,7 +61,7 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
   );
 }
 
-/** Your titles as posters, each with its rating at the end of its line. */
+/** Your titles as posters, each with its rating at the end of its line, or that it has news. */
 export function EntryWall({ items, className }: { items: CatalogEntry[]; className?: string }) {
   return (
     <div className={className}>
@@ -64,7 +75,7 @@ export function EntryWall({ items, className }: { items: CatalogEntry[]; classNa
           genre={item.genre}
           posterUrl={item.posterUrl}
           seen
-          end={item.rating}
+          end={item.news ? <NewMark news={item.news} /> : item.rating}
         />
       ))}
     </div>

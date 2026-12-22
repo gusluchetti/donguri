@@ -3,6 +3,7 @@ import * as z from "zod/mini";
 import { ensureFeed } from "~/catalog/feed";
 import { type TagKind, tagRows } from "~/catalog/tags";
 import { platformRows } from "~/db/platform-data";
+import { getSessionData } from "~/features/auth/auth.session";
 import {
   episodesOfSeason,
   getWorkWithIds,
@@ -10,12 +11,13 @@ import {
   randomWorkId,
   searchWorkRows,
   seasonsOf,
+  type WorkFilter,
 } from "~/features/works/works.data";
 import { type EntityGroup, entitiesOf } from "~/features/works/works.entities";
+import { filtersSchema } from "~/features/works/works.filters";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
 import { summaryOf } from "~/features/works/works.summary";
 import {
-  FILTER_TYPES,
   filterForMediaType,
   PAGES,
   toWorkView,
@@ -76,7 +78,7 @@ type WorkDetail = WorkView & {
 const ListWorksInput = z.object({
   page: z._default(z.number().check(z.int(), z.minimum(1), z.maximum(PAGES)), 1),
   limit: z._default(z.number().check(z.minimum(1), z.maximum(100)), 50),
-  mediaType: z.optional(z.enum(FILTER_TYPES)),
+  filters: z.optional(filtersSchema),
   search: z.optional(z.string()),
   sort: z.optional(z.enum(WORK_SORTS)),
 });
@@ -89,17 +91,27 @@ const GetWorkInput = z.object({
 export type FullWork = NonNullable<Awaited<ReturnType<typeof getWork>>>;
 
 /**
- * One page of works, with an optional kind and search.
+ * One page of works, with optional filters and search.
  * Browsing: best known first or by year, PAGES pages at most.
  * Searching: the pages of the one capped answer from works.search.ts.
  */
 export const listWorks = createServerFn({ method: "GET" })
   .validator(ListWorksInput)
   .handler(async ({ data }) => {
-    const { page: number, limit, mediaType, search, sort } = data;
+    const { page: number, limit, filters, search, sort } = data;
     const at = { offset: (number - 1) * limit, limit, sort };
     const trimmedSearch = search?.trim();
-    const filter = filterForMediaType(mediaType);
+    const { type, genres, years, ratings, status } = filters ?? {};
+    // By status or rating: the reader's own titles, and none for someone with no catalog.
+    const own = !!status || !!ratings;
+    const session = own ? await getSessionData() : null;
+    if (own && !session) return { items: [], more: false };
+    const filter: WorkFilter = {
+      ...filterForMediaType(type),
+      genres,
+      years,
+      mine: session ? { userId: session.userId, status, ratings } : undefined,
+    };
     const page = trimmedSearch
       ? await searchWorkRows(trimmedSearch, filter, at)
       : await listWorkRows(filter, at);

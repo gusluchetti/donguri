@@ -7,7 +7,7 @@
  * change.
  */
 
-import { genreRows } from "~/catalog/genres";
+import { genreRows } from "~/catalog/genre-names";
 import type { Work, WorkKind } from "~/db/schema";
 import { formatPartialDate, yearOf } from "~/lib/partial-date";
 import { countryName } from "./works.format";
@@ -136,6 +136,20 @@ export const FILTER_TYPES = [
   "podcast",
 ] as const;
 export type FilterType = (typeof FILTER_TYPES)[number];
+
+/** The kinds as tabs over a list of titles. */
+export const KIND_TABS = [
+  { value: "all", label: "All" },
+  { value: "movie", label: "Movies" },
+  { value: "tv_series", label: "TV" },
+  { value: "anime", label: "Anime" },
+  { value: "game", label: "Games" },
+  { value: "book", label: "Books" },
+  { value: "manga", label: "Manga" },
+  { value: "comic", label: "Comics" },
+  { value: "album", label: "Music" },
+  { value: "podcast", label: "Podcasts" },
+] as const;
 
 /** The search page's type filter, as a filter on works. */
 export function filterForMediaType(mediaType: FilterType | undefined): {

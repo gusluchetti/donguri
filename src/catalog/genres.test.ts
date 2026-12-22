@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { genreRows, genreSlugs } from "./genres";
+import { genreRows } from "./genre-names";
+import { genreSlugs } from "./genres";
 
 describe("genres", () => {
   it("folds Wikidata's per-medium genre items into one genre", () => {

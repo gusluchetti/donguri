@@ -14,7 +14,7 @@
 import { and, eq } from "drizzle-orm";
 import { chromium, type Page } from "playwright";
 import { getDb } from "~/db";
-import { entries, users } from "~/db/schema";
+import { entries, users, works } from "~/db/schema";
 import {
   createSession,
   deleteUser,
@@ -462,6 +462,41 @@ try {
       (await row(mine.wikidataId).count()) > 0 && (await row(series.wikidataId).count()) === 0,
       "a status tab keeps only the titles with that status",
     );
+
+    // Filters: a genre and a year in the address and on chips, which take them off again.
+    const [genre] = (await db.select({ genres: works.genres }).from(works)
+      .where(eq(works.wikidataId, mine.wikidataId)))[0].genres;
+    await own.goto(base, { waitUntil: "networkidle" });
+    await main.getByRole("button", { name: "Filters" }).locator("visible=true").click();
+    if (genre) {
+      await main.getByRole("combobox", { name: "Genre" }).selectOption(genre);
+      await own.waitForURL((url) => url.searchParams.get("genre") === genre);
+      check((await row(mine.wikidataId).count()) > 0, `the ${genre} filter keeps a title of that genre`);
+    }
+    await main.getByLabel("Year from").fill("9000");
+    await main.getByLabel("Year from").press("Enter");
+    await main.getByText("No titles here.").first().waitFor({ timeout: 8000 });
+    check(
+      (await main.getByRole("spinbutton").count()) === 4 && (await row(mine.wikidataId).count()) === 0,
+      "a year nothing is from leaves the catalog empty, and the two fields of each range in place",
+    );
+    await main.getByRole("button", { name: "From 9000" }).click();
+    await row(mine.wikidataId).first().waitFor({ timeout: 8000 });
+    check((await main.getByLabel("Year from").inputValue()) === "", "its chip takes the year off");
+    if (genre) await main.getByRole("button", { name: "Clear all" }).click();
+    await main.getByRole("tab", { name: "All 3" }).waitFor({ timeout: 8000 });
+    check(new URL(own.url()).search === "", "Clear all leaves no filter in the address");
+
+    // Something new on a followed series: marked in the catalog until its page is opened.
+    await db.update(entries).set({ seen: { seasons: 0, episodes: 0, volumes: 0, dates: 0 } })
+      .where(and(eq(entries.userId, keeper.userId), eq(entries.wikidataId, series.wikidataId)));
+    await own.goto(base, { waitUntil: "networkidle" });
+    const marks = main.locator(".new");
+    check((await marks.count()) > 0, "a series with a new season is marked");
+    await row(series.wikidataId).first().click();
+    await until(() => kept(series.wikidataId), (entry) => (entry?.seen?.seasons ?? 0) > 0);
+    await own.goto(base, { waitUntil: "networkidle" });
+    check((await marks.count()) === 0, "and no longer once its page was opened");
 
     // Search: the box in the header finds a title by name, a kind narrows it, Add adds it.
     await own.getByRole("combobox", { name: "Search titles" }).fill(series.title);

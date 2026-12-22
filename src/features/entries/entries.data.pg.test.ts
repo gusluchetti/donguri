@@ -1,18 +1,21 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
-import { entries, users, works } from "~/db/schema";
+import { entries, seasons, users, works } from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import {
   allEntries,
   getEntry,
+  knownNow,
   libraryFingerprint,
   listEntries,
+  markSeen,
   removeEntry,
   saveEntry,
   saveNote,
   trackedStatuses,
 } from "./entries.data";
+import { newsOf } from "./entries.news";
 
 const db = getDb();
 // Made-up QIDs far outside the real range, so they cannot collide with catalog fixtures.
@@ -229,6 +232,41 @@ describe("entries", () => {
     expect(await removeEntry(db, userId, NOT_IN_CATALOG)).toBe(false);
     expect(await libraryFingerprint(db, userId)).not.toBe(before);
     expect(await getEntry(db, userId, NOT_IN_CATALOG)).toBeNull();
+  });
+
+  it("knows what arrived on a series since its page was last opened", async () => {
+    const series = "Q990000000005";
+    await db.insert(works).values({ wikidataId: series, title: "Long One", kind: "tv" });
+    const season = (n: number) => ({
+      wikidataId: `Q99000000010${n}`,
+      seriesWikidataId: series,
+      number: n,
+      episodeCount: 8,
+    });
+    await db.insert(seasons).values(season(1));
+    const news = async () => {
+      const entry = await getEntry(db, userId, series);
+      return newsOf(entry?.seen ?? null, (await knownNow(db, [series])).get(series));
+    };
+    await saveEntry(db, userId, { wikidataId: series, status: "started" });
+    expect(await news()).toBeNull();
+
+    await db.insert(seasons).values(season(2));
+    expect(await news()).toBe("New season");
+    // A change to the entry is not a look at the title's page.
+    await saveEntry(db, userId, { wikidataId: series, status: "done" });
+    expect(await news()).toBe("New season");
+    await markSeen(db, userId, series);
+    expect(await news()).toBeNull();
+
+    await db.update(seasons).set({ episodeCount: 9 }).where(eq(seasons.number, 2));
+    expect(await news()).toBe("New episodes");
+
+    // A film is not followed.
+    expect((await getEntry(db, userId, IN_CATALOG))?.seen ?? null).toBeNull();
+    await db.delete(entries).where(eq(entries.wikidataId, series));
+    await db.delete(seasons).where(eq(seasons.seriesWikidataId, series));
+    await db.delete(works).where(eq(works.wikidataId, series));
   });
 
   it("gives the export every entry of one person, oldest first, in the catalog or not", async () => {

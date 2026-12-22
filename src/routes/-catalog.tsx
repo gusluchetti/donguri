@@ -1,11 +1,13 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { genreRows } from "~/catalog/genre-names";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
 import { ProgressBar } from "~/components/ProgressBar";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
+import type { ListView } from "~/features/display/display";
 import { useDisplay } from "~/features/display/display.queries";
 import {
   EntryTitleCell,
@@ -13,6 +15,7 @@ import {
   entryLink,
   entryTitle,
   entryType,
+  NewMark,
 } from "~/features/entries/components/EntryTitleCell";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { useGoAgain, useLogNextEpisode } from "~/features/entries/entries.mutations";
@@ -27,6 +30,8 @@ import {
   timesDoneLabel,
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
+import { typesIn, useFilters } from "~/features/works/components/Filters";
+import { filtersFrom, passes } from "~/features/works/works.filters";
 import { lengthOf, mediaTypeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
 
@@ -35,6 +40,7 @@ const route = getRouteApi("/");
 const VIEW_OPTIONS = [
   { value: "table", label: "Table" },
   { value: "posters", label: "Posters" },
+  { value: "list", label: "List" },
 ] as const;
 
 /** The sections of "All". What is archived is kept out of the way, on its own tab. */
@@ -42,6 +48,7 @@ const ON_ALL: readonly StatusValue[] = ["started", "planned", "done"];
 /** How much of a section "All" shows: the rest is one click away, on the section's tab. */
 const ROWS_ON_ALL = 10;
 const TILES_ON_ALL = 24;
+const NAMES_ON_ALL = 30;
 
 /**
  * Where you are in a title that comes in parts: the furthest episode watched or volume read,
@@ -77,18 +84,37 @@ function marksOf(item: CatalogEntry): string {
 
 /** Your catalog: what you have started, with its next step, then what is planned and done. */
 export function Catalog({ entries }: { entries: CatalogEntry[] }) {
-  const { status } = route.useSearch();
+  const search = route.useSearch();
+  const { status } = search;
   const [{ catalog: view }, setDisplay] = useDisplay();
   const navigate = route.useNavigate();
 
+  const filters = useFilters({
+    search,
+    onChange: (change) => navigate({ search: (prev) => ({ ...prev, ...change }), replace: true }),
+    genres: useMemo(
+      () =>
+        genreRows([...new Set(entries.flatMap((entry) => entry.genreIds))]).sort((a, b) =>
+          a.name.localeCompare(b.name),
+        ),
+      [entries],
+    ),
+    types: useMemo(() => typesIn(entries.map(entryType)), [entries]),
+    mine: "rating",
+  });
+  const passing = useMemo(() => {
+    const wanted = filtersFrom(search);
+    return entries.filter((entry) => passes({ ...entry, type: entryType(entry) }, wanted));
+  }, [entries, search]);
+
   const byStatus = useMemo(() => {
     const groups = Object.fromEntries(STATUS_ORDER.map((s) => [s, [] as CatalogEntry[]]));
-    for (const entry of entries) groups[entry.status]?.push(entry);
+    for (const entry of passing) groups[entry.status]?.push(entry);
     return groups as Record<StatusValue, CatalogEntry[]>;
-  }, [entries]);
+  }, [passing]);
 
   const tabs = [
-    { value: "all" as const, label: "All", count: entries.length },
+    { value: "all" as const, label: "All", count: passing.length },
     ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_LABELS[s], count: byStatus[s].length })),
   ];
   const shown = status ? [status] : ON_ALL.filter((s) => byStatus[s].length > 0);
@@ -97,14 +123,18 @@ export function Catalog({ entries }: { entries: CatalogEntry[] }) {
     <div className="page py-4 sm:py-6">
       <div className="ph">
         <h1 className="page-title">Your catalog</h1>
-        <Choice
-          label="View"
-          size="small"
-          options={VIEW_OPTIONS}
-          value={view}
-          onChange={(next) => setDisplay({ catalog: next })}
-        />
+        <span className="flex items-center gap-4">
+          {filters.button}
+          <Choice
+            label="View"
+            size="small"
+            options={VIEW_OPTIONS}
+            value={view}
+            onChange={(next) => setDisplay({ catalog: next })}
+          />
+        </span>
       </div>
+      {filters.row}
       <Tabs
         label="Status"
         tabs={tabs}
@@ -116,6 +146,7 @@ export function Catalog({ entries }: { entries: CatalogEntry[] }) {
           });
         }}
       />
+      {shown.length === 0 && <p className="meta m-0 py-4">No titles here.</p>}
       {shown.map((s) => (
         <Section key={s} status={s} items={byStatus[s]} whole={!!status} view={view} />
       ))}
@@ -133,16 +164,18 @@ function Section({
   items: CatalogEntry[];
   /** On the status's own tab: every title, and no heading (the tab says it). */
   whole: boolean;
-  view: "table" | "posters";
+  view: ListView;
 }) {
   const body =
     items.length === 0 ? (
-      <p className="meta m-0 py-2">No titles here yet.</p>
+      <p className="meta m-0 py-2">No titles here.</p>
     ) : view === "posters" ? (
       <EntryWall
         items={whole ? items : items.slice(0, TILES_ON_ALL)}
         className={cn("wall dense mt-2", !whole && "clip")}
       />
+    ) : view === "list" ? (
+      <Names items={whole ? items : items.slice(0, NAMES_ON_ALL)} />
     ) : status === "started" ? (
       <Going items={items} />
     ) : (
@@ -153,8 +186,8 @@ function Section({
     <section className="mt-4">
       <SectionHeading
         end={
-          (status !== "started" || view === "posters") && (
-            <Link to="/" search={{ status }}>
+          (status !== "started" || view !== "table") && (
+            <Link to="/" search={(prev) => ({ ...prev, status })}>
               All {items.length}
             </Link>
           )
@@ -164,6 +197,23 @@ function Section({
       </SectionHeading>
       {body}
     </section>
+  );
+}
+
+/** Titles by name alone, in columns: the most of a catalog that fits on a screen. */
+function Names({ items }: { items: CatalogEntry[] }) {
+  return (
+    <ul className="names">
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link {...entryLink(item)} className="seen">
+            {entryTitle(item)}
+          </Link>
+          {item.news && <NewMark news={item.news} />}
+          <span className="n">{item.rating}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -259,7 +309,10 @@ function Going({ items }: { items: CatalogEntry[] }) {
                 />
               </span>
               <span className="rb">
-                <span className="rt1">{entryTitle(item)}</span>
+                <span className="rt1">
+                  {entryTitle(item)}
+                  {item.news && <NewMark news={item.news} />}
+                </span>
                 <span className="rm">
                   {progress?.at && `${progress.at} · `}
                   {progress && `${progress.watched} of ${progress.total} · `}
