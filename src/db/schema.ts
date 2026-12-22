@@ -95,6 +95,9 @@ export const works = pgTable(
     /** Finer type within the kind: "short", "tv_film", … */
     subkind: text("subkind"),
     isAnime: boolean("is_anime").notNull().default(false),
+    /** What takes the place of the two above in the next release, which fills them. */
+    type: text("type"),
+    format: text("format"),
     /** Pornography by type or genre (see ADULT_TYPES); kept out of lists of related titles. */
     isAdult: boolean("is_adult").notNull().default(false),
 
@@ -650,6 +653,8 @@ export const entries = pgTable(
     wikidataId: text("wikidata_id").notNull(),
     status: text("status", { enum: ENTRY_STATUSES }).notNull(),
     tags: text("tags", { enum: ENTRY_TAGS }).array().notNull().default(sql`'{}'::text[]`),
+    /** What takes the place of `tags` in the next release, which fills it. */
+    marks: text("marks").array().notNull().default(sql`'{}'::text[]`),
     /** 0–100. */
     rating: integer("rating"),
     isFavorite: boolean("is_favorite").notNull().default(false),

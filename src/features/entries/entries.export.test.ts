@@ -10,6 +10,7 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   wikidataId: "Q47703",
   status: "done",
   tags: [],
+  marks: [],
   rating: 90,
   isFavorite: true,
   times: [

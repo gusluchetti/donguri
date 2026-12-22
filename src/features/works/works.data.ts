@@ -92,8 +92,9 @@ export async function listWorkRows(
     oldest: [year, ...byScore],
   }[sort];
   const rows = await getDb()
-    .select({ work: works, score, year })
-    .from(workPopularity)
+    .select({ work: works })
+    // Its columns named by place, for the release that renames "kind" (see works.search.ts).
+    .from(sql`work_popularity as work_popularity (work_id, views, score, year, kind)`)
     .innerJoin(works, eq(works.id, workId))
     .where(and(...conditions))
     .orderBy(...order)
