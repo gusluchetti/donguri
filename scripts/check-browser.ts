@@ -11,7 +11,7 @@
 // browser. Going from one title straight to another (Shuffle, back) once kept the first title's
 // log on screen and saved it to the second: these are the three ways that showed, each checked
 // against what was saved, not only what is on screen.
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, notInArray } from "drizzle-orm";
 import { chromium, type Page } from "playwright";
 import { getDb } from "~/db";
 import { entries, users, workExternalIds, works } from "~/db/schema";
@@ -475,6 +475,32 @@ try {
       (await row(mine.wikidataId).count()) > 0 && (await row(series.wikidataId).count()) === 0,
       "a status tab keeps only the titles with that status",
     );
+
+    // A big import, in the table: "All" shows ten of what is started, the last logged first, and
+    // leads to the rest.
+    await home.addCookies([{ name: "donguri-display", value: "catalog-table", url: base }]);
+    const many = await db.select({ id: works.wikidataId }).from(works)
+      .where(notInArray(works.wikidataId, [series, ...movies].map((work) => work.wikidataId)))
+      .limit(12);
+    for (const { id } of many) {
+      await saveEntry(db, keeper.userId, { wikidataId: id, status: "started" }, new Date(), { loggedAt: null });
+    }
+    await own.goto(base, { waitUntil: "networkidle" });
+    const started = main.locator("section").filter({ has: own.getByRole("heading", { name: "Started" }) });
+    const going = started.locator("tbody tr");
+    check(
+      (await going.count()) === 10 &&
+        (await going.first().locator(`a[href="/title/${series.wikidataId}"]`).count()) > 0,
+      "a big import leaves ten started titles on All, the last logged first",
+    );
+    check((await started.getByRole("link", { name: "All 13" }).count()) === 1, "with a link to all of them");
+    await main.getByRole("tab", { name: "Started 13" }).click();
+    await own.waitForURL((url) => url.searchParams.get("status") === "started");
+    check((await until(() => main.locator("tbody tr").count(), (n) => n === 13)) === 13, "and every one on their own tab");
+    await db.delete(entries).where(
+      and(eq(entries.userId, keeper.userId), inArray(entries.wikidataId, many.map(({ id }) => id))),
+    );
+    await home.clearCookies({ name: "donguri-display" });
 
     // Filters: a genre and a year in the address and on chips, which take them off again.
     const [genre] = (await db.select({ genres: works.genres }).from(works)
