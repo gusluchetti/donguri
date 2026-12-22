@@ -8,14 +8,17 @@ import { relativeDay } from "~/lib/relative-day";
 export function RelativeDay({
   date,
   words = relativeDay,
+  none = "",
 }: {
   date: Date | string | null;
   /** How the time is said: "3 days ago" unless told otherwise (`howLong` says "3 days"). */
   words?: (date: Date | string) => string;
+  /** What stands for no date. */
+  none?: string;
 }) {
   const [text, setText] = useState("");
   useEffect(() => {
-    setText(date ? words(date) : "");
-  }, [date, words]);
+    setText(date ? words(date) : none);
+  }, [date, words, none]);
   return <>{text}</>;
 }

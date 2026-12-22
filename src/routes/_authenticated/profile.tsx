@@ -180,7 +180,7 @@ function ProfilePage() {
                     {entries.slice(0, RECENT_SHOWN).map((item) => (
                       <tr key={item.id}>
                         <td className="when">
-                          <RelativeDay date={item.updatedAt} />
+                          <RelativeDay date={item.loggedAt} none="–" />
                         </td>
                         <td>{STATUS_LABELS[item.status]}</td>
                         <td>

@@ -70,7 +70,7 @@ export function useLogNextEpisode() {
         old?.map((entry) => {
           if (entry.workWikidataId !== vars.wikidataId) return entry;
           const change = logNextEpisode(entry, entry.seasons ?? [], todayISO());
-          return change ? { ...entry, ...change, updatedAt: new Date() } : entry;
+          return change ? { ...entry, ...change, loggedAt: new Date() } : entry;
         }),
       );
       return { previous };

@@ -673,6 +673,11 @@ export const entries = pgTable(
      * news (entries.news.ts). Null for a kind that is not followed.
      */
     seen: jsonb("seen").$type<Known>(),
+    /**
+     * When its owner last did something with the title. `updatedAt` is when the row was written:
+     * an import writes it today, about days long past. Null when nobody knows.
+     */
+    loggedAt: timestamp("logged_at").defaultNow(),
     /** When the entry first became "done"; kept while it is gone through again. */
     completedAt: timestamp("completed_at"),
     /** AT Protocol users: when this row was last written to their PDS. Null = not yet. */

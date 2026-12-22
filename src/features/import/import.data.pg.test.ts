@@ -279,6 +279,28 @@ describe("importing", () => {
     expect(await lastImport(db, userId)).toBeNull();
   });
 
+  it("dates a title by the last day the file gives, and by none when it gives none", async () => {
+    await beginImport(db, userId, "myanimelist");
+    const times = [{ done: false, startedOn: "2021-04-03" }];
+    await importTitles(
+      db,
+      userId,
+      [
+        { id: SHOW, season: null, row: row({ kinds: ["tv"], status: "started", times }) },
+        { id: FILM, season: null, row: row({}) },
+      ],
+      { notes: false },
+    );
+    const show = await getEntry(db, userId, SHOW);
+    expect(show?.loggedAt?.toISOString().slice(0, 10)).toBe("2021-04-03");
+    expect((await getEntry(db, userId, FILM))?.loggedAt).toBeNull();
+    // Newest first, and what has no day comes last.
+    const listed = (await listEntries(db, userId)).map(({ entry }) => entry.wikidataId);
+    expect(listed.indexOf(SHOW)).toBeLessThan(listed.indexOf(FILM));
+    expect(listed.at(-1)).toBe(FILM);
+    await undoImport(db, userId);
+  });
+
   it("leaves a title changed since the import alone, and brings notes only when asked", async () => {
     await beginImport(db, userId, "imdb");
     const picks = [

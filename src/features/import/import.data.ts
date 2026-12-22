@@ -339,13 +339,18 @@ export async function importTitles(
       .set({ changes: sql`${lastImports.changes} || ${JSON.stringify([{ id, before }])}::jsonb` })
       .where(eq(lastImports.userId, userId));
     const finished = planned.times.flatMap((time) => time.finishedOn ?? []).sort()[0];
+    const last = planned.times
+      .flatMap((time) => [time.startedOn ?? [], time.finishedOn ?? []].flat())
+      .sort()
+      .at(-1);
+    const noon = (day: string | undefined) => (day ? new Date(`${day}T12:00:00Z`) : null);
     await saveEntry(
       db,
       userId,
       mine && gained ? { ...mine, ...gained } : { wikidataId: id, ...planned },
       at,
       // With no day in the file, none is made up: it was not done today.
-      { completedAt: finished ? new Date(`${finished}T12:00:00Z`) : null },
+      { completedAt: noon(finished), loggedAt: mine ? mine.loggedAt : noon(last) },
     );
     const note = mine ? gained?.note !== mine.note && gained?.note : planned.note;
     if (note) await saveNote(db, userId, id, { text: note, spoilers: false, isPublic: false }, at);
