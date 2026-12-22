@@ -1,6 +1,6 @@
 import { experimental_createQueryPersister } from "@tanstack/query-persist-client-core";
 import { QueryClient } from "@tanstack/react-query";
-import { del, get, set } from "idb-keyval";
+import { del, entries, get, set } from "idb-keyval";
 
 // Auto-generated at Vite startup / build time — changes on every deploy, stable during dev.
 declare const __BUILD_ID__: string;
@@ -27,10 +27,13 @@ export const idbPersister =
           getItem: (key) => get(key),
           setItem: (key, value) => set(key, value),
           removeItem: (key) => del(key),
+          entries: () => entries<string, string>(),
         },
         maxAge: 24 * 60 * 60 * 1000,
         prefix: "dg",
-        refetchOnRestore: true,
+        // A saved copy is shown at once and always read again: it cannot know what another
+        // device, or a page opened without it, has changed since.
+        refetchOnRestore: "always",
       })
     : undefined;
 
@@ -58,9 +61,11 @@ export function checkCatalogFreshness(queryClient: QueryClient, fingerprint: str
 /**
  * After this tab changes the library itself: refetch this person's data that is on screen, once.
  * The fingerprint is about to differ because of that change, so the next check takes it as the
- * new normal instead of refetching everything a second time.
+ * new normal instead of refetching everything a second time. The copies this browser saved are
+ * dropped: a page opened by itself has not read them, so nothing else would say they are old.
  */
-export function libraryChanged(queryClient: QueryClient): Promise<void> {
+export async function libraryChanged(queryClient: QueryClient): Promise<void> {
   lastFingerprint = null;
+  await idbPersister?.removeQueries({ queryKey: ["user"] }).catch(() => {});
   return queryClient.invalidateQueries({ queryKey: ["user"] });
 }
