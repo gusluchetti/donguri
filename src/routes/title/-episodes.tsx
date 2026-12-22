@@ -181,7 +181,7 @@ function FeedEpisodes({
             )}
             {count > EPISODES_SHOWN && (
               <button type="button" className="linklike" onClick={() => setAll(!all)}>
-                {all ? m.fewer() : m.all_n({ n: count })}
+                {all ? m.fewer() : m.see_all()}
               </button>
             )}
           </span>
@@ -300,7 +300,7 @@ export function Seasons({
         end={
           seasons.length > SEASONS_SHOWN && (
             <button type="button" className="linklike" onClick={() => setAll(!all)}>
-              {all ? m.fewer() : m.all_seasons({ n: seasons.length })}
+              {all ? m.fewer() : m.see_all_seasons()}
             </button>
           )
         }

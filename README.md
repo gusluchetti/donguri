@@ -14,8 +14,7 @@ Live at [donguri.app](https://donguri.app)
 ```bash
 bun install
 cp .env.example .env   # then fill in the values you need
-bun run db:reset       # first run only: create the schema and load the sample catalog
-bun run dev            # local Postgres (Docker) + Vite dev server on http://localhost:3000
+bun run dev            # Postgres (Docker) with the sample catalog, and the site on http://localhost:3000
 ```
 
 `.env.example` documents every variable. Only `DATABASE_URL` (already set for the local Docker
@@ -36,7 +35,7 @@ The maintainer's named tunnel (`donguri-dev`, serving dev.donguri.app) has its o
 
 ```bash
 bun run dev:tunnel     # just the tunnel, next to an already running `bun run dev`
-bun run dev:all        # Postgres, Vite and the tunnel in one terminal
+bun run dev:all        # Postgres, Vite and the tunnel in one terminal; --prod_copy as for `dev`
 ```
 
 On Windows with the project living in WSL, run the server inside WSL and the tunnel from Windows,
@@ -49,6 +48,9 @@ cloudflared tunnel run donguri-dev
 
 To try the signed-in pages without a real provider, `bun run dev:session` prints a session token
 for a demo account (it refuses to run in production).
+
+`bun run dev:plus on` gives the account you last used on the dev site donguri Plus, and `off` takes
+it away. Both take a handle to pick another account, and `--prod_copy` as `dev` does.
 
 The dev server runs Vite on Bun (`bun --bun vite dev`), the same runtime as production, so start
 it through `bun run dev` rather than a bare `vite dev`.
@@ -71,14 +73,27 @@ before publishing to GHCR from `main`. Deployment is described in `deploy/README
 
 ## Database
 
+There are two local databases:
+
+- **`dev_copy`** holds the seed catalog. It is the default, needs no network, and is fine to break.
+- **`prod_copy`** holds production's data, for testing on the full catalog and real libraries.
+
+```bash
+bun run dev                 # on dev_copy, made and seeded the first time
+bun run dev --prod_copy     # on prod_copy
+```
+
+Both are migrated to the branch you are on each time they start, whatever `DATABASE_URL` says in
+`.env`. A branch older than the last one started may then not run on `prod_copy`: load it again.
+
 ```bash
 bun run db:generate    # Generate migrations from schema
 bun run db:migrate     # Run pending migrations
 bun run db:push        # Push schema changes directly
 bun run db:studio      # Open Drizzle Studio
-bun run db:reset       # Wipe the local Postgres, migrate it and load the seed catalog
+bun run db:reset       # Make dev_copy again from the seed catalog; prod_copy is left alone
 bun run db:seed        # Load the checked-in seed catalog and the episodes of its best-known series (no network needed)
-bun run db:prod-copy <backup.dump>   # Load a production backup into a second database, prod_copy (see scripts/prod-copy.sh)
+bun run db:prod-copy <backup.dump>   # Load a production backup into prod_copy (see scripts/prod-copy.sh)
 ```
 
 ## Catalog importer
@@ -158,8 +173,8 @@ so does the exported file.
 ## Importing
 
 `/import` brings a catalog in from another service (`src/features/import/`). The file is read in
-the browser by a reader per service (`import.files.ts`), and only its rows are sent: the server
-finds each title by its ids, then by name and year (`matchRows`), and asks about any it is not
+the browser by a reader per service (`import.readers.ts`), and only its rows are sent: the server
+finds each title by its ids, then by name and year or maker (`matchRows`), and asks about any it is not
 sure of. Several rows can be one title here, a season each (`planEntry`). A title already in the
 catalog keeps what it has and only gains what it lacks (`fillGaps`). The last import can be
 undone; a title changed since stays. To add a service: a reader, its line on the page, a test.

@@ -1,3 +1,4 @@
+import { LockSimple } from "@phosphor-icons/react/dist/csr/LockSimple";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
 import { useEffect, useState } from "react";
@@ -9,12 +10,11 @@ import { SectionHeading } from "~/components/SectionHeading";
 import { ConnectedSignIns } from "~/features/auth/components/ConnectedSignIns";
 import { DeleteAccountSection } from "~/features/auth/components/DeleteAccount";
 import { useDisplay } from "~/features/display/display.queries";
-import { THEMES } from "~/features/display/themes";
+import { THEMES, type Theme } from "~/features/display/themes";
 import type { ExportFormat } from "~/features/entries/entries.export";
 import { exportMyEntries } from "~/features/entries/entries.functions";
 import { showInstall, useInstallOffer } from "~/features/install/install";
 import { isFreePack, isFreeTheme } from "~/features/plus/plus";
-import { isPlusOnSale } from "~/features/plus/plus.functions";
 import { latestBuild } from "~/lib/new-build";
 import { pageTitle } from "~/lib/og";
 import { DATA_VERSION } from "~/lib/query";
@@ -25,25 +25,22 @@ import { m } from "~/paraglide/messages";
 import { getLocale, setLocale } from "~/paraglide/runtime";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  loader: async () => {
-    const [version, onSale] = await Promise.all([getVersion(), isPlusOnSale()]);
-    return { version, onSale };
-  },
+  loader: () => getVersion(),
   head: () => ({ meta: [{ title: pageTitle(m.settings()) }] }),
   component: SettingsPage,
 });
 
 function SettingsPage() {
-  const { version, onSale } = Route.useLoaderData();
+  const version = Route.useLoaderData();
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">{m.settings()}</h1>
         <div className="split">
-          {onSale && <PlusSection />}
           <ThemeSection />
           <SoundSection />
           <LanguageSection />
+          <PlusSection />
           <ConnectedSignIns />
           <YourDataSection />
           <AppSection />
@@ -74,17 +71,26 @@ function PlusSection() {
   return (
     <section className="mt-4">
       <SectionHeading>{m.plus()}</SectionHeading>
-      <LinkButton to="/plus" className="mt-3">
-        {Route.useRouteContext().auth?.plus ? m.your_plan() : m.see_plans()}
-      </LinkButton>
+      <div className="mt-3 flex justify-center">
+        <LinkButton to="/plus">
+          {Route.useRouteContext().auth?.plus ? m.your_plan() : m.see_plans()}
+        </LinkButton>
+      </div>
     </section>
   );
 }
 
-/** Beside a look that comes with Plus, for someone without it. */
-const PlusMark = () => <Link to="/plus">{m.plus()}</Link>;
+function Look({ theme }: { theme: Theme }) {
+  return (
+    <span className="look" data-theme={theme} aria-hidden="true">
+      <b>{m.title()}</b>
+      <span>{m.link()}</span>
+      <i />
+    </span>
+  );
+}
 
-/** Each theme as it looks: a card that wears it. */
+/** Each theme as it looks: a card that wears it. A locked one leads to the plans. */
 function ThemeSection() {
   const [{ theme: picked }, setDisplay] = useDisplay();
   const plus = Route.useRouteContext().auth?.plus;
@@ -92,26 +98,30 @@ function ThemeSection() {
     <section className="mt-4">
       <SectionHeading>{m.theme()}</SectionHeading>
       <fieldset className="options" aria-label={m.theme()}>
-        {THEMES.map((theme) => (
-          <label key={theme.id} className="option">
-            <span className="look" data-theme={theme.id} aria-hidden="true">
-              <b>{m.title()}</b>
-              <span>{m.link()}</span>
-              <i />
-            </span>
-            <span className="name">
-              <input
-                type="radio"
-                name="theme"
-                checked={theme.id === picked}
-                disabled={!plus && !isFreeTheme(theme.id)}
-                onChange={() => setDisplay({ theme: theme.id })}
-              />
-              {theme.name}
-              {!plus && !isFreeTheme(theme.id) && <PlusMark />}
-            </span>
-          </label>
-        ))}
+        {THEMES.map((theme) =>
+          plus || isFreeTheme(theme.id) ? (
+            <label key={theme.id} className="option">
+              <Look theme={theme.id} />
+              <span className="name">
+                <input
+                  type="radio"
+                  name="theme"
+                  checked={theme.id === picked}
+                  onChange={() => setDisplay({ theme: theme.id })}
+                />
+                {theme.name}
+              </span>
+            </label>
+          ) : (
+            <Link key={theme.id} to="/plus" className="option locked">
+              <Look theme={theme.id} />
+              <span className="name">
+                <LockSimple size={14} aria-label={m.plus()} />
+                {theme.name}
+              </span>
+            </Link>
+          ),
+        )}
       </fieldset>
     </section>
   );
@@ -132,7 +142,7 @@ function LanguageSection() {
         value={getLocale()}
         // The copy kept on this device has words in the old one. Then the page loads again.
         onChange={(next) => clear().finally(() => setLocale(next))}
-        className="mt-3 max-w-[320px]"
+        className="mt-3"
       />
     </section>
   );
@@ -155,22 +165,27 @@ function SoundSection() {
           setSound(next === "on");
           setOn(next === "on");
         }}
-        className="mt-3 max-w-[320px]"
+        className="mt-3"
       />
       <fieldset className="m-0 mt-2 border-0 p-0" aria-label={m.sounds()} disabled={!on}>
         {(Object.keys(PACK_NAMES) as SoundPack[]).map((pack) => (
           <div key={pack} className="pack">
-            <label>
-              <input
-                type="radio"
-                name="sounds"
-                checked={pack === sounds}
-                disabled={!plus && !isFreePack(pack)}
-                onChange={() => setDisplay({ sounds: pack })}
-              />
-              {PACK_NAMES[pack]}
-              {!plus && !isFreePack(pack) && <PlusMark />}
-            </label>
+            {plus || isFreePack(pack) ? (
+              <label className="name">
+                <input
+                  type="radio"
+                  name="sounds"
+                  checked={pack === sounds}
+                  onChange={() => setDisplay({ sounds: pack })}
+                />
+                {PACK_NAMES[pack]}
+              </label>
+            ) : (
+              <Link to="/plus" className="name locked">
+                <LockSimple size={14} aria-label={m.plus()} />
+                {PACK_NAMES[pack]}
+              </Link>
+            )}
             <Button
               size="small"
               aria-label={m.play_x({ pack: PACK_NAMES[pack] })}
@@ -195,47 +210,48 @@ function saveFile({ name, type, text }: { name: string; type: string; text: stri
   URL.revokeObjectURL(url);
 }
 
+const FORMATS = { csv: "CSV", json: "JSON" } satisfies Record<ExportFormat, string>;
+
 function YourDataSection() {
-  const [making, setMaking] = useState<ExportFormat | null>(null);
+  const [making, setMaking] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const download = async (format: ExportFormat) => {
-    setMaking(format);
+    setMaking(true);
     setFailed(false);
     try {
       saveFile(await exportMyEntries({ data: { format } }));
     } catch {
       setFailed(true);
     } finally {
-      setMaking(null);
+      setMaking(false);
     }
   };
 
   return (
     <section className="mt-4">
       <SectionHeading>{m.your_data()}</SectionHeading>
-      <div className="flex flex-wrap items-center gap-2 mt-3">
-        <LinkButton to="/import">{m.import_()}</LinkButton>
-        <Button onClick={() => download("csv")} disabled={making !== null}>
-          {making === "csv" ? (
-            <span className="dg-ellipsis">{m.making_the_file()}</span>
-          ) : (
-            m.download_csv()
-          )}
-        </Button>
-        <Button onClick={() => download("json")} disabled={making !== null}>
-          {making === "json" ? (
-            <span className="dg-ellipsis">{m.making_the_file()}</span>
-          ) : (
-            m.download_json()
-          )}
-        </Button>
-      </div>
-      <p className="meta m-0 mt-2">{m.every_title_in_your_catalog_with()}</p>
-      <p className="meta m-0 mt-2">
-        <Link to="/privacy">{m.what_donguri_keeps_about_you()}</Link>
+      {/* A menu more than a field: it goes back to its name once a form is picked. */}
+      <select
+        className="btn mx-auto mt-3 block"
+        aria-label={m.export_as()}
+        value=""
+        disabled={making}
+        onChange={(event) => download(event.target.value as ExportFormat)}
+      >
+        <option value="" hidden>
+          {making ? m.making_the_file() : m.export_as()}
+        </option>
+        {Object.entries(FORMATS).map(([format, name]) => (
+          <option key={format} value={format}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <p className="meta m-0 mt-2 text-center">
+        <Link to="/privacy">{m.privacy()}</Link>
       </p>
-      {failed && <p className="meta m-0 mt-2">{m.could_not_make_the_file_try()}</p>}
+      {failed && <p className="meta m-0 mt-2 text-center">{m.could_not_make_the_file_try()}</p>}
     </section>
   );
 }
@@ -279,7 +295,7 @@ function AppSection() {
   return (
     <section className="mt-4">
       <SectionHeading>{m.app()}</SectionHeading>
-      <div className="flex flex-wrap items-center gap-2 mt-3">
+      <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
         <Button onClick={check} disabled={state === "checking"}>
           {state === "checking" ? (
             <span className="dg-ellipsis">{m.checking()}</span>
@@ -301,9 +317,9 @@ function InstallEntry() {
   return (
     <section className="mt-4">
       <SectionHeading>{m.app()}</SectionHeading>
-      <Button onClick={showInstall} className="mt-3">
-        {m.add_to_home_screen()}
-      </Button>
+      <div className="mt-3 flex justify-center">
+        <Button onClick={showInstall}>{m.add_to_home_screen()}</Button>
+      </div>
     </section>
   );
 }

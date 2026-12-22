@@ -1,6 +1,8 @@
 import { deflateRawSync, gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { feedAddresses, readCsv, readFile, UnknownFile } from "./import.files";
+import { readFile, UnknownFile } from "./import.files";
+import { readCsv } from "./import.formats";
+import { feedAddresses } from "./import.readers";
 
 const anime = (over: Record<string, string>) => {
   const fields = {
@@ -22,7 +24,8 @@ const anime = (over: Record<string, string>) => {
 };
 const mal = (...items: string[]) =>
   `<?xml version="1.0"?><myanimelist><myinfo><user_id>5</user_id></myinfo>${items.join("")}</myanimelist>`;
-const read = (content: string | Uint8Array<ArrayBuffer>) => readFile(new Blob([content]));
+const read = (content: string | Uint8Array<ArrayBuffer>, name = "file") =>
+  readFile(new File([content], name));
 
 /** A zip as the format writes it, each file packed. */
 function zip(files: Record<string, string>): Uint8Array<ArrayBuffer> {
@@ -237,4 +240,125 @@ describe("a podcast app's file", () => {
 it("says so when it does not know a file", async () => {
   await expect(read("hello")).rejects.toThrow(UnknownFile);
   await expect(read(zip({ "a.json": "{}", "b.json": "[]" }))).rejects.toThrow(UnknownFile);
+});
+
+describe("a Letterboxd file", () => {
+  const head = "Date,Name,Year,Letterboxd URI";
+  it("puts a film's viewings, rating, like and review together", async () => {
+    const files = {
+      "watched.csv": `${head}\n2024-01-01,"One, Two",1999,https://boxd.it/a\n2024-01-01,Plain,2001,https://boxd.it/b`,
+      "diary.csv": `${head},Rating,Rewatch,Tags,Watched Date
+2024-05-02,"One, Two",1999,https://boxd.it/x,4.5,Yes,,2024-05-01
+2020-05-02,"One, Two",1999,https://boxd.it/y,3,,,2020-05-01`,
+      "ratings.csv": `${head},Rating\n2024-05-02,"One, Two",1999,https://boxd.it/a,4`,
+      "reviews.csv": `${head},Rating,Rewatch,Review,Tags,Watched Date\n2024-05-02,"One, Two",1999,https://boxd.it/x,4.5,Yes,Good,,2024-05-01`,
+      "likes/films.csv": `${head}\n2024-01-01,"One, Two",1999,https://boxd.it/a`,
+      "watchlist.csv": `${head}\n2024-01-01,Later,2020,https://boxd.it/c`,
+      "deleted/diary.csv": `${head},Rating,Rewatch,Tags,Watched Date\n2024-05-02,Gone,1999,https://boxd.it/z,1,,,2024-05-01`,
+    };
+    const { source, rows } = await read(zip(files));
+    expect(source).toBe("letterboxd");
+    expect(new Map(rows.map((row) => [row.title, row.status]))).toEqual(
+      new Map([
+        ["Later", "planned"],
+        ["One, Two", "done"],
+        ["Plain", "done"],
+      ]),
+    );
+    expect(rows.find((row) => row.year === 1999)).toMatchObject({
+      rating: 80,
+      isFavorite: true,
+      note: "Good",
+      times: [
+        { done: true, finishedOn: "2020-05-01", rating: 60 },
+        { done: true, finishedOn: "2024-05-01", rating: 80 },
+      ],
+    });
+  });
+
+  it("reads one list by itself, by its name", async () => {
+    const { rows } = await read(
+      `${head}\n2024-01-01,Later,2020,https://boxd.it/c`,
+      "watchlist.csv",
+    );
+    expect(rows).toMatchObject([{ title: "Later", status: "planned" }]);
+    const reviews = `${head},Review\n2024-01-01,Seen,2020,https://boxd.it/c,Good`;
+    expect((await read(reviews, "reviews.csv")).rows).toMatchObject([
+      { status: "done", note: "Good" },
+    ]);
+  });
+});
+
+describe("a Goodreads file", () => {
+  const head =
+    "Book Id,Title,Author,ISBN,ISBN13,My Rating,Original Publication Year,Date Read,Exclusive Shelf,My Review,Private Notes,Read Count";
+  it("reads books by ISBN, never by its own edition ids", async () => {
+    const { source, rows } = await read(
+      [
+        head,
+        '42,"Gideon (Tomb #1)",Tam Muir,"=""1250313198""","=""9781250313195""",3,2019,2020/10/25,read,"a<br/>b &amp; c",,2',
+        '43,Later,X,"=""""","=""""",0,,,to-read,,,0',
+        '44,Left,X,"=""""","=""""",0,,,did-not-finish,,,0',
+      ].join("\n"),
+    );
+    expect(source).toBe("goodreads");
+    expect(rows[0]).toMatchObject({
+      title: "Gideon",
+      by: "Tam Muir",
+      year: 2019,
+      ids: [
+        { source: "isbn", value: "9781250313195" },
+        { source: "isbn", value: "1250313198" },
+      ],
+      rating: 60,
+      times: [{ done: true }, { done: true, finishedOn: "2020-10-25", rating: 60 }],
+      note: "a\nb & c",
+    });
+    expect(rows.map((row) => row.status)).toEqual(["done", "planned", "archived"]);
+    expect(rows[1].ids).toEqual([]);
+  });
+});
+
+describe("a StoryGraph file", () => {
+  it("reads quarter stars and each reading's days", async () => {
+    const { source, rows } = await read(
+      [
+        "Title,Authors,ISBN/UID,Read Status,Last Date Read,Dates Read,Read Count,Star Rating,Review",
+        'Home,"U. Guin, T. Barton",9780520227354,read,2022/05/10,"2021/01/01, 2022/05/01-2022/05/10",3,4.25,',
+        "Now,A,,currently-reading,,2022/06/01-,1,,",
+      ].join("\n"),
+    );
+    expect(source).toBe("storygraph");
+    expect(rows[0]).toMatchObject({
+      by: "U. Guin",
+      rating: 85,
+      times: [
+        { done: true },
+        { done: true, finishedOn: "2021-01-01" },
+        { done: true, startedOn: "2022-05-01", finishedOn: "2022-05-10", rating: 85 },
+      ],
+    });
+    expect(rows[1].times).toEqual([{ done: false, startedOn: "2022-06-01" }]);
+  });
+});
+
+describe("a Spotify file", () => {
+  it("reads saved albums and shows, and no single tracks", async () => {
+    const library = {
+      tracks: [{ artist: "A", album: "B", track: "C", uri: "spotify:track:1" }],
+      albums: [{ artist: "Miles", album: "Blue", uri: "spotify:album:abc" }],
+      shows: [{ name: "Talk", publisher: "P", uri: "spotify:show:def" }],
+    };
+    const { source, rows } = await read(
+      zip({
+        "Spotify Account Data/YourLibrary.json": JSON.stringify(library),
+        "Spotify Account Data/StreamingHistory_music_0.json": "[]",
+      }),
+    );
+    expect(source).toBe("spotify");
+    expect(rows).toMatchObject([
+      { title: "Blue", by: "Miles", ids: [{ source: "spotify_album", value: "abc" }] },
+      { title: "Talk", ids: [{ source: "spotify_show", value: "def" }], status: "started" },
+    ]);
+  });
 });

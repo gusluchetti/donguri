@@ -77,7 +77,7 @@ export async function getEntry(db: Db, userId: string, wikidataId: string): Prom
 }
 
 /**
- * A user's library, most recently changed first. Entries whose title is not in the catalog
+ * A user's library, last logged first. Entries whose title is not in the catalog
  * (yet) are kept in the table but left out here: there is nothing to show for them.
  */
 export async function listEntries(db: Db, userId: string): Promise<{ entry: Entry; work: Work }[]> {
@@ -86,7 +86,7 @@ export async function listEntries(db: Db, userId: string): Promise<{ entry: Entr
     .from(entries)
     .innerJoin(works, eq(works.wikidataId, entries.wikidataId))
     .where(eq(entries.userId, userId))
-    .orderBy(desc(entries.updatedAt));
+    .orderBy(sql`${entries.loggedAt} desc nulls last`, desc(entries.updatedAt));
 }
 
 /**
@@ -172,10 +172,10 @@ export async function saveEntry(
   input: EntryInput,
   at: Date = new Date(),
   /**
-   * For an entry read from elsewhere that knows these moments; otherwise both are `at`. Null
-   * for one that was done on a day nobody knows.
+   * For an entry read from elsewhere that knows these moments; otherwise each is `at`. Null
+   * for a day nobody knows.
    */
-  known: { createdAt?: Date; completedAt?: Date | null } = {},
+  known: { createdAt?: Date; completedAt?: Date | null; loggedAt?: Date | null } = {},
 ): Promise<Entry> {
   const existing = await getEntry(db, userId, input.wikidataId);
   const wasDone = existing?.times.some((time) => time.done);
@@ -190,6 +190,7 @@ export async function saveEntry(
     times,
     episodeProgress: input.episodeProgress ?? null,
     completedAt: everDone ? (wasDone && existing ? existing.completedAt : firstDone) : null,
+    loggedAt: known.loggedAt === undefined ? at : known.loggedAt,
     updatedAt: at,
   };
   const seen = existing ? null : (await knownNow(db, [input.wikidataId])).get(input.wikidataId);

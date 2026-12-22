@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import * as z from "zod/mini";
 import { Button } from "~/components/Button";
@@ -18,9 +18,7 @@ const plusOptions = () =>
 export const Route = createFileRoute("/_authenticated/plus")({
   /** `paid` is on the address Creem sends a buyer back to. */
   validateSearch: z.object({ paid: z.catch(z.optional(z.boolean()), undefined) }),
-  loader: async ({ context }) => {
-    if (!(await context.queryClient.ensureQueryData(plusOptions()))) throw notFound();
-  },
+  loader: ({ context }) => context.queryClient.ensureQueryData(plusOptions()),
   head: () => ({ meta: [{ title: pageTitle(m.plus()) }] }),
   component: PlusPage,
 });
@@ -52,8 +50,7 @@ function PlusPage() {
   const arrived = useArrival(!!paid);
   const [going, setGoing] = useState<Plan | "manage" | null>(null);
   const [failed, setFailed] = useState(false);
-  if (!data) return null;
-  const { offers, mine } = data;
+  const { selling, offers, mine } = data;
 
   const goTo = async (what: Plan | "manage") => {
     setGoing(what);
@@ -70,55 +67,64 @@ function PlusPage() {
 
   return (
     <PageScroll>
-      <div className="page max-w-[640px] py-4 sm:py-6">
+      <div className="page py-4 sm:py-6">
         <h1 className="page-title">{m.donguri_plus()}</h1>
-        <ul className="mini mt-2">
-          {included().map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-        <p className="meta m-0 mt-2">{m.tracking_import_export_and_sync_are()}</p>
-
-        {mine ? (
-          <section className="mt-6">
-            <SectionHeading>{m.your_plan()}</SectionHeading>
-            <p className="m-0 mt-2">
-              <b>{PLAN_WORDS[mine.plan].name}</b>
-              {mine.until &&
-                ` · ${(mine.ending ? m.ends_on : m.renews_on)({ date: formatPartialDate(mine.until, "day") })}`}
-            </p>
-            <Button className="mt-3" disabled={going !== null} onClick={() => goTo("manage")}>
-              {mine.plan === "lifetime" ? m.receipts() : m.manage_or_cancel()}
-            </Button>
+        <div className="split">
+          <section className="mt-4">
+            <SectionHeading>{m.extras()}</SectionHeading>
+            <ul className="mini">
+              {included().map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <p className="meta m-0 mt-2">{m.tracking_import_export_and_sync_are()}</p>
           </section>
-        ) : paid && !arrived ? (
-          <p className="m-0 mt-6">
-            <span className="dg-ellipsis">{m.waiting_for_the_payment_to_arrive()}</span>
-          </p>
-        ) : (
-          <section className="mt-6">
-            <SectionHeading>{m.plans()}</SectionHeading>
-            {offers.map(({ plan, price, currency }, i) => (
-              <div key={plan} className="pack">
-                <span>
-                  <b>{PLAN_WORDS[plan].name}</b> · {money(price, currency)} {PLAN_WORDS[plan].per}
-                </span>
-                <Button
-                  size="small"
-                  variant={i === 0 ? "primary" : undefined}
-                  aria-label={m.buy_x({ plan: PLAN_WORDS[plan].name })}
-                  disabled={going !== null}
-                  onClick={() => goTo(plan)}
-                >
-                  {m.one_time_buy()}
+          {mine ? (
+            <section className="mt-4">
+              <SectionHeading>{m.your_plan()}</SectionHeading>
+              <p className="m-0 mt-2">
+                <b>{PLAN_WORDS[mine.plan].name}</b>
+                {mine.until &&
+                  ` · ${(mine.ending ? m.ends_on : m.renews_on)({ date: formatPartialDate(mine.until, "day") })}`}
+              </p>
+              {selling && (
+                <Button className="mt-3" disabled={going !== null} onClick={() => goTo("manage")}>
+                  {mine.plan === "lifetime" ? m.receipts() : m.manage_or_cancel()}
                 </Button>
-              </div>
-            ))}
-            <p className="meta m-0 mt-2">
-              {m.sold_by_creem_which_adds_sales()} <Link to="/privacy">{m.privacy()}</Link>
+              )}
+            </section>
+          ) : paid && !arrived ? (
+            <p className="m-0 mt-4">
+              <span className="dg-ellipsis">{m.waiting_for_the_payment_to_arrive()}</span>
             </p>
-          </section>
-        )}
+          ) : (
+            <section className="mt-4">
+              <SectionHeading end={!selling && m.soon()}>{m.plans()}</SectionHeading>
+              {offers.map(({ plan, price, currency }, i) => (
+                <div key={plan} className="pack">
+                  <span>
+                    <b>{PLAN_WORDS[plan].name}</b>
+                    {price !== null && ` · ${money(price, currency)} ${PLAN_WORDS[plan].per}`}
+                  </span>
+                  <Button
+                    size="small"
+                    variant={i === 0 ? "primary" : undefined}
+                    aria-label={m.buy_x({ plan: PLAN_WORDS[plan].name })}
+                    disabled={!selling || going !== null}
+                    onClick={() => goTo(plan)}
+                  >
+                    {m.one_time_buy()}
+                  </Button>
+                </div>
+              ))}
+              {selling && (
+                <p className="meta m-0 mt-2">
+                  {m.sold_by_creem_which_adds_sales()} <Link to="/privacy">{m.privacy()}</Link>
+                </p>
+              )}
+            </section>
+          )}
+        </div>
         {failed && <p className="m-0 mt-2">{m.could_not_reach_the_shop_try()}</p>}
       </div>
     </PageScroll>

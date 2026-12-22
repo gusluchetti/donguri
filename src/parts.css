@@ -993,6 +993,7 @@
   .gchart > figcaption {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 2px 12px;
     margin-bottom: 4px;
     font-size: var(--text-th);
@@ -1015,6 +1016,7 @@
   }
   .gchart svg {
     display: block;
+    margin-inline: auto;
     max-width: 100%;
     height: auto;
     overflow: visible;
@@ -1062,6 +1064,7 @@
     margin-top: 2px;
     font-size: var(--text-meta);
     line-height: var(--text-meta--line-height);
+    text-align: center;
     color: var(--color-ink-2);
   }
   .gchart > .tip > b {
@@ -1392,6 +1395,10 @@
   .months .plot > svg path {
     vector-effect: non-scaling-stroke;
   }
+  .months .now {
+    stroke: var(--color-accent);
+    stroke-width: 7;
+  }
   .months .plot > b {
     position: absolute;
     inset-block: 0;
@@ -1418,6 +1425,7 @@
   /* A year of days, a column a week. On a phone, the half of it that fits. */
   .heat {
     display: flex;
+    justify-content: center;
     gap: 2px;
     touch-action: none;
   }
@@ -1542,7 +1550,7 @@
     accent-color: var(--color-accent);
   }
   .option > .name,
-  .pack > label {
+  .pack > .name {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -1556,9 +1564,23 @@
     padding: 5px 0;
     border-bottom: 1px solid var(--color-line);
   }
-  .pack > label {
+  .pack > .name {
     flex: 1;
     padding: 0;
+  }
+  /* Comes with Plus: the whole of it leads to the plans. */
+  .locked {
+    color: var(--color-ink-3);
+    text-decoration: none;
+  }
+  .locked > .look {
+    opacity: 0.45;
+  }
+  .locked:hover {
+    color: var(--color-ink);
+  }
+  .locked:hover > .look {
+    opacity: 0.8;
   }
 }
 

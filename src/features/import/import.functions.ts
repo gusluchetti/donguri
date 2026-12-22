@@ -19,10 +19,12 @@ import {
   matchRows,
   undoImport,
 } from "./import.data";
+import { hasSteam, steamGames } from "./steam";
 
 const count = z.optional(z.int().check(z.minimum(0), z.maximum(100_000)));
 const rowSchema = z.object({
   title: z.string().check(z.maxLength(1000)),
+  by: z.optional(z.string().check(z.maxLength(1000))),
   year: z.nullable(z.int()),
   kinds: z.array(z.enum(WORK_KINDS)).check(z.maxLength(8)),
   ids: z
@@ -61,11 +63,19 @@ export const matchMyRows = createServerFn({ method: "POST" })
     return matchRows(getDb(), data.rows);
   });
 
-/** The import this person can still undo. */
-export const getMyLastImport = createServerFn({ method: "GET" }).handler(async () => {
+/** The import this person can still undo, and whether Steam can be asked for their games. */
+export const getMyImport = createServerFn({ method: "GET" }).handler(async () => {
   const { userId } = await requireAuth();
-  return lastImport(getDb(), userId);
+  return { last: await lastImport(getDb(), userId), steam: hasSteam() };
 });
+
+/** The games of a Steam profile. Nothing is kept. */
+export const readSteam = createServerFn({ method: "POST" })
+  .validator(z.object({ profile: z.string().check(z.maxLength(200)) }))
+  .handler(async ({ data }) => {
+    await requireAuth();
+    return steamGames(data.profile);
+  });
 
 export const beginMyImport = createServerFn({ method: "POST" })
   .validator(z.object({ source: z.enum(IMPORT_SOURCES) }))

@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
@@ -16,7 +16,6 @@ import {
   monthFigures,
   yearsDone,
 } from "~/features/entries/entries.stats";
-import { PlusOnly } from "~/features/plus/PlusOnly";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { MonthChart } from "~/features/stats/MonthChart";
@@ -25,8 +24,9 @@ import { ogTags, pageTitle } from "~/lib/og";
 import { m } from "~/paraglide/messages";
 
 export const Route = createFileRoute("/_authenticated/year/$year")({
-  beforeLoad: ({ params }) => {
+  beforeLoad: ({ context, params }) => {
     if (!/^\d{4}$/.test(params.year)) throw notFound();
+    if (!context.auth?.plus) throw redirect({ to: "/plus" });
   },
   loader: async ({ context }) => {
     await Promise.all([
@@ -45,8 +45,7 @@ export const Route = createFileRoute("/_authenticated/year/$year")({
       }),
     ],
   }),
-  component: () =>
-    Route.useRouteContext().auth?.plus ? <YearPage /> : <PlusOnly title={m.year_in_review()} />,
+  component: YearPage,
 });
 
 /** How many of the year's best rated the page shows. */

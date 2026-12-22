@@ -309,7 +309,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
                 )}
               </td>
               <td className="when">
-                <RelativeDay date={item.updatedAt} />
+                <RelativeDay date={item.loggedAt} none="–" />
               </td>
               <td className="num">
                 <b className="text-ink">{item.rating}</b>
@@ -341,7 +341,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
                 <span className="rm">
                   {progress?.at && `${progress.at} · `}
                   {progress && `${m.n_of_total({ n: progress.watched, total: progress.total })} · `}
-                  <RelativeDay date={item.updatedAt} />
+                  <RelativeDay date={item.loggedAt} none="–" />
                 </span>
                 {progress && (
                   <ProgressBar
@@ -397,7 +397,7 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
             <td className="num max-md:hidden">{lengthOf(item)}</td>
             <td className="max-sm:hidden">{marksOf(item)}</td>
             <td className="when max-sm:hidden">
-              <RelativeDay date={item.updatedAt} />
+              <RelativeDay date={item.loggedAt} none="–" />
             </td>
             <td className="num">
               <b className="text-ink">{item.rating}</b>

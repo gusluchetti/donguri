@@ -15,6 +15,7 @@ import {
   Outlet,
   Scripts,
   useCanGoBack,
+  useHydrated,
   useNavigate,
   useRouter,
   useRouterState,
@@ -379,7 +380,9 @@ const press = (path?: string) => () => {
 function TopBar() {
   const { auth } = Route.useRouteContext();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const offersBack = useCanGoBack() && !TAB_PATHS.includes(pathname);
+  const canGoBack = useCanGoBack();
+  // The server cannot know what was open before, so the first drawing never offers it.
+  const offersBack = useHydrated() && canGoBack && !TAB_PATHS.includes(pathname);
   const from = useRouterState({ select: (state) => cameFromPath(state.location) });
   const backTo = from === "/search" ? m.search() : from === "/" && auth ? m.catalog() : m.back();
   const randomTitle = useRandomTitle();

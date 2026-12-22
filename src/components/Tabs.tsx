@@ -4,7 +4,8 @@ type Tab<T extends string> = { value: T; label: string; count?: number };
 
 /**
  * One list seen several ways: every kind or one of them, every status or one. The chosen tab
- * is underlined in the action color; a tab can carry how many it holds.
+ * is underlined in the action color; a tab can carry how many it holds, but "All" does not:
+ * "All 6" reads as a phrase.
  */
 export function Tabs<T extends string>({
   label,
@@ -31,7 +32,7 @@ export function Tabs<T extends string>({
           onClick={() => onChange(tab.value)}
         >
           {tab.label}
-          {tab.count != null && <span className="n"> {tab.count}</span>}
+          {tab.count != null && tab.value !== "all" && <span className="n"> {tab.count}</span>}
         </button>
       ))}
     </div>

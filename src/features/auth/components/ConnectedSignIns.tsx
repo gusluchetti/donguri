@@ -169,7 +169,7 @@ export function ConnectedSignIns() {
       </table>
 
       {canConnect.length > 0 && (
-        <div className="flex flex-wrap gap-2 mt-3">
+        <div className="flex flex-wrap justify-center gap-2 mt-3">
           {canConnect.map((p) => (
             <Button key={p} disabled={busy !== null} onClick={() => connect(p)}>
               {busy === p ? (
@@ -185,7 +185,7 @@ export function ConnectedSignIns() {
         </div>
       )}
       {canConnect.includes("atproto") && (
-        <p className="meta m-0 mt-2">{m.once_you_sign_in_with_bluesky()}</p>
+        <p className="meta m-0 mt-2 text-center">{m.once_you_sign_in_with_bluesky()}</p>
       )}
       {error && (
         <p role="alert" className="m-0 mt-2 font-semibold">

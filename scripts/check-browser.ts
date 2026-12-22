@@ -22,6 +22,7 @@ import {
   signInWithIdentity,
 } from "~/features/auth/auth.store";
 import { saveEntry } from "~/features/entries/entries.data";
+import { applyChange } from "~/features/plus/plus.data";
 import { listWorkRows } from "~/features/works/works.data";
 
 const PORT = process.env.CHECK_PORT || "3112";
@@ -461,7 +462,7 @@ try {
 
     // The catalog: its own titles, by status.
     await own.goto(base, { waitUntil: "networkidle" });
-    await main.getByRole("tab", { name: "All 3" }).waitFor({ timeout: 8000 });
+    await main.getByRole("tab", { name: "All", exact: true }).waitFor({ timeout: 8000 });
     check(
       (await row(mine.wikidataId).count()) > 0 && (await row(series.wikidataId).count()) > 0,
       "the catalog lists the person's titles",
@@ -496,7 +497,7 @@ try {
     await row(mine.wikidataId).first().waitFor({ timeout: 8000 });
     check((await main.getByLabel("Year from").inputValue()) === "", "its chip takes the year off");
     if (genre) await main.getByRole("button", { name: "Clear all" }).click();
-    await main.getByRole("tab", { name: "All 3" }).waitFor({ timeout: 8000 });
+    await main.getByRole("tab", { name: "All", exact: true }).waitFor({ timeout: 8000 });
     check(new URL(own.url()).search === "", "Clear all leaves no filter in the address");
 
     // Something new on a followed series: marked in the catalog until its page is opened.
@@ -544,6 +545,31 @@ try {
       JSON.stringify(logged?.times.at(-1)?.episodes ?? {}).length > 2 && logged?.status === "started",
       "Log next episode marks one episode of the series watched",
     );
+    // What comes with Plus is locked, and leads to the plans. Then it is paid for.
+    await own.goto(`${base}/settings`, { waitUntil: "networkidle" });
+    check((await own.getByRole("radio", { name: "Warm Paper" }).count()) === 0, "a paid theme cannot be picked without Plus");
+    for (const [name, open] of [
+      ["a locked theme", () => own.getByRole("link", { name: "Warm Paper" }).click()],
+      ["a locked sound", () => own.getByRole("link", { name: "Fountain Pen" }).click()],
+      ["the stats", () => own.goto(`${base}/stats`)],
+      ["a year in review", () => own.goto(`${base}/year/${new Date().getFullYear()}`)],
+    ] as const) {
+      await own.goto(`${base}/settings`, { waitUntil: "networkidle" });
+      await open();
+      const there = await until(async () => new URL(own.url()).pathname, (path) => path === "/plus");
+      check(there === "/plus", `${name} leads to the plans`);
+    }
+    await own.getByRole("heading", { name: "Plans" }).waitFor();
+    await applyChange(db, {
+      type: "paid",
+      at: new Date(),
+      id: `check_${keeper.userId}`,
+      userId: keeper.userId,
+      customerId: "check",
+      plan: "lifetime",
+      until: null,
+    });
+
     // That change is today's: the streak starts, and the stats show the day.
     await own.goto(`${base}/profile`, { waitUntil: "networkidle" });
     check(await own.getByText("1 day", { exact: true }).isVisible(), "a change starts a streak on the profile");
@@ -593,21 +619,21 @@ try {
 
     // Settings: the catalog as a file, in both forms.
     await own.goto(`${base}/settings`, { waitUntil: "networkidle" });
-    const fileFrom = async (button: string) => {
+    const fileFrom = async (form: string) => {
       const [download] = await Promise.all([
         own.waitForEvent("download"),
-        own.getByRole("button", { name: button }).click(),
+        own.getByLabel("Export as").selectOption({ label: form }),
       ]);
       return Bun.file(await download.path()).text();
     };
     const ours = [mine.wikidataId, planned.wikidataId, series.wikidataId];
-    const json = await fileFrom("Download JSON");
+    const json = await fileFrom("JSON");
     const records: unknown[] = JSON.parse(json).records;
     check(
       records.length === 3 && ours.every((id) => json.includes(id)),
       `the JSON file holds the three titles (it holds ${records.length})`,
     );
-    const csv = (await fileFrom("Download CSV")).trim().split("\r\n");
+    const csv = (await fileFrom("CSV")).trim().split("\r\n");
     check(
       csv.length === 4 && ours.every((id) => csv.some((line) => line.startsWith(`${id},`))),
       `the CSV file holds a heading and the three titles (it has ${csv.length} lines)`,
@@ -626,7 +652,18 @@ try {
       .where(and(eq(entries.userId, keeper.userId), eq(entries.wikidataId, known.id)));
     const sent: string[] = [];
     own.on("request", (request) => sent.push(request.postData() ?? ""));
-    await own.getByRole("link", { name: "Import", exact: true }).click();
+    await own.goto(`${base}/profile`, { waitUntil: "networkidle" });
+    await own.getByRole("button", { name: "Import", exact: true }).click();
+    await own.getByRole("dialog").getByRole("button", { name: "Pick a file" }).waitFor();
+    check(true, "Import on the profile asks where from");
+    // Reached by a link, the catalog is read by the browser, which saves a copy of it. The page
+    // for importing, then opened by itself, has only that copy to go by.
+    await own.goto(`${base}/import`, { waitUntil: "networkidle" });
+    const toCatalog = own.getByRole("banner").getByRole("link", { name: "Catalog" });
+    await toCatalog.click();
+    await row(mine.wikidataId).first().waitFor({ timeout: 8000 });
+    await own.waitForLoadState("networkidle");
+    await own.goto(`${base}/import`, { waitUntil: "networkidle" });
     await own.locator("input[type=file]").setInputFiles({
       name: "ratings.csv",
       mimeType: "text/csv",
@@ -640,8 +677,13 @@ try {
     const imported = await until(() => kept(known.id), (entry) => entry !== null);
     check(imported?.status === "done" && imported.rating === 90, "then adds it, with its rating");
     check(!sent.some((body) => body.includes("unsent")), "and the file itself is never sent");
+    await own.getByRole("main").getByRole("link", { name: "Catalog" }).click();
+    await own.waitForURL(`${base}/`);
+    const listed = await until(() => row(known.id).count(), (found) => found > 0, 4000);
+    check(listed > 0, "the catalog has it at once, with no reload");
+    await own.goto(`${base}/import`, { waitUntil: "networkidle" });
     await own.getByRole("button", { name: "Undo" }).click();
-    await own.getByText("Undone.").waitFor();
+    await own.getByRole("button", { name: "Undo" }).waitFor({ state: "detached" });
     check((await kept(known.id)) === null, "undoing takes it out again");
 
     // A theme and a sound pack: worn at once, and by the server's first byte from then on.
@@ -657,6 +699,18 @@ try {
       (await worn()) === "paper" && (await own.getByRole("radio", { name: "Fountain Pen" }).isChecked()),
       "both are still picked after a reload",
     );
+
+    // Reloading a page that offers Back: the browser draws what the server drew.
+    await own.getByRole("banner").getByRole("link", { name: "Search", exact: true }).click();
+    await own.waitForURL(`${base}/search`);
+    await main.locator('a[href^="/title/"]').first().click();
+    await own.waitForURL("**/title/**");
+    await own.reload({ waitUntil: "networkidle" });
+    check(
+      (await until(() => own.getByRole("button", { name: "Back" }).count(), (n) => n > 0)) > 0,
+      "Back is still offered after a reload",
+    );
+    check(errors.length === 0, "and the page is not drawn twice for it");
 
     // The language: the browser's own, then the one picked, drawn by the server either way.
     const brazil = await browser.newContext({ locale: "pt-BR", viewport: { width: 1280, height: 900 } });

@@ -261,6 +261,18 @@ export async function refreshSearchWords(
 /** Called with each statement a search runs, so the benchmark can inspect its query plan. */
 export type SearchTrace = (step: "prefix" | "word" | "fuzzy" | "name", statement: SQL) => void;
 
+/**
+ * Of the works with a title equal to the query, those whose own title it is. The others have it
+ * as one of their other names: The Return is also "Return", and is not what "return" is for.
+ */
+async function ownTitles(db: Db, key: string, workIds: string[]): Promise<Set<string>> {
+  if (workIds.length === 0) return new Set();
+  const rows = await db.execute<{ id: string; title: string }>(
+    sql`select id, title from works where id in ${among(workIds)}`,
+  );
+  return new Set(rows.filter((row) => searchKey(row.title) === key).map((row) => row.id));
+}
+
 /** Work ids matching `query`, best first. Empty when the query has nothing searchable. */
 export async function searchWorkIds(
   db: Db,
@@ -278,8 +290,11 @@ export async function searchWorkIds(
       ? shortPrefixQuery(key, length, filter, limit)
       : prefixQuery(key, filter, limit);
   trace?.("prefix", prefixStatement);
-  const prefix = await db.execute<{ work_id: string; rank: number; tier: number }>(prefixStatement);
-  if (length < MIN_FUZZY_LENGTH) return prefix.map((row) => row.work_id);
+  const starts = await db.execute<{ work_id: string; rank: number; tier: number }>(prefixStatement);
+  if (length < MIN_FUZZY_LENGTH) return starts.map((row) => row.work_id);
+  const exact = starts.filter((row) => Number(row.tier) === 0).map((row) => row.work_id);
+  const own = await ownTitles(db, key, exact);
+  const prefix = starts.map((row) => ({ ...row, tier: own.has(row.work_id) ? 0 : 1 }));
 
   // The titles that have the typed word after their first, and the works somebody of that name
   // made or is in, by a plain lookup. Several typed words can only be a whole name.
@@ -322,13 +337,13 @@ export async function searchWorkIds(
 }
 
 /**
- * How far an exact title is moved up among the others: one hundredth of the whole scale of
- * ranks. So an exact title leads unless a title holding the words is clearly better known.
+ * How far an exact title is moved up among the others: seven thousandths of the whole scale
+ * of ranks. So an exact title leads unless a title holding the words is clearly better known.
  */
-export const EXACT_LEAD = 10_000_000;
+export const EXACT_LEAD = 7_000_000;
 
 /**
- * Order: exact titles and titles that start with the query or contain it as whole words, by
+ * Order: exact titles (tier 0) and titles that start with the query or contain it as whole words, by
  * rank, an exact title counting as a little better known than it is. So "it" leads with It,
  * and "rings" with The Lord of the Rings, above titles that are only "Rings" and little known.
  * Then near misses by similarity.

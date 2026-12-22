@@ -21,6 +21,7 @@ import { RatingChart } from "~/features/entries/components/RatingChart";
 import { watchlistOptions } from "~/features/entries/entries.queries";
 import { averageRating, doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
 import { STATUS_LABELS } from "~/features/entries/entries.tracking";
+import { ImportButton } from "~/features/import/ImportButton";
 import { profileDataOptions } from "~/features/profile/profile.queries";
 import { ShareDialog } from "~/features/profile/ShareDialog";
 import { shortHandle } from "~/features/profile/share";
@@ -108,8 +109,9 @@ function ProfilePage() {
         <div>
           <div className="ph">
             <h1 className="page-title">{shortHandle(user.handle)}</h1>
-            <span className="flex gap-1.5">
-              <Button variant="primary" size="small" onClick={() => setSharing(true)}>
+            <span className="flex flex-wrap gap-1.5">
+              <ImportButton variant="primary" size="small" />
+              <Button size="small" onClick={() => setSharing(true)}>
                 {m.share()}
               </Button>
               <LinkButton to="/stats" size="small">
@@ -151,7 +153,7 @@ function ProfilePage() {
                   <SectionHeading
                     end={
                       <Link to="/" search={{ status: "done" }}>
-                        {m.all_n({ n: figures.done })}
+                        {m.see_all()}
                       </Link>
                     }
                   >
@@ -178,7 +180,7 @@ function ProfilePage() {
                     {entries.slice(0, RECENT_SHOWN).map((item) => (
                       <tr key={item.id}>
                         <td className="when">
-                          <RelativeDay date={item.updatedAt} />
+                          <RelativeDay date={item.loggedAt} none="–" />
                         </td>
                         <td>{STATUS_LABELS[item.status]}</td>
                         <td>
@@ -202,10 +204,14 @@ function ProfilePage() {
               <>
                 <h2 className="sh">{m.streak()}</h2>
                 <p className="m-0">
-                  <b className="text-ink">{daysInARow(streak.now)}</b>
+                  {streak.now > 0 && (
+                    <>
+                      <b className="text-ink">{daysInARow(streak.now)}</b>
+                      <span className="meta"> · </span>
+                    </>
+                  )}
                   <span className="meta">
-                    {" "}
-                    · {m.longest_n({ n: streak.longest })}
+                    {m.longest_n({ n: streak.longest })}
                     {streak.now > 0 && !streak.today && ` · ${m.nothing_today()}`}
                   </span>
                 </p>

@@ -385,6 +385,7 @@ export function TrackingPanel({
             rating: localRating,
             isFavorite: localIsFavorite,
             times,
+            loggedAt: new Date(),
             updatedAt: new Date(),
           }
         : ({
@@ -408,6 +409,7 @@ export function TrackingPanel({
             rkey: wikidataId,
             syncedAt: null,
             createdAt: new Date(),
+            loggedAt: new Date(),
             updatedAt: new Date(),
           } as EntryView),
     );

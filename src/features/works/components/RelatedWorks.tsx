@@ -252,7 +252,7 @@ export function RelatedSections({
                   params={{ wikidataId: collection.wikidataId }}
                   preload="intent"
                 >
-                  {m.all_n({ n: collection.total })}
+                  {m.see_all()}
                 </Link>
               </span>
             }

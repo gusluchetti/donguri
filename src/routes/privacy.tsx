@@ -71,6 +71,7 @@ function PrivacyPage() {
             </Item>
             <Item name={m.your_shared_card()}>{m.only_if_you_press_share_on()}</Item>
             <Item name={m.feedback()}>{m.what_you_send_with_feedback_becomes()}</Item>
+            <Item name={m.services_an_import_asks()}>{m.open_library_gets_the_isbns()}</Item>
             <Item name={m.the_services_you_sign_in_with()}>
               {m.google_github_or_your_at_protocol()}
             </Item>
