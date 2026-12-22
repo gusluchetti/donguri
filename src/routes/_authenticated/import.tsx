@@ -10,7 +10,12 @@ import { ImportStart, type Matched, picked, SOURCES, useUndo } from "~/features/
 import { type Candidate, type ImportRow, inRequests, toWrite } from "~/features/import/import";
 import { beginMyImport, importMyRows, shareMyImport } from "~/features/import/import.functions";
 import { importOptions } from "~/features/import/import.queries";
-import { displayMediaType, kindPlural, mediaTypeLabel } from "~/features/works/works.format";
+import {
+  displayMediaType,
+  kindPlural,
+  mediaTypeLabel,
+  playedFor,
+} from "~/features/works/works.format";
 import { pageTitle } from "~/lib/og";
 import { libraryChanged } from "~/lib/query";
 import { m } from "~/paraglide/messages";
@@ -263,7 +268,7 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
                 <th>{m.title()}</th>
                 <th className="max-sm:hidden">{m.type_2()}</th>
                 <th>{m.status()}</th>
-                <th className="num">{m.rating()}</th>
+                <th className="num">{source === "steam" ? m.played() : m.rating()}</th>
               </tr>
             </thead>
             <tbody>
@@ -290,7 +295,9 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
                   </td>
                   <td className="max-sm:hidden">{typeOf(candidates[0])}</td>
                   <td>{STATUS_LABELS[row.status]}</td>
-                  <td className="num">{row.rating}</td>
+                  <td className="num">
+                    {source === "steam" ? playedFor(row.minutesPlayed) : row.rating}
+                  </td>
                 </tr>
               ))}
             </tbody>

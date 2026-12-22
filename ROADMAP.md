@@ -5,7 +5,7 @@ donguri tracks movies, TV, anime, games, books, manga, comics, music and podcast
 ## What we hold to
 
 1. Your history is yours. Sign in with Bluesky and it is saved to your own account, in an open format. You can leave with it.
-2. Tracking a title, importing, exporting and syncing stay free.
+2. Tracking a title, importing and exporting are free.
 3. No ad networks and no tracking.
 4. Nothing about you is public unless you choose it.
 

@@ -668,6 +668,8 @@ export const entries = pgTable(
     notePublic: boolean("note_public").notNull().default(false),
     /** Comics, manga and light novels: how many volumes in. */
     episodeProgress: integer("episode_progress"),
+    /** Games: how long it was played, as the service it was imported from says. */
+    minutesPlayed: integer("minutes_played"),
     /**
      * What the catalog knew of the title when its owner last opened its page; more since then is
      * news (entries.news.ts). Null for a kind that is not followed.
@@ -733,6 +735,9 @@ export interface ImportedOver {
   times: Time[];
   note: string | null;
   completedAt: string | null;
+  /** Not there in an import made before these were kept. */
+  loggedAt?: string | null;
+  minutesPlayed?: number | null;
 }
 
 /**

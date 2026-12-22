@@ -51,6 +51,8 @@ const rowSchema = z.object({
   ),
   isFavorite: z.optional(z.boolean()),
   note: z.optional(z.string()),
+  minutesPlayed: z.optional(z.int().check(z.minimum(0), z.maximum(100_000_000))),
+  lastOn: z.optional(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))),
 });
 /** A little over what the page sends at once: rows of one title are never parted. */
 const MOST_AT_ONCE = 1000;

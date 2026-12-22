@@ -34,6 +34,13 @@ const KIND_WORDS: Record<string, readonly [one: () => string, many: () => string
 export const mediaTypeLabel = (type: string): string => KIND_WORDS[type]?.[0]() ?? type;
 export const kindPlural = (type: string): string => KIND_WORDS[type]?.[1]() ?? type;
 
+/** How long a game was played: "45 min", "812 h". */
+export function playedFor(minutes: number | null | undefined): string | null {
+  if (!minutes) return null;
+  if (minutes < 60) return m.minutes({ n: minutes });
+  return m.hours({ n: Math.round(minutes / 60).toLocaleString(language()) });
+}
+
 /** How long a title runs, as short as a column allows: "814 ep", "125 min", "30 vol". */
 export function lengthOf(item: {
   mediaType: string | null;

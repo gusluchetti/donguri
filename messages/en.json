@@ -51,6 +51,8 @@
   "ep_short": "{n} ep",
   "vol_short": "{n} vol",
   "minutes": "{n} min",
+  "hours": "{n} h",
+  "played": "Played",
   "vol_at": "Vol {n}",
   "n_of_total": "{n} of {total}",
   "nothing_today": "nothing today yet",
@@ -512,7 +514,7 @@
   "from_2": "From",
   "updated_three_times_a_day_how": ", updated three times a day. How well known a game is comes in part from",
   "free_and_open_source": "Free and open source",
-  "no_ad_networks_no_tracking_tracking": "No ad networks, no tracking. Tracking your titles stays free.",
+  "no_ad_networks_no_tracking_tracking": "No ad networks, no tracking. Tracking your titles is free.",
   "what_donguri_keeps_about_you": "What donguri keeps about you",
   "the_picked_title": "The picked title",
   "more": "More…",
@@ -541,7 +543,7 @@
   "year_in_review": "Year in review",
   "three_more_themes_warm_paper_midnight": "Three more themes: Warm Paper, Midnight, Forest",
   "three_more_sound_packs": "Three more sound packs",
-  "tracking_import_export_and_sync_are": "Tracking, import, export and sync are free for everyone.",
+  "tracking_import_and_export_are_free": "Tracking, import and export are free.",
   "your_plan": "Your plan",
   "receipts": "Receipts",
   "manage_or_cancel": "Manage or cancel",
@@ -697,7 +699,7 @@
   "for_each_way_you_sign_in": "For each way you sign in: which service it is, the id that service has for you, your handle there, the address of your picture, and when you first and last used it. Google and GitHub also give your email address. It is shown to nobody and donguri sends no email. This is how donguri knows it is you.",
   "your_sessions": "Your sessions",
   "one_for_each_browser_you_are": "One for each browser you are signed in on, with when it started and when it was last used. A session ends when you sign out, or after 30 days without a visit.",
-  "for_each_title_its_status_marks": "For each title: its status, marks, whether it is a favorite, your note, and each time through it, with its dates, rating and episodes. This is what the app is for.",
+  "for_each_title_its_status_marks": "For each title: its status, marks, whether it is a favorite, your note, and each time through it, with its dates, rating and episodes, and how long you played an imported game. This is what the app is for.",
   "on_which_days_you_changed_your": "On which days you changed your catalog and how many times, for your streak and your year. Not which titles.",
   "with_bluesky": "With Bluesky",
   "the_permission_your_account_gave_donguri": "The permission your account gave donguri to write your catalog there. It is removed when you disconnect that sign-in.",
@@ -799,5 +801,5 @@
   "steam_has_no_such_profile": "Steam has no such profile.",
   "that_profile_hides_its_games": "That profile hides its games. Make “Game details” public on Steam.",
   "services_an_import_asks": "Services an import asks",
-  "open_library_gets_the_isbns": "Open Library gets the ISBNs in a book list, and Steam the profile you type, only when you ask. Neither learns who you are here."
+  "open_library_gets_the_isbns": "Open Library gets the ISBNs in a book list, and Steam the profile you type, only when you ask. Steam answers with the games, how long each was played and the days of its achievements. Neither learns who you are here."
 }

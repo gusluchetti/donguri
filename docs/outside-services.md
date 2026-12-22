@@ -139,12 +139,16 @@ named client. It is not for loading a catalog: that is their monthly file.
 
 ## Steam
 
-**What it does.** Lists the games of a profile somebody types on the import page. Only what they
-import is stored, as entries like any other: nothing says it came from Steam.
+**What it does.** Lists the games of a profile somebody types on the import page, with how long
+each was played and the day of its last achievement, which stands for when it was last played:
+Steam tells that day to nobody but the owner. Only what they import is stored, as entries like any
+other: nothing says it came from Steam.
 
 **Terms** (steamcommunity.com/dev/apiterms, read 2026-12-22). Free with a key. A person's data may
 be read only when they ask, the privacy page must say what is kept and where, nothing may suggest
-Valve backs donguri, and 100,000 calls a day are allowed. An import makes two.
+Valve backs donguri, and 100,000 calls a day are allowed. An import makes up to 502: two for the
+list, and one for each of the 500 most played games. That is about 200 large imports a day; the
+number to lower is `MOST_ASKED`.
 
 **Where it lives.** `src/features/import/steam.ts` and its test; `readSteam` and `hasSteam` in
 `import.functions.ts`; the Steam form in `src/routes/_authenticated/import.tsx`; `STEAM_API_KEY` in

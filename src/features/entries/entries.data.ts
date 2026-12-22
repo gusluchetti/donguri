@@ -173,9 +173,14 @@ export async function saveEntry(
   at: Date = new Date(),
   /**
    * For an entry read from elsewhere that knows these moments; otherwise each is `at`. Null
-   * for a day nobody knows.
+   * for a day nobody knows. The time played is left as it is unless given.
    */
-  known: { createdAt?: Date; completedAt?: Date | null; loggedAt?: Date | null } = {},
+  known: {
+    createdAt?: Date;
+    completedAt?: Date | null;
+    loggedAt?: Date | null;
+    minutesPlayed?: number;
+  } = {},
 ): Promise<Entry> {
   const existing = await getEntry(db, userId, input.wikidataId);
   const wasDone = existing?.times.some((time) => time.done);
@@ -191,6 +196,7 @@ export async function saveEntry(
     episodeProgress: input.episodeProgress ?? null,
     completedAt: everDone ? (wasDone && existing ? existing.completedAt : firstDone) : null,
     loggedAt: known.loggedAt === undefined ? at : known.loggedAt,
+    minutesPlayed: known.minutesPlayed,
     updatedAt: at,
   };
   const seen = existing ? null : (await knownNow(db, [input.wikidataId])).get(input.wikidataId);

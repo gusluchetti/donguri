@@ -1,7 +1,7 @@
 /**
- * donguri Plus: what is paid for, and what is not. Tracking, import, export and sync are free
- * for good (issue 203). Where nothing is for sale (no keys set, see creem.ts) the extras are locked,
- * and the page for Plus says "Soon".
+ * donguri Plus: what is paid for, and what is not. Tracking, import and export are free (issue
+ * 203). Where nothing is for sale (no keys set, see creem.ts) the extras are locked, and the page
+ * for Plus says "Soon".
  *
  * The one question to ask is `auth.plus`, on the session: whether this person has the extras.
  */

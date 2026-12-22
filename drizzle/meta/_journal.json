@@ -379,6 +379,13 @@
       "when": 1797963634802,
       "tag": "0053_logged_at",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797978622986,
+      "tag": "0054_minutes_played",
+      "breakpoints": true
     }
   ]
 }
