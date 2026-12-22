@@ -1,8 +1,7 @@
 import { and, desc, eq, inArray, notExists, sql } from "drizzle-orm";
-import { genreRows } from "~/catalog/genre-names";
 import type { getDb } from "~/db";
 import { entries, userIdentities, users, works } from "~/db/schema";
-import { doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
+import { doneIn, genreFigures, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
 import { mediaTypeOf } from "~/features/works/works.view";
 import { type SharedCard, shareNameFrom } from "./share";
 
@@ -67,14 +66,6 @@ export async function stopSharing(db: Db, userId: string): Promise<void> {
   await db.update(users).set({ shareName: null }).where(eq(users.id, userId));
 }
 
-/** The genre most of the titles have. Of two as common, the first by name. */
-function topGenre(genres: readonly string[][]): string | null {
-  const counts = new Map<string, number>();
-  for (const slug of genres.flat()) counts.set(slug, (counts.get(slug) ?? 0) + 1);
-  const [top] = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return top ? (genreRows([top[0]])[0]?.name ?? null) : null;
-}
-
 /**
  * The card at a name, or null when nobody shares under it. Counted the way the profile counts:
  * entries whose title is in the catalog, by the same functions.
@@ -95,10 +86,11 @@ export async function sharedCard(
       status: entries.status,
       rating: entries.rating,
       completedAt: entries.completedAt,
+      times: entries.times,
       title: works.title,
       kind: works.kind,
       isAnime: works.isAnime,
-      genres: works.genres,
+      genreIds: works.genres,
     })
     .from(entries)
     .innerJoin(works, eq(works.wikidataId, entries.wikidataId))
@@ -109,7 +101,7 @@ export async function sharedCard(
     name,
     handle: await publicHandle(db, user.id),
     since: user.since,
-    topGenre: topGenre(rows.map((row) => row.genres)),
+    topGenre: genreFigures(rows)[0]?.name ?? null,
     latest: rows.find((row) => row.status === "done" && row.completedAt)?.title ?? null,
     thisYear: doneIn(rows, year).length,
     year,

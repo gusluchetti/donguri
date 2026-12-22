@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { users } from "~/db/schema";
+import { noteActivity } from "~/features/activity/activity.session";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { requireAuth } from "~/features/auth/auth.session";
 import { saveEntry, trackedStatuses, workFor } from "~/features/entries/entries.data";
@@ -61,6 +62,7 @@ export const finishWelcome = createServerFn({ method: "POST" })
     for (const wikidataId of new Set(data.picks)) {
       if (wikidataId in tracked || !(await workFor(db, wikidataId))) continue;
       const entry = await saveEntry(db, userId, { wikidataId, status: "done" });
+      await noteActivity(userId);
       await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
       added++;
     }

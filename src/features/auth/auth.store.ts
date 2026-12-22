@@ -326,6 +326,12 @@ export async function mergeUsers(
       .where(eq(entries.userId, fromUserId))
       .returning({ id: entries.id });
 
+    await tx.execute(sql`
+      insert into activity_days (user_id, day, changes)
+      select ${intoUserId}, day, changes from activity_days where user_id = ${fromUserId}
+      on conflict (user_id, day)
+      do update set changes = activity_days.changes + excluded.changes`);
+
     await tx
       .update(userIdentities)
       .set({ userId: intoUserId })

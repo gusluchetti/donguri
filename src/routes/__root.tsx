@@ -23,6 +23,7 @@ import {
 import { clear } from "idb-keyval";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageScroll } from "~/components/PageScroll";
+import { rememberZone } from "~/features/activity/zone";
 import type { SessionData } from "~/features/auth/auth.functions";
 import "../app.css";
 import { AcornMark } from "~/components/AcornMark";
@@ -209,6 +210,8 @@ function RootComponent() {
 
   // Buttons, choices and main actions sound by what part they are: see lib/sound.ts.
   useEffect(listenForSounds, []);
+
+  useEffect(rememberZone, []);
 
   // Global error handler: stale deploys + expired AT Protocol sessions
   useEffect(() => {

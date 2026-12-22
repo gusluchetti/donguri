@@ -5,6 +5,7 @@ import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
+import { activityOptions } from "~/features/activity/activity.queries";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
 import { trackedIdsOptions, watchlistOptions } from "~/features/entries/entries.queries";
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/")({
     if (!context.auth) return { entries: [] as CatalogEntry[] };
     try {
       await context.queryClient.ensureQueryData(trackedIdsOptions());
+      await context.queryClient.prefetchQuery(activityOptions());
       const entries = await context.queryClient
         .fetchQuery(watchlistOptions())
         .catch(() => [] as CatalogEntry[]);
@@ -119,6 +121,8 @@ function HomePage() {
   // The list as the app holds it, which a press of "Log next" changes before the server answers.
   const { data: entries = loaded } = useQuery({ ...watchlistOptions(), enabled: !!auth });
 
+  const { data: activity } = useQuery({ ...activityOptions(), enabled: !!auth });
+
   if (!auth) {
     return <Landing />;
   }
@@ -130,7 +134,7 @@ function HomePage() {
   return (
     <PageScroll>
       <InstallBanner className="page pt-3" />
-      <Catalog entries={entries} />
+      <Catalog entries={entries} streak={activity?.streak} />
     </PageScroll>
   );
 }

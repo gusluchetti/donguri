@@ -351,6 +351,13 @@
       "when": 1797916090298,
       "tag": "0049_seen_genres",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797916643358,
+      "tag": "0050_activity_days",
+      "breakpoints": true
     }
   ]
 }

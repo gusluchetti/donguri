@@ -58,6 +58,10 @@ function PrivacyPage() {
               For each title: its status, marks, whether it is a favorite, your note, and each time
               through it, with its dates, rating and episodes. This is what the app is for.
             </Item>
+            <Item name="Your days">
+              On which days you changed your catalog and how many times, for your streak and your
+              year. Not which titles.
+            </Item>
             <Item name="With Bluesky">
               The permission your account gave donguri to write your catalog there. It is removed
               when you disconnect that sign-in.
@@ -96,8 +100,9 @@ function PrivacyPage() {
           <Section title="On your device">
             <Item name="Cookies">
               One keeps you signed in. One remembers which sign-in you used last, for a year. One
-              holds your display choices, such as table or posters. A few last ten minutes, while a
-              sign-in is under way. None come from anyone but donguri.
+              holds your display choices, such as table or posters. One names your time zone, so a
+              day counts as yours does. A few last ten minutes, while a sign-in is under way. None
+              come from anyone but donguri.
             </Item>
             <Item name="In the browser">
               Whether sound is on, whether you turned down the offer to install the app, and a copy
