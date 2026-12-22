@@ -16,6 +16,7 @@ import {
   monthFigures,
   yearsDone,
 } from "~/features/entries/entries.stats";
+import { PlusOnly } from "~/features/plus/PlusOnly";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { MonthChart } from "~/features/stats/MonthChart";
@@ -43,7 +44,8 @@ export const Route = createFileRoute("/_authenticated/year/$year")({
       }),
     ],
   }),
-  component: YearPage,
+  component: () =>
+    Route.useRouteContext().auth?.plus ? <YearPage /> : <PlusOnly title="Year in review" />,
 });
 
 /** How many of the year's best rated the page shows. */

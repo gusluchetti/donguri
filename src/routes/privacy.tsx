@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
+import { isPlusOnSale } from "~/features/plus/plus.functions";
 import { ogTags, pageTitle } from "~/lib/og";
 
 const DESCRIPTION =
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/privacy")({
       ...ogTags({ title: pageTitle("Privacy"), description: DESCRIPTION, path: "/privacy" }),
     ],
   }),
+  loader: async () => ({ onSale: await isPlusOnSale() }),
   component: PrivacyPage,
 });
 
@@ -32,6 +34,7 @@ export const Route = createFileRoute("/privacy")({
  * 30 days a backup can last.
  */
 function PrivacyPage() {
+  const { onSale } = Route.useLoaderData();
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
@@ -66,6 +69,16 @@ function PrivacyPage() {
               The permission your account gave donguri to write your catalog there. It is removed
               when you disconnect that sign-in.
             </Item>
+            {onSale && (
+              <Item name="donguri Plus">
+                If you buy it: which plan, until when it is paid, and the number Creem knows you by.
+                Creem sells it and takes the payment, so your name, email address and card go to{" "}
+                <a href="https://www.creem.io" target="_blank" rel="noopener noreferrer">
+                  Creem
+                </a>{" "}
+                and never to donguri.
+              </Item>
+            )}
           </Section>
 
           <Section title="Who can see it">

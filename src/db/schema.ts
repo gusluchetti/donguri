@@ -702,4 +702,31 @@ export const activityDays = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.day] })],
 );
 
+/**
+ * What people bought of donguri Plus, as Creem tells it (features/plus/creem.ts): one row for a
+ * subscription, or for a checkout paid once. No card, name or address is here. Taking Creem out
+ * is dropping this table.
+ */
+export const creemPurchases = pgTable(
+  "creem_purchases",
+  {
+    /** Creem's id of the subscription or the checkout. */
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    customerId: text("customer_id").notNull(),
+    plan: text("plan", { enum: ["yearly", "monthly", "lifetime"] }).notNull(),
+    /** Null for a plan paid once. */
+    paidUntil: timestamp("paid_until"),
+    /** Canceled, and over once `paid_until` passes. */
+    ending: boolean("ending").notNull().default(false),
+    /** Over: canceled for good, or the money went back. */
+    ended: boolean("ended").notNull().default(false),
+    /** When the newest message about it was sent, so an older one changes nothing. */
+    eventAt: timestamp("event_at").notNull(),
+  },
+  (table) => [index("idx_creem_purchases_user").on(table.userId)],
+);
+
 export type Entry = typeof entries.$inferSelect;

@@ -1,0 +1,44 @@
+import { createServerFn } from "@tanstack/react-start";
+import * as z from "zod/mini";
+import { getDb } from "~/db";
+import { requireAuth } from "~/features/auth/auth.session";
+import { getPublicUrl } from "~/lib/env";
+import { isSelling, offersNow, openCheckout, openPortal, plansOnSale } from "./creem";
+import { PLANS } from "./plus";
+import { currentPurchase } from "./plus.data";
+
+/** The plans to pick from, and the one this person has. Null where nothing is for sale. */
+export const getMyPlus = createServerFn({ method: "GET" }).handler(async () => {
+  if (!isSelling()) return null;
+  const { userId } = await requireAuth();
+  const [offers, mine] = await Promise.all([offersNow(), currentPurchase(getDb(), userId)]);
+  return {
+    offers,
+    mine: mine && {
+      plan: mine.plan,
+      until: mine.paidUntil?.toISOString().slice(0, 10) ?? null,
+      ending: mine.ending,
+    },
+  };
+});
+
+/** Whether anything is for sale, for the pages anyone can read. */
+export const isPlusOnSale = createServerFn({ method: "GET" }).handler(() => isSelling());
+
+/** The address of a checkout for one plan. */
+export const buyPlus = createServerFn({ method: "POST" })
+  .validator(z.object({ plan: z.enum(PLANS) }))
+  .handler(async ({ data: { plan } }): Promise<string> => {
+    const { userId } = await requireAuth();
+    if (!plansOnSale().includes(plan)) throw new Error("That plan is not on sale.");
+    if (await currentPurchase(getDb(), userId)) throw new Error("You have Plus already.");
+    return openCheckout(plan, userId, `${getPublicUrl()}/plus?paid=true`);
+  });
+
+/** The address where this person sees receipts, changes the card and cancels. */
+export const managePlus = createServerFn({ method: "POST" }).handler(async (): Promise<string> => {
+  const { userId } = await requireAuth();
+  const mine = await currentPurchase(getDb(), userId);
+  if (!mine) throw new Error("You do not have Plus.");
+  return openPortal(mine.customerId);
+});

@@ -18,6 +18,7 @@ import {
   ratingCounts,
   yearsDone,
 } from "~/features/entries/entries.stats";
+import { PlusOnly } from "~/features/plus/PlusOnly";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { Heatmap } from "~/features/stats/Heatmap";
@@ -46,7 +47,8 @@ export const Route = createFileRoute("/_authenticated/stats")({
       }),
     ],
   }),
-  component: StatsPage,
+  component: () =>
+    Route.useRouteContext().auth?.plus ? <StatsPage /> : <PlusOnly title="Stats" />,
 });
 
 const percent = (part: number, whole: number) => Math.round((part / Math.max(1, whole)) * 100);

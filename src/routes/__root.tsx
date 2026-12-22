@@ -24,7 +24,7 @@ import { clear } from "idb-keyval";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageScroll } from "~/components/PageScroll";
 import { rememberZone } from "~/features/activity/zone";
-import type { SessionData } from "~/features/auth/auth.functions";
+import type { AuthState } from "~/features/auth/auth.functions";
 import "../app.css";
 import { AcornMark } from "~/components/AcornMark";
 import { Button, buttonClass } from "~/components/Button";
@@ -36,6 +36,7 @@ import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { InstallDialog } from "~/features/install/InstallOffer";
+import { freeLooks } from "~/features/plus/plus";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
 import { cn } from "~/lib/cn";
 import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
@@ -154,7 +155,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       context.queryClient.ensureQueryData(authOptions()),
       context.queryClient.ensureQueryData(displayOptions()),
     ]);
-    return { auth: auth as SessionData | null };
+    return { auth: auth as AuthState | null };
   },
   loader: async ({ context }) => {
     let trackedIds: Record<string, string | null> = {};
@@ -179,7 +180,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
-  const [{ theme }] = useDisplay();
+  const [display] = useDisplay();
+  const { auth } = Route.useRouteContext();
+  const { theme } = auth && !auth.plus ? freeLooks(display) : display;
   return (
     <html lang="en" data-theme={theme}>
       <head>
@@ -214,6 +217,14 @@ function RootComponent() {
   useEffect(listenForSounds, []);
 
   useEffect(rememberZone, []);
+
+  // Plus has ended: the paid looks go back to the usual ones, sounds included.
+  const [display, setDisplay] = useDisplay();
+  useEffect(() => {
+    if (!auth || auth.plus) return;
+    const { theme, sounds } = freeLooks(display);
+    if (theme !== display.theme || sounds !== display.sounds) setDisplay({ theme, sounds });
+  });
 
   // Global error handler: stale deploys + expired AT Protocol sessions
   useEffect(() => {
