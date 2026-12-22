@@ -8103,5 +8103,1045 @@
     "sitelinks": {
       "enwiki": 1
     }
+  },
+  "Q128795805": {
+    "id": "Q128795805",
+    "type": "item",
+    "lastrevid": 2585011422,
+    "labels": {
+      "en": {
+        "language": "en",
+        "value": "Rising Impact"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ライジングインパクト"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "라이징 임팩트"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "Japanese original net animation series"
+      }
+    },
+    "aliases": {},
+    "claims": {
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q17"
+              }
+            }
+          }
+        }
+      ],
+      "P2047": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+24",
+                "unit": "http://www.wikidata.org/entity/Q7727"
+              }
+            }
+          }
+        }
+      ],
+      "P4086": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "57487"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q113671041"
+              }
+            }
+          }
+        }
+      ],
+      "P4983": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "241138"
+            }
+          }
+        }
+      ],
+      "P4835": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "443124"
+            }
+          }
+        }
+      ],
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt30400535"
+            }
+          }
+        }
+      ],
+      "P8729": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "171115"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "ライジングインパクト",
+                "language": "ja"
+              }
+            }
+          }
+        }
+      ],
+      "P580": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2024-06-22T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {}
+  },
+  "Q111426635": {
+    "id": "Q111426635",
+    "type": "item",
+    "lastrevid": 2583680891,
+    "labels": {
+      "zh": {
+        "language": "zh",
+        "value": "暗夜狼人"
+      },
+      "en": {
+        "language": "en",
+        "value": "Werewolf by Night"
+      },
+      "pt": {
+        "language": "pt",
+        "value": "Especial de Halloween da Marvel sem título"
+      },
+      "es": {
+        "language": "es",
+        "value": "Werewolf by Night"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "웨어울프 바이 나이트"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Werewolf by Night"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ウェアウルフ・バイ・ナイト"
+      },
+      "de": {
+        "language": "de",
+        "value": "Werewolf by Night"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "2022 superhero television special produced by Marvel Studios"
+      }
+    },
+    "aliases": {
+      "es": [
+        {
+          "language": "es",
+          "value": "Especial de Halloween sin título"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1261214"
+              }
+            }
+          }
+        }
+      ],
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt15318872"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q30"
+              }
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2022-10-07T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ],
+      "P136": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q188473"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q319221"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q157443"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q157394"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q2484376"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q200092"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1200678"
+              }
+            }
+          }
+        }
+      ],
+      "P364": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1860"
+              }
+            }
+          }
+        }
+      ],
+      "P4947": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "894205"
+            }
+          }
+        }
+      ],
+      "P5905": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "4025-2763"
+            }
+          }
+        }
+      ],
+      "P2047": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+53",
+                "unit": "http://www.wikidata.org/entity/Q7727"
+              }
+            }
+          }
+        }
+      ],
+      "P1113": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+1",
+                "unit": "1"
+              }
+            }
+          }
+        }
+      ],
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q114674737"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "azwiki": 1,
+      "bgwiki": 1,
+      "ckbwiki": 1,
+      "dewiki": 1,
+      "elwiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "eswiki": 1,
+      "fawiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "hewiki": 1,
+      "huwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "kowiki": 1,
+      "newiki": 1,
+      "nlwiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "simplewiki": 1,
+      "skwiki": 1,
+      "thwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1,
+      "viwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q107801214": {
+    "id": "Q107801214",
+    "type": "item",
+    "lastrevid": 2577201230,
+    "labels": {
+      "ja": {
+        "language": "ja",
+        "value": "ルックバック"
+      },
+      "en": {
+        "language": "en",
+        "value": "Look Back"
+      },
+      "zh": {
+        "language": "zh",
+        "value": "驀然回首"
+      },
+      "es": {
+        "language": "es",
+        "value": "Look Back"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Look Back"
+      },
+      "ko": {
+        "language": "ko",
+        "value": "룩 백"
+      },
+      "mul": {
+        "language": "mul",
+        "value": "Look Back"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "manga by Tatsuki Fujimoto"
+      }
+    },
+    "aliases": {
+      "zh": [
+        {
+          "language": "zh",
+          "value": "Look Back"
+        }
+      ],
+      "mul": [
+        {
+          "language": "mul",
+          "value": "ルックバック"
+        }
+      ]
+    },
+    "claims": {
+      "P50": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q24864023"
+              }
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q17"
+              }
+            }
+          }
+        }
+      ],
+      "P4087": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "138673"
+            }
+          }
+        }
+      ],
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q21202185"
+              }
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+2021-07-19T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ],
+      "P11149": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "spu8b56"
+            }
+          }
+        }
+      ],
+      "P2635": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "quantity",
+              "value": {
+                "amount": "+1",
+                "unit": "http://www.wikidata.org/entity/Q1238720"
+              }
+            }
+          }
+        }
+      ],
+      "P8731": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "136807"
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "preferred",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "ルックバック",
+                "language": "ja"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Look Back",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ],
+      "P136": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q15637299"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q61942616"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q135684998"
+              }
+            }
+          }
+        }
+      ],
+      "P1984": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "25522"
+            }
+          }
+        }
+      ],
+      "P648": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "OL29319045W"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "arwiki": 1,
+      "bewiki": 1,
+      "cawiki": 1,
+      "enwiki": 1,
+      "eswiki": 1,
+      "fawiki": 1,
+      "frwiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "jawiki": 1,
+      "knwiki": 1,
+      "kowiki": 1,
+      "plwiki": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "thwiki": 1,
+      "ukwiki": 1,
+      "viwiki": 1,
+      "zhwiki": 1
+    }
+  },
+  "Q3239412": {
+    "id": "Q3239412",
+    "type": "item",
+    "lastrevid": 2570095115,
+    "labels": {
+      "pt": {
+        "language": "pt",
+        "value": "Treehouse of Horror"
+      },
+      "en": {
+        "language": "en",
+        "value": "Treehouse of Horror"
+      },
+      "fr": {
+        "language": "fr",
+        "value": "Simpson Horror Show"
+      },
+      "es": {
+        "language": "es",
+        "value": "Treehouse of Horror"
+      },
+      "de": {
+        "language": "de",
+        "value": "Horror frei Haus"
+      },
+      "ja": {
+        "language": "ja",
+        "value": "ハロウィーン・スペシャル"
+      }
+    },
+    "descriptions": {
+      "en": {
+        "language": "en",
+        "value": "episode of The Simpsons (S2 E3)"
+      }
+    },
+    "aliases": {
+      "fr": [
+        {
+          "language": "fr",
+          "value": "Simpson Horror Show I"
+        },
+        {
+          "language": "fr",
+          "value": "Spécial d'Halloween I"
+        }
+      ],
+      "es": [
+        {
+          "language": "es",
+          "value": "Especial noche de brujas"
+        },
+        {
+          "language": "es",
+          "value": "El Especial de Noche de Brujas de los Simpson"
+        },
+        {
+          "language": "es",
+          "value": "Especial de Halloween de los Simpson"
+        },
+        {
+          "language": "es",
+          "value": "Especial de noche de brujas de los Simpson"
+        },
+        {
+          "language": "es",
+          "value": "The Simpsons' Halloween Special"
+        }
+      ],
+      "de": [
+        {
+          "language": "de",
+          "value": "Treehouse of Horror"
+        }
+      ],
+      "en": [
+        {
+          "language": "en",
+          "value": "Treehouse of Horror I"
+        },
+        {
+          "language": "en",
+          "value": "Bad Dream House"
+        },
+        {
+          "language": "en",
+          "value": "Hungry are the Damned"
+        },
+        {
+          "language": "en",
+          "value": "The Raven"
+        },
+        {
+          "language": "en",
+          "value": "7F04"
+        }
+      ]
+    },
+    "claims": {
+      "P31": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q116048824"
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1261214"
+              }
+            }
+          }
+        }
+      ],
+      "P577": [
+        {
+          "rank": "preferred",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+1990-10-25T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        },
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "time",
+              "value": {
+                "time": "+1991-03-30T00:00:00Z",
+                "precision": 11
+              }
+            }
+          }
+        }
+      ],
+      "P179": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q886"
+              }
+            }
+          },
+          "qualifiers": {
+            "P1545": [
+              {
+                "snaktype": "value",
+                "datavalue": {
+                  "value": "16",
+                  "type": "string"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "P345": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "tt0701278"
+            }
+          }
+        }
+      ],
+      "P495": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q30"
+              }
+            }
+          }
+        }
+      ],
+      "P1476": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "monolingualtext",
+              "value": {
+                "text": "Treehouse of Horror",
+                "language": "en"
+              }
+            }
+          }
+        }
+      ],
+      "P364": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q1860"
+              }
+            }
+          }
+        }
+      ],
+      "P5905": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "4070-756"
+            }
+          }
+        }
+      ],
+      "P136": [
+        {
+          "rank": "normal",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "wikibase-entityid",
+              "value": {
+                "id": "Q4765080"
+              }
+            }
+          }
+        }
+      ],
+      "P4983": [
+        {
+          "rank": "deprecated",
+          "mainsnak": {
+            "snaktype": "value",
+            "datavalue": {
+              "type": "string",
+              "value": "135363"
+            }
+          }
+        }
+      ]
+    },
+    "sitelinks": {
+      "cawiki": 1,
+      "cswiki": 1,
+      "enwiki": 1,
+      "enwikiquote": 1,
+      "eswiki": 1,
+      "fiwiki": 1,
+      "frwiki": 1,
+      "gawiki": 1,
+      "idwiki": 1,
+      "itwiki": 1,
+      "kawiki": 1,
+      "nowiki": 1,
+      "ptwiki": 1,
+      "ruwiki": 1,
+      "simplewiki": 1,
+      "svwiki": 1,
+      "trwiki": 1,
+      "ukwiki": 1
+    }
   }
 }

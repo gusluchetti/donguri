@@ -19,6 +19,12 @@ export interface KindRule {
    */
   acceptIfNotEpisodic: Record<string, Traits>;
   /**
+   * P31 values accepted only when every other type is one the rule takes too, and nothing says
+   * the entity is episodic. "Television special" is also put on award shows, concerts, wrestling
+   * nights and Simpsons episodes, and the second type is what tells them apart.
+   */
+  acceptAlone?: Record<string, Traits>;
+  /**
    * P31 values too broad to accept alone, as type -> form: the entity is taken only when its
    * "form of creative work" is one of the forms. A "literary work" is a novel, a poem, a
    * treatise or a hymn, and only the form says which.
@@ -59,9 +65,19 @@ export const MOVIE: KindRule = {
     Q20650540: { anime: true }, // anime film
     Q24862: { subkind: "short" }, // short film
     Q17517379: { subkind: "short" }, // animated short film
+    Q117209498: { subkind: "short", anime: true }, // anime short film
+    Q226730: {}, // silent film
+    Q20667187: { subkind: "short" }, // silent short film
+    Q93204: {}, // documentary film
+    Q7751682: {}, // serial film (Les Vampires)
+    Q98701476: { subkind: "tv_film" }, // television film broadcast in two parts
   },
   acceptIfNotEpisodic: {
     Q1107: { anime: true }, // anime (generic)
+  },
+  acceptAlone: {
+    Q1261214: { subkind: "tv_film" }, // television special (Werewolf by Night)
+    Q104775758: { subkind: "tv_film", anime: true }, // anime television special
   },
   exclude: {
     Q24856: "film_series",
@@ -97,16 +113,25 @@ export const TV: KindRule = {
     Q5398426: {}, // television series
     Q117467246: {}, // animated television series
     Q581714: {}, // animated series
+    Q137723542: {}, // Korean animated series
+    Q113791292: {}, // animated short film series (Looney Tunes)
     Q63952888: { anime: true }, // anime television series
     Q11086742: { anime: true }, // anime television series (alt)
     Q1107: { anime: true }, // anime (generic); the movie rule has already taken the films
+    Q117467261: { anime: true }, // anime series
+    Q104775758: { anime: true }, // anime television special, when it has episodes
     Q1259759: { subkind: "miniseries" },
     Q526877: { subkind: "web" }, // web series
     Q117467240: { subkind: "web" }, // animated web series
     Q220898: { subkind: "ova", anime: true }, // original video animation
     Q113687694: { subkind: "ova", anime: true }, // original video animation series
     Q1047299: { subkind: "ona", anime: true }, // original net animation
+    Q113671041: { subkind: "ona", anime: true }, // original net animation series
     Q15416: { subkind: "program" }, // television program
+    Q7603925: { subkind: "program" }, // documentary television program
+    Q846662: { subkind: "program" }, // game show
+    Q622812: { subkind: "program" }, // talk show
+    Q3421644: { subkind: "program" }, // reality show
   },
   acceptIfNotEpisodic: {},
   exclude: {
@@ -176,6 +201,7 @@ const MANGA_IDS = {
 const BOOK_FORMS: Record<string, Traits> = {
   Q8261: {}, // novel
   Q149537: { subkind: "novella" },
+  Q12799318: { subkind: "novella" }, // short novel
   Q1279564: { subkind: "story_collection" }, // short story collection
   Q747381: { subkind: "light_novel" },
 };
@@ -216,10 +242,15 @@ export const MANGA: KindRule = {
   accept: {
     Q21198342: {}, // manga series
     Q8274: {}, // manga
+    Q21202185: {}, // one-shot manga (Look Back)
+    Q865484: {}, // yonkoma
+    Q116505896: { subkind: "story_collection" }, // manga collection
     Q74262765: { subkind: "manhwa" }, // manhwa series
     Q562214: { subkind: "manhwa" }, // manhwa
     Q137637896: { subkind: "manhua" }, // manhua series
     Q754669: { subkind: "manhua" }, // manhua
+    Q133863495: { subkind: "manhua" }, // Taiwanese manhua series
+    Q137644978: { subkind: "manhua" }, // Hong Kong manhua series
     Q7978994: { subkind: "webtoon" },
   },
   acceptIfNotEpisodic: {},
@@ -272,6 +303,7 @@ export const ALBUM: KindRule = {
     Q482994: {}, // album
     Q208569: {}, // studio album
     Q169930: { subkind: "ep" }, // extended play
+    Q107154516: { subkind: "ep" }, // mini album
     Q209939: { subkind: "live" }, // live album
     Q222910: { subkind: "compilation" }, // compilation album
     Q4176708: { subkind: "soundtrack" }, // soundtrack album
@@ -396,6 +428,7 @@ export const COLLECTION_TYPES: Record<string, CollectionType> = {
   Q13593818: "series", // film trilogy
   Q67655225: "series", // film duology
   Q56884562: "series", // animated film series
+  Q29982285: "series", // anime film series
   Q7058673: "series", // video game series
   Q7725310: "series", // series of creative works
   Q277759: "series", // book series
@@ -462,6 +495,7 @@ export function acceptedTypes(): string[] {
       ...RULES.flatMap((rule) => [
         ...Object.keys(rule.accept),
         ...Object.keys(rule.acceptIfNotEpisodic),
+        ...Object.keys(rule.acceptAlone ?? {}),
         ...Object.keys(rule.acceptWithForm ?? {}),
       ]),
       ...SEASON_TYPES,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { episodeRows, MAX_REMOVAL_SHARE, planReconcile, readHalving } from "./update";
+import { episodeRows, itemsOfTypes, MAX_REMOVAL_SHARE, planReconcile, readHalving } from "./update";
 
 const ids = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `Q${from + i}`);
 
@@ -31,6 +31,14 @@ describe("planReconcile", () => {
 
   it("has nothing to check in an empty catalog", () => {
     expect(planReconcile([], new Set())).toEqual([]);
+  });
+});
+
+describe("itemsOfTypes", () => {
+  it("lists each item of the types once, and refuses a type the rules do not take", async () => {
+    const list = async (query: string) => (query.includes("Q113671041") ? ["Q1", "Q2"] : ["Q2"]);
+    expect(await itemsOfTypes(["Q113671041", "Q226730"], list)).toEqual(["Q1", "Q2"]);
+    await expect(itemsOfTypes(["Q42"], list)).rejects.toThrow(/Q42/);
   });
 });
 
