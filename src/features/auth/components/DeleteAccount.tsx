@@ -16,10 +16,9 @@ export function DeleteAccountSection() {
   return (
     <section className="mt-4">
       <SectionHeading>{m.danger_zone()}</SectionHeading>
-      <Button onClick={() => setAsking(true)} className="mt-3">
-        {m.delete_account()}
-      </Button>
-      <p className="meta m-0 mt-2">{m.removes_your_catalog_sign_ins_and()}</p>
+      <div className="mt-3 flex justify-center">
+        <Button onClick={() => setAsking(true)}>{m.delete_account()}</Button>
+      </div>
       {asking && <DeleteAccountDialog onClose={() => setAsking(false)} />}
     </section>
   );

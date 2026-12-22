@@ -9,6 +9,7 @@ import { activityOptions } from "~/features/activity/activity.queries";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
 import { useSaveEntry } from "~/features/entries/entries.mutations";
 import { trackedIdsOptions, watchlistOptions } from "~/features/entries/entries.queries";
+import { ImportButton } from "~/features/import/ImportButton";
 import { InstallBanner } from "~/features/install/InstallOffer";
 import { welcomeTitlesOptions } from "~/features/welcome/welcome.queries";
 import { PosterTile } from "~/features/works/components/PosterTile";
@@ -73,7 +74,7 @@ function EmptyCatalog() {
           <LinkButton to="/search" variant="primary">
             {m.search_titles()}
           </LinkButton>
-          <LinkButton to="/import">{m.import_()}</LinkButton>
+          <ImportButton />
         </div>
         {known.length > 0 && (
           <section className="mt-4">

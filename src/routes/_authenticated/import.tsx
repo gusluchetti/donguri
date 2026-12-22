@@ -1,32 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
-import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { STATUS_LABELS } from "~/features/entries/entries.tracking";
-import {
-  type Candidate,
-  type ImportRow,
-  type ImportSource,
-  inRequests,
-  type Match,
-  MOST_ROWS,
-  ROWS_A_REQUEST,
-  toFind,
-  toWrite,
-} from "~/features/import/import";
-import { type ReadFile, readFile, UnknownFile } from "~/features/import/import.files";
-import {
-  beginMyImport,
-  importMyRows,
-  matchMyRows,
-  readSteam,
-  shareMyImport,
-  undoMyImport,
-} from "~/features/import/import.functions";
+import { ImportStart, type Matched, picked, SOURCES, useUndo } from "~/features/import/ImportStart";
+import { type Candidate, type ImportRow, inRequests, toWrite } from "~/features/import/import";
+import { beginMyImport, importMyRows, shareMyImport } from "~/features/import/import.functions";
 import { importOptions } from "~/features/import/import.queries";
 import { displayMediaType, kindPlural, mediaTypeLabel } from "~/features/works/works.format";
 import { pageTitle } from "~/lib/og";
@@ -39,221 +21,26 @@ export const Route = createFileRoute("/_authenticated/import")({
   component: ImportPage,
 });
 
-/** Each service: what it brings, and the page where it gives you your file. */
-const SOURCES: Record<ImportSource, { name: () => string; brings: () => string; at?: string }> = {
-  myanimelist: {
-    name: () => "MyAnimeList",
-    brings: () => m.anime_and_manga(),
-    at: "https://myanimelist.net/panel.php?go=export",
-  },
-  imdb: {
-    name: () => "IMDb",
-    brings: () => m.ratings_or_watchlist(),
-    at: "https://www.imdb.com/exports/",
-  },
-  letterboxd: {
-    name: () => "Letterboxd",
-    brings: () => kindPlural("movie"),
-    at: "https://letterboxd.com/settings/data/",
-  },
-  trakt: {
-    name: () => "Trakt",
-    brings: () => m.movies_and_tv(),
-    at: "https://trakt.tv/settings/data",
-  },
-  goodreads: {
-    name: () => "Goodreads",
-    brings: () => kindPlural("book"),
-    at: "https://www.goodreads.com/review/import",
-  },
-  storygraph: {
-    name: () => "StoryGraph",
-    brings: () => kindPlural("book"),
-    at: "https://app.thestorygraph.com/user-export",
-  },
-  spotify: {
-    name: () => "Spotify",
-    brings: () => m.saved_albums_and_podcasts(),
-    at: "https://www.spotify.com/account/privacy/",
-  },
-  // Not a file: its games are asked for by the name of a profile.
-  steam: { name: () => "Steam", brings: () => kindPlural("game") },
-  podcasts: {
-    name: () => m.podcast_apps(),
-    brings: () => m.an_opml_file(),
-    at: "https://support.pocketcasts.com/article/opml-export",
-  },
-};
-
-/** What a person is told when there is nothing to read. */
-class Refused extends Error {}
-
-interface Matched extends ReadFile {
-  matches: Match[];
-}
-
 function ImportPage() {
-  const [file, setFile] = useState<Matched | null>(null);
+  const [file, setFile] = useState(picked.file);
+  // Only for the page it was picked for: coming back later starts with no file.
+  useEffect(() => {
+    picked.file = null;
+  }, []);
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
         <h1 className="page-title">{m.import_()}</h1>
-        {file ? <Review file={file} onBack={() => setFile(null)} /> : <Start onRead={setFile} />}
+        {file ? (
+          <Review file={file} onBack={() => setFile(null)} />
+        ) : (
+          <div className="mt-3 max-w-[720px]">
+            <ImportStart onRead={setFile} />
+          </div>
+        )}
       </div>
     </PageScroll>
   );
-}
-
-/** Where to get a file, and the field for it. The file says itself which service it is from. */
-function Start({ onRead }: { onRead: (file: Matched) => void }) {
-  const [done, setDone] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
-  const { data } = useQuery(importOptions());
-  const read = useMutation({
-    mutationFn: async (from: File | string) => {
-      const file = typeof from === "string" ? await readProfile(from) : await readFile(from);
-      if (file.rows.length > MOST_ROWS) throw new UnknownFile("too many titles");
-      const matches: Match[] = [];
-      for (let at = 0; at < file.rows.length; at += ROWS_A_REQUEST) {
-        setDone(Math.round((at / file.rows.length) * 100));
-        const rows = file.rows.slice(at, at + ROWS_A_REQUEST).map(toFind);
-        matches.push(...(await matchMyRows({ data: { rows } })));
-      }
-      return { ...file, matches };
-    },
-    onSuccess: onRead,
-    onSettled: () => setDone(0),
-  });
-
-  return (
-    <>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button variant="primary" disabled={read.isPending} onClick={() => input.current?.click()}>
-          {read.isPending ? (
-            <span className="dg-ellipsis">{m.reading({ percent: done })}</span>
-          ) : (
-            m.pick_a_file()
-          )}
-        </Button>
-        <input
-          ref={input}
-          type="file"
-          hidden
-          accept=".xml,.gz,.csv,.zip,.opml,.json"
-          onChange={(e) => {
-            const [picked] = e.target.files ?? [];
-            // Emptied, so the same file can be picked again after a failure.
-            e.target.value = "";
-            if (picked) read.mutate(picked);
-          }}
-        />
-        {read.isError && (
-          <span role="alert">
-            {read.error instanceof Refused
-              ? read.error.message
-              : read.error instanceof UnknownFile || read.error instanceof SyntaxError
-                ? m.donguri_cannot_read_that_file()
-                : m.something_went_wrong_try_again()}
-          </span>
-        )}
-      </div>
-      <div className="split">
-        <section className="mt-4">
-          <SectionHeading>{m.services()}</SectionHeading>
-          <table className="rt tight">
-            <tbody>
-              {Object.entries(SOURCES).map(
-                ([id, { name, brings, at }]) =>
-                  at && (
-                    <tr key={id}>
-                      <td>
-                        <b>{name()}</b>
-                      </td>
-                      <td>{brings()}</td>
-                      <td className="num">
-                        <a href={at} target="_blank" rel="noopener noreferrer">
-                          {m.get_the_file()}
-                        </a>
-                      </td>
-                    </tr>
-                  ),
-              )}
-            </tbody>
-          </table>
-          {data?.steam && (
-            <form
-              className="mt-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                read.mutate(String(new FormData(e.currentTarget).get("profile")));
-              }}
-            >
-              <SectionHeading>Steam</SectionHeading>
-              <div className="mt-2 flex gap-2">
-                <input
-                  name="profile"
-                  required
-                  className="field flex-1"
-                  aria-label={m.steam_profile()}
-                  placeholder="steamcommunity.com/id/…"
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-                <Button type="submit" disabled={read.isPending}>
-                  {m.get_games()}
-                </Button>
-              </div>
-            </form>
-          )}
-        </section>
-        <LastImport />
-      </div>
-    </>
-  );
-}
-
-async function readProfile(profile: string): Promise<ReadFile> {
-  const rows = await readSteam({ data: { profile } });
-  if (rows === "unknown") throw new Refused(m.steam_has_no_such_profile());
-  if (rows === "hidden") throw new Refused(m.that_profile_hides_its_games());
-  return { source: "steam", rows };
-}
-
-/** The import before, for as long as it can be undone. */
-function LastImport() {
-  const last = useQuery(importOptions()).data?.last;
-  const undo = useUndo();
-  if (!last) return null;
-  return (
-    <section className="mt-4">
-      <SectionHeading>{m.last_import()}</SectionHeading>
-      <p className="m-0 mt-2">
-        {SOURCES[last.source as ImportSource]?.name()} · {m.titles_in_it({ count: last.titles })} ·{" "}
-        <RelativeDay date={last.madeAt} />
-      </p>
-      <Button className="mt-2" disabled={undo.isPending} onClick={() => undo.mutate()}>
-        {m.undo()}
-      </Button>
-      {undo.isError && (
-        <p className="m-0 mt-2" role="alert">
-          {undo.error.message}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function useUndo() {
-  const queryClient = useQueryClient();
-  const router = useRouter();
-  return useMutation({
-    mutationFn: () => undoMyImport(),
-    onSuccess: async () => {
-      await libraryChanged(queryClient);
-      await router.invalidate();
-    },
-  });
 }
 
 const typeOf = ({ mediaType, animationOrigin }: Candidate) =>
@@ -453,7 +240,7 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
             end={
               found.length > ROWS_SHOWN && (
                 <button type="button" className="linklike" onClick={() => setAll(!all)}>
-                  {all ? m.fewer() : m.all_n({ n: found.length })}
+                  {all ? m.fewer() : m.see_all()}
                 </button>
               )
             }

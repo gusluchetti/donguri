@@ -74,9 +74,11 @@ function PlusSection() {
   return (
     <section className="mt-4">
       <SectionHeading>{m.plus()}</SectionHeading>
-      <LinkButton to="/plus" className="mt-3">
-        {Route.useRouteContext().auth?.plus ? m.your_plan() : m.see_plans()}
-      </LinkButton>
+      <div className="mt-3 flex justify-center">
+        <LinkButton to="/plus">
+          {Route.useRouteContext().auth?.plus ? m.your_plan() : m.see_plans()}
+        </LinkButton>
+      </div>
     </section>
   );
 }
@@ -132,7 +134,7 @@ function LanguageSection() {
         value={getLocale()}
         // The copy kept on this device has words in the old one. Then the page loads again.
         onChange={(next) => clear().finally(() => setLocale(next))}
-        className="mt-3 max-w-[320px]"
+        className="mt-3"
       />
     </section>
   );
@@ -155,7 +157,7 @@ function SoundSection() {
           setSound(next === "on");
           setOn(next === "on");
         }}
-        className="mt-3 max-w-[320px]"
+        className="mt-3"
       />
       <fieldset className="m-0 mt-2 border-0 p-0" aria-label={m.sounds()} disabled={!on}>
         {(Object.keys(PACK_NAMES) as SoundPack[]).map((pack) => (
@@ -195,47 +197,48 @@ function saveFile({ name, type, text }: { name: string; type: string; text: stri
   URL.revokeObjectURL(url);
 }
 
+const FORMATS = { csv: "CSV", json: "JSON" } satisfies Record<ExportFormat, string>;
+
 function YourDataSection() {
-  const [making, setMaking] = useState<ExportFormat | null>(null);
+  const [making, setMaking] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const download = async (format: ExportFormat) => {
-    setMaking(format);
+    setMaking(true);
     setFailed(false);
     try {
       saveFile(await exportMyEntries({ data: { format } }));
     } catch {
       setFailed(true);
     } finally {
-      setMaking(null);
+      setMaking(false);
     }
   };
 
   return (
     <section className="mt-4">
       <SectionHeading>{m.your_data()}</SectionHeading>
-      <div className="flex flex-wrap items-center gap-2 mt-3">
-        <LinkButton to="/import">{m.import_()}</LinkButton>
-        <Button onClick={() => download("csv")} disabled={making !== null}>
-          {making === "csv" ? (
-            <span className="dg-ellipsis">{m.making_the_file()}</span>
-          ) : (
-            m.download_csv()
-          )}
-        </Button>
-        <Button onClick={() => download("json")} disabled={making !== null}>
-          {making === "json" ? (
-            <span className="dg-ellipsis">{m.making_the_file()}</span>
-          ) : (
-            m.download_json()
-          )}
-        </Button>
-      </div>
-      <p className="meta m-0 mt-2">{m.every_title_in_your_catalog_with()}</p>
-      <p className="meta m-0 mt-2">
-        <Link to="/privacy">{m.what_donguri_keeps_about_you()}</Link>
+      {/* A menu more than a field: it goes back to its name once a form is picked. */}
+      <select
+        className="btn mx-auto mt-3 block"
+        aria-label={m.export_as()}
+        value=""
+        disabled={making}
+        onChange={(event) => download(event.target.value as ExportFormat)}
+      >
+        <option value="" hidden>
+          {making ? m.making_the_file() : m.export_as()}
+        </option>
+        {Object.entries(FORMATS).map(([format, name]) => (
+          <option key={format} value={format}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <p className="meta m-0 mt-2 text-center">
+        <Link to="/privacy">{m.privacy()}</Link>
       </p>
-      {failed && <p className="meta m-0 mt-2">{m.could_not_make_the_file_try()}</p>}
+      {failed && <p className="meta m-0 mt-2 text-center">{m.could_not_make_the_file_try()}</p>}
     </section>
   );
 }
@@ -279,7 +282,7 @@ function AppSection() {
   return (
     <section className="mt-4">
       <SectionHeading>{m.app()}</SectionHeading>
-      <div className="flex flex-wrap items-center gap-2 mt-3">
+      <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
         <Button onClick={check} disabled={state === "checking"}>
           {state === "checking" ? (
             <span className="dg-ellipsis">{m.checking()}</span>
@@ -301,9 +304,9 @@ function InstallEntry() {
   return (
     <section className="mt-4">
       <SectionHeading>{m.app()}</SectionHeading>
-      <Button onClick={showInstall} className="mt-3">
-        {m.add_to_home_screen()}
-      </Button>
+      <div className="mt-3 flex justify-center">
+        <Button onClick={showInstall}>{m.add_to_home_screen()}</Button>
+      </div>
     </section>
   );
 }

@@ -110,7 +110,9 @@ function StatsPage() {
               <SectionHeading
                 end={
                   streak.longest > 0 &&
-                  `${daysInARow(streak.now)} · ${m.longest_n({ n: streak.longest })}`
+                  [streak.now > 0 && daysInARow(streak.now), m.longest_n({ n: streak.longest })]
+                    .filter(Boolean)
+                    .join(" · ")
                 }
               >
                 {m.your_days()}

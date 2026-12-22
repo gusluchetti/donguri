@@ -51,10 +51,12 @@ export function MonthChart({
           pick(Math.floor(((event.clientX - box.left) / box.width) * months.length));
         }}
       >
-        {line ? (
+        {line && points.length > 0 ? (
           <>
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <path className="trend" d={`M${points.join("L")}`} />
+              {/* The last month as a dot, so that a first month alone is seen too. */}
+              <path className="now" d={`M${points.at(-1)}h0`} />
             </svg>
             {at !== null && <b style={{ left: `${x(at)}%` }} />}
           </>
