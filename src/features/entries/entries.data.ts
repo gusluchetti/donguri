@@ -171,11 +171,15 @@ export async function saveEntry(
   userId: string,
   input: EntryInput,
   at: Date = new Date(),
-  /** For an entry read from elsewhere that knows these moments; otherwise both are `at`. */
-  known: { createdAt?: Date; completedAt?: Date } = {},
+  /**
+   * For an entry read from elsewhere that knows these moments; otherwise both are `at`. Null
+   * for one that was done on a day nobody knows.
+   */
+  known: { createdAt?: Date; completedAt?: Date | null } = {},
 ): Promise<Entry> {
   const existing = await getEntry(db, userId, input.wikidataId);
-  const firstDone = known.completedAt ?? at;
+  const wasDone = existing?.times.some((time) => time.done);
+  const firstDone = known.completedAt === undefined ? at : known.completedAt;
   const { times, rating } = settleTimes(input);
   const everDone = times.some((time) => time.done);
   const values = {
@@ -185,7 +189,7 @@ export async function saveEntry(
     isFavorite: input.isFavorite ?? false,
     times,
     episodeProgress: input.episodeProgress ?? null,
-    completedAt: everDone ? (existing?.completedAt ?? firstDone) : null,
+    completedAt: everDone ? (wasDone && existing ? existing.completedAt : firstDone) : null,
     updatedAt: at,
   };
   const seen = existing ? null : (await knownNow(db, [input.wikidataId])).get(input.wikidataId);

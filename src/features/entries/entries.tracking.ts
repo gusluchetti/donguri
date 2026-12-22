@@ -52,7 +52,7 @@ export function toggleTag(tags: readonly TagValue[], tag: TagValue): TagValue[] 
   return TAG_ORDER.filter((t) => on.has(t));
 }
 
-/** Season number, to episode number, to the day it was watched. */
+/** Season number, to episode number, to the day it was watched: "" when the day is not known. */
 export type WatchedEpisodes = Record<string, Record<string, string>>;
 
 /**
@@ -268,7 +268,7 @@ export function markThroughEpisode(
   if (!result[key]) result[key] = {};
   for (let i = 1; i <= ep; i++) {
     const epKey = String(i);
-    if (!result[key][epKey]) result[key][epKey] = date;
+    result[key][epKey] ??= date;
   }
   return result;
 }
@@ -291,7 +291,7 @@ export function nextEpisode(
       })),
     );
   const seen = (e: { season: number; episode: number }) =>
-    !!watched?.[String(e.season)]?.[String(e.episode)];
+    watched?.[String(e.season)]?.[String(e.episode)] !== undefined;
   // After the last episode of all, the next one is whatever was skipped on the way.
   const last = all.map(seen).lastIndexOf(true);
   return all[last + 1] ?? all.find((e) => !seen(e)) ?? null;

@@ -287,6 +287,8 @@ describe("the moments a record carries", () => {
       createdAt: undefined,
       completedAt: undefined,
     });
+    // An import with no day in it: the record says nothing, and neither is a day made up.
+    expect(recordDates(toRecord(entry({ completedAt: null }), null)).completedAt).toBeNull();
   });
 
   it("knows a record in an older shape", () => {

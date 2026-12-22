@@ -253,6 +253,7 @@ function episodeActivity(episodes: WatchedEpisodes, mediaType?: string): Activit
   const groups = new Map<string, { date: string; season: number; numbers: number[] }>();
   for (const [season, watched] of Object.entries(episodes)) {
     for (const [number, date] of Object.entries(watched)) {
+      if (!date) continue;
       const key = `${date} ${season}`;
       const group = groups.get(key) ?? { date, season: Number(season), numbers: [] };
       group.numbers.push(Number(number));

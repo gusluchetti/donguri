@@ -9,7 +9,7 @@ import { type Classified, type ClassifiedSeason, classify, type Refs } from "./c
 import entitiesJson from "./fixtures/entities.json";
 import refsJson from "./fixtures/refs.json";
 import { loadWorks, newTally, removeWorks } from "./load";
-import { applyEpisodeItems, type EpisodeRow, replaceEpisodes } from "./update";
+import { applyEpisodeItems, applyMalIds, type EpisodeRow, replaceEpisodes } from "./update";
 import type { WikidataEntity } from "./wikidata";
 
 const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
@@ -115,6 +115,27 @@ describe("series and seasons", () => {
         ]),
       ),
     ).toBe(0);
+  });
+
+  it("keeps the MyAnimeList ids each season has, and drops those it no longer does", async () => {
+    const idsOf = async () =>
+      (
+        await getDb()
+          .select({ malIds: seasons.malIds })
+          .from(seasons)
+          .where(inArray(seasons.wikidataId, [MADE_UP[0], MADE_UP[1]]))
+          .orderBy(seasons.wikidataId)
+      ).map((row) => row.malIds);
+    const listed = new Map([
+      [MADE_UP[0], ["11", "12"]],
+      [MADE_UP[1], ["13"]],
+      ["Q990000000039", ["14"]],
+    ]);
+    await applyMalIds(listed);
+    expect(await idsOf()).toEqual([["11", "12"], ["13"]]);
+    expect(await applyMalIds(listed)).toBe(0);
+    await applyMalIds(new Map([[MADE_UP[1], ["13"]]]));
+    expect(await idsOf()).toEqual([[], ["13"]]);
   });
 
   it("lists a season's episodes by number, and replaces them a season at a time", async () => {

@@ -215,6 +215,7 @@ function YourDataSection() {
     <section className="mt-4">
       <SectionHeading>{m.your_data()}</SectionHeading>
       <div className="flex flex-wrap items-center gap-2 mt-3">
+        <LinkButton to="/import">{m.import_()}</LinkButton>
         <Button onClick={() => download("csv")} disabled={making !== null}>
           {making === "csv" ? (
             <span className="dg-ellipsis">{m.making_the_file()}</span>
