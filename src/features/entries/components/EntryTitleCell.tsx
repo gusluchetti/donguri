@@ -1,3 +1,4 @@
+import { Note } from "@phosphor-icons/react/dist/csr/Note";
 import { Star } from "@phosphor-icons/react/dist/csr/Star";
 import { Link } from "@tanstack/react-router";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
@@ -13,8 +14,8 @@ export const entryLink = (item: CatalogEntry) =>
   ({ to: "/title/$wikidataId", params: { wikidataId: item.workWikidataId } }) as const;
 
 /**
- * One of your titles in a table cell: a small poster, its name in the seen color, and a star
- * when it is a favorite.
+ * One of your titles in a table cell: a small poster, its name in the seen color, a star when it
+ * is a favorite, and its note: under a favorite as text, on any other as a mark.
  */
 export function EntryTitleCell({ item }: { item: CatalogEntry }) {
   return (
@@ -33,6 +34,16 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
         </Link>
         {item.isFavorite && (
           <Star size={12} className="ml-1 inline-block text-ink-3" aria-label="Favorite" />
+        )}
+        {item.note && !item.isFavorite && (
+          <span title={item.note}>
+            <Note size={12} className="ml-1 inline-block text-ink-3" aria-label="Has a note" />
+          </span>
+        )}
+        {item.note && item.isFavorite && (
+          <span className="meta block truncate max-w-[36ch]" title={item.note}>
+            {item.note}
+          </span>
         )}
       </span>
     </span>

@@ -14,15 +14,21 @@ import {
   getEntry,
   libraryFingerprint,
   listEntries,
-  parseWatchedEpisodes,
+  NOTE_MAX,
+  ratingSchema,
   removeEntry,
   saveEntry,
+  saveNote,
+  timesSchema,
   trackedStatuses,
   workFor,
 } from "~/features/entries/entries.data";
 import { EXPORT_FORMATS, type ExportFile, exportFile } from "~/features/entries/entries.export";
-import { deleteEntryRecord, pushEntry } from "~/features/entries/entries.pds";
+import { deleteEntryRecord, pushEntry, pushReview } from "~/features/entries/entries.pds";
 import {
+  again,
+  changeCurrent,
+  isOneSitting,
   logNextEpisode,
   nextVolume,
   STATUS_ORDER,
@@ -49,10 +55,11 @@ function toEntryView(entry: Entry, work: Work | null) {
     rating: entry.rating,
     episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
-    replayCount: entry.replayCount,
+    times: entry.times,
+    note: entry.note || null,
+    noteSpoilers: entry.noteSpoilers,
+    notePublic: entry.notePublic,
     completedAt: entry.completedAt,
-    watchedEpisodes: entry.watchedEpisodes,
-    watchedAt: entry.watchedOn,
     rkey: entry.wikidataId,
     syncedAt: entry.syncedAt,
     createdAt: entry.createdAt,
@@ -119,14 +126,14 @@ export const getMyEntries = createServerFn({ method: "GET" }).handler(async () =
     tags: entry.tags,
     rating: entry.rating,
     isFavorite: entry.isFavorite,
-    replayCount: entry.replayCount,
+    times: entry.times,
+    note: entry.note || null,
     createdAt: entry.createdAt,
     completedAt: entry.completedAt,
     updatedAt: entry.updatedAt,
     workTitle: work.title as string | null,
     mediaType: mediaTypeOf(work.kind) as string | null,
     animationOrigin: work.isAnime ? "anime" : null,
-    watchedEpisodes: entry.watchedEpisodes,
     episodeCount: work.episodeCount,
     /** Manga, comics and light novels: how many volumes there are, and how many are read. */
     volumeCount: work.volumeCount,
@@ -159,18 +166,19 @@ export const saveMyEntry = createServerFn({ method: "POST" })
       wikidataId: z.string().check(z.regex(/^Q\d+$/)),
       status: z.enum(STATUS_ORDER),
       tags: z.nullish(z.array(z.enum(TAG_ORDER))),
-      rating: z.nullish(z.int().check(z.minimum(0), z.maximum(100))),
+      rating: z.nullish(ratingSchema),
       isFavorite: z.nullish(z.boolean()),
-      replayCount: z.nullish(z.int().check(z.minimum(0))),
-      watchedAt: z.nullish(z.string().check(z.maxLength(10))),
+      times: z.nullish(timesSchema),
       episodeProgress: z.nullish(z.int().check(z.minimum(0), z.maximum(100_000))),
-      watchedEpisodes: z.optional(z.unknown()),
     }),
   )
   .handler(async ({ data }) => {
     const { userId, did } = await requireAuth();
     const db = getDb();
-    if (!(await workFor(db, data.wikidataId))) throw new Error("That title is not in donguri.");
+    const work = await workFor(db, data.wikidataId);
+    if (!work) throw new Error("That title is not in donguri.");
+    // The form shows every episode there is, so one that lists none means none are watched.
+    const episodic = work.kind === "tv" || work.kind === "podcast";
 
     const entry = await saveEntry(db, userId, {
       wikidataId: data.wikidataId,
@@ -178,10 +186,7 @@ export const saveMyEntry = createServerFn({ method: "POST" })
       tags: data.tags,
       rating: data.rating,
       isFavorite: data.isFavorite,
-      replayCount: data.replayCount,
-      watchedOn: data.watchedAt,
-      // The panel leaves this out when no episode is ticked: store that as "none watched".
-      watchedEpisodes: parseWatchedEpisodes(data.watchedEpisodes) ?? {},
+      times: data.times?.map((time) => (episodic ? { episodes: {}, ...time } : time)),
       episodeProgress: data.episodeProgress,
     });
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
@@ -217,19 +222,84 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
           : null
         : logNextEpisode(existing, await seasonsOf(work), data.on);
     if (!change) return { ok: true };
+    // The last volume ends the time under way.
+    const last = existing.times.at(-1);
+    const times =
+      volumes > 1 && change.status === "done" && last
+        ? changeCurrent(existing.times, { done: true, finishedOn: data.on })
+        : existing.times;
 
     const entry = await saveEntry(db, userId, {
       wikidataId: existing.wikidataId,
       tags: existing.tags,
       rating: existing.rating,
       isFavorite: existing.isFavorite,
-      replayCount: existing.replayCount,
-      watchedOn: existing.watchedOn,
+      times,
       episodeProgress: existing.episodeProgress,
       ...change,
     });
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
     return { ok: true };
+  });
+
+/** A done title gone through once more, from anywhere it is listed: see `again`. */
+export const goAgain = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      wikidataId: z.string().check(z.regex(/^Q\d+$/)),
+      on: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { userId, did } = await requireAuth();
+    const db = getDb();
+    const [existing, work] = await Promise.all([
+      getEntry(db, userId, data.wikidataId),
+      workFor(db, data.wikidataId),
+    ]);
+    if (!existing || !work) throw new Error("That title is not in your catalog.");
+    if (existing.status !== "done") return { ok: true };
+    const oneSitting = isOneSitting(mediaTypeOf(work.kind), work.volumeCount);
+    const entry = await saveEntry(db, userId, {
+      ...existing,
+      ...again(existing.times, oneSitting, data.on),
+      // Back to the first volume. Null would say nothing, and leave the old count on the PDS.
+      episodeProgress: existing.episodeProgress === null ? null : 0,
+    });
+    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
+    return { ok: true };
+  });
+
+/**
+ * Write the note on an entry. A public one is also a review in the person's AT Protocol
+ * account. `reached` is false when that account did not answer: what it holds is then put right
+ * at the next sign-in, and the page says so, since a note may still be public there.
+ */
+export const saveMyNote = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      wikidataId: z.string().check(z.regex(/^Q\d+$/)),
+      text: z.string().check(z.maxLength(NOTE_MAX)),
+      spoilers: z.boolean(),
+      isPublic: z.boolean(),
+    }),
+  )
+  .handler(async ({ data }): Promise<{ reached: boolean }> => {
+    const { userId, did } = await requireAuth();
+    const db = getDb();
+    const before = await getEntry(db, userId, data.wikidataId);
+    const entry = await saveNote(db, userId, data.wikidataId, {
+      ...data,
+      isPublic: data.isPublic && !!did,
+    });
+    if (!before || !entry) throw new Error("That title is not in your catalog.");
+    if (!did || (!before.notePublic && !entry.notePublic)) return { reached: true };
+    let reached = false;
+    await alsoOnPds(did, async (d) => {
+      await pushReview(await getAuthenticatedAgent(d), d, entry);
+      reached = true;
+    });
+    return { reached };
   });
 
 export const removeMyEntry = createServerFn({ method: "POST" })

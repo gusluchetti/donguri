@@ -12,10 +12,18 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   tags: [],
   rating: 90,
   isFavorite: true,
-  replayCount: 2,
-  watchedOn: "2024-03-02",
-  watchedEpisodes: null,
+  times: [
+    { done: true },
+    { done: true, finishedOn: "2020-01-01" },
+    { done: true, finishedOn: "2024-03-02", rating: 90 },
+  ],
+  note: null,
+  noteSpoilers: false,
+  notePublic: false,
   episodeProgress: null,
+  replayCount: 0,
+  watchedOn: null,
+  watchedEpisodes: null,
   completedAt: at("2024-03-02T20:00:00Z"),
   syncedAt: null,
   createdAt: at("2024-03-01T10:00:00Z"),
@@ -63,6 +71,15 @@ describe("export", () => {
     expect(file.records[1]).not.toHaveProperty("title");
   });
 
+  it("puts notes in the JSON file beside the records, never in them", () => {
+    const row = { entry: entry({ note: "Mine", noteSpoilers: true }), work: work() };
+    const file = JSON.parse(exportJson([row], at("2026-12-16T12:00:00Z")));
+    expect(file.notes).toEqual([
+      { mediaRef: "Q47703", text: "Mine", spoilers: true, public: false },
+    ]);
+    expect(JSON.stringify(file.records)).not.toContain("Mine");
+  });
+
   it("writes one CSV row per entry under a row of names", () => {
     const [names, first, second] = table(
       exportCsv([
@@ -73,12 +90,12 @@ describe("export", () => {
             status: "started",
             rating: null,
             isFavorite: false,
-            replayCount: 0,
-            watchedOn: null,
             completedAt: null,
-            watchedEpisodes: {
-              runs: [{ "1": { "1": "2024-01-01" } }, { "1": { "1": "x", "2": "y" } }],
-            },
+            note: "Slow start",
+            times: [
+              { done: true, episodes: { "1": { "1": "2024-01-01" } } },
+              { done: false, episodes: { "1": { "1": "x", "2": "y" } } },
+            ],
           }),
           work: work({ kind: "tv", isAnime: true, title: "Frieren" }),
         },
@@ -93,9 +110,10 @@ describe("export", () => {
       "Marks",
       "Rating (0 to 100)",
       "Favorite",
-      "Times done again",
-      "Watched on",
+      "Times done",
+      "Done on",
       "Episodes watched",
+      "Note",
       "Added (UTC)",
       "First done (UTC)",
       "Changed (UTC)",
@@ -109,15 +127,17 @@ describe("export", () => {
       "",
       "90",
       "yes",
-      "2",
-      "2024-03-02",
+      "3",
+      '"2020-01-01',
+      ' 2024-03-02"',
+      "",
       "",
       "2024-03-01 10:00:00",
       "2024-03-02 20:00:00",
       "2024-03-02 20:00:00",
     ]);
     // The second time through is the one under way: two episodes in.
-    expect(second.slice(0, 11)).toEqual([
+    expect(second.slice(0, 12)).toEqual([
       "Q2",
       "Frieren",
       "tv",
@@ -126,9 +146,10 @@ describe("export", () => {
       "",
       "",
       "",
-      "",
+      "1",
       "",
       "2",
+      "Slow start",
     ]);
   });
 

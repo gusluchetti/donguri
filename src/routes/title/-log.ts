@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { EntryView } from "~/features/entries/entries.functions";
 import {
+  again,
+  changeCurrent,
   countWatchedEpisodes,
-  currentRunWatched,
-  flattenForSave,
+  currentEpisodes,
+  episodesChanged,
+  isOneSitting,
   markEpisode,
+  newestRating,
   nextEpisode,
-  normalizeRuns,
-  type RunWatchedEpisodes,
+  type Time,
+  timesAfterStatus,
   todayISO,
   volumesRead,
   type WatchedEpisodes,
@@ -16,8 +20,8 @@ import type { FullWork } from "~/features/works/works.functions";
 import type { TrackingPanelProps } from "./-tracking";
 
 /**
- * One title's log as the page holds it while it is edited: the status, the episodes watched in
- * the current run, the times done. The log band saves it; the seasons table and the activity
+ * One title's log as the page holds it while it is edited: the status, and each time through
+ * with its days, rating and episodes. The log band saves it; the seasons table and the activity
  * list read and change the same state. Used by the title page and by the search preview.
  *
  * `known` is this person's entry for the title when the page already holds it (null: they have
@@ -28,11 +32,8 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
   // As it stood when the title was opened: what arrives later is the band's to read.
   const [entry] = useState(known);
   const [isFavorite, setIsFavorite] = useState(entry?.isFavorite ?? false);
-  const [runs, setRuns] = useState<RunWatchedEpisodes>(() =>
-    normalizeRuns(entry?.watchedEpisodes as WatchedEpisodes | null | undefined),
-  );
-  const [replayCount, setReplayCount] = useState(entry?.replayCount ?? 0);
-  const [watchedAt, setWatchedAt] = useState<string | null>(entry?.watchedAt ?? null);
+  const [times, setTimes] = useState<Time[]>(entry?.times ?? []);
+  const [rating, setRating] = useState<number | null>(entry?.rating ?? null);
   const [status, setStatus] = useState<string | null>(entry?.status ?? null);
   const [count, setCount] = useState<number | null>(entry?.episodeProgress ?? null);
 
@@ -47,48 +48,45 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
   // A manga, a comic or a light novel series is counted in volumes, where Wikidata says how many.
   const totalVolumes = !isTv && (work.volumeCount ?? 0) > 1 ? (work.volumeCount as number) : 0;
   const read = Math.min(count ?? 0, totalVolumes);
+  /** Change the times by hand: the title's rating is the newest of theirs. */
+  const changeTimes = (next: Time[]) => {
+    setTimes(next);
+    setRating(newestRating(next));
+  };
+  /** Set the status, and what that says of the time under way. */
+  const changeStatus = (next: string) => {
+    const after = timesAfterStatus(times, status, next, todayISO());
+    // A rating given while the title was only planned goes to the first time through it.
+    const loose = rating !== null && newestRating(after) === null && after.length > 0;
+    setTimes(loose ? changeCurrent(after, { rating }) : after);
+    setStatus(next);
+  };
   const setVolumes = (next: number) => {
     const after = volumesRead(next, totalVolumes, status);
     setCount(after.count);
-    setStatus(after.status);
+    if (after.status && after.status !== status) changeStatus(after.status);
   };
   // Done means all of it: the count follows.
   useEffect(() => {
     if (status === "done" && totalVolumes > 0 && (count ?? 0) < totalVolumes)
       setCount(totalVolumes);
   }, [status, count, totalVolumes]);
-  // A movie, an album and a book with no volumes are taken in at one go.
-  const oneSitting =
-    work.mediaType === "movie" ||
-    work.mediaType === "album" ||
-    (work.mediaType === "book" && totalVolumes === 0);
+  const oneSitting = isOneSitting(work.mediaType, work.volumeCount);
   const dayLabel = work.mediaType === "movie" ? "Watched on" : "Done on";
 
-  // Watching it again starts a new run: the one being watched now is the last.
-  const run = replayCount;
-  const watched = useMemo(() => currentRunWatched(runs, run), [runs, run]);
-  const allRuns = useMemo(() => flattenForSave(runs), [runs]);
-
-  const setWatched = useCallback(
-    (next: WatchedEpisodes) => {
-      setRuns((prev) => {
-        const list = [...prev.runs];
-        while (list.length <= run) list.push({});
-        list[run] = next;
-        return { runs: list };
-      });
-      if (!status) setStatus("started");
-    },
-    [status, run],
-  );
-  const startRun = useCallback(() => setRuns((prev) => ({ runs: [...prev.runs, {}] })), []);
-  const setAllRuns = useCallback((all: WatchedEpisodes) => setRuns(normalizeRuns(all)), []);
-
-  // Watching the last episode finishes the title.
-  useEffect(() => {
-    if (status === "started" && totalEpisodes > 0 && countWatchedEpisodes(watched) >= totalEpisodes)
-      setStatus("done");
-  }, [status, watched, totalEpisodes]);
+  const watched = useMemo(() => currentEpisodes(times), [times]);
+  // The last episode finishes the title: the time under way ends with it.
+  const setWatched = (next: WatchedEpisodes) => {
+    const after = episodesChanged({ status, times }, next, work.seasons, todayISO());
+    setTimes(after.times);
+    setStatus(after.status);
+  };
+  const goAgain = () => {
+    const after = again(times, oneSitting, todayISO());
+    setTimes(after.times);
+    setStatus(after.status);
+    if (count !== null) setCount(0);
+  };
 
   const next = useMemo(
     () => (hasSeasons ? nextEpisode(work.seasons, watched) : null),
@@ -103,14 +101,14 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
     wikidataId: work.wikidataId,
     mediaType: work.mediaType,
     initialEntry: entry,
-    statusState: { value: status, set: setStatus },
+    statusState: { value: status, set: setStatus, change: changeStatus },
     favoriteState: { value: isFavorite, set: setIsFavorite },
-    replayCountState: { value: replayCount, set: setReplayCount },
-    watchedEpisodesState: { value: allRuns as WatchedEpisodes, set: setAllRuns },
-    watchedAtState: { value: watchedAt, set: setWatchedAt },
+    ratingState: { value: rating, set: setRating },
+    timesState: { value: times, set: setTimes },
+    onEpisodes: setWatched,
     countState: totalVolumes > 0 ? { value: count, set: setCount } : undefined,
-    onRewatch: startRun,
-    isMovie: oneSitting,
+    onAgain: goAgain,
+    oneSitting,
     dayLabel,
     totalEpisodes,
     seasons: hasSeasons ? work.seasons : [],
@@ -146,7 +144,10 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
     status,
     isTv,
     hasSeasons,
-    /** The episodes watched in the current run, and how the seasons table changes them. */
+    times,
+    changeTimes,
+    oneSitting,
+    /** The episodes watched this time through, and how the seasons table changes them. */
     watched,
     setWatched,
     toggleFavorite: () => setIsFavorite((on) => !on),

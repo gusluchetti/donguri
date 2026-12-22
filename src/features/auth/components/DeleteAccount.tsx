@@ -88,7 +88,8 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         {bluesky?.current && (
           <div>
             <p className="m-0 mb-2">
-              Your catalog is also in your Bluesky account, where anyone can read it.
+              Your catalog and public notes are also in your Bluesky account, where anyone can read
+              them.
             </p>
             <Choice
               label="Your catalog on Bluesky"
@@ -101,8 +102,8 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
         )}
         {bluesky && !bluesky.current && (
           <p className="m-0">
-            Your catalog is also in your Bluesky account, and stays there. To remove it there too,
-            sign in with Bluesky and delete your account from there.
+            Your catalog and public notes are also in your Bluesky account, and stay there. To
+            remove them there too, sign in with Bluesky and delete your account from there.
           </p>
         )}
 

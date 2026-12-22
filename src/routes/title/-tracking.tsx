@@ -1,5 +1,4 @@
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
-import { Minus } from "@phosphor-icons/react/dist/csr/Minus";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,13 +13,20 @@ import { useRemoveEntry } from "~/features/entries/entries.mutations";
 import { entryOptions } from "~/features/entries/entries.queries";
 import {
   availableTags,
+  changeCurrent,
   countWatchedEpisodes,
+  currentEpisodes,
   markThroughEpisode,
-  replayCountLabel,
+  newestRating,
   STATUS_LABELS,
   STATUS_ORDER,
+  sameTimes,
   TAG_LABELS,
   type TagValue,
+  type Time,
+  timesAfterStatus,
+  timesDoneLabel,
+  timesHistory,
   todayISO,
   toggleTag,
   type WatchedEpisodes,
@@ -43,16 +49,18 @@ export type TrackingPanelProps = {
   wikidataId: string;
   mediaType?: string;
   initialEntry?: EntryView | null;
-  statusState?: StatePair<string | null>;
-  favoriteState?: StatePair<boolean>;
-  replayCountState?: StatePair<number>;
-  watchedEpisodesState?: StatePair<WatchedEpisodes>;
-  watchedAtState?: StatePair<string | null>;
+  /** `set` puts a saved value back; `change` is the person's choice, which the times follow. */
+  statusState: StatePair<string | null> & { change: (v: string) => void };
+  favoriteState: StatePair<boolean>;
+  ratingState: StatePair<number | null>;
+  timesState: StatePair<Time[]>;
+  /** The episodes of the time under way, changed all at once. */
+  onEpisodes?: (episodes: WatchedEpisodes) => void;
   /** A title counted in volumes: how many are read. Kept in the entry's plain counter. */
   countState?: StatePair<number | null>;
-  onRewatch?: () => void;
+  onAgain: () => void;
   /** Taken in at one go (a movie, an album, a novel): it has a day, and rating it means done. */
-  isMovie?: boolean;
+  oneSitting?: boolean;
   /** What the day is called: "Watched on" for a movie. */
   dayLabel?: string;
   totalEpisodes?: number;
@@ -77,7 +85,7 @@ type TrackingShortcutArgs = {
   notBusy: boolean;
   isDirty: boolean;
   hasServerEntry: boolean;
-  setLocalStatus: (v: string | null) => void;
+  changeStatus: (v: string) => void;
   focusRating: () => void;
   handleSave: () => void;
   handleRemove: () => void;
@@ -88,7 +96,7 @@ function useTrackingShortcuts({
   notBusy,
   isDirty,
   hasServerEntry,
-  setLocalStatus,
+  changeStatus,
   focusRating,
   handleSave,
   handleRemove,
@@ -102,7 +110,7 @@ function useTrackingShortcuts({
 
   for (const [key, status] of Object.entries(statusKeyMap)) {
     // biome-ignore lint/correctness/useHookAtTopLevel: static iteration over constant map
-    useHotkey(key, () => setLocalStatus(status), {
+    useHotkey(key, () => changeStatus(status), {
       enabled: loaded && notBusy,
     });
   }
@@ -162,9 +170,9 @@ function TagButtons({
 type LogFootProps = {
   isFavorite: boolean;
   onFavorite: () => void;
-  /** How many times over the title is done: shown, with a way to take one back, from the second. */
-  replayCount: number;
-  onReplayLess: () => void;
+  times: Time[];
+  /** Only for a title that is done. */
+  onAgain?: () => void;
   isDirty: boolean;
   hasServerEntry: boolean;
   actionState: "idle" | "pending" | "done" | "error";
@@ -173,14 +181,14 @@ type LogFootProps = {
 };
 
 /**
- * Under the band: favorite and the times done on the left; on the right, removing, and whether
- * the log is saved. Saving needs no button: it is one only when a save has failed.
+ * Under the band: favorite, once more, and the times done on the left; on the right, removing,
+ * and whether the log is saved. Saving needs no button: it is one only when a save has failed.
  */
 function LogFoot({
   isFavorite,
   onFavorite,
-  replayCount,
-  onReplayLess,
+  times,
+  onAgain,
   isDirty,
   hasServerEntry,
   actionState,
@@ -189,21 +197,19 @@ function LogFoot({
 }: LogFootProps) {
   // Every change saves itself a moment later, so an unsaved change is one being saved.
   const saving = isDirty || actionState === "pending";
-  const timesDone = replayCountLabel(replayCount);
+  const history = [timesDoneLabel(times), ...timesHistory(times, todayISO())].filter(Boolean);
 
   return (
     <div className="logfoot">
       <Button size="small" aria-pressed={isFavorite} onClick={onFavorite}>
         Favorite
       </Button>
-      {timesDone && (
-        <>
-          <span className="meta">{timesDone}</span>
-          <Button icon size="small" onClick={onReplayLess} title="One time fewer">
-            <Minus size={14} />
-          </Button>
-        </>
+      {onAgain && (
+        <Button size="small" onClick={onAgain}>
+          Again
+        </Button>
       )}
+      {history.length > 1 && <span className="meta">{history.join(" · ")}</span>}
       {hasServerEntry && (
         <Button
           size="small"
@@ -288,12 +294,12 @@ export function TrackingPanel({
   initialEntry,
   statusState,
   favoriteState,
-  replayCountState,
-  watchedEpisodesState,
-  watchedAtState,
+  ratingState,
+  timesState,
+  onEpisodes,
   countState,
-  onRewatch,
-  isMovie,
+  onAgain,
+  oneSitting,
   dayLabel = "Watched on",
   totalEpisodes = 0,
   seasons = [],
@@ -309,35 +315,19 @@ export function TrackingPanel({
 
   const [entry, setEntry] = useState<EntryView | null>(hasInitial ? initialEntry : null);
   const [loaded, setLoaded] = useState(hasInitial);
-  const [localRating, setLocalRating] = useState<number | null>(
-    hasInitial ? (initialEntry?.rating ?? null) : null,
-  );
-  const [fallbackStatus, setFallbackStatus] = useState<string | null>(
-    hasInitial ? (initialEntry?.status ?? null) : null,
-  );
-  const [fallbackFav, setFallbackFav] = useState(
-    hasInitial ? (initialEntry?.isFavorite ?? false) : false,
-  );
   const [localTags, setLocalTags] = useState<TagValue[]>(tagsOf(initialEntry));
-  const [fallbackReplayCount, setFallbackReplayCount] = useState(
-    hasInitial ? (initialEntry?.replayCount ?? 0) : 0,
-  );
   const serverEntry = useRef<EntryView | null>(hasInitial ? (initialEntry ?? null) : null);
 
-  const localStatus = statusState ? statusState.value : fallbackStatus;
-  const setLocalStatus = statusState ? statusState.set : setFallbackStatus;
-  const localIsFavorite = favoriteState ? favoriteState.value : fallbackFav;
-  const setLocalIsFavorite = favoriteState ? favoriteState.set : setFallbackFav;
-  const localReplayCount = replayCountState ? replayCountState.value : fallbackReplayCount;
-  const setLocalReplayCount = replayCountState ? replayCountState.set : setFallbackReplayCount;
-  const localWatchedEpisodes = watchedEpisodesState?.value ?? {};
-  const setLocalWatchedEpisodes = watchedEpisodesState?.set;
-  const localWatchedAt = watchedAtState?.value ?? null;
+  const { value: localStatus, set: setLocalStatus, change: changeStatus } = statusState;
+  const { value: localIsFavorite, set: setLocalIsFavorite } = favoriteState;
+  const { value: localRating, set: setLocalRating } = ratingState;
+  const { value: times, set: setTimes } = timesState;
+  const timesNow = useRef(times);
+  timesNow.current = times;
   const localCount = countState?.value ?? null;
   const setLocalCount = countState?.set;
-  // Tags belong to a done title: any other status carries none, whatever was picked before.
-  const tags = localStatus === "done" ? localTags : [];
-  const setLocalWatchedAt = watchedAtState?.set;
+  // Tags belong to a title that was done at least once, and stay while it is gone through again.
+  const tags = times.some((time) => time.done) ? localTags : [];
 
   const syncFromEntry = useCallback(
     (e: EntryView | null) => {
@@ -345,28 +335,11 @@ export function TrackingPanel({
       setLocalStatus(e?.status ?? null);
       setLocalIsFavorite(e?.isFavorite ?? false);
       setLocalTags(tagsOf(e));
-      setLocalReplayCount(e?.replayCount ?? 0);
-      setLocalWatchedEpisodes?.((e?.watchedEpisodes as WatchedEpisodes) ?? {});
-      setLocalWatchedAt?.(e?.watchedAt ?? null);
+      setTimes(e?.times ?? []);
       setLocalCount?.(e?.episodeProgress ?? null);
     },
-    [
-      setLocalStatus,
-      setLocalIsFavorite,
-      setLocalReplayCount,
-      setLocalWatchedEpisodes,
-      setLocalWatchedAt,
-      setLocalCount,
-    ],
+    [setLocalRating, setLocalStatus, setLocalIsFavorite, setTimes, setLocalCount],
   );
-
-  const prevStatusRef = useRef(localStatus);
-
-  useEffect(() => {
-    if (localStatus !== prevStatusRef.current && prevStatusRef.current !== null) {
-    }
-    prevStatusRef.current = localStatus;
-  }, [localStatus]);
 
   const entryQuery = useQuery({
     ...entryOptions(wikidataId),
@@ -387,10 +360,7 @@ export function TrackingPanel({
     localStatus !== (serverEntry.current?.status ?? null) ||
     localIsFavorite !== (serverEntry.current?.isFavorite ?? false) ||
     tags.join() !== tagsOf(serverEntry.current).join() ||
-    localReplayCount !== (serverEntry.current?.replayCount ?? 0) ||
-    JSON.stringify(localWatchedEpisodes) !==
-      JSON.stringify((serverEntry.current?.watchedEpisodes as WatchedEpisodes) ?? {}) ||
-    localWatchedAt !== (serverEntry.current?.watchedAt ?? null) ||
+    !sameTimes(times, serverEntry.current?.times ?? []) ||
     (countState !== undefined && localCount !== (serverEntry.current?.episodeProgress ?? null));
 
   const handleSaveRef = useRef<(() => void) | undefined>(undefined);
@@ -415,7 +385,7 @@ export function TrackingPanel({
             tags,
             rating: localRating,
             isFavorite: localIsFavorite,
-            replayCount: localReplayCount,
+            times,
             updatedAt: new Date(),
           }
         : ({
@@ -431,10 +401,11 @@ export function TrackingPanel({
 
             episodeProgress: null,
             isFavorite: localIsFavorite,
-            replayCount: localReplayCount,
+            times,
+            note: null,
+            noteSpoilers: false,
+            notePublic: false,
             completedAt: null,
-            watchedEpisodes: null,
-            watchedAt: null,
             rkey: wikidataId,
             syncedAt: null,
             createdAt: new Date(),
@@ -444,7 +415,6 @@ export function TrackingPanel({
     try {
       await action.run(async () => {
         try {
-          const hasWatchedEps = Object.keys(localWatchedEpisodes).length > 0;
           await saveMyEntry({
             data: {
               wikidataId,
@@ -454,9 +424,7 @@ export function TrackingPanel({
 
               episodeProgress: countState ? localCount : prev?.episodeProgress,
               isFavorite: localIsFavorite,
-              replayCount: localReplayCount,
-              watchedEpisodes: hasWatchedEps ? localWatchedEpisodes : undefined,
-              watchedAt: localWatchedAt,
+              times,
             },
           });
           // One read brings back what was stored: the entry is refetched with the rest of this
@@ -465,6 +433,8 @@ export function TrackingPanel({
           const fresh = await queryClient.fetchQuery(entryOptions(wikidataId));
           setEntry(fresh);
           serverEntry.current = fresh;
+          // As stored, unless they have changed again meanwhile: the server settles them.
+          if (fresh && timesNow.current === times) setTimes(fresh.times);
           router.invalidate();
         } catch (err) {
           setEntry(prev);
@@ -482,9 +452,7 @@ export function TrackingPanel({
     tags,
     localRating,
     localIsFavorite,
-    localReplayCount,
-    localWatchedEpisodes,
-    localWatchedAt,
+    times,
     wikidataId,
     router,
     queryClient,
@@ -492,6 +460,7 @@ export function TrackingPanel({
     syncFromEntry,
     localCount,
     countState,
+    setTimes,
   ]);
 
   handleSaveRef.current = handleSave;
@@ -520,9 +489,7 @@ export function TrackingPanel({
     localRating,
     localIsFavorite,
     localTags,
-    localReplayCount,
-    localWatchedEpisodes,
-    localWatchedAt,
+    times,
     localCount,
     savesSettled,
   ]);
@@ -537,106 +504,41 @@ export function TrackingPanel({
     });
   }
 
-  const wasCompletedBeforePlaying = useRef(false);
-
-  const handleStatusChange = useCallback(
-    (s: string) => {
-      if (s === localStatus) {
-        if (s === "done") {
-          setLocalReplayCount(localReplayCount + 1);
-          onRewatch?.();
-        }
-        return;
-      }
-      if (localStatus === "done" && s === "started") {
-        wasCompletedBeforePlaying.current = true;
-      }
-      if (s === "done" && wasCompletedBeforePlaying.current) {
-        wasCompletedBeforePlaying.current = false;
-        setLocalReplayCount(localReplayCount + 1);
-        onRewatch?.();
-      }
-
-      // Check if changing to "done" for a TV series with episodes
-      if (s === "done" && totalEpisodes > 0 && setLocalWatchedEpisodes) {
-        const isTvSeries = mediaType === "tv_series" || mediaType === "anime";
-        if (isTvSeries) {
-          const watchedCount = countWatchedEpisodes(localWatchedEpisodes);
-          if (watchedCount === 0) {
-            // Show prompt instead of immediately setting status
-            setPendingCompletedStatus(s);
-            setShowMarkAllPrompt(true);
-            return;
-          }
-        }
-      }
-
-      setLocalStatus(s);
-    },
-    [
-      localStatus,
-      localReplayCount,
-      totalEpisodes,
-      mediaType,
-      localWatchedEpisodes,
-      setLocalStatus,
-      setLocalReplayCount,
-      setLocalWatchedEpisodes,
-      onRewatch,
-    ],
-  );
+  // A series set to done with no episode ticked asks first whether all of them were watched.
+  const handleStatusChange = (next: string) => {
+    if (next === localStatus) return;
+    const isSeries = mediaType === "tv_series" || mediaType === "anime";
+    const none = countWatchedEpisodes(currentEpisodes(times)) === 0;
+    if (next === "done" && isSeries && totalEpisodes > 0 && none) setShowMarkAllPrompt(true);
+    else changeStatus(next);
+  };
 
   const [showMarkAllPrompt, setShowMarkAllPrompt] = useState(false);
-  const [pendingCompletedStatus, setPendingCompletedStatus] = useState<string | null>(null);
   const notBusy = action.state !== "pending";
 
-  const handleMarkAllEpisodes = useCallback(() => {
-    if (!setLocalWatchedEpisodes || seasons.length === 0) return;
-
-    // Create a new watched episodes object with all episodes marked
-    let newWatched: WatchedEpisodes = { ...localWatchedEpisodes };
+  const handleMarkAllEpisodes = () => {
     const today = todayISO();
-
+    let episodes = currentEpisodes(times);
     for (const season of seasons) {
-      if (season.episodeCount && season.episodeCount > 0) {
-        newWatched = markThroughEpisode(
-          newWatched,
-          season.seasonNumber,
-          season.episodeCount,
-          today,
-        );
+      if (season.episodeCount) {
+        episodes = markThroughEpisode(episodes, season.seasonNumber, season.episodeCount, today);
       }
     }
-
-    setLocalWatchedEpisodes(newWatched);
-    if (pendingCompletedStatus) {
-      setLocalStatus(pendingCompletedStatus);
-    }
+    onEpisodes?.(episodes);
     setShowMarkAllPrompt(false);
-    setPendingCompletedStatus(null);
-  }, [
-    seasons,
-    localWatchedEpisodes,
-    setLocalWatchedEpisodes,
-    pendingCompletedStatus,
-    setLocalStatus,
-  ]);
-
-  const handleCancelMarkAll = useCallback(() => {
-    // Just set the status to done without marking episodes
-    if (pendingCompletedStatus) {
-      setLocalStatus(pendingCompletedStatus);
-    }
+  };
+  /** Only the status: no episode is marked. */
+  const handleCancelMarkAll = () => {
+    changeStatus("done");
     setShowMarkAllPrompt(false);
-    setPendingCompletedStatus(null);
-  }, [pendingCompletedStatus, setLocalStatus]);
+  };
 
   useTrackingShortcuts({
     loaded: loaded && shortcuts,
     notBusy,
     isDirty,
     hasServerEntry: !!serverEntry.current?.status,
-    setLocalStatus,
+    changeStatus: handleStatusChange,
     focusRating: () => knob.current?.focus(),
     handleSave,
     handleRemove,
@@ -654,9 +556,14 @@ export function TrackingPanel({
 
   // Turning the knob on a title with no status puts it in the catalog: a movie as done (you
   // rate a movie after watching it), anything else as started.
+  // The rating belongs to the time under way. Taking it back leaves the one given before.
   const rate = (rating: number | null) => {
-    setLocalRating(rating);
-    if (rating != null && !localStatus) setLocalStatus(isMovie ? "done" : "started");
+    const status = localStatus ?? (rating == null ? null : oneSitting ? "done" : "started");
+    const on = localStatus || !status ? times : timesAfterStatus(times, null, status, today);
+    const rated = on.length ? changeCurrent(on, { rating: rating ?? undefined }) : on;
+    setLocalStatus(status);
+    setTimes(rated);
+    setLocalRating(rating ?? newestRating(rated));
   };
 
   return (
@@ -671,15 +578,17 @@ export function TrackingPanel({
         />
         <div className="log-detail">
           {progress && <ProgressRows progress={progress} />}
-          {localStatus && isMovie && setLocalWatchedAt && (
+          {localStatus === "done" && oneSitting && (
             <div className="flex items-center gap-2 text-ink-2">
               {dayLabel}
               <Field
                 type="date"
                 aria-label={dayLabel}
-                value={localWatchedAt ?? ""}
+                value={times.at(-1)?.finishedOn ?? ""}
                 max={today}
-                onChange={(e) => setLocalWatchedAt(e.target.value || null)}
+                onChange={(e) =>
+                  setTimes(changeCurrent(times, { finishedOn: e.target.value || undefined }))
+                }
               />
             </div>
           )}
@@ -717,8 +626,8 @@ export function TrackingPanel({
         <LogFoot
           isFavorite={localIsFavorite}
           onFavorite={() => setLocalIsFavorite(!localIsFavorite)}
-          replayCount={localStatus === "done" ? localReplayCount : 0}
-          onReplayLess={() => setLocalReplayCount(Math.max(0, localReplayCount - 1))}
+          times={times}
+          onAgain={localStatus === "done" ? onAgain : undefined}
           isDirty={isDirty}
           hasServerEntry={!!serverEntry.current?.status}
           actionState={action.state}

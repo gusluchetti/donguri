@@ -3,7 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import * as z from "zod/mini";
 import type { getDb } from "~/db";
 import { ENTRY_STATUSES, ENTRY_TAGS, type Entry, entries, type Work, works } from "~/db/schema";
-import type { RunWatchedEpisodes, WatchedEpisodes } from "~/features/entries/entries.tracking";
+import { newestRating, type Time, tidyTime } from "~/features/entries/entries.tracking";
 
 type Db = ReturnType<typeof getDb>;
 
@@ -13,18 +13,12 @@ export type EntryTag = (typeof ENTRY_TAGS)[number];
 export interface EntryInput {
   wikidataId: string;
   status: EntryStatus;
-  /** Kept only while the status is done. */
+  /** Kept only while a time through is done. */
   tags?: readonly EntryTag[] | null;
   rating?: number | null;
   isFavorite?: boolean | null;
-  replayCount?: number | null;
-  /** YYYY-MM-DD */
-  watchedOn?: string | null;
-  /**
-   * Series. Null or absent means "nothing known" and `{}` means "none watched": the
-   * difference matters when the entry is written to a PDS (see entries.pds.ts).
-   */
-  watchedEpisodes?: WatchedEpisodes | RunWatchedEpisodes | null;
+  /** Each time through, oldest first. A title that is not planned always has one. */
+  times?: readonly Time[] | null;
   episodeProgress?: number | null;
 }
 
@@ -33,19 +27,26 @@ const seasonMap = z.record(
   z.string().check(z.regex(/^\d{1,3}$/)),
   z.record(z.string().check(z.regex(/^\d{1,4}$/)), z.string().check(z.maxLength(30))),
 );
-/** One watch-through, or several (a rewatch starts a new run). */
-export const watchedEpisodesSchema = z.union([
-  z.strictObject({ runs: z.array(seasonMap).check(z.maxLength(50)) }),
-  seasonMap,
-]);
+const day = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/));
+export const ratingSchema = z.int().check(z.minimum(0), z.maximum(100));
+/** Times through from outside: a form, or a file. */
+export const timesSchema = z
+  .array(
+    z.object({
+      done: z.boolean(),
+      startedOn: z.optional(day),
+      finishedOn: z.optional(day),
+      rating: z.optional(ratingSchema),
+      episodes: z.optional(seasonMap),
+    }),
+  )
+  .check(z.maxLength(100));
 
-/** Episode data from outside (a form, a PDS record), or null when it is not that. */
-export function parseWatchedEpisodes(raw: unknown): WatchedEpisodes | RunWatchedEpisodes | null {
-  const parsed = watchedEpisodesSchema.safeParse(raw);
+/** Watched episodes from outside (a PDS record), or null when it is not that. */
+export function parseEpisodes(raw: unknown): z.infer<typeof seasonMap> | null {
+  const parsed = seasonMap.safeParse(raw);
   return parsed.success ? parsed.data : null;
 }
-
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isEntryStatus(value: unknown): value is EntryStatus {
   return ENTRY_STATUSES.includes(value as EntryStatus);
@@ -103,9 +104,25 @@ export async function trackedStatuses(db: Db, userId: string): Promise<Record<st
 }
 
 /**
- * Create or change an entry. `completedAt` is set the first time an entry becomes done and
- * cleared when it stops being so; tags are kept only while it is done. `at` is when the change happened (now, unless the
- * change is being copied in from the user's PDS).
+ * An entry's times and rating, made to agree: only the last time is open, a title that is not
+ * planned has a time, one that is done has none open, and the title's rating is its newest.
+ */
+function settleTimes(input: EntryInput): { times: Time[]; rating: number | null } {
+  const times = (input.times ?? []).map(tidyTime);
+  if (!times.length && input.status !== "planned") times.push({ done: false });
+  const last = times.length - 1;
+  for (const [i, time] of times.entries()) {
+    if (i < last || input.status === "done") time.done = true;
+  }
+  const rating = newestRating(times) ?? input.rating ?? null;
+  if (last >= 0 && rating !== null && newestRating(times) === null) times[last].rating = rating;
+  return { times: times.map(tidyTime), rating };
+}
+
+/**
+ * Create or change an entry; its note is not touched (see `saveNote`). `completedAt` is set the
+ * first time an entry is done, and it and the tags are kept while a time through is done. `at`
+ * is when the change happened (now, unless it is being copied in from the user's PDS).
  */
 export async function saveEntry(
   db: Db,
@@ -117,22 +134,16 @@ export async function saveEntry(
 ): Promise<Entry> {
   const existing = await getEntry(db, userId, input.wikidataId);
   const firstDone = known.completedAt ?? at;
-  const completedAt =
-    input.status === "done"
-      ? existing?.status === "done"
-        ? (existing.completedAt ?? firstDone)
-        : firstDone
-      : null;
+  const { times, rating } = settleTimes(input);
+  const everDone = times.some((time) => time.done);
   const values = {
     status: input.status,
-    tags: input.status === "done" ? parseTags(input.tags) : [],
-    rating: input.rating ?? null,
+    tags: everDone ? parseTags(input.tags) : [],
+    rating,
     isFavorite: input.isFavorite ?? false,
-    replayCount: input.replayCount ?? 0,
-    watchedOn: input.watchedOn && ISO_DAY.test(input.watchedOn) ? input.watchedOn : null,
-    watchedEpisodes: input.watchedEpisodes ?? null,
+    times,
     episodeProgress: input.episodeProgress ?? null,
-    completedAt,
+    completedAt: everDone ? (existing?.completedAt ?? firstDone) : null,
     updatedAt: at,
   };
   const [row] = await db
@@ -141,6 +152,41 @@ export async function saveEntry(
     .onConflictDoUpdate({ target: [entries.userId, entries.wikidataId], set: values })
     .returning();
   return row;
+}
+
+/** The longest note, in characters. */
+export const NOTE_MAX = 10_000;
+
+export interface NoteInput {
+  text: string;
+  spoilers: boolean;
+  /** Also published as a review: only for someone signed in with an AT Protocol account. */
+  isPublic: boolean;
+}
+
+/**
+ * Write, change or (with no text) remove the note on an entry. Null when there is no entry. A
+ * removed note is kept as "", not null: it says a review still on the PDS is to be taken down.
+ */
+export async function saveNote(
+  db: Db,
+  userId: string,
+  wikidataId: string,
+  { text, spoilers, isPublic }: NoteInput,
+  at: Date = new Date(),
+): Promise<Entry | null> {
+  const note = text.trim();
+  const [row] = await db
+    .update(entries)
+    .set({
+      note,
+      noteSpoilers: !!note && spoilers,
+      notePublic: !!note && isPublic,
+      updatedAt: at,
+    })
+    .where(and(eq(entries.userId, userId), eq(entries.wikidataId, wikidataId)))
+    .returning();
+  return row ?? null;
 }
 
 export async function removeEntry(db: Db, userId: string, wikidataId: string): Promise<boolean> {
