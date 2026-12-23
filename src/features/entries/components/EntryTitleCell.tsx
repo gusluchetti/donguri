@@ -1,5 +1,4 @@
 import { Note } from "@phosphor-icons/react/dist/csr/Note";
-import { Star } from "@phosphor-icons/react/dist/csr/Star";
 import { Link } from "@tanstack/react-router";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
 import type { News } from "~/features/entries/entries.news";
@@ -19,6 +18,18 @@ export function NewMark({ news }: { news: News }) {
     <b className="new" title={m[`new_${news}`]()}>
       {m.new()}
     </b>
+  );
+}
+
+/** Cut paper like the posters: solid, with sharp corners, where Phosphor's star has round ones. */
+function FavoriteStar() {
+  return (
+    <svg viewBox="0 0 12 12" className="tmark text-ink" role="img" aria-label={m.favorite()}>
+      <path
+        fill="currentColor"
+        d="M6 .57 7.53 4.47 11.71 4.72 8.47 7.38 9.53 11.43 6 9.17 2.47 11.43 3.53 7.38 .29 4.72 4.47 4.47Z"
+      />
+    </svg>
   );
 }
 
@@ -42,12 +53,10 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
           {entryTitle(item)}
         </Link>
         {item.news && <NewMark news={item.news} />}
-        {item.isFavorite && (
-          <Star size={12} className="ml-1 inline-block text-ink-3" aria-label={m.favorite()} />
-        )}
+        {item.isFavorite && <FavoriteStar />}
         {item.note && !item.isFavorite && (
           <span title={item.note}>
-            <Note size={12} className="ml-1 inline-block text-ink-3" aria-label={m.has_a_note()} />
+            <Note className="tmark text-ink-3" aria-label={m.has_a_note()} />
           </span>
         )}
         {item.note && item.isFavorite && (
