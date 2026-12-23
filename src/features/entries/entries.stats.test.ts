@@ -5,25 +5,25 @@ import {
   doneIn,
   episodesIn,
   genreFigures,
-  kindCounts,
   monthFigures,
   ratingCounts,
   softened,
+  typeCounts,
   yearsDone,
 } from "./entries.stats";
 import type { Time } from "./entries.tracking";
 
-describe("kindCounts", () => {
+describe("typeCounts", () => {
   it("counts an animated series as anime, not TV", () => {
     expect(
-      kindCounts([
-        { mediaType: "tv_series", animationOrigin: null },
-        { mediaType: "tv_series", animationOrigin: "anime" },
-        { mediaType: "movie", animationOrigin: null },
-        { mediaType: "movie", animationOrigin: null },
-        { mediaType: null, animationOrigin: null },
+      typeCounts([
+        { type: "tv" },
+        { type: "anime" },
+        { type: "movie" },
+        { type: "movie" },
+        { type: null },
       ]),
-    ).toEqual({ tv_series: 1, anime: 1, movie: 2 });
+    ).toEqual({ tv: 1, anime: 1, movie: 2 });
   });
 });
 
@@ -104,10 +104,9 @@ describe("monthFigures", () => {
 });
 
 describe("daysToFinish", () => {
-  it("averages the times with both days known, by kind", () => {
-    const entry = (startedOn: string | undefined, finishedOn: string, mediaType = "game") => ({
-      mediaType,
-      animationOrigin: null,
+  it("averages the times with both days known, by type", () => {
+    const entry = (startedOn: string | undefined, finishedOn: string, type = "game") => ({
+      type,
       completedAt: null,
       times: [{ done: true, startedOn, finishedOn }],
     });

@@ -1,27 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import type { EntryStatus } from "~/db/words";
 import {
+  addMyEntry,
   goAgain,
   logMyNextEpisode,
   removeMyEntry,
-  saveMyEntry,
 } from "~/features/entries/entries.functions";
 import {
   entryOptions,
   trackedIdsOptions,
   watchlistOptions,
 } from "~/features/entries/entries.queries";
-import { logNextEpisode, type StatusValue, todayISO } from "~/features/entries/entries.tracking";
+import { logNextEpisode, todayISO } from "~/features/entries/entries.tracking";
 import { libraryChanged } from "~/lib/query";
 
-export function useSaveEntry() {
+/** "Add" on a title in a list. */
+export function useAddEntry() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const opts = trackedIdsOptions();
 
   return useMutation({
-    mutationFn: (vars: { wikidataId: string; status: StatusValue; [key: string]: unknown }) =>
-      saveMyEntry({ data: vars as Parameters<typeof saveMyEntry>[0]["data"] }),
+    mutationFn: (vars: { wikidataId: string; status: EntryStatus }) => addMyEntry({ data: vars }),
 
     onMutate: async (vars) => {
       await queryClient.cancelQueries({ queryKey: opts.queryKey });
@@ -89,7 +90,7 @@ export function useLogNextEpisode() {
   });
 }
 
-/** "Again" on a done title in a list: one more time through, from today. */
+/** "Again" on a complete title in a list: one more time through, from today. */
 export function useGoAgain() {
   const queryClient = useQueryClient();
   const router = useRouter();

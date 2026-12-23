@@ -5,7 +5,7 @@ import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { PosterTile } from "~/features/works/components/PosterTile";
-import { displayMediaType, genrePair, kindPlural } from "~/features/works/works.format";
+import { genrePair, typePlural } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
@@ -14,7 +14,7 @@ import { m } from "~/paraglide/messages";
 /** What the catalog holds, by kind. Round figures, updated by hand when they are far off. */
 const KINDS = [
   { type: "movie", thousands: 340 },
-  { type: "tv_series", thousands: 120 },
+  { type: "tv", thousands: 120 },
   { type: "anime", thousands: 7 },
   { type: "game", thousands: 175 },
   { type: "book", thousands: 115 },
@@ -45,7 +45,7 @@ function Strip({ items }: { items: WorkView[] }) {
               echo={echo}
               wikidataId={item.wikidataId}
               title={item.title}
-              type={displayMediaType(item.mediaType, item.animationOrigin)}
+              type={item.type}
               year={item.startYear}
               genre={genrePair(item.genres)}
               posterUrl={item.posterUrl}
@@ -77,7 +77,7 @@ export function Landing() {
             <div key={kind.type}>
               <dt>
                 <Link to="/search" search={{ type: kind.type }}>
-                  {kindPlural(kind.type)}
+                  {typePlural(kind.type)}
                 </Link>
               </dt>
               <dd>{m.thousands({ n: kind.thousands })}</dd>

@@ -279,8 +279,8 @@ export function sharePicture(card: SharedCard): Uint8Array<ArrayBuffer> {
 
   const rows: [label: string, value: string][] = [
     ["top genre", card.topGenre ?? ""],
-    ["latest done", card.latest ?? ""],
-    [`done in ${card.year}`, String(card.thisYear)],
+    ["latest complete", card.latest ?? ""],
+    [`complete in ${card.year}`, String(card.thisYear)],
   ];
   rows.forEach(([label, value], i) => {
     const baseline = 432 + i * 70;

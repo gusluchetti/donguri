@@ -11,9 +11,9 @@ import {
   workSearch,
   works,
 } from "~/db/schema";
+import type { WorkKind, WorkType } from "~/db/words";
 import { getEntry, saveEntry, saveNote } from "~/features/entries/entries.data";
 import { seasonsOf } from "~/features/works/works.data";
-import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
 import { searchKey } from "~/lib/search";
 import type { Candidate, ImportRow, Match } from "./import";
@@ -34,15 +34,15 @@ const columns = {
   id: works.wikidataId,
   title: works.title,
   kind: works.kind,
-  isAnime: works.isAnime,
+  type: works.type,
   releaseDate: works.releaseDate,
   sitelinks: works.sitelinks,
 };
 type Row = {
   id: string;
   title: string;
-  kind: (typeof works.$inferSelect)["kind"];
-  isAnime: boolean;
+  kind: WorkKind;
+  type: WorkType;
   releaseDate: string | null;
   sitelinks: number;
 };
@@ -50,8 +50,7 @@ const found = (row: Row, season: number | null = null): Found => ({
   id: row.id,
   title: row.title,
   year: yearOf(row.releaseDate),
-  mediaType: mediaTypeOf(row.kind),
-  animationOrigin: row.isAnime ? "anime" : null,
+  type: row.type,
   season,
   kind: row.kind,
   sitelinks: row.sitelinks,
@@ -144,12 +143,11 @@ async function makersOf(db: Db, ids: string[]): Promise<Map<string, Set<string>>
   return makers;
 }
 
-const shown = ({ id, title, year, mediaType, animationOrigin, season }: Found): Candidate => ({
+const shown = ({ id, title, year, type, season }: Found): Candidate => ({
   id,
   title,
   year,
-  mediaType,
-  animationOrigin,
+  type,
   season,
 });
 
@@ -165,8 +163,7 @@ function byName(
   const isAnime = row.ids.some((id) => id.source === "mal");
   const named = (title: string) =>
     (names.get(searchKey(title)) ?? []).filter(
-      (hit) =>
-        (row.kinds as string[]).includes(hit.kind) && (!isAnime || hit.animationOrigin === "anime"),
+      (hit) => (row.kinds as string[]).includes(hit.kind) && (!isAnime || hit.type === "anime"),
     );
   const away = (hit: Found) =>
     row.year === null || hit.year === null ? 2 : Math.abs(row.year - hit.year);

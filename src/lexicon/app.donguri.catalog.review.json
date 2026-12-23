@@ -37,12 +37,13 @@
             "description": "The title's name when the record was written, so the record can be read without the catalog.",
             "maxLength": 512
           },
-          "mediaType": {
+          "type": {
             "type": "string",
-            "description": "The kind of media.",
+            "description": "What people call the title. Records written before 2026-12-23 hold mediaType in its place.",
             "knownValues": [
               "movie",
-              "tv_series",
+              "tv",
+              "anime",
               "game",
               "book",
               "manga",

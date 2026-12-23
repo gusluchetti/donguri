@@ -18,7 +18,6 @@ import { filtersSchema } from "~/features/works/works.filters";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
 import { summaryOf } from "~/features/works/works.summary";
 import {
-  filterForMediaType,
   PAGES,
   resolvePoster,
   toWorkView,
@@ -84,7 +83,7 @@ export const listWorks = createServerFn({ method: "GET" })
     const session = own ? await getSessionData() : null;
     if (own && !session) return { items: [], more: false };
     const filter: WorkFilter = {
-      ...filterForMediaType(type),
+      type,
       genres,
       years,
       mine: session ? { userId: session.userId, status, ratings } : undefined,

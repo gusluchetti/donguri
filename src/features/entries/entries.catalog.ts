@@ -3,7 +3,6 @@ import type { getDb } from "~/db";
 import { genreRows } from "~/features/works/genre-words";
 import { seasonsOf } from "~/features/works/works.data";
 import { countryName } from "~/features/works/works.format";
-import { mediaTypeOf } from "~/features/works/works.view";
 import { yearOf } from "~/lib/partial-date";
 import { knownNow, listEntries } from "./entries.data";
 import { newsOf } from "./entries.news";
@@ -21,7 +20,7 @@ export async function catalogOf(
     db,
     rows.flatMap(({ entry }) => (news && entry.seen ? [entry.wikidataId] : [])),
   );
-  // A started series carries its seasons, so "Log next" can show the next episode before the
+  // A current series carries its seasons, so "Log next" can show the next episode before the
   // server has answered. A person has a handful of these, so each is looked up on its own.
   const seasonsBySeries = new Map(
     await Promise.all(
@@ -29,7 +28,7 @@ export async function catalogOf(
         .filter(
           ({ entry, work }) =>
             seasons &&
-            entry.status === "started" &&
+            entry.status === "current" &&
             (work.kind === "tv" || work.kind === "podcast"),
         )
         .map(async ({ work }) => {
@@ -46,7 +45,7 @@ export async function catalogOf(
     id: entry.id,
     workWikidataId: entry.wikidataId,
     status: entry.status,
-    tags: entry.tags,
+    marks: entry.marks,
     rating: entry.rating,
     isFavorite: entry.isFavorite,
     times: entry.times,
@@ -58,8 +57,8 @@ export async function catalogOf(
     minutesPlayed: entry.minutesPlayed,
     updatedAt: entry.updatedAt,
     workTitle: work.title as string | null,
-    mediaType: mediaTypeOf(work.kind) as string | null,
-    animationOrigin: work.isAnime ? "anime" : null,
+    kind: work.kind,
+    type: work.type,
     episodeCount: work.episodeCount,
     /** Manga, comics and light novels: how many volumes there are, and how many are read. */
     volumeCount: work.volumeCount,

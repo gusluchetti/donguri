@@ -103,7 +103,7 @@ describe("logNextEpisode", () => {
       times: [{ done: false, episodes: { "1": { "1": "2026-01-01", "2": "2026-01-02" } } }],
     };
     expect(logNextEpisode(entry, seasons, "2026-01-03")).toEqual({
-      status: "done",
+      status: "complete",
       times: [
         {
           done: true,
@@ -118,7 +118,7 @@ describe("logNextEpisode", () => {
   });
   it("starts a title nothing was watched of", () => {
     expect(logNextEpisode({ times: [] }, seasons, "2026-01-03")).toEqual({
-      status: "started",
+      status: "current",
       times: [{ done: false, startedOn: "2026-01-03", episodes: { "1": { "1": "2026-01-03" } } }],
     });
   });
@@ -126,7 +126,7 @@ describe("logNextEpisode", () => {
     const first = { done: true, episodes: { "1": { "1": "a", "2": "a" }, "2": { "1": "a" } } };
     const times = [first, { done: false, startedOn: "a" }];
     expect(logNextEpisode({ times }, seasons, "b")).toEqual({
-      status: "started",
+      status: "current",
       times: [first, { done: false, startedOn: "a", episodes: { "1": { "1": "b" } } }],
     });
   });
@@ -138,20 +138,20 @@ describe("logNextEpisode", () => {
 
 describe("volumesRead", () => {
   it("starts a title at its first volume and finishes it at its last", () => {
-    expect(volumesRead(1, 30, null)).toEqual({ count: 1, status: "started" });
-    expect(volumesRead(1, 30, "planned")).toEqual({ count: 1, status: "started" });
-    expect(volumesRead(30, 30, "started")).toEqual({ count: 30, status: "done" });
+    expect(volumesRead(1, 30, null)).toEqual({ count: 1, status: "current" });
+    expect(volumesRead(1, 30, "next")).toEqual({ count: 1, status: "current" });
+    expect(volumesRead(30, 30, "current")).toEqual({ count: 30, status: "complete" });
   });
 
   it("keeps the count within the volumes there are", () => {
-    expect(volumesRead(99, 30, "started").count).toBe(30);
-    expect(volumesRead(-3, 30, "started").count).toBe(0);
-    expect(volumesRead(Number.NaN, 30, "started").count).toBe(0);
+    expect(volumesRead(99, 30, "current").count).toBe(30);
+    expect(volumesRead(-3, 30, "current").count).toBe(0);
+    expect(volumesRead(Number.NaN, 30, "current").count).toBe(0);
   });
 
   it("leaves an archived title archived, and reopens a done one whose count is taken back", () => {
-    expect(volumesRead(4, 30, "archived")).toEqual({ count: 4, status: "archived" });
-    expect(volumesRead(29, 30, "done")).toEqual({ count: 29, status: "started" });
+    expect(volumesRead(4, 30, "archive")).toEqual({ count: 4, status: "archive" });
+    expect(volumesRead(29, 30, "complete")).toEqual({ count: 29, status: "current" });
   });
 });
 
@@ -160,42 +160,56 @@ describe("timesAfterStatus", () => {
   const once = [{ done: true, finishedOn: "2019-01-01", rating: 80 }];
 
   it("starts and ends the first time through, with the days", () => {
-    const started = timesAfterStatus([], "planned", "started", today);
+    const started = timesAfterStatus([], "next", "current", today);
     expect(started).toEqual([{ done: false, startedOn: today }]);
-    expect(timesAfterStatus(started, "started", "done", today)).toEqual([
+    expect(timesAfterStatus(started, "current", "complete", today)).toEqual([
       { done: true, startedOn: today, finishedOn: today },
     ]);
   });
 
-  it("makes up no day for a title added as done", () => {
-    expect(timesAfterStatus([], null, "done", today)).toEqual([{ done: true }]);
+  it("makes up no day for a title added as complete", () => {
+    expect(timesAfterStatus([], null, "complete", today)).toEqual([{ done: true }]);
   });
 
-  it("corrects done back to started without counting another time", () => {
-    const back = timesAfterStatus(once, "done", "started", today);
-    expect(back).toEqual([{ done: false, rating: 80 }]);
-    expect(timesDone(timesAfterStatus(back, "started", "done", today))).toBe(1);
+  it("corrects complete back to current without counting another time", () => {
+    const back = timesAfterStatus(once, "complete", "current", today);
+    expect(timesDone(back)).toBe(0);
+    // The day it was finished comes back with it; one stamped today, by the same slip, does not.
+    expect(timesAfterStatus(back, "current", "complete", today)).toEqual(once);
+    const slip = [{ done: true, finishedOn: today }];
+    expect(timesAfterStatus(slip, "complete", "current", today)).toEqual([{ done: false }]);
   });
 
-  it("counts a new time for a title planned again", () => {
-    expect(timesAfterStatus(once, "done", "planned", today)).toEqual(once);
-    expect(timesAfterStatus(once, "planned", "started", today)).toEqual([
+  it("dates the last episode of a series opened again on the day it is watched", () => {
+    const seasons = [{ episodeCount: 1 }];
+    const open = timesAfterStatus(once, "complete", "current", today);
+    const change = { status: "current", times: open };
+    expect(episodesChanged(change, { "1": { "1": today } }, seasons, today).times).toMatchObject([
+      { done: true, finishedOn: today },
+    ]);
+  });
+
+  it("counts a new time for a title that is next again", () => {
+    expect(timesAfterStatus(once, "complete", "next", today)).toEqual(once);
+    expect(timesAfterStatus(once, "next", "current", today)).toEqual([
       ...once,
       { done: false, startedOn: today },
     ]);
-    expect(timesDone(timesAfterStatus(once, "planned", "done", today))).toBe(2);
+    expect(timesDone(timesAfterStatus(once, "next", "complete", today))).toBe(2);
   });
 
   it("takes back a time that was opened by mistake, not one that holds episodes", () => {
     const empty = [{ done: false, startedOn: today }];
-    expect(timesAfterStatus(empty, "started", "planned", today)).toEqual([]);
+    expect(timesAfterStatus(empty, "current", "next", today)).toEqual([]);
     const some = [{ done: false, episodes: { "1": { "1": today } } }];
-    expect(timesAfterStatus(some, "started", "planned", today)).toEqual(some);
+    expect(timesAfterStatus(some, "current", "next", today)).toEqual(some);
+    const dated = [{ done: false, startedOn: "2025-12-01" }];
+    expect(timesAfterStatus(dated, "current", "next", today)).toEqual(dated);
   });
 
-  it("leaves the times alone when a title is archived or brought back", () => {
-    expect(timesAfterStatus(once, "done", "archived", today)).toEqual(once);
-    expect(timesAfterStatus(once, "archived", "done", today)).toEqual(once);
+  it("leaves the times alone when a title goes to the archive or back", () => {
+    expect(timesAfterStatus(once, "complete", "archive", today)).toEqual(once);
+    expect(timesAfterStatus(once, "archive", "complete", today)).toEqual(once);
   });
 });
 
@@ -203,11 +217,11 @@ describe("again", () => {
   const once = [{ done: true, rating: 80 }];
   it("is one press for a title taken in at one go, and a fresh start for any other", () => {
     expect(again(once, true, "2026-01-10")).toEqual({
-      status: "done",
+      status: "complete",
       times: [...once, { done: true, finishedOn: "2026-01-10" }],
     });
     expect(again(once, false, "2026-01-10")).toEqual({
-      status: "started",
+      status: "current",
       times: [...once, { done: false, startedOn: "2026-01-10" }],
     });
   });
@@ -223,13 +237,15 @@ describe("episodesChanged", () => {
   const one = { "1": { "1": "a" } };
   it("leaves a title set to done or archived by hand as it is", () => {
     const times = [{ done: true }];
-    expect(episodesChanged({ status: "done", times }, one, seasons, "b").status).toBe("done");
-    const archived = episodesChanged({ status: "archived", times: [] }, one, seasons, "b");
-    expect(archived.status).toBe("archived");
+    expect(episodesChanged({ status: "complete", times }, one, seasons, "b").status).toBe(
+      "complete",
+    );
+    const archived = episodesChanged({ status: "archive", times: [] }, one, seasons, "b");
+    expect(archived.status).toBe("archive");
   });
   it("starts a planned title", () => {
-    expect(episodesChanged({ status: "planned", times: [] }, one, seasons, "b").status).toBe(
-      "started",
+    expect(episodesChanged({ status: "next", times: [] }, one, seasons, "b").status).toBe(
+      "current",
     );
   });
 });
@@ -250,19 +266,19 @@ describe("timesFromOld", () => {
   const run = { "1": { "1": "2024-01-01" } };
   it("gives the day and the rating to the last time", () => {
     expect(
-      timesFromOld({ status: "done", rating: 90, replayCount: 1, watchedOn: "2024-03-02" }),
+      timesFromOld({ status: "complete", rating: 90, replayCount: 1, watchedOn: "2024-03-02" }),
     ).toEqual([{ done: true }, { done: true, finishedOn: "2024-03-02", rating: 90 }]);
   });
   it("reads episodes in either old shape, the last run being the open one", () => {
-    expect(timesFromOld({ status: "started", watchedEpisodes: run })).toEqual([
+    expect(timesFromOld({ status: "current", watchedEpisodes: run })).toEqual([
       { done: false, episodes: run },
     ]);
-    expect(timesFromOld({ status: "started", watchedEpisodes: { runs: [run, {}] } })).toEqual([
+    expect(timesFromOld({ status: "current", watchedEpisodes: { runs: [run, {}] } })).toEqual([
       { done: true, episodes: run },
       { done: false, episodes: {} },
     ]);
   });
   it("has nothing for a title only planned", () => {
-    expect(timesFromOld({ status: "planned", watchedEpisodes: {} })).toEqual([]);
+    expect(timesFromOld({ status: "next", watchedEpisodes: {} })).toEqual([]);
   });
 });

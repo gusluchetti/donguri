@@ -1,8 +1,7 @@
 import { and, desc, eq, inArray, notExists, sql } from "drizzle-orm";
 import type { getDb } from "~/db";
 import { entries, userIdentities, users, works } from "~/db/schema";
-import { doneIn, genreFigures, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
-import { mediaTypeOf } from "~/features/works/works.view";
+import { doneIn, genreFigures, ratingCounts, typeCounts } from "~/features/entries/entries.stats";
 import { m } from "~/paraglide/messages";
 import { type SharedCard, shareNameFrom } from "./share";
 
@@ -89,8 +88,7 @@ export async function sharedCard(
       completedAt: entries.completedAt,
       times: entries.times,
       title: works.title,
-      kind: works.kind,
-      isAnime: works.isAnime,
+      type: works.type,
       genreIds: works.genres,
     })
     .from(entries)
@@ -103,15 +101,10 @@ export async function sharedCard(
     handle: await publicHandle(db, user.id),
     since: user.since,
     topGenre: genreFigures(rows)[0]?.name ?? null,
-    latest: rows.find((row) => row.status === "done" && row.completedAt)?.title ?? null,
+    latest: rows.find((row) => row.status === "complete" && row.completedAt)?.title ?? null,
     thisYear: doneIn(rows, year).length,
     year,
-    kinds: kindCounts(
-      rows.map((row) => ({
-        mediaType: mediaTypeOf(row.kind),
-        animationOrigin: row.isAnime ? "anime" : null,
-      })),
-    ),
+    types: typeCounts(rows),
     ratings: ratingCounts(rows),
   };
 }

@@ -10,15 +10,13 @@ import type { Agent } from "@atproto/api";
 import { eq, inArray } from "drizzle-orm";
 import { getDb } from "~/db";
 import { type Entry, entries, type Work, works } from "~/db/schema";
-import { mediaTypeOf } from "~/features/works/works.view";
+import type { EntryMark, EntryStatus } from "~/db/words";
 import {
-  type EntryStatus,
-  type EntryTag,
   isEntryStatus,
   markSynced,
   NOTE_MAX,
   parseEpisodes,
-  parseTags,
+  parseMarks,
   saveEntry,
   saveNote,
   workFor,
@@ -39,17 +37,17 @@ export const REVIEWS = "app.donguri.catalog.review";
 export interface EntryRecord {
   mediaRef: string;
   status: string;
-  tags?: unknown;
+  marks?: unknown;
   rating?: number;
   isFavorite?: boolean;
   times?: unknown;
   episodeProgress?: number;
   title?: string;
-  mediaType?: string;
-  animationOrigin?: string;
+  kind?: string;
+  type?: string;
   createdAt: string;
   updatedAt?: string;
-  /** When the entry first became done. Records written before 2026-12-16 do not have it. */
+  /** When the entry first became complete. Records written before 2026-12-16 do not have it. */
   completedAt?: string;
   [other: string]: unknown;
 }
@@ -65,27 +63,38 @@ export interface TimeRecord {
 
 /** The fields `times` replaced on 2026-12-22. Still read, and gone once the record is written. */
 const OLD_TIME_FIELDS = ["replayCount", "watchedAt", "watchedEpisodes"] as const;
+/** The same day's change of words: `marks`, and `kind` with `type`, took the place of these. */
+const OLD_WORD_FIELDS = ["tags", "mediaType", "animationOrigin"] as const;
 
-/**
- * Status names from before the four statuses, and v1's before those. A record keeps its old
- * name until its entry is next written, so they are still read.
- */
-const LEGACY_STATUS: Record<string, EntryStatus> = {
-  plan_to_watch: "planned",
-  watching: "started",
-  in_progress: "started",
-  paused: "started",
-  on_hold: "started",
-  completed: "done",
-  mastered: "done",
-  dropped: "archived",
+/** The status names of 2026-12-22 and before. A record keeps its own until it is next written. */
+const OLD_STATUS: Record<string, EntryStatus> = {
+  planned: "next",
+  started: "current",
+  done: "complete",
+  archived: "archive",
 };
+/** Those from before the four statuses, and v1's before those. */
+const LEGACY_STATUS: Record<string, EntryStatus> = {
+  plan_to_watch: "next",
+  watching: "current",
+  in_progress: "current",
+  paused: "current",
+  on_hold: "current",
+  completed: "complete",
+  mastered: "complete",
+  dropped: "archive",
+};
+const statusOf = ({ status }: EntryRecord) => LEGACY_STATUS[status] ?? OLD_STATUS[status] ?? status;
 
-/** What an old status name said beyond the status itself: see migration 0036. */
-function legacyTags(record: EntryRecord): EntryTag[] {
-  if (record.status === "mastered") return ["finished", "mastered"];
-  if (record.status === "completed" && record.mediaType === "game") return ["finished"];
-  return [];
+const OLD_MARK: Record<string, EntryMark> = { finished: "story", mastered: "100%" };
+
+/** The marks in a record: today's, those it called tags, or what a legacy status said as well. */
+function marksOf(record: EntryRecord): EntryMark[] {
+  if (record.status === "mastered") return ["story", "100%"];
+  if (record.status === "completed" && record.mediaType === "game") return ["story"];
+  if (record.status in LEGACY_STATUS) return [];
+  if (record.marks !== undefined || !Array.isArray(record.tags)) return parseMarks(record.marks);
+  return parseMarks(record.tags.map((tag) => OLD_MARK[tag]));
 }
 
 function timeRecord({ episodes, ...time }: Time): TimeRecord {
@@ -138,7 +147,7 @@ function timesOf(record: EntryRecord): Time[] {
   const { replayCount, watchedAt, watchedEpisodes } = record;
   const runs = (watchedEpisodes as { runs?: unknown } | undefined)?.runs;
   const old: OldTimes = {
-    status: LEGACY_STATUS[record.status] ?? record.status,
+    status: statusOf(record),
     rating: ratingOf(record.rating),
     replayCount:
       typeof replayCount === "number"
@@ -166,12 +175,12 @@ export function toRecord(entry: Entry, work: Work | null, previous?: EntryRecord
     $type: COLLECTION,
     mediaRef: entry.wikidataId,
     status: entry.status,
-    tags: entry.tags,
+    marks: entry.marks,
     isFavorite: entry.isFavorite,
     createdAt: previous?.createdAt ?? entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
   };
-  if (entry.tags.length === 0) delete record.tags;
+  if (entry.marks.length === 0) delete record.marks;
   if (entry.rating === null) delete record.rating;
   else record.rating = entry.rating;
   const known = previous ? timesOf(previous) : [];
@@ -180,27 +189,27 @@ export function toRecord(entry: Entry, work: Work | null, previous?: EntryRecord
       timeRecord({ ...time, episodes: time.episodes ?? known[i]?.episodes }),
     );
   } else delete record.times;
-  for (const field of OLD_TIME_FIELDS) delete record[field];
   if (entry.episodeProgress !== null) record.episodeProgress = entry.episodeProgress;
   if (entry.completedAt === null) delete record.completedAt;
   else record.completedAt = entry.completedAt.toISOString();
   if (work) {
     record.title = work.title;
-    record.mediaType = mediaTypeOf(work.kind);
-    if (work.isAnime) record.animationOrigin = "anime";
+    record.kind = work.kind;
+    record.type = work.type;
   }
+  for (const field of [...OLD_TIME_FIELDS, ...OLD_WORD_FIELDS]) delete record[field];
   return record;
 }
 
 /** A PDS record as entry input, or null when it is not something this app can store. */
 export function fromRecord(record: EntryRecord) {
-  const status = LEGACY_STATUS[record.status] ?? record.status;
+  const status = statusOf(record);
   if (typeof record.mediaRef !== "string" || !/^Q\d+$/.test(record.mediaRef)) return null;
   if (!isEntryStatus(status)) return null;
   return {
     wikidataId: record.mediaRef,
     status,
-    tags: record.status in LEGACY_STATUS ? legacyTags(record) : parseTags(record.tags),
+    marks: marksOf(record),
     rating: ratingOf(record.rating) ?? null,
     isFavorite: record.isFavorite === true,
     times: timesOf(record),
@@ -213,26 +222,31 @@ export function fromRecord(record: EntryRecord) {
 
 /**
  * The moments a record carries that are not its last change: when the entry was added and when
- * it first became done. Read when a record is pulled, so an entry that comes back from the PDS
+ * it first became complete. Read when a record is pulled, so an entry that comes back from the PDS
  * (a new device, an account made again) keeps them. Anything that is not a moment is left out; a
- * record of today's shape with no `completedAt` was done on a day nobody knows.
+ * record that lists its times and has no `completedAt` was completed on a day nobody knows.
  */
 export function recordDates(record: EntryRecord): { createdAt?: Date; completedAt?: Date | null } {
   const moment = (value: unknown) => {
     const date = typeof value === "string" ? new Date(value) : null;
     return date && !Number.isNaN(date.getTime()) ? date : undefined;
   };
-  const unknown = record.completedAt === undefined && !isOldShape(record) ? null : undefined;
+  const unknown = record.completedAt === undefined && !hasOldTimes(record) ? null : undefined;
   return {
     createdAt: moment(record.createdAt),
     completedAt: moment(record.completedAt) ?? unknown,
   };
 }
 
-/** A record in an older shape: a status name from before the four, or no list of times. */
-export function isOldShape(record: EntryRecord): boolean {
-  return record.status in LEGACY_STATUS || OLD_TIME_FIELDS.some((field) => field in record);
-}
+/** From before a record listed its times: a legacy status name, or the fields they replaced. */
+const hasOldTimes = (record: EntryRecord): boolean =>
+  record.status in LEGACY_STATUS || OLD_TIME_FIELDS.some((field) => field in record);
+
+/** A record in an older shape or with older words. */
+export const isOldShape = (record: EntryRecord): boolean =>
+  hasOldTimes(record) ||
+  record.status in OLD_STATUS ||
+  OLD_WORD_FIELDS.some((field) => field in record);
 
 /** When a record last changed, according to itself. */
 export function recordTime(record: EntryRecord): Date {
@@ -504,7 +518,7 @@ export interface ReviewRecord {
   spoilers: boolean;
   rating?: number;
   title?: string;
-  mediaType?: string;
+  type?: string;
   createdAt: string;
   updatedAt?: string;
   [other: string]: unknown;
@@ -524,8 +538,9 @@ export function toReview(entry: Entry, work: Work | null, previous?: ReviewRecor
   else record.rating = entry.rating;
   if (work) {
     record.title = work.title;
-    record.mediaType = mediaTypeOf(work.kind);
+    record.type = work.type;
   }
+  delete record.mediaType;
   return record;
 }
 

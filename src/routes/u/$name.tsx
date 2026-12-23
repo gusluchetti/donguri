@@ -4,7 +4,7 @@ import { PageScroll } from "~/components/PageScroll";
 import { RatingChart } from "~/features/entries/components/RatingChart";
 import { sharedCardOptions } from "~/features/profile/profile.queries";
 import { cardName, sharePath, sharePicturePath } from "~/features/profile/share";
-import { KindBars } from "~/features/works/components/KindWord";
+import { TypeBars } from "~/features/works/components/TypeWord";
 import { ogTags, pageTitle } from "~/lib/og";
 import { m } from "~/paraglide/messages";
 
@@ -22,8 +22,8 @@ export const Route = createFileRoute("/u/$name")({
     const title = pageTitle(cardName(card));
     const description = [
       card.topGenre && m.top_genre_is({ genre: card.topGenre }),
-      card.latest && m.latest_done_is({ title: card.latest }),
-      m.done_in_is({ year: String(card.year), n: card.thisYear }),
+      card.latest && m.latest_complete_is({ title: card.latest }),
+      m.complete_in_is({ year: String(card.year), n: card.thisYear }),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -49,8 +49,8 @@ function SharedCardPage() {
   const { auth } = Route.useRouteContext();
   const lines = [
     [m.top_genre(), card.topGenre ?? "–"],
-    [m.latest_done(), card.latest ?? "–"],
-    [m.done_in_year({ year: String(card.year) }), card.thisYear],
+    [m.latest_complete(), card.latest ?? "–"],
+    [m.complete_in_year({ year: String(card.year) }), card.thisYear],
   ] as const;
   const rated = card.ratings.some((count) => count > 0);
 
@@ -76,8 +76,8 @@ function SharedCardPage() {
         </dl>
         <div className="mt-6 grid gap-6 sm:grid-cols-2">
           <section>
-            <h2 className="sh">{m.by_kind()}</h2>
-            <KindBars counts={card.kinds} />
+            <h2 className="sh">{m.by_type()}</h2>
+            <TypeBars counts={card.types} />
           </section>
           {rated && (
             <section>

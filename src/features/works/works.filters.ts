@@ -5,20 +5,20 @@
  */
 
 import * as z from "zod/mini";
-import { STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
+import { type EntryStatus, WORK_TYPES, type WorkType } from "~/db/words";
+import { STATUS_ORDER } from "~/features/entries/entries.tracking";
 import { m } from "~/paraglide/messages";
-import { FILTER_TYPES, type FilterType } from "./works.view";
 
 /** From one number to another, both counted in; an open end is null. */
 export type Span = [from: number | null, to: number | null];
 
 export interface Filters {
-  type?: FilterType;
+  type?: WorkType;
   /** Slugs: a title has to have every one. */
   genres: string[];
   years: Span | null;
   ratings: Span | null;
-  status?: StatusValue;
+  status?: EntryStatus;
 }
 
 /** "horror.drama" */
@@ -28,24 +28,24 @@ const SPAN = /^(\d{0,4})(-?)(\d{0,4})$/;
 
 /** The part of a page's address that holds the filters. Anything unreadable is no filter. */
 export const filterSearch = {
-  type: z.catch(z.optional(z.enum(FILTER_TYPES)), undefined),
+  type: z.catch(z.optional(z.enum(WORK_TYPES)), undefined),
   genre: z.catch(z.optional(z.string().check(z.regex(GENRES))), undefined),
   year: z.catch(z.optional(z.union([z.string().check(z.regex(SPAN)), z.int()])), undefined),
   rating: z.catch(z.optional(z.union([z.string().check(z.regex(SPAN)), z.int()])), undefined),
   status: z.catch(z.optional(z.enum(STATUS_ORDER)), undefined),
 };
 export interface FilterSearch {
-  type?: FilterType;
+  type?: WorkType;
   genre?: string;
   year?: string | number;
   rating?: string | number;
-  status?: StatusValue;
+  status?: EntryStatus;
 }
 
 /** The same as `listWorks` takes it. */
 const span = z.nullable(z.tuple([z.nullable(z.int()), z.nullable(z.int())]));
 export const filtersSchema = z.object({
-  type: z.optional(z.enum(FILTER_TYPES)),
+  type: z.optional(z.enum(WORK_TYPES)),
   genres: z.array(z.string()).check(z.maxLength(10)),
   years: span,
   ratings: span,

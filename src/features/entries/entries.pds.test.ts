@@ -17,8 +17,7 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   id: "01",
   userId: "u",
   wikidataId: "Q47703",
-  status: "done",
-  tags: [],
+  status: "complete",
   marks: [],
   rating: 90,
   isFavorite: true,
@@ -38,7 +37,7 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
 });
 const remote = (over: Partial<EntryRecord> = {}): EntryRecord => ({
   mediaRef: "Q47703",
-  status: "done",
+  status: "complete",
   createdAt: "2024-03-01T10:00:00.000Z",
   updatedAt: "2024-03-02T20:00:00.000Z",
   ...over,
@@ -74,18 +73,19 @@ describe("syncAction", () => {
 });
 
 describe("toRecord", () => {
-  const work = { title: "The Godfather", kind: "movie", isAnime: false } as Work;
+  const work = { title: "The Godfather", kind: "movie", type: "movie" } as Work;
 
   it("writes the entry and a snapshot of the title", () => {
     expect(toRecord(entry(), work)).toMatchObject({
       $type: "app.donguri.catalog.entry",
       mediaRef: "Q47703",
-      status: "done",
+      status: "complete",
       rating: 90,
       isFavorite: true,
       times: [{ done: true }, { done: true, finishedOn: "2024-03-02", rating: 90 }],
       title: "The Godfather",
-      mediaType: "movie",
+      kind: "movie",
+      type: "movie",
       createdAt: "2024-03-01T10:00:00.000Z",
       updatedAt: "2024-03-02T20:00:00.000Z",
     });
@@ -135,17 +135,19 @@ describe("toRecord", () => {
     expect(JSON.stringify(toRecord(noted, work))).not.toContain("For my eyes");
   });
 
-  it("writes tags only when the entry has some", () => {
-    expect(toRecord(entry(), work)).not.toHaveProperty("tags");
-    expect(toRecord(entry({ tags: ["finished", "mastered"] }), work).tags).toEqual([
-      "finished",
-      "mastered",
-    ]);
+  it("writes marks only when the entry has some", () => {
+    expect(toRecord(entry(), work)).not.toHaveProperty("marks");
+    expect(toRecord(entry({ marks: ["story", "100%"] }), work).marks).toEqual(["story", "100%"]);
   });
 
-  it("names a series the way v1 records did", () => {
-    const series = { title: "Breaking Bad", kind: "tv", isAnime: false } as Work;
-    expect(toRecord(entry(), series).mediaType).toBe("tv_series");
+  it("says how a title is tracked and what it is, and drops the words those replaced", () => {
+    const film = { title: "Spirited Away", kind: "movie", type: "anime" } as Work;
+    const previous = remote({ mediaType: "movie", animationOrigin: "anime", tags: ["finished"] });
+    const record = toRecord(entry(), film, previous);
+    expect(record).toMatchObject({ kind: "movie", type: "anime" });
+    for (const gone of ["mediaType", "animationOrigin", "tags"]) {
+      expect(record).not.toHaveProperty(gone);
+    }
   });
 });
 
@@ -153,8 +155,8 @@ describe("fromRecord", () => {
   it("reads a record, mapping v1's old status names", () => {
     expect(fromRecord(remote({ status: "watching", rating: 80, isFavorite: true }))).toEqual({
       wikidataId: "Q47703",
-      status: "started",
-      tags: [],
+      status: "current",
+      marks: [],
       rating: 80,
       isFavorite: true,
       times: [{ done: false, rating: 80 }],
@@ -165,24 +167,42 @@ describe("fromRecord", () => {
   it("reads every status name from before the four statuses", () => {
     const read = (status: string, mediaType?: string) => {
       const entry = fromRecord(remote({ status, mediaType }));
-      return [entry?.status, entry?.tags];
+      return [entry?.status, entry?.marks];
     };
-    expect(read("plan_to_watch")).toEqual(["planned", []]);
-    expect(read("in_progress")).toEqual(["started", []]);
-    expect(read("on_hold")).toEqual(["started", []]);
-    expect(read("paused")).toEqual(["started", []]);
-    expect(read("dropped")).toEqual(["archived", []]);
-    expect(read("completed", "movie")).toEqual(["done", []]);
-    expect(read("completed", "game")).toEqual(["done", ["finished"]]);
-    expect(read("mastered", "game")).toEqual(["done", ["finished", "mastered"]]);
+    expect(read("plan_to_watch")).toEqual(["next", []]);
+    expect(read("in_progress")).toEqual(["current", []]);
+    expect(read("on_hold")).toEqual(["current", []]);
+    expect(read("paused")).toEqual(["current", []]);
+    expect(read("dropped")).toEqual(["archive", []]);
+    expect(read("completed", "movie")).toEqual(["complete", []]);
+    expect(read("completed", "game")).toEqual(["complete", ["story"]]);
+    expect(read("mastered", "game")).toEqual(["complete", ["story", "100%"]]);
   });
 
-  it("reads the tags it knows from a record with today's names", () => {
-    expect(fromRecord(remote({ tags: ["mastered", "speedrun", "finished"] }))?.tags).toEqual([
-      "finished",
-      "mastered",
+  it("reads the words of 2026-12-22 and before as today's", () => {
+    const read = (status: string, tags?: unknown) => {
+      const entry = fromRecord(remote({ status, tags, times: [] }));
+      return [entry?.status, entry?.marks];
+    };
+    expect(read("planned")).toEqual(["next", []]);
+    expect(read("started")).toEqual(["current", []]);
+    expect(read("done", ["mastered", "speedrun", "finished"])).toEqual([
+      "complete",
+      ["story", "100%"],
     ]);
-    expect(fromRecord(remote({ tags: "finished" }))?.tags).toEqual([]);
+    expect(read("archived", "finished")).toEqual(["archive", []]);
+    // Its times were already listed: no completion moment still means the day is not known.
+    const undated = remote({ status: "done", times: [{ done: true }] });
+    expect(isOldShape(undated)).toBe(true);
+    expect(recordDates(undated).completedAt).toBeNull();
+  });
+
+  it("reads the marks it knows from a record with today's names", () => {
+    expect(fromRecord(remote({ marks: ["100%", "speedrun", "story"] }))?.marks).toEqual([
+      "story",
+      "100%",
+    ]);
+    expect(fromRecord(remote({ marks: "story" }))?.marks).toEqual([]);
   });
 
   it("reads back what it wrote", () => {
@@ -273,7 +293,7 @@ describe("deleteAllRecords", () => {
 describe("the moments a record carries", () => {
   it("writes when an entry first became done, and leaves it out of one that is not", () => {
     expect(toRecord(entry(), null).completedAt).toBe("2024-03-02T20:00:00.000Z");
-    const planned = entry({ status: "planned", completedAt: null });
+    const planned = entry({ status: "next", completedAt: null });
     // Not done any more: what an earlier write left in the record goes too.
     expect(
       toRecord(planned, null, { ...toRecord(entry(), null), completedAt: "2024-03-02T20:00:00Z" }),
@@ -285,7 +305,7 @@ describe("the moments a record carries", () => {
       createdAt: at("2024-03-01T10:00:00Z"),
       completedAt: at("2024-03-02T20:00:00Z"),
     });
-    const odd = { mediaRef: "Q1", status: "done", createdAt: "last week", completedAt: 5 };
+    const odd = { mediaRef: "Q1", status: "complete", createdAt: "last week", completedAt: 5 };
     expect(recordDates(odd as unknown as EntryRecord)).toEqual({
       createdAt: undefined,
       completedAt: undefined,

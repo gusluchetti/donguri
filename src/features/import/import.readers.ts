@@ -1,5 +1,6 @@
 /** One reader per service: what its file says, as `ImportRow`s. */
-import type { StatusValue, WatchedEpisodes } from "~/features/entries/entries.tracking";
+import type { EntryStatus } from "~/db/words";
+import type { WatchedEpisodes } from "~/features/entries/entries.tracking";
 import type { ImportRow } from "./import";
 import { plainText, readCsv } from "./import.formats";
 
@@ -21,14 +22,14 @@ const outOfFive = outOf(5);
 
 // ── MyAnimeList ─────────────────────────────────────────────────────────────
 
-const MAL_STATUS: Record<string, StatusValue> = {
-  Watching: "started",
-  Reading: "started",
-  Completed: "done",
-  "On-Hold": "started",
-  Dropped: "archived",
-  "Plan to Watch": "planned",
-  "Plan to Read": "planned",
+const MAL_STATUS: Record<string, EntryStatus> = {
+  Watching: "current",
+  Reading: "current",
+  Completed: "complete",
+  "On-Hold": "current",
+  Dropped: "archive",
+  "Plan to Watch": "next",
+  "Plan to Read": "next",
 };
 
 export function readMyAnimeList(xml: string): ImportRow[] {
@@ -43,7 +44,7 @@ export function readMyAnimeList(xml: string): ImportRow[] {
     const isAnime = list === "anime";
     const id = isAnime ? field.series_animedb_id : field.manga_mangadb_id;
     if (!status || !id) return [];
-    const done = status === "done";
+    const done = status === "complete";
     const rating = outOfTen(field.my_score);
     const again = done ? whole(isAnime ? field.my_times_watched : field.my_times_read) : 0;
     return {
@@ -58,7 +59,7 @@ export function readMyAnimeList(xml: string): ImportRow[] {
       status,
       rating,
       times:
-        status === "planned"
+        status === "next"
           ? []
           : [
               ...Array.from({ length: again }, () => ({ done: true })),
@@ -103,7 +104,7 @@ export function readImdb(csv: string): ImportRow[] {
       year: whole(row.Year) || null,
       kinds,
       ids: [{ source: "imdb", value: row.Const }],
-      status: rating === null ? "planned" : "done",
+      status: rating === null ? "next" : "complete",
       rating,
       times: rating === null ? [] : [{ done: true, rating }],
     };
@@ -155,7 +156,7 @@ function traktRow(item: TraktItem): { key: string; row: ImportRow } | null {
       year: title.year ?? null,
       kinds: [isMovie ? "movie" : "tv"],
       ids,
-      status: "planned",
+      status: "next",
       rating: null,
       times: [],
     },
@@ -177,12 +178,12 @@ function markFirst(marked: WatchedEpisodes, season: number, episode: number, on 
 function addWatched({ row, days, episodes }: TraktSeen, item: TraktItem): void {
   const on = day(item.watched_at ?? item.last_watched_at);
   if (item.movie) {
-    row.status = "done";
+    row.status = "complete";
     // A film is listed twice: each play, and once more with its latest day.
     if (on) days.add(on);
     return;
   }
-  row.status = "started";
+  row.status = "current";
   if (item.episode?.number !== undefined) {
     markFirst(episodes, item.episode.season ?? 1, item.episode.number, on);
     return;
@@ -227,8 +228,8 @@ export function readTrakt(files: Map<string, string>): ImportRow[] {
   }
 
   return [...seen.values()].map(({ row, days, episodes }) => {
-    if (row.status === "planned" && row.rating !== null) row.status = "done";
-    if (row.status === "planned") return row;
+    if (row.status === "next" && row.rating !== null) row.status = "complete";
+    if (row.status === "next") return row;
     if (Object.keys(episodes).length) return { ...row, episodes };
     const times = [...days].sort().map((finishedOn) => ({ done: true, finishedOn }));
     return { ...row, times: times.length ? times : [{ done: true }] };
@@ -266,7 +267,7 @@ export function readOpml(xml: string): ImportRow[] {
       year: null,
       kinds: ["podcast" as const],
       ids: feedAddresses(field.xmlurl).map((value) => ({ source: "feed", value })),
-      status: "started" as const,
+      status: "current" as const,
       rating: null,
       times: [],
     };
@@ -290,7 +291,7 @@ export function readLetterboxd(files: Map<string, string>): ImportRow[] {
         year: whole(line.Year) || null,
         kinds: ["movie", "tv"],
         ids: [],
-        status: "planned",
+        status: "next",
         rating: null,
         times: [],
       };
@@ -299,9 +300,9 @@ export function readLetterboxd(files: Map<string, string>): ImportRow[] {
     });
   };
   list("watchlist.csv");
-  for (const { film } of list("watched.csv")) film.status = "done";
+  for (const { film } of list("watched.csv")) film.status = "complete";
   for (const { line, film } of list("diary.csv")) {
-    film.status = "done";
+    film.status = "complete";
     film.times.push({
       done: true,
       finishedOn: day(line["Watched Date"]),
@@ -309,16 +310,16 @@ export function readLetterboxd(files: Map<string, string>): ImportRow[] {
     });
   }
   for (const { line, film } of list("reviews.csv")) {
-    film.status = "done";
+    film.status = "complete";
     film.note = line.Review || film.note;
   }
   for (const { line, film } of list("ratings.csv")) {
-    film.status = "done";
+    film.status = "complete";
     film.rating = outOfFive(line.Rating);
   }
   for (const { film } of list("likes/films.csv")) film.isFavorite = true;
   return [...films.values()].map((film) => {
-    if (film.status === "planned") return film;
+    if (film.status === "next") return film;
     const times = film.times.length ? film.times : [{ done: true }];
     times.sort((a, b) => (a.finishedOn ?? "").localeCompare(b.finishedOn ?? ""));
     // The film's own rating is the one it has now, whatever a viewing was given.
@@ -331,13 +332,13 @@ export function readLetterboxd(files: Map<string, string>): ImportRow[] {
 
 /** Times read: as many as are counted, the last ones with the days that are known. */
 function timesRead(
-  status: StatusValue,
+  status: EntryStatus,
   count: number,
   dated: { startedOn?: string; finishedOn?: string }[],
   rating: number | null,
 ): ImportRow["times"] {
-  if (status === "planned") return [];
-  if (status !== "done") return [{ done: false, startedOn: dated.at(-1)?.startedOn }];
+  if (status === "next") return [];
+  if (status !== "complete") return [{ done: false, startedOn: dated.at(-1)?.startedOn }];
   const undated = Math.min(99, Math.max(count, 1)) - dated.length;
   const times: ImportRow["times"] = [
     ...Array.from({ length: Math.max(0, undated) }, () => ({ done: true })),
@@ -355,10 +356,10 @@ const isbns = (...values: (string | undefined)[]) =>
     return /^(\d{13}|\d{9}[\dX])$/.test(isbn) ? { source: "isbn", value: isbn } : [];
   });
 
-const GOODREADS_STATUS: Record<string, StatusValue> = {
-  read: "done",
-  "currently-reading": "started",
-  "to-read": "planned",
+const GOODREADS_STATUS: Record<string, EntryStatus> = {
+  read: "complete",
+  "currently-reading": "current",
+  "to-read": "next",
 };
 
 /**
@@ -372,7 +373,7 @@ export function readGoodreads(csv: string): ImportRow[] {
     // A shelf somebody made themself: most often the one for books they gave up on.
     const status =
       GOODREADS_STATUS[row["Exclusive Shelf"]] ??
-      (/dnf|finish|abandon|gave|quit/i.test(row["Exclusive Shelf"]) ? "archived" : "planned");
+      (/dnf|finish|abandon|gave|quit/i.test(row["Exclusive Shelf"]) ? "archive" : "next");
     const review = [row["My Review"], row["Private Notes"]].filter(Boolean).join("\n\n");
     return {
       // "Dune (Dune, #1)": the series is not in the name.
@@ -395,12 +396,12 @@ export function readGoodreads(csv: string): ImportRow[] {
   });
 }
 
-const STORYGRAPH_STATUS: Record<string, StatusValue> = {
-  read: "done",
-  "currently-reading": "started",
-  paused: "started",
-  "to-read": "planned",
-  "did-not-finish": "archived",
+const STORYGRAPH_STATUS: Record<string, EntryStatus> = {
+  read: "complete",
+  "currently-reading": "current",
+  paused: "current",
+  "to-read": "next",
+  "did-not-finish": "archive",
 };
 
 /** "2022/05/01-2022/05/10": a reading's two days, or one of them on its side of the dash. */
@@ -414,7 +415,7 @@ function readingDays(text: string): { startedOn?: string; finishedOn?: string } 
 export function readStoryGraph(csv: string): ImportRow[] {
   return readCsv(csv).map((row) => {
     const rating = outOfFive(row["Star Rating"]);
-    const status = STORYGRAPH_STATUS[row["Read Status"]] ?? "planned";
+    const status = STORYGRAPH_STATUS[row["Read Status"]] ?? "next";
     const readings = (row["Dates Read"] || row["Last Date Read"])
       .split(",")
       .filter((text) => text.trim())
@@ -443,7 +444,7 @@ interface SpotifyLibrary {
 
 /**
  * The albums and shows saved there. Saving an album does not say it was heard: the page asks
- * once, for all of them, and "done" here is only what it starts from.
+ * once, for all of them, and "complete" here is only what it starts from.
  */
 export function readSpotify(json: string): ImportRow[] {
   const { albums = [], shows = [] }: SpotifyLibrary = JSON.parse(json);
@@ -456,7 +457,7 @@ export function readSpotify(json: string): ImportRow[] {
         year: null,
         kinds: ["album"],
         ids: [{ source: "spotify_album", value: idOf(uri) }],
-        status: "done",
+        status: "complete",
         rating: null,
         times: [{ done: true }],
       }),
@@ -468,7 +469,7 @@ export function readSpotify(json: string): ImportRow[] {
         year: null,
         kinds: ["podcast"],
         ids: [{ source: "spotify_show", value: idOf(uri) }],
-        status: "started",
+        status: "current",
         rating: null,
         times: [],
       }),

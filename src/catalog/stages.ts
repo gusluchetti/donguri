@@ -154,7 +154,7 @@ export async function classifyStage(options: StageOptions): Promise<Counts> {
     if (result.ok) {
       accepted++;
       const item = result.item;
-      const key = isWork(item) && item.subkind ? `${item.kind}/${item.subkind}` : item.kind;
+      const key = isWork(item) && item.format ? `${item.kind}/${item.format}` : item.kind;
       byKind[key] = (byKind[key] ?? 0) + 1;
       if (isWork(item)) {
         for (const qid of item.unresolved) unresolved[qid] = (unresolved[qid] ?? 0) + 1;

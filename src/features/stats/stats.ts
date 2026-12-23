@@ -7,12 +7,11 @@ import {
   doneIn,
   episodesIn,
   genreFigures,
-  kindCounts,
   monthFigures,
   ratingCounts,
+  typeCounts,
   yearsDone,
 } from "~/features/entries/entries.stats";
-import { displayMediaType } from "~/features/works/works.format";
 
 const figuresOf = (entries: readonly CatalogEntry[], today: string) => ({
   titles: entries.length,
@@ -29,9 +28,7 @@ export function statsOf(
   days: readonly ActiveDay[],
   today: string,
 ) {
-  const types = Map.groupBy(entries, (entry) =>
-    displayMediaType(entry.mediaType ?? "", entry.animationOrigin),
-  );
+  const types = Map.groupBy(entries, (entry) => entry.type);
   return {
     today,
     days,
@@ -88,7 +85,7 @@ function reviewOf(
     ),
     episodes: episodesIn(entries, year),
     average: averageRating(done),
-    kinds: kindCounts(done),
+    types: typeCounts(done),
     genres: genreFigures(done),
     streak: streakOf(active, today).longest,
     best: done

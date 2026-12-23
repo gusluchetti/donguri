@@ -57,14 +57,14 @@ const catalog = (): Classified[] => [
   }),
   game(DLC, {
     title: "First: Extra Map",
-    subkind: "dlc",
+    format: "dlc",
     releaseDate: "2002-01-01",
     collections: [{ id: SERIES, ordinal: null }],
     relations: [{ type: "expansion_of", to: GAME }],
   }),
   game(EXPANSION, {
     title: "First: Second Act",
-    subkind: "expansion",
+    format: "expansion",
     releaseDate: "2003-01-01",
     relations: [{ type: "expansion_of", to: GAME }],
   }),

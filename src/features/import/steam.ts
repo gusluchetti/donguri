@@ -80,14 +80,14 @@ async function lastDays(steamid: string, games: readonly Game[]): Promise<Map<nu
   return days;
 }
 
-/** Playing a game does not say it was finished: one played is started, any other planned. */
+/** Playing a game does not say it was finished: one played is current, any other next. */
 export const gameRow = (game: Game, lastOn?: string) =>
   ({
     title: game.name,
     year: null,
     kinds: ["game"],
     ids: [{ source: "steam", value: String(game.appid) }],
-    status: game.playtime_forever > 0 ? "started" : "planned",
+    status: game.playtime_forever > 0 ? "current" : "next",
     rating: null,
     times: game.playtime_forever > 0 ? [{ done: false }] : [],
     minutesPlayed: game.playtime_forever || undefined,

@@ -2,18 +2,16 @@
 
 import type { Time } from "~/features/entries/entries.tracking";
 import { genreRows } from "~/features/works/genre-words";
-import { displayMediaType } from "~/features/works/works.format";
 
-type Kinded = { mediaType: string | null; animationOrigin: string | null };
+type Typed = { type: string | null };
 type Rated = { rating: number | null };
 type Finished = { times: readonly Time[]; completedAt: Date | string | null };
 
-/** How many entries there are of each kind, by media type ("movie", "tv_series", "anime", "game"). */
-export function kindCounts(entries: readonly Kinded[]): Record<string, number> {
+/** How many entries there are of each type ("movie", "tv", "anime", "game"). */
+export function typeCounts(entries: readonly Typed[]): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const entry of entries) {
-    if (!entry.mediaType) continue;
-    const type = displayMediaType(entry.mediaType, entry.animationOrigin);
+  for (const { type } of entries) {
+    if (!type) continue;
     counts[type] = (counts[type] ?? 0) + 1;
   }
   return counts;
@@ -46,13 +44,15 @@ export function averageRating(entries: readonly Rated[]): number | null {
 const isoDay = (at: Date | string) => new Date(at).toISOString().slice(0, 10);
 
 /**
- * The days a title was finished on, each time through. A title done with no day given counts on
- * the day it was marked done (in UTC, so the server and the browser count alike); one that was
+ * The days a title was finished on, each time through. A title completed with no day given counts on
+ * the day it was marked complete (in UTC, so the server and the browser count alike); one that was
  * imported without a day has neither, and counts on none.
  */
 export function finishDays({ times, completedAt }: Finished): string[] {
   const days = times.flatMap((time) => (time.done && time.finishedOn ? [time.finishedOn] : []));
-  return days.length || !completedAt ? days : [isoDay(completedAt)];
+  return days.length || !completedAt || !times.some((time) => time.done)
+    ? days
+    : [isoDay(completedAt)];
 }
 
 /** The entries finished in a year, whichever time through it was. */
@@ -128,16 +128,15 @@ export function monthFigures(
 }
 
 /**
- * How many days a title of each kind takes, from its first day to its last, both counted. Only
- * times through with both days known; the kind with the most of them comes first.
+ * How many days a title of each type takes, from its first day to its last, both counted. Only
+ * times through with both days known; the type with the most of them comes first.
  */
 export function daysToFinish(
-  entries: readonly (Finished & Kinded)[],
+  entries: readonly (Finished & Typed)[],
 ): { type: string; average: number; count: number }[] {
   const byType = new Map<string, number[]>();
-  for (const { times, mediaType, animationOrigin } of entries) {
-    if (!mediaType) continue;
-    const type = displayMediaType(mediaType, animationOrigin);
+  for (const { times, type } of entries) {
+    if (!type) continue;
     for (const { done, startedOn, finishedOn } of times) {
       if (!done || !startedOn || !finishedOn || finishedOn < startedOn) continue;
       const days = (Date.parse(finishedOn) - Date.parse(startedOn)) / 86_400_000 + 1;

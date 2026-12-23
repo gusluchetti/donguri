@@ -41,7 +41,7 @@ describe("load stage", () => {
     const [row] = await db.select().from(works).where(eq(works.wikidataId, "Q155653"));
     expect(row).toMatchObject({
       kind: "movie",
-      isAnime: true,
+      type: "anime",
       title: "Spirited Away",
       releaseDate: "2001-07-20",
       releasePrecision: "day",
@@ -70,22 +70,22 @@ describe("load stage", () => {
     expect(ids).toEqual([]);
   });
 
-  it("keeps a work's kind beside its score, where one kind's lists read it", async () => {
+  it("keeps a work's type beside its score, where one type's lists read it", async () => {
     const db = getDb();
     const id = "Q999000003";
     const film = { ...fixture("Q25188"), wikidataId: id };
     try {
       await loadWorks([film]);
-      await loadWorks([{ ...film, kind: "tv" as const, isAnime: true }]);
+      await loadWorks([{ ...film, kind: "tv" as const, type: "anime" }]);
       const [row] = await db
-        .select({ kind: workPopularity.kind, isAnime: workPopularity.isAnime })
+        .select({ type: workPopularity.type })
         .from(workPopularity)
         .innerJoin(works, eq(works.id, workPopularity.workId))
         .where(eq(works.wikidataId, id));
-      expect(row).toEqual({ kind: "tv", isAnime: true });
-      const listed = await listWorkRows({ anime: true }, { limit: 1000 });
+      expect(row).toEqual({ type: "anime" });
+      const listed = await listWorkRows({ type: "anime" }, { limit: 1000 });
       expect(listed.items.map((work) => work.wikidataId)).toContain(id);
-      expect(listed.items.every((work) => work.isAnime)).toBe(true);
+      expect(listed.items.every((work) => work.type === "anime")).toBe(true);
     } finally {
       await db.delete(works).where(eq(works.wikidataId, id));
     }
@@ -162,15 +162,15 @@ describe("merges", () => {
     bob = await make("bob");
     await db.delete(works).where(inArray(works.wikidataId, [OLD, NEW]));
     await db.insert(works).values([
-      { wikidataId: OLD, kind: "movie", title: "Duplicate" },
-      { wikidataId: NEW, kind: "movie", title: "Survivor" },
+      { wikidataId: OLD, kind: "movie", type: "movie", title: "Duplicate" },
+      { wikidataId: NEW, kind: "movie", type: "movie", title: "Survivor" },
     ]);
     await db.insert(entries).values([
-      { userId: ann, wikidataId: OLD, status: "done", rating: 80 },
+      { userId: ann, wikidataId: OLD, status: "complete", rating: 80 },
       // Bob tracked both; the entry under the surviving id is the one kept.
-      { userId: bob, wikidataId: OLD, status: "planned" },
-      { userId: bob, wikidataId: NEW, status: "done", rating: 60 },
-      { userId: bob, wikidataId: OTHER_OLD, status: "planned" },
+      { userId: bob, wikidataId: OLD, status: "next" },
+      { userId: bob, wikidataId: NEW, status: "complete", rating: 60 },
+      { userId: bob, wikidataId: OTHER_OLD, status: "next" },
     ]);
   });
 
@@ -194,7 +194,7 @@ describe("merges", () => {
     expect(redirect.toId).toBe(NEW);
 
     const annEntries = await db.select().from(entries).where(eq(entries.userId, ann));
-    expect(annEntries).toMatchObject([{ wikidataId: NEW, status: "done", rating: 80 }]);
+    expect(annEntries).toMatchObject([{ wikidataId: NEW, status: "complete", rating: 80 }]);
     const bobEntries = await db.select().from(entries).where(eq(entries.userId, bob));
     expect(bobEntries.map((e) => [e.wikidataId, e.rating]).sort()).toEqual(
       [

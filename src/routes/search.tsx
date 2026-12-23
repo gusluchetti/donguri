@@ -5,31 +5,20 @@ import * as z from "zod/mini";
 import { Button } from "~/components/Button";
 import { Choice } from "~/components/Choice";
 import { Tabs } from "~/components/Tabs";
+import type { EntryStatus, WorkType } from "~/db/words";
 import { useDisplay } from "~/features/display/display.queries";
-import { useSaveEntry } from "~/features/entries/entries.mutations";
-import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
+import { useAddEntry } from "~/features/entries/entries.mutations";
+import { STATUS_LABELS } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { useFilters } from "~/features/works/components/Filters";
-import { KindWord } from "~/features/works/components/KindWord";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
+import { TypeWord } from "~/features/works/components/TypeWord";
 import { genresOfKinds } from "~/features/works/genre-words";
 import { type FilterSearch, filterSearch, filtersFrom } from "~/features/works/works.filters";
-import {
-  displayMediaType,
-  genrePair,
-  lengthOf,
-  mediaTypeLabel,
-} from "~/features/works/works.format";
+import { genrePair, lengthOf, typeLabel } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
-import {
-  type FilterType,
-  filterForMediaType,
-  kindTabs,
-  PAGES,
-  type WorkSort,
-  type WorkView,
-} from "~/features/works/works.view";
+import { PAGES, typeTabs, type WorkSort, type WorkView } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";
 import { useMedia } from "~/hooks/use-media";
 import { useSettled } from "~/hooks/use-settled";
@@ -109,18 +98,18 @@ export const Route = createFileRoute("/search")({
   component: SearchPage,
 });
 
-/** Kinds taken in at one go: adding one from its row plans it; any other kind is started. */
+/** Kinds taken in at one go: one added from its row is next; any other kind is current. */
 const ONE_SITTING: ReadonlySet<string> = new Set(["movie", "album"]);
 
 /** Puts a title in the catalog from its row. */
 function useQuickAdd() {
-  const mutation = useSaveEntry();
+  const mutation = useAddEntry();
   const [adding, setAdding] = useState<ReadonlySet<string>>(new Set());
   const add = useCallback(
-    (wikidataId: string, mediaType: string) => {
+    (wikidataId: string, kind: string) => {
       setAdding((prev) => new Set(prev).add(wikidataId));
       mutation.mutate(
-        { wikidataId, status: ONE_SITTING.has(mediaType) ? "planned" : "started" },
+        { wikidataId, status: ONE_SITTING.has(kind) ? "next" : "current" },
         {
           onSettled: () =>
             setAdding((prev) => {
@@ -154,7 +143,7 @@ function SearchPage() {
   const { auth } = rootRoute.useRouteContext();
   const { trackedIds } = rootRoute.useLoaderData();
   const { q, sort = "popular", page = 1, ...filterParams } = Route.useSearch();
-  const mediaType = filterParams.type;
+  const { type } = filterParams;
   const [display, setDisplay] = useDisplay();
   const posters = display.search === "posters";
   const navigate = useNavigate({ from: "/search" });
@@ -177,12 +166,11 @@ function SearchPage() {
     },
     [navigate],
   );
-  const handleTypeChange = (type: FilterType | undefined) => changeFilters({ type });
-  const kind = filterForMediaType(mediaType).kind;
+  const handleTypeChange = (next: WorkType | undefined) => changeFilters({ type: next });
   const filters = useFilters({
     search: filterParams,
     onChange: changeFilters,
-    genres: genresOfKinds(mediaType === "anime" ? ["movie", "tv"] : kind ? [kind] : []),
+    genres: genresOfKinds(type === "anime" ? ["movie", "tv"] : type ? [type] : []),
     mine: auth ? "status and rating" : undefined,
   });
 
@@ -215,10 +203,10 @@ function SearchPage() {
   useHotkey("Escape", () => setSelectedIndex(-1));
 
   // f + key — type filter sequences
-  const applyTypeFilter = (type: FilterType | undefined) => () => handleTypeChange(type);
+  const applyTypeFilter = (next: WorkType | undefined) => () => handleTypeChange(next);
   useHotkeySequence(["F", "F"], applyTypeFilter(undefined));
   useHotkeySequence(["F", "M"], applyTypeFilter("movie"));
-  useHotkeySequence(["F", "T"], applyTypeFilter("tv_series"));
+  useHotkeySequence(["F", "T"], applyTypeFilter("tv"));
   useHotkeySequence(["F", "A"], applyTypeFilter("anime"));
   useHotkeySequence(["F", "G"], applyTypeFilter("game"));
   useHotkeySequence(["F", "B"], applyTypeFilter("book"));
@@ -232,7 +220,7 @@ function SearchPage() {
     "A",
     () => {
       const item = allItems[selectedIndex];
-      if (item && !trackedIds[item.wikidataId]) add(item.wikidataId, item.mediaType);
+      if (item && !trackedIds[item.wikidataId]) add(item.wikidataId, item.kind);
     },
     { enabled: selectedIndex >= 0 && !!auth },
   );
@@ -289,10 +277,10 @@ function SearchPage() {
         <SearchField className="sm:hidden pt-3 pb-2" />
         <div className="flex flex-wrap items-center gap-x-4 sm:pt-2">
           <Tabs
-            label={m.kind()}
-            tabs={kindTabs()}
-            value={mediaType ?? "all"}
-            onChange={(kind) => handleTypeChange(kind === "all" ? undefined : kind)}
+            label={m.type_2()}
+            tabs={typeTabs()}
+            value={type ?? "all"}
+            onChange={(next) => handleTypeChange(next === "all" ? undefined : next)}
             className="flex-1"
           />
           <span className="flex items-center gap-3 sm:hidden">
@@ -389,7 +377,7 @@ function SearchPage() {
                     key={item.id}
                     wikidataId={item.wikidataId}
                     title={item.title}
-                    type={displayMediaType(item.mediaType, item.animationOrigin)}
+                    type={item.type}
                     year={item.startYear}
                     genre={genrePair(item.genres)}
                     posterUrl={item.posterUrl}
@@ -401,7 +389,7 @@ function SearchPage() {
             ) : (
               <div ref={rows}>
                 {allItems.map((item, index) => {
-                  const status = (trackedIds[item.wikidataId] as StatusValue | null) ?? null;
+                  const status = (trackedIds[item.wikidataId] as EntryStatus | null) ?? null;
                   return (
                     <Hit
                       key={item.id}
@@ -477,17 +465,17 @@ const Hit = memo(function Hit({
 }: {
   item: WorkView;
   index: number;
-  status: StatusValue | null;
+  status: EntryStatus | null;
   /** The row the keyboard is on. */
   picked: boolean;
   /** The row open beside the table. */
   previewed: boolean;
   canAdd: boolean;
   adding: boolean;
-  onAdd: (wikidataId: string, mediaType: string) => void;
+  onAdd: (wikidataId: string, kind: string) => void;
   onPick: (index: number) => void;
 }) {
-  const type = displayMediaType(item.mediaType, item.animationOrigin);
+  const type = item.type;
   const year = yearsOf(item);
   const length = lengthOf(item);
 
@@ -502,7 +490,7 @@ const Hit = memo(function Hit({
         <CoverThumb
           title={item.title}
           genre={genrePair(item.genres)}
-          mediaType={type}
+          type={type}
           year={item.startYear}
           size={80}
           posterUrl={item.posterUrl ?? undefined}
@@ -517,11 +505,11 @@ const Hit = memo(function Hit({
         {item.title}
       </Link>
       <span className="hit-meta sm:hidden">
-        <KindWord type={type} />
+        <TypeWord type={type} />
         {year && ` · ${year}`}
         {length && ` · ${length}`}
       </span>
-      <span className="max-sm:hidden">{mediaTypeLabel(type)}</span>
+      <span className="max-sm:hidden">{typeLabel(type)}</span>
       <span className="num max-sm:hidden">{year}</span>
       <span className="c-genre">{item.genres.slice(0, 2).map(nameOf).join(", ")}</span>
       <span className="num max-sm:hidden">{length ?? "–"}</span>
@@ -532,7 +520,7 @@ const Hit = memo(function Hit({
               <Button
                 size="small"
                 disabled={adding}
-                onClick={() => onAdd(item.wikidataId, item.mediaType)}
+                onClick={() => onAdd(item.wikidataId, item.kind)}
               >
                 {m.add()}
               </Button>

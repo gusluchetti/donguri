@@ -90,7 +90,7 @@ interface SearchedWork {
   wikidataId: string;
   title: string;
   kind: ClassifiedWork["kind"];
-  isAnime: boolean;
+  type: ClassifiedWork["type"];
   /** Its popularity score as search stores it (see `searchRank`). */
   rank: number;
 }
@@ -130,7 +130,7 @@ async function writeShorthand(db: Writer, searched: SearchedWork[]): Promise<num
       workId: w.id,
       term,
       kind: w.kind,
-      isAnime: w.isAnime,
+      type: w.type,
       rank: w.rank,
       shorthand: true,
     })),
@@ -160,7 +160,7 @@ async function refreshMembers(collectionIds: string[], tally: Tally): Promise<vo
       wikidataId: works.wikidataId,
       title: works.title,
       kind: works.kind,
-      isAnime: works.isAnime,
+      type: works.type,
       score: workPopularity.score,
     })
     .from(collectionMembers)
@@ -299,8 +299,8 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
         batch.map((w) => ({
           wikidataId: w.wikidataId,
           kind: w.kind,
-          subkind: w.subkind,
-          isAnime: w.isAnime,
+          format: w.format,
+          type: w.type,
           isAdult: w.isAdult,
           title: w.title,
           originalTitle: w.originalTitle,
@@ -329,8 +329,8 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
         target: works.wikidataId,
         set: {
           kind: sql`excluded.kind`,
-          subkind: sql`excluded.subkind`,
-          isAnime: sql`excluded.is_anime`,
+          format: sql`excluded.format`,
+          type: sql`excluded.type`,
           isAdult: sql`excluded.is_adult`,
           title: sql`excluded.title`,
           originalTitle: sql`excluded.original_title`,
@@ -360,7 +360,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
         id: works.id,
         wikidataId: works.wikidataId,
         kind: works.kind,
-        isAnime: works.isAnime,
+        type: works.type,
       });
 
     const idByQid = new Map(rows.map((r) => [r.wikidataId, r.id]));
@@ -372,10 +372,10 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     // `finish` scores it, and has its row here from the start so the browse lists show it.
     await tx
       .insert(workPopularity)
-      .values(rows.map((row) => ({ workId: row.id, kind: row.kind, isAnime: row.isAnime })))
+      .values(rows.map((row) => ({ workId: row.id, type: row.type })))
       .onConflictDoUpdate({
         target: workPopularity.workId,
-        set: { kind: sql`excluded.kind`, isAnime: sql`excluded.is_anime` },
+        set: { type: sql`excluded.type` },
       });
     const scores = await tx
       .select({ workId: workPopularity.workId, score: workPopularity.score })
@@ -400,7 +400,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
         workId: idByQid.get(w.wikidataId) as string,
         term,
         kind: w.kind,
-        isAnime: w.isAnime,
+        type: w.type,
         rank: rankOf(w.wikidataId),
       })),
     );

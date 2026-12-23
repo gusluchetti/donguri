@@ -39,7 +39,7 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
   const [count, setCount] = useState<number | null>(entry?.episodeProgress ?? null);
 
   // Counted in episodes: a series, and a podcast, whose episodes are one run with no seasons.
-  const isTv = work.mediaType === "tv_series" || work.mediaType === "podcast";
+  const isTv = work.kind === "tv" || work.kind === "podcast";
   const oneRun = work.seasons.length === 1 && work.seasons[0].dataSource !== "wikidata";
   const hasSeasons = isTv && work.seasons.length > 0;
   const totalEpisodes = hasSeasons
@@ -57,7 +57,7 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
   /** Set the status, and what that says of the time under way. */
   const changeStatus = (next: string) => {
     const after = timesAfterStatus(times, status, next, todayISO());
-    // A rating given while the title was only planned goes to the first time through it.
+    // A rating given while the title was only next goes to the first time through it.
     const loose = rating !== null && newestRating(after) === null && after.length > 0;
     setTimes(loose ? changeCurrent(after, { rating }) : after);
     setStatus(next);
@@ -67,13 +67,13 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
     setCount(after.count);
     if (after.status && after.status !== status) changeStatus(after.status);
   };
-  // Done means all of it: the count follows.
+  // Complete means all of it: the count follows.
   useEffect(() => {
-    if (status === "done" && totalVolumes > 0 && (count ?? 0) < totalVolumes)
+    if (status === "complete" && totalVolumes > 0 && (count ?? 0) < totalVolumes)
       setCount(totalVolumes);
   }, [status, count, totalVolumes]);
-  const oneSitting = isOneSitting(work.mediaType, work.volumeCount);
-  const dayLabel = work.mediaType === "movie" ? m.watched_on() : m.done_on();
+  const oneSitting = isOneSitting(work.kind, work.volumeCount);
+  const dayLabel = work.kind === "movie" ? m.watched_on() : m.day();
 
   const watched = useMemo(() => currentEpisodes(times), [times]);
   // The last episode finishes the title: the time under way ends with it.
@@ -100,7 +100,7 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
 
   const panel: TrackingPanelProps = {
     wikidataId: work.wikidataId,
-    mediaType: work.mediaType,
+    kind: work.kind,
     initialEntry: entry,
     statusState: { value: status, set: setStatus, change: changeStatus },
     favoriteState: { value: isFavorite, set: setIsFavorite },
@@ -117,7 +117,7 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
       totalEpisodes > 0
         ? {
             label: !next
-              ? work.mediaType === "podcast"
+              ? work.kind === "podcast"
                 ? m.all_heard()
                 : m.all_watched()
               : oneRun

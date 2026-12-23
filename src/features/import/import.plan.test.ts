@@ -8,9 +8,9 @@ const row = (over: Partial<PlannedRow> = {}): PlannedRow => ({
   year: null,
   kinds: ["tv"],
   ids: [],
-  status: "done",
+  status: "complete",
   rating: null,
-  times: over.status === "planned" ? [] : [{ done: (over.status ?? "done") === "done" }],
+  times: over.status === "next" ? [] : [{ done: (over.status ?? "complete") === "complete" }],
   season: null,
   ...over,
 });
@@ -39,7 +39,7 @@ describe("a show from its rows", () => {
       ],
       show(12, 13),
     );
-    expect(planned.status).toBe("done");
+    expect(planned.status).toBe("complete");
     // The season finished last gives the rating.
     expect(planned.rating).toBe(70);
     expect(planned.times).toHaveLength(1);
@@ -49,27 +49,27 @@ describe("a show from its rows", () => {
 
   it("is started while there are seasons left, on no made-up day", () => {
     const planned = planEntry([row({ season: 1, watched: 12, length: 12 })], show(12, 13));
-    expect(planned.status).toBe("started");
+    expect(planned.status).toBe("current");
     expect(planned.times[0].done).toBe(false);
     expect(planned.times[0].episodes?.[1][12]).toBe("");
     expect(planned.times[0].episodes?.[2]).toBeUndefined();
   });
 
   it("is started when one season is done and the next is planned", () => {
-    const rows = [row({ season: 1, watched: 12 }), row({ season: 2, status: "planned" })];
-    expect(planEntry(rows, show(12, 13)).status).toBe("started");
+    const rows = [row({ season: 1, watched: 12 }), row({ season: 2, status: "next" })];
+    expect(planEntry(rows, show(12, 13)).status).toBe("current");
   });
 
   it("keeps on hold and dropped as they were read, with the episodes so far", () => {
-    const held = planEntry([row({ status: "started", watched: 3, length: 12 })], show(12));
-    expect([held.status, countWatchedEpisodes(held.times[0].episodes)]).toEqual(["started", 3]);
-    const dropped = planEntry([row({ status: "archived", watched: 3, length: 12 })], show(12));
-    expect([dropped.status, dropped.times[0].done]).toEqual(["archived", false]);
+    const held = planEntry([row({ status: "current", watched: 3, length: 12 })], show(12));
+    expect([held.status, countWatchedEpisodes(held.times[0].episodes)]).toEqual(["current", 3]);
+    const dropped = planEntry([row({ status: "archive", watched: 3, length: 12 })], show(12));
+    expect([dropped.status, dropped.times[0].done]).toEqual(["archive", false]);
   });
 
   it("spreads one long row over the seasons the catalog has", () => {
     const { status, times } = planEntry([row({ watched: 24, length: 25 })], show(12, 13));
-    expect(status).toBe("done");
+    expect(status).toBe("complete");
     expect(Object.keys(times[0].episodes ?? {})).toEqual(["1", "2"]);
   });
 
@@ -84,7 +84,7 @@ describe("a show from its rows", () => {
       row({ season: 2, watched: 13, length: 13 }),
     ];
     const { status, times } = planEntry(rows, run);
-    expect([status, countWatchedEpisodes(times[0].episodes)]).toEqual(["done", 25]);
+    expect([status, countWatchedEpisodes(times[0].episodes)]).toEqual(["complete", 25]);
   });
 
   it("was gone through again only as often as all of it was", () => {
@@ -104,8 +104,8 @@ describe("a show from its rows", () => {
 
   it("takes the days of episodes where the file has them", () => {
     const episodes = { 1: { 1: "2024-01-01", 2: "2024-01-03" } };
-    const { status, times } = planEntry([row({ status: "started", times: [], episodes })], show(2));
-    expect(status).toBe("done");
+    const { status, times } = planEntry([row({ status: "current", times: [], episodes })], show(2));
+    expect(status).toBe("complete");
     expect(times).toEqual([
       { done: true, startedOn: "2024-01-01", finishedOn: "2024-01-03", episodes },
     ]);
@@ -116,11 +116,11 @@ describe("anything else from its rows", () => {
   const film: Known = { kind: "movie", volumeCount: null, seasons: [] };
   it("was seen when one list says so and another wants it", () => {
     const rows = [
-      row({ status: "planned" }),
+      row({ status: "next" }),
       row({ rating: 80, times: [{ done: true, rating: 80 }] }),
     ];
     expect(planEntry(rows, film)).toMatchObject({
-      status: "done",
+      status: "complete",
       rating: 80,
       episodeProgress: null,
     });
@@ -128,14 +128,14 @@ describe("anything else from its rows", () => {
 
   it("counts manga in volumes, all of them once done", () => {
     const manga: Known = { kind: "manga", volumeCount: 27, seasons: [] };
-    expect(planEntry([row({ status: "started", watched: 4 })], manga).episodeProgress).toBe(4);
+    expect(planEntry([row({ status: "current", watched: 4 })], manga).episodeProgress).toBe(4);
     expect(planEntry([row({ watched: 26 })], manga).episodeProgress).toBe(27);
   });
 });
 
 describe("a title already in the catalog", () => {
   const planned = {
-    status: "done" as const,
+    status: "complete" as const,
     rating: 80,
     times: [{ done: true }, { done: true, finishedOn: "2020-01-01", rating: 80 }],
     episodeProgress: null,
@@ -143,7 +143,7 @@ describe("a title already in the catalog", () => {
     note: "From there",
   };
   it("gains a rating, a note and days where it has none", () => {
-    const mine = { status: "done", rating: null, times: [{ done: true }], note: null };
+    const mine = { status: "complete", rating: null, times: [{ done: true }], note: null };
     expect(fillGaps(mine, planned)).toEqual({
       rating: 80,
       note: "From there",
@@ -153,9 +153,14 @@ describe("a title already in the catalog", () => {
 
   it("keeps what it has", () => {
     const times = [{ done: true, finishedOn: "2019-05-05", rating: 60 }];
-    expect(fillGaps({ status: "done", rating: 60, times, note: "Mine" }, planned)).toBeNull();
+    expect(fillGaps({ status: "complete", rating: 60, times, note: "Mine" }, planned)).toBeNull();
     // Its own rating stays on the latest time when only the days are taken.
-    const bare = { status: "done", rating: 60, times: [{ done: true, rating: 60 }], note: "Mine" };
+    const bare = {
+      status: "complete",
+      rating: 60,
+      times: [{ done: true, rating: 60 }],
+      note: "Mine",
+    };
     expect(fillGaps(bare, planned)).toEqual({
       rating: 60,
       note: "Mine",
@@ -164,7 +169,7 @@ describe("a title already in the catalog", () => {
   });
 
   it("stays planned, without the file's rating", () => {
-    const mine = { status: "planned", rating: null, times: [], note: "Mine" };
+    const mine = { status: "next", rating: null, times: [], note: "Mine" };
     expect(fillGaps(mine, planned)).toBeNull();
   });
 });

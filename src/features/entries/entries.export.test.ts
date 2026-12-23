@@ -8,8 +8,7 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
   id: "01",
   userId: "u",
   wikidataId: "Q47703",
-  status: "done",
-  tags: [],
+  status: "complete",
   marks: [],
   rating: 90,
   isFavorite: true,
@@ -35,7 +34,7 @@ const work = (over: Partial<Work> = {}) =>
   ({
     wikidataId: "Q47703",
     kind: "movie",
-    isAnime: false,
+    type: "movie",
     title: "The Godfather",
     ...over,
   }) as Work;
@@ -53,7 +52,7 @@ describe("export", () => {
     const rows = [
       { entry: entry(), work: work() },
       {
-        entry: entry({ wikidataId: "Q1", status: "planned", rating: null, completedAt: null }),
+        entry: entry({ wikidataId: "Q1", status: "next", rating: null, completedAt: null }),
         work: null,
       },
     ];
@@ -88,7 +87,7 @@ describe("export", () => {
         {
           entry: entry({
             wikidataId: "Q2",
-            status: "started",
+            status: "current",
             rating: null,
             isFavorite: false,
             completedAt: null,
@@ -98,26 +97,26 @@ describe("export", () => {
               { done: false, episodes: { "1": { "1": "x", "2": "y" } } },
             ],
           }),
-          work: work({ kind: "tv", isAnime: true, title: "Frieren" }),
+          work: work({ kind: "tv", type: "anime", title: "Frieren" }),
         },
       ]),
     );
     expect(names).toEqual([
       "Wikidata ID",
       "Title",
-      "Kind",
-      "Anime",
+      "Type",
+      "Format",
       "Status",
       "Marks",
       "Rating (0 to 100)",
       "Favorite",
-      "Times done",
-      "Done on",
+      "Times complete",
+      "Complete on",
       "Episodes watched",
       "Minutes played",
       "Note",
       "Added (UTC)",
-      "First done (UTC)",
+      "First complete (UTC)",
       "Changed (UTC)",
     ]);
     expect(first).toEqual([
@@ -125,7 +124,7 @@ describe("export", () => {
       "The Godfather",
       "movie",
       "",
-      "Done",
+      "Complete",
       "",
       "90",
       "yes",
@@ -143,9 +142,9 @@ describe("export", () => {
     expect(second.slice(0, 13)).toEqual([
       "Q2",
       "Frieren",
-      "tv",
-      "yes",
-      "Started",
+      "anime",
+      "",
+      "Current",
       "",
       "",
       "",
@@ -159,10 +158,10 @@ describe("export", () => {
 
   it("starts the CSV with a byte-order mark, and names a game's marks as the app does", () => {
     const csv = exportCsv([
-      { entry: entry({ tags: ["finished", "mastered"] }), work: work({ kind: "game" }) },
+      { entry: entry({ marks: ["story", "100%"] }), work: work({ kind: "game", type: "game" }) },
     ]);
     expect(csv.charCodeAt(0)).toBe(0xfe_ff);
-    expect(csv).toContain('"Finished, 100%"');
+    expect(csv).toContain('"Story, 100%"');
   });
 
   it("quotes what would break a row, and defuses what a spreadsheet would run", () => {

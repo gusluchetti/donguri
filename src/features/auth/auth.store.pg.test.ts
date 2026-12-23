@@ -142,7 +142,7 @@ describe("several sign-ins on one account", () => {
     db.insert(entries).values({
       userId,
       wikidataId,
-      status: "done",
+      status: "complete",
       rating,
       syncedAt: new Date(),
       updatedAt: new Date(updatedAt),
@@ -276,14 +276,14 @@ describe("deleting an account", () => {
     await connectIdentity(db, account.userId, github);
     const token = await createSession(db, account);
     await db.insert(entries).values([
-      { userId: account.userId, wikidataId: "Q-one", status: "done" },
-      { userId: account.userId, wikidataId: "Q-two", status: "planned" },
+      { userId: account.userId, wikidataId: "Q-one", status: "complete" },
+      { userId: account.userId, wikidataId: "Q-two", status: "next" },
     ]);
     const stranger = await signIn({ provider: "google", subject: subject("s"), handle: "sam" });
     const strangerToken = await createSession(db, stranger);
     await db
       .insert(entries)
-      .values({ userId: stranger.userId, wikidataId: "Q-one", status: "done" });
+      .values({ userId: stranger.userId, wikidataId: "Q-one", status: "complete" });
 
     expect(await deleteUser(db, account.userId)).toEqual({ entries: 2, signIns: 2, dids: [did] });
 

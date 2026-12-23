@@ -1,17 +1,14 @@
 /**
  * A work as the pages read it: the `works` row with its years and dates worded, its countries
  * named and its ids on other sites laid out one per field.
- *
- * `mediaType` ("tv_series" where the table's `kind` says "tv") is the name the records in
- * people's own repositories use; the pages still read it. Moving them to `kind` is its own
- * change.
  */
 
-import type { Work, WorkKind } from "~/db/schema";
+import type { Work } from "~/db/schema";
+import { WORK_TYPES, type WorkKind, type WorkType } from "~/db/words";
 import { genreRows } from "~/features/works/genre-words";
 import { formatPartialDate, yearOf } from "~/lib/partial-date";
 import { m } from "~/paraglide/messages";
-import { countryName, kindPlural } from "./works.format";
+import { countryName, typePlural } from "./works.format";
 import { type SiteLink, siteLinks } from "./works.links";
 
 /**
@@ -24,10 +21,11 @@ export type WorkSort = (typeof WORK_SORTS)[number];
 export type WorkView = {
   id: string;
   wikidataId: string;
-  mediaType: "movie" | "tv_series" | "game" | "book" | "manga" | "comic" | "album" | "podcast";
-  animationOrigin: string | null;
-  /** Finer than the kind: "manhwa", "graphic_novel", "ep", "light_novel"… */
-  subkind: string | null;
+  /** How it is tracked; what people are shown is the type. */
+  kind: WorkKind;
+  type: WorkType;
+  /** Finer than the type: "manhwa", "graphic_novel", "ep", "light_novel"… */
+  format: string | null;
   title: string;
   originalTitle: string | null;
   originalLanguage: string | null;
@@ -64,11 +62,6 @@ export type WorkView = {
   posterUrl: string | null;
 };
 
-/** The name the pages and AT records use for a kind. */
-export function mediaTypeOf(kind: WorkKind): WorkView["mediaType"] {
-  return kind === "tv" ? "tv_series" : kind;
-}
-
 export function toWorkView(
   work: Work,
   externalIds: { source: string; value: string }[] = [],
@@ -79,9 +72,9 @@ export function toWorkView(
   return {
     id: work.id,
     wikidataId: work.wikidataId,
-    mediaType: mediaTypeOf(work.kind),
-    animationOrigin: work.isAnime ? "anime" : null,
-    subkind: work.subkind,
+    kind: work.kind,
+    type: work.type,
+    format: work.format,
     title: work.title,
     originalTitle: work.originalTitle,
     originalLanguage: work.originalLanguage,
@@ -119,42 +112,16 @@ export function toWorkView(
   };
 }
 
-/** What the search page can be narrowed to: a kind, or anime, which is movies and TV both. */
 /** How many titles a page of search or of a list shows. */
 export const PAGE_SIZE = 50;
 /** How many pages a list goes on for; search finds fewer, two at most. */
 export const PAGES = 20;
 
-export const FILTER_TYPES = [
-  "movie",
-  "tv_series",
-  "anime",
-  "game",
-  "book",
-  "manga",
-  "comic",
-  "album",
-  "podcast",
-] as const;
-export type FilterType = (typeof FILTER_TYPES)[number];
-
-/** The kinds as tabs over a list of titles. */
-export const kindTabs = (): { value: "all" | FilterType; label: string }[] => [
+/** The types as tabs over a list of titles. */
+export const typeTabs = (): { value: "all" | WorkType; label: string }[] => [
   { value: "all", label: m.all() },
-  ...FILTER_TYPES.map((value) => ({ value, label: kindPlural(value) })),
+  ...WORK_TYPES.map((value) => ({ value, label: typePlural(value) })),
 ];
-
-/** The search page's type filter, as a filter on works. */
-export function filterForMediaType(mediaType: FilterType | undefined): {
-  kind?: WorkKind;
-  anime?: boolean;
-} {
-  if (!mediaType) return {};
-  if (mediaType === "movie") return { kind: "movie", anime: false };
-  if (mediaType === "tv_series") return { kind: "tv", anime: false };
-  if (mediaType === "anime") return { anime: true };
-  return { kind: mediaType };
-}
 
 export type PosterSize = "small" | "detail";
 

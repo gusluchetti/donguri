@@ -12,8 +12,8 @@ import { Heatmap } from "~/features/stats/Heatmap";
 import { MonthChart } from "~/features/stats/MonthChart";
 import { statsOptions, toPlans } from "~/features/stats/stats.queries";
 import { filterSearch } from "~/features/works/works.filters";
-import { mediaTypeLabel } from "~/features/works/works.format";
-import { kindTabs } from "~/features/works/works.view";
+import { typeLabel } from "~/features/works/works.format";
+import { typeTabs } from "~/features/works/works.view";
 import { ogTags, pageTitle } from "~/lib/og";
 import { m } from "~/paraglide/messages";
 
@@ -46,7 +46,7 @@ function StatsPage() {
   const navigate = Route.useNavigate();
   const { today, days, streak, years, all, byType } = useSuspenseQuery(statsOptions()).data;
   const figures = (type && byType[type]) || all;
-  const kinds = kindTabs()
+  const kinds = typeTabs()
     .map((tab) => ({
       ...tab,
       count: tab.value === "all" ? all.titles : (byType[tab.value]?.titles ?? 0),
@@ -95,7 +95,7 @@ function StatsPage() {
             </section>
             {kinds.length > 2 && (
               <Tabs
-                label={m.kind()}
+                label={m.type_2()}
                 className="mt-2"
                 tabs={kinds}
                 value={figures === all ? "all" : (type ?? "all")}
@@ -107,21 +107,21 @@ function StatsPage() {
             <div className="split">
               <div>
                 <section className="mt-4">
-                  <SectionHeading>{m.finished_each_month()}</SectionHeading>
+                  <SectionHeading>{m.complete_by_month()}</SectionHeading>
                   <MonthChart
-                    label={m.finished_each_month()}
+                    label={m.complete_by_month()}
                     months={names}
                     values={months.map(({ finished }) => finished)}
                     max={most}
                     top={String(most)}
-                    read={(i) => m.n_finished({ count: months[i].finished })}
+                    read={(i) => m.n_complete({ count: months[i].finished })}
                   />
                 </section>
                 <section className="mt-4">
-                  <SectionHeading>{m.share_done()}</SectionHeading>
+                  <SectionHeading>{m.share_complete()}</SectionHeading>
                   <MonthChart
                     line
-                    label={m.share_of_the_catalog_done_by()}
+                    label={m.share_of_the_catalog_complete_by()}
                     months={names}
                     values={months.map(({ added, done }) => (added ? percent(done, added) : null))}
                     max={100}
@@ -137,7 +137,7 @@ function StatsPage() {
                 </section>
                 {figures.lengths.length > 0 && (
                   <section className="mt-4">
-                    <SectionHeading>{m.days_to_finish()}</SectionHeading>
+                    <SectionHeading>{m.days_to_complete()}</SectionHeading>
                     <table className="rt tight">
                       <thead>
                         <tr>
@@ -149,7 +149,7 @@ function StatsPage() {
                       <tbody>
                         {figures.lengths.map((row) => (
                           <tr key={row.type}>
-                            <td>{mediaTypeLabel(row.type)}</td>
+                            <td>{typeLabel(row.type)}</td>
                             <td className="num">{row.average}</td>
                             <td className="num">{row.count}</td>
                           </tr>

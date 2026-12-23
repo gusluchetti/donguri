@@ -17,13 +17,13 @@ export type SharedCard = {
   since: number | null;
   /** The genre most of their titles have, by its name. */
   topGenre: string | null;
-  /** The title they last marked done. */
+  /** The title they completed last. */
   latest: string | null;
-  /** Done in `year`, the year the card was read in (UTC). */
+  /** Completed in `year`, the year the card was read in (UTC). */
   thisYear: number;
   year: number;
   /** For the two graphs the profile has: titles of each kind, and titles at each rating. */
-  kinds: Record<string, number>;
+  types: Record<string, number>;
   ratings: number[];
 };
 

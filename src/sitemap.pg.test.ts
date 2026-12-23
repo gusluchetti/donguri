@@ -19,12 +19,13 @@ describe("sitemap", () => {
         wikidataId: ids[0],
         title: "a",
         kind: "movie",
+        type: "movie",
         updatedAt: new Date("2026-03-04T10:00:00Z"),
       },
-      { wikidataId: ids[1], title: "b", kind: "movie", isAdult: true },
-      { wikidataId: ids[2], title: "c", kind: "tv" },
-      { wikidataId: ids[3], title: "d", kind: "game" },
-      { wikidataId: ids[4], title: "e", kind: "tv" },
+      { wikidataId: ids[1], title: "b", kind: "movie", type: "movie", isAdult: true },
+      { wikidataId: ids[2], title: "c", kind: "tv", type: "tv" },
+      { wikidataId: ids[3], title: "d", kind: "game", type: "game" },
+      { wikidataId: ids[4], title: "e", kind: "tv", type: "tv" },
     ]);
 
     const page = await sitemapPage(base, 0);

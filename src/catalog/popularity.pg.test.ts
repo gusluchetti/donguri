@@ -37,7 +37,7 @@ function fixture(
     ...result.item,
     wikidataId,
     kind: "game",
-    isAnime: false,
+    type: "game",
     title,
     originalTitle: null,
     titles: [],
@@ -99,7 +99,7 @@ describe("popularity scores", () => {
     // Page by page to the end of the kind, however many games the database already holds.
     const listed: string[] = [];
     for (let page = 0; page < 2000; page++) {
-      const { items, more } = await listWorkRows({ kind: "game" }, { limit: 7, offset: page * 7 });
+      const { items, more } = await listWorkRows({ type: "game" }, { limit: 7, offset: page * 7 });
       listed.push(...items.map((work) => work.wikidataId));
       if (!more) break;
     }
@@ -178,8 +178,8 @@ describe("popularity scores", () => {
       fixture(NEW_HIT, "Zzpop New Hit", 90, 1801),
       fixture(OBSCURE, "Zzpop Obscure", 1, 1801),
     ]);
-    const first = await listWorkRows({ kind: "game" }, { limit: 2, sort: "oldest" });
-    const second = await listWorkRows({ kind: "game" }, { limit: 2, sort: "oldest", offset: 2 });
+    const first = await listWorkRows({ type: "game" }, { limit: 2, sort: "oldest" });
+    const second = await listWorkRows({ type: "game" }, { limit: 2, sort: "oldest", offset: 2 });
     const listed = [...first.items, ...second.items].map((work) => work.wikidataId);
     expect(listed.slice(0, 3)).toEqual([NEW_HIT, OBSCURE, CLASSIC]);
   });
@@ -194,7 +194,7 @@ describe("popularity scores", () => {
     const listed: string[] = [];
     for (let page = 0; page < 2000 && !listed.includes(OBSCURE); page++) {
       const { items, more } = await listWorkRows(
-        { kind: "game" },
+        { type: "game" },
         { limit: 7, sort: "newest", offset: page * 7 },
       );
       expect(items.every((work) => Number(work.releaseDate?.slice(0, 4)) <= thisYear)).toBe(true);

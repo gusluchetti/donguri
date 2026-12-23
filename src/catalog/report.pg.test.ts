@@ -24,8 +24,8 @@ beforeAll(async () => {
   await getDb()
     .insert(works)
     .values([
-      { wikidataId: EDITED, kind: "movie", title: "Old Title", importHash: "a" },
-      { wikidataId: SAME, kind: "movie", title: "Untouched", importHash: "s" },
+      { wikidataId: EDITED, kind: "movie", type: "movie", title: "Old Title", importHash: "a" },
+      { wikidataId: SAME, kind: "movie", type: "movie", title: "Untouched", importHash: "s" },
     ]);
 });
 afterAll(clear);
@@ -43,9 +43,15 @@ describe("the email about the catalog", () => {
       .where(eq(works.wikidataId, EDITED));
     const [added] = await db
       .insert(works)
-      .values({ wikidataId: NEW, kind: "tv", isAnime: true, title: "Brand New", importHash: "n" })
+      .values({
+        wikidataId: NEW,
+        kind: "tv",
+        type: "anime",
+        title: "Brand New",
+        importHash: "n",
+      })
       .returning();
-    await db.insert(workPopularity).values({ workId: added.id, kind: "tv", score: 0.9 });
+    await db.insert(workPopularity).values({ workId: added.id, type: "anime", score: 0.9 });
 
     const summary = await summarize(ALL, before);
     expect(summary).toMatchObject({ added: 1, changed: 1, byKind: { Anime: 1, Movie: 1 } });

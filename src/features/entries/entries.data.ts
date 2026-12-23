@@ -2,35 +2,25 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import * as z from "zod/mini";
 import type { getDb } from "~/db";
-import {
-  ENTRY_STATUSES,
-  ENTRY_TAGS,
-  type Entry,
-  entries,
-  seasons,
-  type Work,
-  type WorkKind,
-  works,
-} from "~/db/schema";
+import { type Entry, entries, seasons, type Work, type WorkKind, works } from "~/db/schema";
+import { ENTRY_MARKS, ENTRY_STATUSES, type EntryMark, type EntryStatus } from "~/db/words";
 import type { Known } from "~/features/entries/entries.news";
 import { newestRating, type Time, tidyTime } from "~/features/entries/entries.tracking";
 
 type Db = ReturnType<typeof getDb>;
 
-export type EntryStatus = (typeof ENTRY_STATUSES)[number];
-export type EntryTag = (typeof ENTRY_TAGS)[number];
-
 export interface EntryInput {
   wikidataId: string;
   status: EntryStatus;
-  /** Kept only while a time through is done. */
-  tags?: readonly EntryTag[] | null;
+  marks?: readonly EntryMark[] | null;
   rating?: number | null;
   isFavorite?: boolean | null;
-  /** Each time through, oldest first. A title that is not planned always has one. */
+  /** Each time through, oldest first. A title that is not next always has one. */
   times?: readonly Time[] | null;
   episodeProgress?: number | null;
 }
+
+const isoDay = (at: Date) => at.toISOString().slice(0, 10);
 
 /** season number -> episode number -> the day it was watched. */
 const seasonMap = z.record(
@@ -62,9 +52,9 @@ export function isEntryStatus(value: unknown): value is EntryStatus {
   return ENTRY_STATUSES.includes(value as EntryStatus);
 }
 
-/** The known tags in a list from outside (a form, a PDS record), each once, in a fixed order. */
-export function parseTags(raw: unknown): EntryTag[] {
-  return Array.isArray(raw) ? ENTRY_TAGS.filter((tag) => raw.includes(tag)) : [];
+/** The known marks in a list from outside (a form, a PDS record), each once, in a fixed order. */
+export function parseMarks(raw: unknown): EntryMark[] {
+  return Array.isArray(raw) ? ENTRY_MARKS.filter((mark) => raw.includes(mark)) : [];
 }
 
 export async function getEntry(db: Db, userId: string, wikidataId: string): Promise<Entry | null> {
@@ -147,14 +137,14 @@ export async function trackedStatuses(db: Db, userId: string): Promise<Record<st
 
 /**
  * An entry's times and rating, made to agree: only the last time is open, a title that is not
- * planned has a time, one that is done has none open, and the title's rating is its newest.
+ * next has a time, one that is complete has none open, and the title's rating is its newest.
  */
 function settleTimes(input: EntryInput): { times: Time[]; rating: number | null } {
   const times = (input.times ?? []).map(tidyTime);
-  if (!times.length && input.status !== "planned") times.push({ done: false });
+  if (!times.length && input.status !== "next") times.push({ done: false });
   const last = times.length - 1;
   for (const [i, time] of times.entries()) {
-    if (i < last || input.status === "done") time.done = true;
+    if (i < last || input.status === "complete") time.done = true;
   }
   const rating = newestRating(times) ?? input.rating ?? null;
   if (last >= 0 && rating !== null && newestRating(times) === null) times[last].rating = rating;
@@ -163,8 +153,9 @@ function settleTimes(input: EntryInput): { times: Time[]; rating: number | null 
 
 /**
  * Create or change an entry; its note is not touched (see `saveNote`). `completedAt` is set the
- * first time an entry is done, and it and the tags are kept while a time through is done. `at`
- * is when the change happened (now, unless it is being copied in from the user's PDS).
+ * first time an entry is complete, and kept whatever its status is after that; only one set the
+ * same day, by a slip put right at once, goes. `at` is when the change happened (now, unless it
+ * is being copied in from the user's PDS).
  */
 export async function saveEntry(
   db: Db,
@@ -183,18 +174,21 @@ export async function saveEntry(
   } = {},
 ): Promise<Entry> {
   const existing = await getEntry(db, userId, input.wikidataId);
-  const wasDone = existing?.times.some((time) => time.done);
-  const firstDone = known.completedAt === undefined ? at : known.completedAt;
   const { times, rating } = settleTimes(input);
   const everDone = times.some((time) => time.done);
+  const wasDone = existing?.times.some((time) => time.done);
+  let completedAt = (existing ?? known).completedAt ?? null;
+  if (everDone && !wasDone)
+    completedAt ??= known.completedAt === undefined ? at : known.completedAt;
+  if (!everDone && completedAt && isoDay(completedAt) === isoDay(at)) completedAt = null;
   const values = {
     status: input.status,
-    tags: everDone ? parseTags(input.tags) : [],
+    marks: parseMarks(input.marks),
     rating,
     isFavorite: input.isFavorite ?? false,
     times,
     episodeProgress: input.episodeProgress ?? null,
-    completedAt: everDone ? (wasDone && existing ? existing.completedAt : firstDone) : null,
+    completedAt,
     loggedAt: known.loggedAt === undefined ? at : known.loggedAt,
     minutesPlayed: known.minutesPlayed,
     updatedAt: at,
@@ -212,6 +206,19 @@ export async function saveEntry(
     .onConflictDoUpdate({ target: [entries.userId, entries.wikidataId], set: values })
     .returning();
   return row;
+}
+
+/**
+ * Put a title in the catalog from a list, with nothing said but its status. One that is there
+ * already is left as it is, whatever the list knew: null, and nothing is written.
+ */
+export async function addEntry(
+  db: Db,
+  userId: string,
+  { wikidataId, status }: Pick<EntryInput, "wikidataId" | "status">,
+): Promise<Entry | null> {
+  if (await getEntry(db, userId, wikidataId)) return null;
+  return saveEntry(db, userId, { wikidataId, status });
 }
 
 /** The longest note, in characters. */

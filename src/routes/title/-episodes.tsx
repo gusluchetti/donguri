@@ -102,7 +102,7 @@ function SeasonEpisodes({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="small" disabled={seenCount >= count} onClick={() => press(count, true)}>
-          {m.mark_all()}
+          {m.log_all()}
         </Button>
         <Button
           size="small"
@@ -220,7 +220,7 @@ function FeedEpisodes({
                       title={day ? m.heard_date({ date: formatWrittenDate(day) }) : undefined}
                       onClick={(e) => press(episode, e.shiftKey)}
                     >
-                      {on ? m.heard() : m.mark()}
+                      {on ? m.heard() : m.log()}
                     </Button>
                   </td>
                 )}
@@ -232,7 +232,7 @@ function FeedEpisodes({
       {onChange && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Button size="small" disabled={seenCount >= count} onClick={() => press(count, true)}>
-            {m.mark_all()}
+            {m.log_all()}
           </Button>
           <Button
             size="small"

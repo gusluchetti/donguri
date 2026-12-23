@@ -19,20 +19,20 @@ export function countryName(code: string): string {
   }
 }
 
-/** A kind for one title, and for all of them. An album is one title of the kind Music. */
-const KIND_WORDS: Record<string, readonly [one: () => string, many: () => string]> = {
-  movie: [m.kind_movie, m.kinds_movie],
-  tv_series: [m.kind_tv_series, m.kinds_tv_series],
-  anime: [m.kind_anime, m.kinds_anime],
-  game: [m.kind_game, m.kinds_game],
-  book: [m.kind_book, m.kinds_book],
-  manga: [m.kind_manga, m.kinds_manga],
-  comic: [m.kind_comic, m.kinds_comic],
-  album: [m.kind_album, m.kinds_album],
-  podcast: [m.kind_podcast, m.kinds_podcast],
+/** A type for one title, and for all of them. An album is one title of the type Music. */
+const TYPE_WORDS: Record<string, readonly [one: () => string, many: () => string]> = {
+  movie: [m.type_movie, m.types_movie],
+  tv: [m.type_tv, m.types_tv],
+  anime: [m.type_anime, m.types_anime],
+  game: [m.type_game, m.types_game],
+  book: [m.type_book, m.types_book],
+  manga: [m.type_manga, m.types_manga],
+  comic: [m.type_comic, m.types_comic],
+  album: [m.type_album, m.types_album],
+  podcast: [m.type_podcast, m.types_podcast],
 };
-export const mediaTypeLabel = (type: string): string => KIND_WORDS[type]?.[0]() ?? type;
-export const kindPlural = (type: string): string => KIND_WORDS[type]?.[1]() ?? type;
+export const typeLabel = (type: string): string => TYPE_WORDS[type]?.[0]() ?? type;
+export const typePlural = (type: string): string => TYPE_WORDS[type]?.[1]() ?? type;
 
 /** How long a game was played: "45 min", "812 h". */
 export function playedFor(minutes: number | null | undefined): string | null {
@@ -43,21 +43,20 @@ export function playedFor(minutes: number | null | undefined): string | null {
 
 /** How long a title runs, as short as a column allows: "814 ep", "125 min", "30 vol". */
 export function lengthOf(item: {
-  mediaType: string | null;
+  kind: string | null;
   episodeCount: number | null;
   runtimeMinutes: number | null;
   volumeCount?: number | null;
 }): string | null {
-  if (item.mediaType === "tv_series" && item.episodeCount && item.episodeCount > 1)
+  if (item.kind === "tv" && item.episodeCount && item.episodeCount > 1)
     return m.ep_short({ n: item.episodeCount });
-  if (item.mediaType === "movie" && item.runtimeMinutes)
-    return m.minutes({ n: item.runtimeMinutes });
+  if (item.kind === "movie" && item.runtimeMinutes) return m.minutes({ n: item.runtimeMinutes });
   if (item.volumeCount && item.volumeCount > 1) return m.vol_short({ n: item.volumeCount });
   return null;
 }
 
-/** A finer type than the kind, worded: a manga that is a manhwa, an album that is an EP. */
-const SUBKIND_LABEL: Record<string, string> = {
+/** A title's format, finer than its type, worded: a manga that is a manhwa, an album that is an EP. */
+const FORMAT_LABEL: Record<string, string> = {
   get expansion() {
     return m.expansion();
   },
@@ -111,13 +110,8 @@ const SUBKIND_LABEL: Record<string, string> = {
     return m.mixtape();
   },
 };
-export const subkindLabel = (subkind: string | null | undefined): string | undefined =>
-  subkind ? SUBKIND_LABEL[subkind] : undefined;
-
-/** Display type: animation origin when present, otherwise base type. Used for badges/colors/filters. */
-export function displayMediaType(mediaType: string, animationOrigin: string | null): string {
-  return animationOrigin ?? mediaType;
-}
+export const formatLabel = (format: string | null | undefined): string | undefined =>
+  format ? FORMAT_LABEL[format] : undefined;
 
 /** At most `size` of a list, in order, keeping the item at `at` in view (the start, when -1). */
 export function around<T>(all: T[], at: number, size: number): T[] {

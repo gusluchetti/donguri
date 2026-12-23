@@ -1,4 +1,5 @@
 import { PLATFORM_SLUGS } from "~/db/platform-data";
+import type { WorkType } from "~/db/words";
 import { genreSlugs } from "./genres";
 import {
   ADULT_TYPES,
@@ -55,9 +56,12 @@ const TAG_PROPERTIES = [
 
 export interface ClassifiedWork {
   wikidataId: string;
+  /** How it is tracked. */
   kind: Kind;
-  subkind: string | null;
-  isAnime: boolean;
+  /** What people see: the kind, or "anime" for a series or movie that is one. */
+  type: WorkType;
+  /** Finer than the type: "ova", "ep", "manhwa"… */
+  format: string | null;
   /** Pornography by type or genre; kept out of lists of related titles. */
   isAdult: boolean;
   title: string;
@@ -80,7 +84,7 @@ export interface ClassifiedWork {
   platforms: string[];
   /** Genre slugs (see genres.ts). */
   genres: string[];
-  /** Theme, format and audience slugs (see tags.ts). */
+  /** Theme, style and audience slugs (see tags.ts). */
   tags: string[];
   /** Games: age ratings as "board:rating" ("esrb:t", "pegi:12"). */
   ageRatings: string[];
@@ -140,6 +144,9 @@ export const isCollection = (item: Classified): item is ClassifiedCollection =>
 export const isWork = (item: Classified): item is ClassifiedWork =>
   !isSeason(item) && !isCollection(item);
 
+const typeOf = (rule: KindRule, anime: boolean, ids: { source: string }[]): WorkType =>
+  anime || ids.some((id) => rule.animeSources.includes(id.source)) ? "anime" : rule.kind;
+
 export function classify(entity: WikidataEntity, refs: Refs): Classification {
   const reject = (rule: string, detail?: string): Classification => ({
     ok: false,
@@ -194,8 +201,8 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
       item: {
         wikidataId: entity.id,
         kind: rule.kind,
-        subkind: matched.subkind,
-        isAnime: matched.anime || externalIds.some((id) => rule.animeSources.includes(id.source)),
+        type: typeOf(rule, matched.anime, externalIds),
+        format: matched.format,
         isAdult: [...types, ...entityIds(entity, P.GENRE)].some((id) => ADULT_TYPES.has(id)),
         title,
         originalTitle: original.title,
@@ -381,7 +388,7 @@ function classifySeason(
 }
 
 type KindMatch =
-  | { ok: true; subkind: string | null; anime: boolean }
+  | { ok: true; format: string | null; anime: boolean }
   | { ok: false; rule: string; detail?: string };
 
 function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): KindMatch {
@@ -428,16 +435,16 @@ function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): Kin
     ...conditional.map((t) => rule.acceptIfNotEpisodic[t]),
     ...byForm,
   ];
-  const ordered = rule.subkindOrder?.find((subkind) => traits.some((t) => t.subkind === subkind));
+  const ordered = rule.formatOrder?.find((format) => traits.some((t) => t.format === format));
   return {
     ok: true,
     // "short" outranks "tv_film" when an entity carries both, and "program" is only for
     // items with no more specific type.
-    subkind:
+    format:
       ordered ??
-      traits.find((t) => t.subkind === "short")?.subkind ??
-      traits.find((t) => t.subkind && t.subkind !== "program")?.subkind ??
-      (traits.every((t) => t.subkind === "program") ? "program" : null),
+      traits.find((t) => t.format === "short")?.format ??
+      traits.find((t) => t.format && t.format !== "program")?.format ??
+      (traits.every((t) => t.format === "program") ? "program" : null),
     anime: traits.some((t) => t.anime),
   };
 }

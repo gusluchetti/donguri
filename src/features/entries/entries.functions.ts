@@ -7,12 +7,14 @@ import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
 import { getDb } from "~/db";
 import type { Entry, Work } from "~/db/schema";
+import { ENTRY_MARKS, ENTRY_STATUSES } from "~/db/words";
 import { noteActivity } from "~/features/activity/activity.session";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { getSessionData, requireAuth } from "~/features/auth/auth.session";
 import { alsoOnPds } from "~/features/entries/entries.also";
 import { catalogOf } from "~/features/entries/entries.catalog";
 import {
+  addEntry,
   allEntries,
   getEntry,
   knownNow,
@@ -36,11 +38,8 @@ import {
   isOneSitting,
   logNextEpisode,
   nextVolume,
-  STATUS_ORDER,
-  TAG_ORDER,
 } from "~/features/entries/entries.tracking";
 import { seasonsOf } from "~/features/works/works.data";
-import { mediaTypeOf } from "~/features/works/works.view";
 import { m } from "~/paraglide/messages";
 
 /** An entry as the pages use it: with its title and type, which live on the work. */
@@ -53,10 +52,10 @@ function toEntryView(entry: Entry, work: Work | null, now?: Known) {
     userId: entry.userId,
     workWikidataId: entry.wikidataId,
     workTitle: work?.title ?? null,
-    mediaType: work ? mediaTypeOf(work.kind) : null,
-    animationOrigin: work?.isAnime ? "anime" : null,
+    kind: work?.kind ?? null,
+    type: work?.type ?? null,
     status: entry.status,
-    tags: entry.tags,
+    marks: entry.marks,
     rating: entry.rating,
     episodeProgress: entry.episodeProgress,
     isFavorite: entry.isFavorite,
@@ -114,8 +113,8 @@ export const saveMyEntry = createServerFn({ method: "POST" })
   .validator(
     z.object({
       wikidataId: z.string().check(z.regex(/^Q\d+$/)),
-      status: z.enum(STATUS_ORDER),
-      tags: z.nullish(z.array(z.enum(TAG_ORDER))),
+      status: z.enum(ENTRY_STATUSES),
+      marks: z.nullish(z.array(z.enum(ENTRY_MARKS))),
       rating: z.nullish(ratingSchema),
       isFavorite: z.nullish(z.boolean()),
       times: z.nullish(timesSchema),
@@ -133,12 +132,31 @@ export const saveMyEntry = createServerFn({ method: "POST" })
     const entry = await saveEntry(db, userId, {
       wikidataId: data.wikidataId,
       status: data.status,
-      tags: data.tags,
+      marks: data.marks,
       rating: data.rating,
       isFavorite: data.isFavorite,
       times: data.times?.map((time) => (episodic ? { episodes: {}, ...time } : time)),
       episodeProgress: data.episodeProgress,
     });
+    await noteActivity(userId);
+    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
+    return { ok: true };
+  });
+
+/** "Add" in a list. A title already in the catalog is left alone: see `addEntry`. */
+export const addMyEntry = createServerFn({ method: "POST" })
+  .validator(
+    z.object({
+      wikidataId: z.string().check(z.regex(/^Q\d+$/)),
+      status: z.enum(ENTRY_STATUSES),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const { userId, did } = await requireAuth();
+    const db = getDb();
+    if (!(await workFor(db, data.wikidataId))) throw new Error(m.that_title_is_not_in_donguri());
+    const entry = await addEntry(db, userId, data);
+    if (!entry) return { ok: true };
     await noteActivity(userId);
     await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
     return { ok: true };
@@ -176,13 +194,13 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
     // The last volume ends the time under way.
     const last = existing.times.at(-1);
     const times =
-      volumes > 1 && change.status === "done" && last
+      volumes > 1 && change.status === "complete" && last
         ? changeCurrent(existing.times, { done: true, finishedOn: data.on })
         : existing.times;
 
     const entry = await saveEntry(db, userId, {
       wikidataId: existing.wikidataId,
-      tags: existing.tags,
+      marks: existing.marks,
       rating: existing.rating,
       isFavorite: existing.isFavorite,
       times,
@@ -194,7 +212,7 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** A done title gone through once more, from anywhere it is listed: see `again`. */
+/** A complete title gone through once more, from anywhere it is listed: see `again`. */
 export const goAgain = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -210,8 +228,8 @@ export const goAgain = createServerFn({ method: "POST" })
       workFor(db, data.wikidataId),
     ]);
     if (!existing || !work) throw new Error(m.that_title_is_not_in_your());
-    if (existing.status !== "done") return { ok: true };
-    const oneSitting = isOneSitting(mediaTypeOf(work.kind), work.volumeCount);
+    if (existing.status !== "complete") return { ok: true };
+    const oneSitting = isOneSitting(work.kind, work.volumeCount);
     const entry = await saveEntry(db, userId, {
       ...existing,
       ...again(existing.times, oneSitting, data.on),

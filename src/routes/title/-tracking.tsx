@@ -8,27 +8,27 @@ import { Field } from "~/components/Field";
 import { Knob } from "~/components/Knob";
 import { ProgressBar } from "~/components/ProgressBar";
 import { Spinner } from "~/components/Spinner";
+import { ENTRY_STATUSES, type EntryMark } from "~/db/words";
 import { type EntryView, saveMyEntry } from "~/features/entries/entries.functions";
 import { useRemoveEntry } from "~/features/entries/entries.mutations";
 import { entryOptions } from "~/features/entries/entries.queries";
 import {
-  availableTags,
+  availableMarks,
   changeCurrent,
   countWatchedEpisodes,
   currentEpisodes,
+  MARK_LABELS,
   markThroughEpisode,
   newestRating,
   STATUS_LABELS,
   STATUS_ORDER,
   sameTimes,
-  TAG_LABELS,
-  type TagValue,
   type Time,
   timesAfterStatus,
   timesDoneLabel,
   timesHistory,
   todayISO,
-  toggleTag,
+  toggleMark,
   type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import { playedFor } from "~/features/works/works.format";
@@ -49,7 +49,7 @@ type StatePair<T> = { value: T; set: (v: T) => void };
 
 export type TrackingPanelProps = {
   wikidataId: string;
-  mediaType?: string;
+  kind?: string;
   initialEntry?: EntryView | null;
   /** `set` puts a saved value back; `change` is the person's choice, which the times follow. */
   statusState: StatePair<string | null> & { change: (v: string) => void };
@@ -61,7 +61,7 @@ export type TrackingPanelProps = {
   /** A title counted in volumes: how many are read. Kept in the entry's plain counter. */
   countState?: StatePair<number | null>;
   onAgain: () => void;
-  /** Taken in at one go (a movie, an album, a novel): it has a day, and rating it means done. */
+  /** Taken in at one go (a movie, an album, a novel): it has a day, and rating it means complete. */
   oneSitting?: boolean;
   /** What the day is called: "Watched on" for a movie. */
   dayLabel?: string;
@@ -104,10 +104,10 @@ function useTrackingShortcuts({
   handleRemove,
 }: TrackingShortcutArgs) {
   const statusKeyMap: Record<string, string> = {
-    P: "planned",
-    W: "started",
-    D: "done",
-    A: "archived",
+    N: "next",
+    C: "current",
+    D: "complete",
+    A: "archive",
   };
 
   for (const [key, status] of Object.entries(statusKeyMap)) {
@@ -128,7 +128,7 @@ function useTrackingShortcuts({
 }
 
 // In the order a title moves through them.
-const STATUS_OPTIONS = (["planned", "started", "done", "archived"] as const).map((value) => ({
+const STATUS_OPTIONS = ENTRY_STATUSES.map((value) => ({
   value,
   get label() {
     return STATUS_LABELS[value];
@@ -136,35 +136,35 @@ const STATUS_OPTIONS = (["planned", "started", "done", "archived"] as const).map
 }));
 const asStatus = (value: string | null) => STATUS_ORDER.find((s) => s === value) ?? null;
 
-/** The tags an entry holds; none when there is no entry yet. */
-const tagsOf = (entry: EntryView | null | undefined): TagValue[] => entry?.tags ?? [];
+/** The marks an entry holds; none when there is no entry yet. */
+const marksOf = (entry: EntryView | null | undefined): EntryMark[] => entry?.marks ?? [];
 
 /**
- * The marks a done title can carry: for a game, that its ending was reached, or all of it.
- * Nothing is drawn for a title that is not done or a kind that has no tags.
+ * The marks a complete title can carry: for a game, its story, or all of it.
+ * Nothing is drawn for a title that is not complete or a kind that has no marks.
  */
-function TagButtons({
+function MarkButtons({
   status,
-  mediaType,
-  tags,
+  kind,
+  marks,
   onChange,
 }: {
   status: string | null;
-  mediaType?: string;
-  tags: TagValue[];
-  onChange: (tags: TagValue[]) => void;
+  kind?: string;
+  marks: EntryMark[];
+  onChange: (marks: EntryMark[]) => void;
 }) {
-  const choices = availableTags(mediaType);
-  if (status !== "done" || choices.length === 0) return null;
+  const choices = availableMarks(kind);
+  if (status !== "complete" || choices.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2">
-      {choices.map((tag) => (
+      {choices.map((mark) => (
         <Button
-          key={tag}
-          aria-pressed={tags.includes(tag)}
-          onClick={() => onChange(toggleTag(tags, tag))}
+          key={mark}
+          aria-pressed={marks.includes(mark)}
+          onClick={() => onChange(toggleMark(marks, mark))}
         >
-          {TAG_LABELS[tag]}
+          {MARK_LABELS[mark]}
         </Button>
       ))}
     </div>
@@ -176,7 +176,7 @@ type LogFootProps = {
   onFavorite: () => void;
   times: Time[];
   minutesPlayed?: number | null;
-  /** Only for a title that is done. */
+  /** Only for a title that is complete. */
   onAgain?: () => void;
   isDirty: boolean;
   hasServerEntry: boolean;
@@ -186,7 +186,7 @@ type LogFootProps = {
 };
 
 /**
- * Under the band: favorite, once more, and the times done on the left; on the right, removing,
+ * Under the band: favorite, once more, and the times completed on the left; on the right, removing,
  * and whether the log is saved. Saving needs no button: it is one only when a save has failed.
  */
 function LogFoot({
@@ -293,7 +293,7 @@ function ProgressRows({ progress }: { progress: Progress }) {
 
 export function TrackingPanel({
   wikidataId,
-  mediaType,
+  kind,
   initialEntry,
   statusState,
   favoriteState,
@@ -318,7 +318,7 @@ export function TrackingPanel({
 
   const [entry, setEntry] = useState<EntryView | null>(hasInitial ? initialEntry : null);
   const [loaded, setLoaded] = useState(hasInitial);
-  const [localTags, setLocalTags] = useState<TagValue[]>(tagsOf(initialEntry));
+  const [localMarks, setLocalMarks] = useState<EntryMark[]>(marksOf(initialEntry));
   const serverEntry = useRef<EntryView | null>(hasInitial ? (initialEntry ?? null) : null);
 
   const { value: localStatus, set: setLocalStatus, change: changeStatus } = statusState;
@@ -329,15 +329,13 @@ export function TrackingPanel({
   timesNow.current = times;
   const localCount = countState?.value ?? null;
   const setLocalCount = countState?.set;
-  // Tags belong to a title that was done at least once, and stay while it is gone through again.
-  const tags = times.some((time) => time.done) ? localTags : [];
 
   const syncFromEntry = useCallback(
     (e: EntryView | null) => {
       setLocalRating(e?.rating ?? null);
       setLocalStatus(e?.status ?? null);
       setLocalIsFavorite(e?.isFavorite ?? false);
-      setLocalTags(tagsOf(e));
+      setLocalMarks(marksOf(e));
       setTimes(e?.times ?? []);
       setLocalCount?.(e?.episodeProgress ?? null);
     },
@@ -362,7 +360,7 @@ export function TrackingPanel({
     localRating !== (serverEntry.current?.rating ?? null) ||
     localStatus !== (serverEntry.current?.status ?? null) ||
     localIsFavorite !== (serverEntry.current?.isFavorite ?? false) ||
-    tags.join() !== tagsOf(serverEntry.current).join() ||
+    localMarks.join() !== marksOf(serverEntry.current).join() ||
     !sameTimes(times, serverEntry.current?.times ?? []) ||
     (countState !== undefined && localCount !== (serverEntry.current?.episodeProgress ?? null));
 
@@ -385,7 +383,7 @@ export function TrackingPanel({
         ? {
             ...e,
             status,
-            tags,
+            marks: localMarks,
             rating: localRating,
             isFavorite: localIsFavorite,
             times,
@@ -397,10 +395,10 @@ export function TrackingPanel({
             userId: "",
             workWikidataId: wikidataId,
             workTitle: null,
-            mediaType: null,
-            animationOrigin: null,
+            kind: null,
+            type: null,
             status,
-            tags,
+            marks: localMarks,
             rating: localRating,
 
             episodeProgress: null,
@@ -424,7 +422,7 @@ export function TrackingPanel({
             data: {
               wikidataId,
               status,
-              tags,
+              marks: localMarks,
               rating: localRating,
 
               episodeProgress: countState ? localCount : prev?.episodeProgress,
@@ -454,7 +452,7 @@ export function TrackingPanel({
   }, [
     entry,
     localStatus,
-    tags,
+    localMarks,
     localRating,
     localIsFavorite,
     times,
@@ -493,7 +491,7 @@ export function TrackingPanel({
     isDirty,
     localRating,
     localIsFavorite,
-    localTags,
+    localMarks,
     times,
     localCount,
     savesSettled,
@@ -509,12 +507,12 @@ export function TrackingPanel({
     });
   }
 
-  // A series set to done with no episode ticked asks first whether all of them were watched.
+  // A series set to complete with no episode ticked asks first whether all of them were watched.
   const handleStatusChange = (next: string) => {
     if (next === localStatus) return;
-    const isSeries = mediaType === "tv_series" || mediaType === "anime";
+    const isSeries = kind === "tv";
     const none = countWatchedEpisodes(currentEpisodes(times)) === 0;
-    if (next === "done" && isSeries && totalEpisodes > 0 && none) setShowMarkAllPrompt(true);
+    if (next === "complete" && isSeries && totalEpisodes > 0 && none) setShowMarkAllPrompt(true);
     else changeStatus(next);
   };
 
@@ -534,7 +532,7 @@ export function TrackingPanel({
   };
   /** Only the status: no episode is marked. */
   const handleCancelMarkAll = () => {
-    changeStatus("done");
+    changeStatus("complete");
     setShowMarkAllPrompt(false);
   };
 
@@ -559,11 +557,11 @@ export function TrackingPanel({
     );
   }
 
-  // Turning the knob on a title with no status puts it in the catalog: a movie as done (you
-  // rate a movie after watching it), anything else as started.
+  // Turning the knob on a title with no status puts it in the catalog: a movie as complete (you
+  // rate a movie after watching it), anything else as current.
   // The rating belongs to the time under way. Taking it back leaves the one given before.
   const rate = (rating: number | null) => {
-    const status = localStatus ?? (rating == null ? null : oneSitting ? "done" : "started");
+    const status = localStatus ?? (rating == null ? null : oneSitting ? "complete" : "current");
     const on = localStatus || !status ? times : timesAfterStatus(times, null, status, today);
     const rated = on.length ? changeCurrent(on, { rating: rating ?? undefined }) : on;
     setLocalStatus(status);
@@ -583,7 +581,7 @@ export function TrackingPanel({
         />
         <div className="log-detail">
           {progress && <ProgressRows progress={progress} />}
-          {localStatus === "done" && oneSitting && (
+          {localStatus === "complete" && oneSitting && (
             <div className="flex items-center gap-2 text-ink-2">
               {dayLabel}
               <Field
@@ -597,11 +595,11 @@ export function TrackingPanel({
               />
             </div>
           )}
-          <TagButtons
+          <MarkButtons
             status={localStatus}
-            mediaType={mediaType}
-            tags={localTags}
-            onChange={setLocalTags}
+            kind={kind}
+            marks={localMarks}
+            onChange={setLocalMarks}
           />
         </div>
         <div className="log-rating">
@@ -617,9 +615,9 @@ export function TrackingPanel({
 
       {showMarkAllPrompt && (
         <p className="flex flex-wrap items-center gap-2 m-0 py-2 border-b border-line">
-          {m.mark_all_episodes_as_watched()}
+          {m.log_all_episodes()}
           <Button variant="primary" size="small" onClick={handleMarkAllEpisodes}>
-            {m.yes_mark_all()}
+            {m.yes_log_all()}
           </Button>
           <Button size="small" onClick={handleCancelMarkAll}>
             {m.no_only_the_status()}
@@ -633,7 +631,7 @@ export function TrackingPanel({
           onFavorite={() => setLocalIsFavorite(!localIsFavorite)}
           times={times}
           minutesPlayed={entry?.minutesPlayed}
-          onAgain={localStatus === "done" ? onAgain : undefined}
+          onAgain={localStatus === "complete" ? onAgain : undefined}
           isDirty={isDirty}
           hasServerEntry={!!serverEntry.current?.status}
           actionState={action.state}

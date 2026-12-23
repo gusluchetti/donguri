@@ -16,17 +16,10 @@
  */
 import { type SQL, sql } from "drizzle-orm";
 import type { getDb } from "~/db";
-import type { WorkKind } from "~/db/schema";
+import type { WorkType } from "~/db/words";
 import { searchKey } from "~/lib/search";
 
 type Db = ReturnType<typeof getDb>;
-
-/**
- * The search tables with their first columns named by place: the next release renames "kind"
- * while this version is still serving, and these reads must not notice. It goes with that release.
- */
-const SEARCH = sql.raw("work_search as work_search (work_id, term, kind)");
-const WORDS = sql.raw("work_search_words as work_search_words (work_id, word, kind)");
 
 /** Below this length a query has no useful trigrams; prefix matching is all it gets. */
 const MIN_FUZZY_LENGTH = 3;
@@ -39,8 +32,7 @@ export const FUZZY_THRESHOLD = 0.5;
 export const MAX_SEARCH_RESULTS = 100;
 
 export interface SearchFilter {
-  kind?: WorkKind;
-  anime?: boolean;
+  type?: WorkType;
   /** A condition on the work itself, over `works`: genres, years, a person's own. */
   works?: SQL;
   limit?: number;
@@ -53,10 +45,9 @@ function prefixUpperBound(prefix: string): string {
   return points.join("") + String.fromCodePoint((last.codePointAt(0) as number) + 1);
 }
 
-function filters({ kind, anime, works }: SearchFilter): SQL {
+function filters({ type, works }: SearchFilter): SQL {
   const parts: SQL[] = [];
-  if (kind) parts.push(sql`and kind = ${kind}`);
-  if (anime !== undefined) parts.push(sql`and is_anime = ${anime}`);
+  if (type) parts.push(sql`and type = ${type}`);
   if (works)
     parts.push(sql`and exists (select 1 from works where works.id = work_id and ${works})`);
   return sql.join(parts, sql` `);
@@ -77,11 +68,11 @@ function shortPrefixQuery(key: string, length: number, filter: SearchFilter, lim
     from (
       select distinct on (work_id) work_id, rank, exact
       from (
-        (select work_id, false as exact, rank from ${SEARCH}
+        (select work_id, false as exact, rank from work_search
          where left(term, ${sql.raw(String(length))}) = ${key} and not shorthand ${filters(filter)}
          order by rank desc nulls last limit ${limit * 4})
         union all
-        (select work_id, not shorthand as exact, rank from ${SEARCH}
+        (select work_id, not shorthand as exact, rank from work_search
          where term = ${key} ${filters(filter)}
          order by rank desc nulls last limit ${limit * 2})
       ) candidates
@@ -98,7 +89,7 @@ function prefixQuery(key: string, filter: SearchFilter, limit: number): SQL {
       select work_id,
              min(case when term = ${key} and not shorthand then 0 else 1 end) as tier,
              max(rank) as rank
-      from ${SEARCH}
+      from work_search
       where term ~>=~ ${key} and term ~<~ ${prefixUpperBound(key)}
         and (not shorthand or term = ${key}) ${filters(filter)}
       group by work_id
@@ -112,7 +103,7 @@ function fuzzyQuery(key: string, filter: SearchFilter, limit: number): SQL {
     select work_id, rank, similarity
     from (
       select work_id, max(word_similarity(${key}, term)) as similarity, max(rank) as rank
-      from ${SEARCH}
+      from work_search
       where ${key} <% term and not shorthand ${filters(filter)}
       group by work_id
     ) matches
@@ -126,7 +117,7 @@ function fuzzyQuery(key: string, filter: SearchFilter, limit: number): SQL {
  */
 function wordQuery(key: string, filter: SearchFilter, limit: number): SQL {
   return sql`
-    select work_id, rank from ${WORDS}
+    select work_id, rank from work_search_words
     where word = ${key} ${filters(filter)}
     order by rank desc nulls last
     limit ${limit}`;
@@ -181,8 +172,8 @@ export async function addNameWords(
           select 1 from work_entities e
           where e.entity_wikidata_id = n.entity_id and e.role in (${NAMED_ROLES_SQL}))`);
     await db.execute(sql`
-      insert into work_search_words (work_id, word, kind, is_anime, rank)
-      select distinct on (w.id, t.word) w.id, t.word, w.kind, w.is_anime,
+      insert into work_search_words (work_id, word, type, rank)
+      select distinct on (w.id, t.word) w.id, t.word, w.type,
              coalesce((select max(s.rank) from work_search s where s.work_id = w.id), 0)
       from unnest(${ids}::text[], ${keys}::text[]) as n(entity_id, key)
       join work_entities e
@@ -223,7 +214,7 @@ function nearNameQuery(key: string, filter: SearchFilter, limit: number): SQL {
       limit ${NAMES_TRIED}
     ) n
     cross join lateral (
-      select work_id, rank from ${WORDS}
+      select work_id, rank from work_search_words
       where word = n.search_key ${filters(filter)}
       order by rank desc nulls last
       limit ${limit}
@@ -250,8 +241,8 @@ export async function refreshSearchWords(
       : sql`delete from work_search_words where ${these}`,
   );
   await db.execute(sql`
-    insert into work_search_words (work_id, word, kind, is_anime, rank)
-    select distinct on (s.work_id, t.word) s.work_id, t.word, s.kind, s.is_anime, s.rank
+    insert into work_search_words (work_id, word, type, rank)
+    select distinct on (s.work_id, t.word) s.work_id, t.word, s.type, s.rank
     from work_search s, unnest(string_to_array(s.term, ' ')) with ordinality as t(word, place)
     where not s.shorthand and t.place > 1
       and char_length(t.word) >= ${sql.raw(String(MIN_FUZZY_LENGTH))} and ${these}

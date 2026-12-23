@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { genreRows } from "~/features/works/genre-words";
-import { countryName, kindPlural, mediaTypeLabel } from "~/features/works/works.format";
+import { countryName, typeLabel, typePlural } from "~/features/works/works.format";
 import { m } from "~/paraglide/messages";
 import { extractLocaleFromRequest, overwriteGetLocale } from "~/paraglide/runtime";
 import en from "../../messages/en.json";
@@ -51,7 +51,7 @@ describe("in Portuguese", () => {
 
   it("dates, spans, countries, kinds and genres are said its way", () => {
     // Read once in English first: nothing may keep the language it was first asked in.
-    expect([monthName(2), countryName("BR"), kindPlural("movie")]).toEqual([
+    expect([monthName(2), countryName("BR"), typePlural("movie")]).toEqual([
       "Feb",
       "Brazil",
       "Movies",
@@ -63,7 +63,7 @@ describe("in Portuguese", () => {
     expect(relativeDay("2026-12-21T12:00:00Z", now)).toBe("ontem");
     expect(relativeDay("2026-12-17T12:00:00Z", now)).toBe("há 5 dias");
     expect(howLong("2024-06-22T12:00:00Z", now)).toBe("2 anos");
-    expect([countryName("BR"), kindPlural("movie"), mediaTypeLabel("game")]).toEqual([
+    expect([countryName("BR"), typePlural("movie"), typeLabel("game")]).toEqual([
       "Brasil",
       "Filmes",
       "Jogo",
