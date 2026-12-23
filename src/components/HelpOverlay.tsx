@@ -1,6 +1,6 @@
 import { Dialog } from "~/components/Dialog";
+import { SHORTCUT_SECTIONS, type ShortcutSection } from "~/lib/hotkeys/shortcuts";
 import { m } from "~/paraglide/messages";
-import { SHORTCUT_SECTIONS, type ShortcutSection } from "./shortcuts";
 
 export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;

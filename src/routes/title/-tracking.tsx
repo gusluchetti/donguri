@@ -8,7 +8,8 @@ import { Field } from "~/components/Field";
 import { Knob } from "~/components/Knob";
 import { ProgressBar } from "~/components/ProgressBar";
 import { Spinner } from "~/components/Spinner";
-import { ENTRY_STATUSES, type EntryMark } from "~/db/words";
+import type { Time, WatchedEpisodes } from "~/db/schema";
+import { ENTRY_STATUSES, type EntryMark, STATUS_ORDER } from "~/db/words";
 import { type EntryView, saveMyEntry } from "~/features/entries/entries.functions";
 import { useRemoveEntry } from "~/features/entries/entries.mutations";
 import { entryOptions } from "~/features/entries/entries.queries";
@@ -20,18 +21,14 @@ import {
   MARK_LABELS,
   markThroughEpisode,
   newestRating,
-  STATUS_LABELS,
-  STATUS_ORDER,
   sameTimes,
-  type Time,
   timesAfterStatus,
   timesDoneLabel,
   timesHistory,
   todayISO,
   toggleMark,
-  type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
-import { playedFor } from "~/features/works/works.format";
+import { playedFor, STATUS_LABELS } from "~/features/works/works.format";
 import { useAction } from "~/hooks/use-action";
 import { cn } from "~/lib/cn";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";

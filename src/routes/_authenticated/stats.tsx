@@ -6,6 +6,7 @@ import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
 import { daysInARow } from "~/features/activity/activity";
 import { RatingChart } from "~/features/entries/components/RatingChart";
+import { CompleteByMonth } from "~/features/stats/CompleteByMonth";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { Heatmap } from "~/features/stats/Heatmap";
@@ -55,7 +56,6 @@ function StatsPage() {
 
   const { months } = figures;
   const names = months.map(({ month }) => month);
-  const most = Math.max(...months.map(({ finished }) => finished));
 
   return (
     <PageScroll>
@@ -106,17 +106,7 @@ function StatsPage() {
             )}
             <div className="split">
               <div>
-                <section className="mt-4">
-                  <SectionHeading>{m.complete_by_month()}</SectionHeading>
-                  <MonthChart
-                    label={m.complete_by_month()}
-                    months={names}
-                    values={months.map(({ finished }) => finished)}
-                    max={most}
-                    top={String(most)}
-                    read={(i) => m.n_complete({ count: months[i].finished })}
-                  />
-                </section>
+                <CompleteByMonth months={months} />
                 <section className="mt-4">
                   <SectionHeading>{m.share_complete()}</SectionHeading>
                   <MonthChart

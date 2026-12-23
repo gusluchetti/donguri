@@ -6,7 +6,8 @@ import { Choice } from "~/components/Choice";
 import { Dialog } from "~/components/Dialog";
 import { Field } from "~/components/Field";
 import { SectionHeading } from "~/components/SectionHeading";
-import { DELETE_PHRASE, deleteAccount, getConnectedSignIns } from "~/features/auth/auth.functions";
+import { DELETE_PHRASE, deleteAccount } from "~/features/account/account.functions";
+import { getConnectedSignIns } from "~/features/auth/auth.functions";
 import { watchlistOptions } from "~/features/entries/entries.queries";
 import { m } from "~/paraglide/messages";
 

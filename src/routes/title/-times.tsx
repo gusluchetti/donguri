@@ -2,7 +2,8 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
 import { SectionHeading } from "~/components/SectionHeading";
-import { type Time, tidyTime, todayISO } from "~/features/entries/entries.tracking";
+import type { Time } from "~/db/schema";
+import { tidyTime, todayISO } from "~/features/entries/entries.tracking";
 import { m } from "~/paraglide/messages";
 
 /** Each time through a title, newest first: its days and its rating, to put right by hand. */

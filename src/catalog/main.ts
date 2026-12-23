@@ -24,7 +24,6 @@
  */
 import { sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { refreshSearchWords } from "~/features/works/works.search";
 import { dumpStage } from "./dump";
 import { feedsStage } from "./feed";
 import { paths } from "./files";
@@ -33,6 +32,7 @@ import { loadStage } from "./load";
 import { popularityStage } from "./popularity";
 import { reportStage } from "./report";
 import { lastRuns, recordRun } from "./runs";
+import { refreshSearchWords } from "./search-words";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
 import { summariesStage } from "./summaries";
 import {

@@ -2,13 +2,10 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
 import { igdbGames, workPopularity, works } from "~/db/schema";
-import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
-import entitiesJson from "./fixtures/entities.json";
-import refsJson from "./fixtures/refs.json";
+import { madeUp } from "./fixtures/works";
 import { storeIgdb } from "./igdb";
 import { loadWorks } from "./load";
 import { rescore, storeViews } from "./popularity";
-import type { WikidataEntity } from "./wikidata";
 
 // Made-up ids, so a catalog already in the database is left alone. Scores are places among
 // every game, so the tests compare these with each other, not with numbers.
@@ -18,23 +15,8 @@ const VISITED = "Q990000000083";
 const UNHEARD = "Q990000000084";
 const IDS = [KNOWN, PLAYED, VISITED, UNHEARD];
 
-function game(wikidataId: string, title: string, sitelinks: number): ClassifiedWork {
-  const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
-  const result = classify(entities.Q25188, refsJson as Refs);
-  if (!result.ok || !isWork(result.item)) throw new Error("fixture rejected");
-  return {
-    ...result.item,
-    wikidataId,
-    kind: "game",
-    type: "game",
-    title,
-    originalTitle: null,
-    titles: [],
-    externalIds: [],
-    collections: [],
-    sitelinks,
-  };
-}
+const game = (wikidataId: string, title: string, sitelinks: number) =>
+  madeUp(wikidataId, title, { kind: "game", type: "game", sitelinks });
 
 const cleanup = () => getDb().delete(works).where(inArray(works.wikidataId, IDS));
 

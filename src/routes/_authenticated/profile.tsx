@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { clear } from "idb-keyval";
 import { useMemo, useState } from "react";
 import { Button } from "~/components/Button";
+import { Figures } from "~/components/Figures";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { RelativeDay } from "~/components/RelativeDay";
@@ -19,13 +20,12 @@ import {
 import { RatingChart } from "~/features/entries/components/RatingChart";
 import { watchlistOptions } from "~/features/entries/entries.queries";
 import { averageRating, doneIn, ratingCounts, typeCounts } from "~/features/entries/entries.stats";
-import { STATUS_LABELS } from "~/features/entries/entries.tracking";
 import { ImportButton } from "~/features/import/ImportButton";
 import { profileDataOptions } from "~/features/profile/profile.queries";
 import { ShareDialog } from "~/features/profile/ShareDialog";
 import { shortHandle } from "~/features/profile/share";
 import { TypeBars } from "~/features/works/components/TypeWord";
-import { typeLabel } from "~/features/works/works.format";
+import { STATUS_LABELS, typeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
 import { howLong } from "~/lib/relative-day";
 import { m } from "~/paraglide/messages";
@@ -96,10 +96,10 @@ function ProfilePage() {
   }, [entries]);
 
   const stats = [
-    [entries.length, m.stat_titles()],
-    [figures.done, m.stat_complete()],
-    [figures.average ?? "–", m.stat_average()],
-    [figures.thisYear, m.stat_this_year()],
+    [m.stat_titles(), entries.length],
+    [m.stat_complete(), figures.done],
+    [m.stat_average(), figures.average ?? "–"],
+    [m.stat_this_year(), figures.thisYear],
   ] as const;
 
   return (
@@ -131,14 +131,7 @@ function ProfilePage() {
               ` · ${m.signed_in_with({ service: SIGNED_IN_WITH[user.authMethod] })}`}
           </p>
 
-          <dl className="stats">
-            {stats.map(([value, label]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <Figures figures={stats} />
 
           {entries.length === 0 ? (
             <p className="m-0 mt-4">

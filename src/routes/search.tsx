@@ -8,7 +8,6 @@ import { Tabs } from "~/components/Tabs";
 import type { EntryStatus, WorkType } from "~/db/words";
 import { useDisplay } from "~/features/display/display.queries";
 import { useAddEntry } from "~/features/entries/entries.mutations";
-import { STATUS_LABELS } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { useFilters } from "~/features/works/components/Filters";
 import { PosterTile } from "~/features/works/components/PosterTile";
@@ -16,7 +15,7 @@ import { SearchField, useRandomTitle } from "~/features/works/components/SearchF
 import { TypeWord } from "~/features/works/components/TypeWord";
 import { genresOfKinds } from "~/features/works/genre-words";
 import { type FilterSearch, filterSearch, filtersFrom } from "~/features/works/works.filters";
-import { genrePair, lengthOf, typeLabel } from "~/features/works/works.format";
+import { genrePair, lengthOf, STATUS_LABELS, typeLabel } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
 import { PAGES, typeTabs, type WorkSort, type WorkView } from "~/features/works/works.view";
 import { useListCursor } from "~/hooks/use-list-cursor";

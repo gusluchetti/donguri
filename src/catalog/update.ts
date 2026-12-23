@@ -27,7 +27,6 @@ import {
   workEntities,
   works,
 } from "~/db/schema";
-import { addNameWords } from "~/features/works/works.search";
 import {
   apiStats,
   BATCH_SIZE,
@@ -43,6 +42,7 @@ import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
 import { storedWorks, summarize } from "./report";
 import { acceptedTypes, MAX_TITLE_LENGTH, TITLE_LANGUAGES } from "./rules";
+import { addNameWords } from "./search-words";
 import type { Counts, StageOptions } from "./stages";
 import { summariesStage } from "./summaries";
 

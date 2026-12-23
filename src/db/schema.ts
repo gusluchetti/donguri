@@ -16,8 +16,6 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { ulid } from "ulid";
-import type { Known } from "~/features/entries/entries.news";
-import type { Time } from "~/features/entries/entries.tracking";
 import { ENTRY_MARKS, ENTRY_STATUSES, WORK_KINDS, WORK_TYPES } from "./words";
 
 export type { WorkKind, WorkType } from "./words";
@@ -461,7 +459,7 @@ export const igdbGames = pgTable("igdb_games", {
  * results sort without touching another table.
  *
  * `shorthand` rows are not titles: abbreviations ("lotr") and the names of the collections a
- * work is in (see works.shorthand.ts). They match only when typed in full, so they are left
+ * work is in (see catalog/shorthand.ts). They match only when typed in full, so they are left
  * out of the indexes that serve prefixes and typos.
  */
 export const workSearch = pgTable(
@@ -610,6 +608,34 @@ export const sessions = pgTable(
   },
   (table) => [index("idx_sessions_user").on(table.userId)],
 );
+
+/** Season number, to episode number, to the day it was watched: "" when the day is not known. */
+export type WatchedEpisodes = Record<string, Record<string, string>>;
+
+/**
+ * One time through a title. An entry keeps a list of them, oldest first; the last is the one
+ * under way, or the latest finished. A day not known is left out.
+ */
+export interface Time {
+  /** Gone through to the end. Only the last time can be open. */
+  done: boolean;
+  startedOn?: string;
+  /** Kept on a time that was opened again, so completing it by hand brings the day back. */
+  finishedOn?: string;
+  /** 0 to 100. The title's rating is the newest of these. */
+  rating?: number;
+  /** Series and podcasts. Left out means nothing is known; `{}` means none watched. */
+  episodes?: WatchedEpisodes;
+}
+
+/** What the catalog knows of a title that comes in parts. */
+export interface Known {
+  seasons: number;
+  episodes: number;
+  volumes: number;
+  /** How many of its first and last day are filled in. */
+  dates: number;
+}
 
 /**
  * A user's library: one row per user per title. Keyed on the Wikidata QID, which is the

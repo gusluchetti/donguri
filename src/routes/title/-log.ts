@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { Time, WatchedEpisodes } from "~/db/schema";
 import type { EntryView } from "~/features/entries/entries.functions";
 import {
   again,
@@ -10,11 +11,9 @@ import {
   markEpisode,
   newestRating,
   nextEpisode,
-  type Time,
   timesAfterStatus,
   todayISO,
   volumesRead,
-  type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import type { FullWork } from "~/features/works/works.functions";
 import { m } from "~/paraglide/messages";

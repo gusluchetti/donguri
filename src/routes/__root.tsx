@@ -29,6 +29,7 @@ import { m } from "~/paraglide/messages";
 import "../app.css";
 import { AcornMark } from "~/components/AcornMark";
 import { Button, buttonClass } from "~/components/Button";
+import { HelpOverlay } from "~/components/HelpOverlay";
 import { LinkButton } from "~/components/LinkButton";
 import { authOptions } from "~/features/auth/auth.queries";
 import { displayOptions, useDisplay } from "~/features/display/display.queries";
@@ -39,7 +40,6 @@ import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
 import { InstallDialog } from "~/features/install/InstallOffer";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
 import { cn } from "~/lib/cn";
-import { HelpOverlay } from "~/lib/hotkeys/HelpOverlay";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
 import { language } from "~/lib/language";
 import { followNewBuilds } from "~/lib/new-build";
@@ -47,7 +47,7 @@ import { ogTags, pageTitle } from "~/lib/og";
 import { cameFromPath } from "~/lib/page-change";
 import { checkCatalogFreshness } from "~/lib/query";
 import { topIfHere } from "~/lib/scroll";
-import { listenForSounds, setSound, soundIsOn } from "~/lib/sound";
+import { listenForSounds, setPack, setSound, soundIsOn } from "~/lib/sound";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -212,6 +212,8 @@ function RootComponent() {
 
   // Buttons, choices and main actions sound by what part they are: see lib/sound.ts.
   useEffect(listenForSounds, []);
+  const [{ sounds }] = useDisplay();
+  useEffect(() => setPack(sounds), [sounds]);
 
   useEffect(rememberZone, []);
 

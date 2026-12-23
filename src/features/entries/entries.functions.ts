@@ -6,7 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
 import { getDb } from "~/db";
-import type { Entry, Work } from "~/db/schema";
+import type { Entry, Known, Work } from "~/db/schema";
 import { ENTRY_MARKS, ENTRY_STATUSES } from "~/db/words";
 import { noteActivity } from "~/features/activity/activity.session";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
@@ -30,7 +30,7 @@ import {
   workFor,
 } from "~/features/entries/entries.data";
 import { EXPORT_FORMATS, type ExportFile, exportFile } from "~/features/entries/entries.export";
-import { type Known, newsOf } from "~/features/entries/entries.news";
+import { newsOf } from "~/features/entries/entries.news";
 import { deleteEntryRecord, pushEntry, pushReview } from "~/features/entries/entries.pds";
 import {
   again,
@@ -41,6 +41,32 @@ import {
 } from "~/features/entries/entries.tracking";
 import { seasonsOf } from "~/features/works/works.data";
 import { m } from "~/paraglide/messages";
+
+const ON_A_DAY = z.object({
+  wikidataId: z.string().check(z.regex(/^Q\d+$/)),
+  on: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
+});
+
+type Who = { userId: string; did?: string };
+
+/** The signed-in person's entry on a title, with the title: for a button that moves it on. */
+async function mine(wikidataId: string) {
+  const who: Who = await requireAuth();
+  const db = getDb();
+  const [existing, work] = await Promise.all([
+    getEntry(db, who.userId, wikidataId),
+    workFor(db, wikidataId),
+  ]);
+  if (!existing || !work) throw new Error(m.that_title_is_not_in_your());
+  return { who, existing, work };
+}
+
+/** What follows every saved entry: the day counts, and the person's own server gets a copy. */
+async function written({ userId, did }: Who, entry: Entry): Promise<{ ok: true }> {
+  await noteActivity(userId);
+  await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
+  return { ok: true };
+}
 
 /** An entry as the pages use it: with its title and type, which live on the work. */
 export type EntryView = ReturnType<typeof toEntryView>;
@@ -138,9 +164,7 @@ export const saveMyEntry = createServerFn({ method: "POST" })
       times: data.times?.map((time) => (episodic ? { episodes: {}, ...time } : time)),
       episodeProgress: data.episodeProgress,
     });
-    await noteActivity(userId);
-    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
-    return { ok: true };
+    return written({ userId, did }, entry);
   });
 
 /** "Add" in a list. A title already in the catalog is left alone: see `addEntry`. */
@@ -157,9 +181,7 @@ export const addMyEntry = createServerFn({ method: "POST" })
     if (!(await workFor(db, data.wikidataId))) throw new Error(m.that_title_is_not_in_donguri());
     const entry = await addEntry(db, userId, data);
     if (!entry) return { ok: true };
-    await noteActivity(userId);
-    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
-    return { ok: true };
+    return written({ userId, did }, entry);
   });
 
 /**
@@ -167,20 +189,9 @@ export const addMyEntry = createServerFn({ method: "POST" })
  * the "Log next" button, which has the entry's row in front of it and not its whole log.
  */
 export const logMyNextEpisode = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      wikidataId: z.string().check(z.regex(/^Q\d+$/)),
-      on: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
-    }),
-  )
+  .validator(ON_A_DAY)
   .handler(async ({ data }) => {
-    const { userId, did } = await requireAuth();
-    const db = getDb();
-    const [existing, work] = await Promise.all([
-      getEntry(db, userId, data.wikidataId),
-      workFor(db, data.wikidataId),
-    ]);
-    if (!existing || !work) throw new Error(m.that_title_is_not_in_your());
+    const { who, existing, work } = await mine(data.wikidataId);
     // A title counted in volumes moves on by one volume; any other by its next episode.
     const volumes = work.kind !== "tv" && work.kind !== "podcast" ? (work.volumeCount ?? 0) : 0;
     const read = existing.episodeProgress ?? 0;
@@ -198,7 +209,7 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
         ? changeCurrent(existing.times, { done: true, finishedOn: data.on })
         : existing.times;
 
-    const entry = await saveEntry(db, userId, {
+    const entry = await saveEntry(getDb(), who.userId, {
       wikidataId: existing.wikidataId,
       marks: existing.marks,
       rating: existing.rating,
@@ -207,38 +218,23 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
       episodeProgress: existing.episodeProgress,
       ...change,
     });
-    await noteActivity(userId);
-    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
-    return { ok: true };
+    return written(who, entry);
   });
 
 /** A complete title gone through once more, from anywhere it is listed: see `again`. */
 export const goAgain = createServerFn({ method: "POST" })
-  .validator(
-    z.object({
-      wikidataId: z.string().check(z.regex(/^Q\d+$/)),
-      on: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
-    }),
-  )
+  .validator(ON_A_DAY)
   .handler(async ({ data }) => {
-    const { userId, did } = await requireAuth();
-    const db = getDb();
-    const [existing, work] = await Promise.all([
-      getEntry(db, userId, data.wikidataId),
-      workFor(db, data.wikidataId),
-    ]);
-    if (!existing || !work) throw new Error(m.that_title_is_not_in_your());
+    const { who, existing, work } = await mine(data.wikidataId);
     if (existing.status !== "complete") return { ok: true };
     const oneSitting = isOneSitting(work.kind, work.volumeCount);
-    const entry = await saveEntry(db, userId, {
+    const entry = await saveEntry(getDb(), who.userId, {
       ...existing,
       ...again(existing.times, oneSitting, data.on),
       // Back to the first volume. Null would say nothing, and leave the old count on the PDS.
       episodeProgress: existing.episodeProgress === null ? null : 0,
     });
-    await noteActivity(userId);
-    await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
-    return { ok: true };
+    return written(who, entry);
   });
 
 /**

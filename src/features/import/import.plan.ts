@@ -2,14 +2,9 @@
  * What a title's rows in a file make of it here. Several rows can be one title: MyAnimeList has
  * an entry for every season of a show, and IMDb lists a film as rated and as wanted.
  */
+import type { Time, WatchedEpisodes } from "~/db/schema";
 import type { EntryStatus } from "~/db/words";
-import {
-  countWatchedEpisodes,
-  newestRating,
-  type Time,
-  tidyTime,
-  type WatchedEpisodes,
-} from "~/features/entries/entries.tracking";
+import { countWatchedEpisodes, newestRating, tidyTime } from "~/features/entries/entries.tracking";
 import type { ImportRow } from "./import";
 
 export interface PlannedRow extends ImportRow {

@@ -12,7 +12,6 @@
  * (`listenForSounds`), so no component asks for them. A page change itself is silent. One switch turns
  * all sound off, and the choice is remembered.
  */
-import { displayCookieIn, parseDisplay } from "~/features/display/display";
 import { type Note, PACKS, type SoundName, type SoundPack } from "./sound-packs";
 
 const KEY = "dg-sound";
@@ -21,6 +20,12 @@ type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
 let ctx: AudioContext | undefined;
 let lastTick = 0;
+let picked: SoundPack = "default";
+
+/** Which pack plays from now on: the one in the person's display choices. */
+export function setPack(pack: SoundPack): void {
+  picked = pack;
+}
 
 export function soundIsOn(): boolean {
   try {
@@ -100,7 +105,7 @@ export function playSound(name: SoundName, rating = 0): void {
     if (context.currentTime - lastTick < 0.016) return;
     lastTick = context.currentTime;
   }
-  const pack = PACKS[parseDisplay(displayCookieIn(document.cookie)).sounds];
+  const pack = PACKS[picked];
   for (const note of pack[name](rating)) play(context, note);
 }
 

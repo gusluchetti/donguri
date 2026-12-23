@@ -4,9 +4,7 @@ import { getDb } from "~/db";
 import { workSummaries, works } from "~/db/schema";
 import { summaryOf } from "~/features/works/works.summary";
 import type { FetchedBatch } from "./api";
-import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
-import entitiesJson from "./fixtures/entities.json";
-import refsJson from "./fixtures/refs.json";
+import { realWork } from "./fixtures/works";
 import { loadWorks, newTally, removeWorks } from "./load";
 import { fetchIntros, findArticles } from "./summaries";
 import type { WikidataEntity } from "./wikidata";
@@ -29,12 +27,7 @@ const getEntities = async (ids: string[]): Promise<FetchedBatch> => ({
 const wikipediaIntros = async (titles: string[]) =>
   new Map(titles.map((title) => [title, `${title} is a 2010 film. It is about dreams.`]));
 
-function fixture(wikidataId: string): ClassifiedWork {
-  const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
-  const result = classify(entities.Q25188, refsJson as Refs);
-  if (!result.ok || !isWork(result.item)) throw new Error("fixture rejected");
-  return { ...result.item, wikidataId, externalIds: [] };
-}
+const fixture = (wikidataId: string) => ({ ...realWork("Q25188"), wikidataId, externalIds: [] });
 
 const cleanup = async () => {
   await getDb().delete(works).where(inArray(works.wikidataId, IDS));

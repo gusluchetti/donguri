@@ -1,30 +1,7 @@
-/** What tracking a title involves: statuses and their wording, ratings, watched episodes. */
+/** What tracking a title involves: marks, ratings, times through it, watched episodes. */
+import type { Time, WatchedEpisodes } from "~/db/schema";
 import { ENTRY_MARKS, type EntryMark, type EntryStatus } from "~/db/words";
 import { m } from "~/paraglide/messages";
-
-/** The order statuses are listed in: what is under way first. */
-export const STATUS_ORDER = [
-  "current",
-  "next",
-  "complete",
-  "archive",
-] as const satisfies readonly EntryStatus[];
-
-/** One word per status, the same for every kind of media. */
-export const STATUS_LABELS: Record<EntryStatus, string> = {
-  get current() {
-    return m.status_current();
-  },
-  get next() {
-    return m.status_next();
-  },
-  get complete() {
-    return m.status_complete();
-  },
-  get archive() {
-    return m.status_archive();
-  },
-};
 
 export const MARK_LABELS: Record<EntryMark, string> = {
   get story() {
@@ -52,25 +29,6 @@ export function toggleMark(marks: readonly EntryMark[], mark: EntryMark): EntryM
     if (mark === "100%") on.add("story");
   }
   return ENTRY_MARKS.filter((known) => on.has(known));
-}
-
-/** Season number, to episode number, to the day it was watched: "" when the day is not known. */
-export type WatchedEpisodes = Record<string, Record<string, string>>;
-
-/**
- * One time through a title. An entry keeps a list of them, oldest first; the last is the one
- * under way, or the latest finished. A day not known is left out.
- */
-export interface Time {
-  /** Gone through to the end. Only the last time can be open. */
-  done: boolean;
-  startedOn?: string;
-  /** Kept on a time that was opened again, so completing it by hand brings the day back. */
-  finishedOn?: string;
-  /** 0 to 100. The title's rating is the newest of these. */
-  rating?: number;
-  /** Series and podcasts. Left out means nothing is known; `{}` means none watched. */
-  episodes?: WatchedEpisodes;
 }
 
 /** A time with its fields in one order and nothing empty in it, so two can be compared as text. */

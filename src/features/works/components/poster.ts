@@ -268,36 +268,41 @@ export function oklch(hex: string): [number, number, number] {
 /** How grown the mark at a place is, 0 to 1. */
 type Grown = (x: number, y: number) => number;
 
+/** The path of a grid of marks, every other row half a pitch along; `mark` draws the one at a place. */
+function staggered(
+  pw: number,
+  ph: number,
+  pitch: number,
+  mark: (x: number, y: number) => string,
+): string {
+  let out = "";
+  let row = 0;
+  for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
+    for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) out += mark(x, y);
+  }
+  return out;
+}
+
 /** Each shape's marks for a sheet, as one path. */
 const MARKS: Record<Shape, (pw: number, ph: number, pitch: number, grown: Grown) => string> = {
   // A staggered grid of dots; at half the pitch neighbors touch.
   dots(pw, ph, pitch, grown) {
-    let out = "";
-    let row = 0;
-    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
-      for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
-        const r = Math.round(58 * pitch * grown(x, y)) / 100;
-        // A dot too small to see, or wholly off the sheet, is left out of the path.
-        if (r < 0.28 || x + r <= 0 || x - r >= pw || y + r <= 0 || y - r >= ph) continue;
-        const across = Math.round(r * 200) / 100;
-        out += `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 1 0 ${across} 0a${r} ${r} 0 1 0 ${-across} 0`;
-      }
-    }
-    return out;
+    return staggered(pw, ph, pitch, (x, y) => {
+      const r = Math.round(58 * pitch * grown(x, y)) / 100;
+      // A dot too small to see, or wholly off the sheet, is left out of the path.
+      if (r < 0.28 || x + r <= 0 || x - r >= pw || y + r <= 0 || y - r >= ph) return "";
+      const across = Math.round(r * 200) / 100;
+      return `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 1 0 ${across} 0a${r} ${r} 0 1 0 ${-across} 0`;
+    });
   },
   // The same grid; each slash runs half a pitch along the diagonal and meets the next.
   slashes(pw, ph, pitch, grown) {
     const reach = tenth(pitch / 2);
-    let out = "";
-    let row = 0;
-    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
-      for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
-        const d = tenth((pitch / 4) * grown(x, y));
-        if (d < 0.2) continue;
-        out += `M${tenth(x - pitch / 4 - d)} ${tenth(y - pitch / 4 + d)}l${2 * d} ${-2 * d}l${reach} ${reach}l${-2 * d} ${2 * d}z`;
-      }
-    }
-    return out;
+    return staggered(pw, ph, pitch, (x, y) => {
+      const d = tenth((pitch / 4) * grown(x, y));
+      if (d < 0.2) return "";
+      return `M${tenth(x - pitch / 4 - d)} ${tenth(y - pitch / 4 + d)}l${2 * d} ${-2 * d}l${reach} ${reach}l${-2 * d} ${2 * d}z`;
+    });
   },
   // Anime's slashes, leaning the other way on every other row, so the rows fold into chevrons.
   chevrons(pw, ph, pitch, grown) {
@@ -347,41 +352,31 @@ const MARKS: Record<Shape, (pw: number, ph: number, pitch: number, grown: Grown)
   },
   // The dots' grid, each dot with a hole that closes as it grows, like a record.
   rings(pw, ph, pitch, grown) {
-    let out = "";
-    let row = 0;
-    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
-      for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
-        const g = grown(x, y);
-        const r = Math.round(58 * pitch * Math.sqrt(g)) / 100;
-        if (r < 0.5 || x + r <= 0 || x - r >= pw || y + r <= 0 || y - r >= ph) continue;
-        const across = Math.round(r * 200) / 100;
-        out += `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 1 0 ${across} 0a${r} ${r} 0 1 0 ${-across} 0`;
-        // The hole is drawn the other way round, so it is cut out of the dot.
-        const hole = Math.round(100 * r * (1 - g) * 0.8) / 100;
-        if (hole < 0.28) continue;
-        const through = Math.round(hole * 200) / 100;
-        out += `M${tenth(x - hole)} ${tenth(y)}a${hole} ${hole} 0 1 1 ${through} 0a${hole} ${hole} 0 1 1 ${-through} 0`;
-      }
-    }
-    return out;
+    return staggered(pw, ph, pitch, (x, y) => {
+      const g = grown(x, y);
+      const r = Math.round(58 * pitch * Math.sqrt(g)) / 100;
+      if (r < 0.5 || x + r <= 0 || x - r >= pw || y + r <= 0 || y - r >= ph) return "";
+      const across = Math.round(r * 200) / 100;
+      const dot = `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 1 0 ${across} 0a${r} ${r} 0 1 0 ${-across} 0`;
+      // The hole is drawn the other way round, so it is cut out of the dot.
+      const hole = Math.round(100 * r * (1 - g) * 0.8) / 100;
+      if (hole < 0.28) return dot;
+      const through = Math.round(hole * 200) / 100;
+      return `${dot}M${tenth(x - hole)} ${tenth(y)}a${hole} ${hole} 0 1 1 ${through} 0a${hole} ${hole} 0 1 1 ${-through} 0`;
+    });
   },
   // The rings' upper halves: a sound going out. Each thickens until it is half a dot.
   arcs(pw, ph, pitch, grown) {
-    let out = "";
-    let row = 0;
-    for (let y = -pitch; y <= ph + pitch; y += pitch / 2, row++) {
-      for (let x = ((row % 2) * pitch) / 2 - pitch; x <= pw + pitch; x += pitch) {
-        const g = grown(x, y);
-        const r = Math.round(58 * pitch * Math.sqrt(g)) / 100;
-        if (r < 0.5 || x + r <= 0 || x - r >= pw || y <= 0 || y - r >= ph) continue;
-        const hole = Math.round(100 * r * (1 - g) * 0.8) / 100;
-        const band = Math.round((r - hole) * 100) / 100;
-        out += `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 0 1 ${Math.round(r * 200) / 100} 0`;
-        out +=
-          hole < 0.28 ? "z" : `h${-band}a${hole} ${hole} 0 0 0 ${-Math.round(hole * 200) / 100} 0z`;
-      }
-    }
-    return out;
+    return staggered(pw, ph, pitch, (x, y) => {
+      const g = grown(x, y);
+      const r = Math.round(58 * pitch * Math.sqrt(g)) / 100;
+      if (r < 0.5 || x + r <= 0 || x - r >= pw || y <= 0 || y - r >= ph) return "";
+      const hole = Math.round(100 * r * (1 - g) * 0.8) / 100;
+      const band = Math.round((r - hole) * 100) / 100;
+      const end =
+        hole < 0.28 ? "z" : `h${-band}a${hole} ${hole} 0 0 0 ${-Math.round(hole * 200) / 100} 0z`;
+      return `M${tenth(x - r)} ${tenth(y)}a${r} ${r} 0 0 1 ${Math.round(r * 200) / 100} 0${end}`;
+    });
   },
   // A straight grid with as many marks to the sheet as the dots have.
   squares(pw, ph, pitch, grown) {

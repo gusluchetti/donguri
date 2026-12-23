@@ -2,10 +2,18 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import * as z from "zod/mini";
 import type { getDb } from "~/db";
-import { type Entry, entries, seasons, type Work, type WorkKind, works } from "~/db/schema";
+import {
+  type Entry,
+  entries,
+  type Known,
+  seasons,
+  type Time,
+  type Work,
+  type WorkKind,
+  works,
+} from "~/db/schema";
 import { ENTRY_MARKS, ENTRY_STATUSES, type EntryMark, type EntryStatus } from "~/db/words";
-import type { Known } from "~/features/entries/entries.news";
-import { newestRating, type Time, tidyTime } from "~/features/entries/entries.tracking";
+import { newestRating, tidyTime } from "~/features/entries/entries.tracking";
 
 type Db = ReturnType<typeof getDb>;
 

@@ -12,20 +12,10 @@ import {
 } from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import { listWorkRows } from "~/features/works/works.data";
-import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
-import entitiesJson from "./fixtures/entities.json";
-import refsJson from "./fixtures/refs.json";
+import { realWork } from "./fixtures/works";
 import { applyRedirects, loadWorks } from "./load";
-import type { WikidataEntity } from "./wikidata";
 
-const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
 const IDS = ["Q25188", "Q155653"];
-
-function fixture(id: string): ClassifiedWork {
-  const result = classify(entities[id], refsJson as Refs);
-  if (!result.ok || !isWork(result.item)) throw new Error(`${id} rejected`);
-  return result.item;
-}
 
 const cleanup = () => getDb().delete(works).where(inArray(works.wikidataId, IDS));
 
@@ -34,7 +24,7 @@ describe("load stage", () => {
   afterAll(cleanup);
 
   it("inserts works with their titles and external ids", async () => {
-    const counts = await loadWorks(IDS.map(fixture));
+    const counts = await loadWorks(IDS.map(realWork));
     expect(counts.upserted).toBe(2);
 
     const db = getDb();
@@ -52,14 +42,14 @@ describe("load stage", () => {
       ["anidb", "anilist", "ann", "imdb", "mal", "tmdb_movie"].sort(),
     );
     const titles = await db.select().from(workTitles).where(eq(workTitles.workId, row.id));
-    expect(titles.length).toBe(fixture("Q155653").titles.length);
+    expect(titles.length).toBe(realWork("Q155653").titles.length);
   });
 
   it("re-loading keeps the row and clears what Wikidata dropped", async () => {
     const db = getDb();
     const [before] = await db.select().from(works).where(eq(works.wikidataId, "Q25188"));
 
-    const changed = { ...fixture("Q25188"), runtimeMinutes: null, externalIds: [], countries: [] };
+    const changed = { ...realWork("Q25188"), runtimeMinutes: null, externalIds: [], countries: [] };
     await loadWorks([changed]);
 
     const [after] = await db.select().from(works).where(eq(works.wikidataId, "Q25188"));
@@ -73,7 +63,7 @@ describe("load stage", () => {
   it("keeps a work's type beside its score, where one type's lists read it", async () => {
     const db = getDb();
     const id = "Q999000003";
-    const film = { ...fixture("Q25188"), wikidataId: id };
+    const film = { ...realWork("Q25188"), wikidataId: id };
     try {
       await loadWorks([film]);
       await loadWorks([{ ...film, kind: "tv" as const, type: "anime" }]);
@@ -94,20 +84,20 @@ describe("load stage", () => {
   it("skips works whose content did not change", async () => {
     const db = getDb();
     const [before] = await db.select().from(works).where(eq(works.wikidataId, "Q155653"));
-    const counts = await loadWorks(IDS.map(fixture).filter((w) => w.wikidataId === "Q155653"));
+    const counts = await loadWorks(IDS.map(realWork).filter((w) => w.wikidataId === "Q155653"));
     expect(counts).toMatchObject({ upserted: 0, unchanged: 1 });
     const [after] = await db.select().from(works).where(eq(works.wikidataId, "Q155653"));
     expect(after.updatedAt).toEqual(before.updatedAt);
 
-    const retitled = { ...fixture("Q155653"), description: "changed" };
+    const retitled = { ...realWork("Q155653"), description: "changed" };
     expect(await loadWorks([retitled])).toMatchObject({ upserted: 1, unchanged: 0 });
-    await loadWorks([fixture("Q155653")]);
+    await loadWorks([realWork("Q155653")]);
   });
 
   it("stores how exact the end date is, age ratings and the logo", async () => {
     await loadWorks([
       {
-        ...fixture("Q25188"),
+        ...realWork("Q25188"),
         endDate: "2013-01-01",
         endPrecision: "year",
         ageRatings: ["esrb:t"],

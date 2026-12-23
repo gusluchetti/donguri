@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Time } from "~/db/schema";
 import {
   averageRating,
   daysToFinish,
@@ -11,7 +12,6 @@ import {
   typeCounts,
   yearsDone,
 } from "./entries.stats";
-import type { Time } from "./entries.tracking";
 
 describe("typeCounts", () => {
   it("counts an animated series as anime, not TV", () => {

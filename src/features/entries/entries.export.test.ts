@@ -1,35 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { Entry, Work } from "~/db/schema";
 import { csvCell, exportCsv, exportFile, exportJson } from "./entries.export";
+import { entry as anEntry, at } from "./entries.fixtures";
 import { toRecord } from "./entries.pds";
 
-const at = (iso: string) => new Date(iso);
-const entry = (over: Partial<Entry> = {}): Entry => ({
-  id: "01",
-  userId: "u",
-  wikidataId: "Q47703",
-  status: "complete",
-  marks: [],
-  rating: 90,
-  isFavorite: true,
-  times: [
-    { done: true },
-    { done: true, finishedOn: "2020-01-01" },
-    { done: true, finishedOn: "2024-03-02", rating: 90 },
-  ],
-  note: null,
-  noteSpoilers: false,
-  notePublic: false,
-  episodeProgress: null,
-  seen: null,
-  completedAt: at("2024-03-02T20:00:00Z"),
-  syncedAt: null,
-  createdAt: at("2024-03-01T10:00:00Z"),
-  loggedAt: at("2024-03-02T20:00:00Z"),
-  minutesPlayed: null,
-  updatedAt: at("2024-03-02T20:00:00Z"),
-  ...over,
-});
+const entry = (over: Partial<Entry> = {}) =>
+  anEntry({
+    times: [
+      { done: true },
+      { done: true, finishedOn: "2020-01-01" },
+      { done: true, finishedOn: "2024-03-02", rating: 90 },
+    ],
+    ...over,
+  });
 const work = (over: Partial<Work> = {}) =>
   ({
     wikidataId: "Q47703",
