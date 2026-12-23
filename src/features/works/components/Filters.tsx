@@ -2,7 +2,9 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useState } from "react";
 import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
-import { STATUS_LABELS, STATUS_ORDER, type StatusValue } from "~/features/entries/entries.tracking";
+import type { EntryStatus } from "~/db/words";
+import { WORK_TYPES, type WorkType } from "~/db/words";
+import { STATUS_LABELS, STATUS_ORDER } from "~/features/entries/entries.tracking";
 import { genreName } from "~/features/works/genre-words";
 import {
   type FilterSearch,
@@ -12,8 +14,7 @@ import {
   spanLabel,
   spanParam,
 } from "~/features/works/works.filters";
-import { mediaTypeLabel } from "~/features/works/works.format";
-import { FILTER_TYPES, type FilterType } from "~/features/works/works.view";
+import { typeLabel } from "~/features/works/works.format";
 import { m } from "~/paraglide/messages";
 
 type Change = (change: Partial<FilterSearch>) => void;
@@ -82,7 +83,7 @@ function FilterFields({
   search: FilterSearch;
   onChange: Change;
   genres: { id: string; name: string }[];
-  types?: readonly FilterType[];
+  types?: readonly WorkType[];
   mine?: "status and rating" | "rating";
 }) {
   const filters = filtersFrom(search);
@@ -94,12 +95,12 @@ function FilterFields({
           className="field"
           aria-label={m.type_2()}
           value={filters.type ?? ""}
-          onChange={(event) => onChange({ type: (event.target.value as FilterType) || undefined })}
+          onChange={(event) => onChange({ type: (event.target.value as WorkType) || undefined })}
         >
           <option value="">{m.type_2()}</option>
           {types.map((type) => (
             <option key={type} value={type}>
-              {mediaTypeLabel(type)}
+              {typeLabel(type)}
             </option>
           ))}
         </select>
@@ -142,7 +143,7 @@ function FilterFields({
           aria-label={m.your_status()}
           value={filters.status ?? ""}
           onChange={(event) =>
-            onChange({ status: (event.target.value as StatusValue) || undefined })
+            onChange({ status: (event.target.value as EntryStatus) || undefined })
           }
         >
           <option value="">{m.your_status()}</option>
@@ -167,7 +168,7 @@ export function useFilters(props: {
   /** The genres to pick from. */
   genres: { id: string; name: string }[];
   /** The kinds to pick from, where no tabs do that. */
-  types?: readonly FilterType[];
+  types?: readonly WorkType[];
   /** What of the reader's own to filter by; absent when signed out. */
   mine?: "status and rating" | "rating";
 }) {
@@ -178,7 +179,7 @@ export function useFilters(props: {
 
   const chips: { key: string; label: string; off: Partial<FilterSearch> }[] = [];
   if (types && filters.type) {
-    chips.push({ key: "type", label: mediaTypeLabel(filters.type), off: { type: undefined } });
+    chips.push({ key: "type", label: typeLabel(filters.type), off: { type: undefined } });
   }
   for (const genre of filters.genres) {
     const rest = filters.genres.filter((other) => other !== genre);
@@ -246,7 +247,7 @@ export function useFilters(props: {
 }
 
 /** The kinds, in the order the tabs have them, that a list has titles of. */
-export const typesIn = (types: Iterable<string>): FilterType[] => {
+export const typesIn = (types: Iterable<string>): WorkType[] => {
   const present = new Set(types);
-  return FILTER_TYPES.filter((type) => present.has(type));
+  return WORK_TYPES.filter((type) => present.has(type));
 };

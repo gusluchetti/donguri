@@ -5,14 +5,14 @@ import * as z from "zod/mini";
 import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
+import type { WorkType } from "~/db/words";
 import { authOptions } from "~/features/auth/auth.queries";
 import { parseKinds, WELCOME_KINDS } from "~/features/welcome/welcome";
 import { finishWelcome } from "~/features/welcome/welcome.functions";
 import { welcomeTitlesOptions } from "~/features/welcome/welcome.queries";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { KindWord, kindOf } from "~/features/works/components/KindWord";
-import { displayMediaType, genrePair, kindPlural } from "~/features/works/works.format";
-import type { FilterType } from "~/features/works/works.view";
+import { kindOf, TypeWord } from "~/features/works/components/TypeWord";
+import { genrePair, typePlural } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
 import { pageTitle } from "~/lib/og";
 import { m } from "~/paraglide/messages";
@@ -104,7 +104,7 @@ function Hello() {
             <KindPoster kind={kind} />
             <span className="pick-name">
               <span className="kind" data-kind={kindOf(kind.type)}>
-                {kindPlural(kind.type)}
+                {typePlural(kind.type)}
               </span>
             </span>
           </div>
@@ -119,7 +119,7 @@ function KindPoster({ kind }: { kind: (typeof WELCOME_KINDS)[number] }) {
     <span className="pick-poster">
       <CoverThumb
         title={kind.poster.title}
-        mediaType={kind.type}
+        type={kind.type}
         year={kind.poster.year}
         genre={kind.poster.genre}
         size={80}
@@ -128,9 +128,9 @@ function KindPoster({ kind }: { kind: (typeof WELCOME_KINDS)[number] }) {
   );
 }
 
-function Kinds({ picked: fromAddress }: { picked: FilterType[] }) {
-  const [picked, setPicked] = useState<readonly FilterType[]>(fromAddress);
-  const toggle = (type: FilterType) =>
+function Kinds({ picked: fromAddress }: { picked: WorkType[] }) {
+  const [picked, setPicked] = useState<readonly WorkType[]>(fromAddress);
+  const toggle = (type: WorkType) =>
     setPicked((now) => (now.includes(type) ? now.filter((t) => t !== type) : [...now, type]));
   return (
     <>
@@ -148,7 +148,7 @@ function Kinds({ picked: fromAddress }: { picked: FilterType[] }) {
               <span className="pick-name">
                 <input type="checkbox" checked={on} onChange={() => toggle(kind.type)} />
                 <span className="kind" data-kind={kindOf(kind.type)}>
-                  {kindPlural(kind.type)}
+                  {typePlural(kind.type)}
                 </span>
               </span>
             </label>
@@ -179,7 +179,7 @@ function Kinds({ picked: fromAddress }: { picked: FilterType[] }) {
   );
 }
 
-function Titles({ kinds }: { kinds: FilterType[] }) {
+function Titles({ kinds }: { kinds: WorkType[] }) {
   const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<readonly string[]>([]);
   const { data: titles = [] } = useQuery({
@@ -193,8 +193,10 @@ function Titles({ kinds }: { kinds: FilterType[] }) {
     <>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
         <div>
-          <h1 className="page-title">{m.have_you_finished_any_of_these()}</h1>
-          <p className="m-0 mt-1 max-w-[560px] text-ink-2">{m.pick_the_ones_you_have_finished()}</p>
+          <h1 className="page-title">{m.have_you_completed_any_of_these()}</h1>
+          <p className="m-0 mt-1 max-w-[560px] text-ink-2">
+            {m.pick_the_ones_you_have_completed()}
+          </p>
         </div>
         <button
           type="button"
@@ -208,13 +210,13 @@ function Titles({ kinds }: { kinds: FilterType[] }) {
       <div className="picks mt-4">
         {titles.map((work) => {
           const on = picked.includes(work.wikidataId);
-          const type = displayMediaType(work.mediaType, work.animationOrigin);
+          const type = work.type;
           return (
             <label key={work.wikidataId} className={cn("pick", on && "on")}>
               <span className="pick-poster">
                 <CoverThumb
                   title={work.title}
-                  mediaType={type}
+                  type={type}
                   year={work.startYear}
                   genre={genrePair(work.genres)}
                   size={80}
@@ -230,7 +232,7 @@ function Titles({ kinds }: { kinds: FilterType[] }) {
               <span className="tt">{work.title}</span>
               <span className="tk">
                 <span>
-                  <KindWord type={type} />
+                  <TypeWord type={type} />
                   {work.startYear ? ` · ${work.startYear}` : ""}
                 </span>
               </span>

@@ -78,8 +78,8 @@ const saved = async (wikidataId: string) => {
   return row ?? null;
 };
 
-const movies = (await listWorkRows({ kind: "movie" }, { limit: 4 })).items;
-const [series] = (await listWorkRows({ kind: "tv" }, { limit: 1 })).items;
+const movies = (await listWorkRows({ type: "movie" }, { limit: 4 })).items;
+const [series] = (await listWorkRows({ type: "tv" }, { limit: 1 })).items;
 if (movies.length < 4 || !series) {
   throw new Error("fewer than 4 movies and a series in the database: seed it first");
 }
@@ -117,10 +117,10 @@ try {
 
   // 1. A saved status does not show on the next title.
   await open(first);
-  await choose("Planned");
+  await choose("Next");
   await until(
     () => saved(first),
-    (row) => row?.status === "planned",
+    (row) => row?.status === "next",
   );
   let next = await shuffle();
   if (!(await saved(next))) {
@@ -129,36 +129,36 @@ try {
 
   // 2. A status set just before Shuffle, inside the save pause, is saved to its own title.
   await open(second);
-  await choose("Started");
+  await choose("Current");
   next = await shuffle();
   const hadEntry = next === first;
   const own = await until(
     () => saved(second),
-    (row) => row?.status === "started",
+    (row) => row?.status === "current",
   );
-  check(own?.status === "started", "a status set just before Shuffle is saved to its own title");
+  check(own?.status === "current", "a status set just before Shuffle is saved to its own title");
   if (!hadEntry) {
     await Bun.sleep(1000);
     check((await saved(next)) === null, "and nothing is saved to the title Shuffle opened");
   }
 
-  // 3. Going back to a done title after starting another keeps it done.
+  // 3. Going back to a complete title after starting another keeps it complete.
   await open(third);
-  await choose("Done");
+  await choose("Complete");
   await until(
     () => saved(third),
-    (row) => row?.status === "done",
+    (row) => row?.status === "complete",
   );
   next = await shuffle();
-  await choose("Started");
+  await choose("Current");
   await until(
     () => saved(next),
-    (row) => row?.status === "started",
+    (row) => row?.status === "current",
   );
   await page.goBack();
   await page.locator(`[data-title-poster="${third}"]`).waitFor();
-  const back = await until(shown, (status) => status === "Done", 3000);
-  check(back === "Done", `back on the done title, it shows Done (it shows ${back ?? "no status"})`);
+  const back = await until(shown, (status) => status === "Complete", 3000);
+  check(back === "Complete", `back on the complete title, it shows Complete (it shows ${back ?? "no status"})`);
   const favorite = page.getByRole("button", { name: "Favorite", exact: true });
   if (await favorite.count()) await favorite.first().click();
   const kept = await until(
@@ -166,8 +166,8 @@ try {
     (row) => row?.isFavorite === true,
   );
   check(
-    kept?.isFavorite === true && kept.status === "done",
-    `marking it a favorite keeps it done (saved: ${kept?.status}, favorite ${kept?.isFavorite})`,
+    kept?.isFavorite === true && kept.status === "complete",
+    `marking it a favorite keeps it complete (saved: ${kept?.status}, favorite ${kept?.isFavorite})`,
   );
 
   // 5. Going from one title to another, the page changes in one go. The preview beside the
@@ -360,7 +360,7 @@ try {
   );
 
   // Someone new: the home page sends them to the welcome once, their pick lands in the catalog
-  // as done, and the home page is theirs after that.
+  // as complete, and the home page is theirs after that.
   const newcomer = await signInWithIdentity(db, {
     provider: "github",
     subject: `check-browser-new-${Date.now()}`,
@@ -377,7 +377,7 @@ try {
     await hello.getByRole("link", { name: "Start" }).click();
     await hello.getByRole("checkbox", { name: "Movies" }).check();
     await hello.getByRole("link", { name: "Next" }).click();
-    await hello.getByRole("heading", { name: "Have you finished any of these?" }).waitFor();
+    await hello.getByRole("heading", { name: "Have you completed any of these?" }).waitFor();
     const offered = hello.locator(".picks input[type=checkbox]").first();
     const pickedTitle = (await offered.getAttribute("aria-label")) as string;
     await offered.check();
@@ -387,7 +387,7 @@ try {
       .select({ status: entries.status })
       .from(entries)
       .where(eq(entries.userId, newcomer.userId));
-    check(kept?.status === "done", "the title picked there is in the catalog as done");
+    check(kept?.status === "complete", "the title picked there is in the catalog as complete");
     await hello.getByRole("link", { name: pickedTitle }).first().waitFor({ timeout: 8000 });
     await hello.goto(base, { waitUntil: "networkidle" });
     check(new URL(hello.url()).pathname === "/", "and the welcome is not shown a second time");
@@ -433,7 +433,7 @@ try {
 
   // Someone with a catalog. `account` above has titles of its own by now: none of them may show
   // up here.
-  const [mine, planned, , added] = movies;
+  const [mine, later, , added] = movies;
   const theirs = movies[2];
   const keeper = await signInWithIdentity(db, {
     provider: "github",
@@ -442,9 +442,9 @@ try {
   });
   try {
     await db.update(users).set({ welcomedAt: new Date() }).where(eq(users.id, keeper.userId));
-    await saveEntry(db, keeper.userId, { wikidataId: mine.wikidataId, status: "done", rating: 80 });
-    await saveEntry(db, keeper.userId, { wikidataId: planned.wikidataId, status: "planned" });
-    await saveEntry(db, keeper.userId, { wikidataId: series.wikidataId, status: "started" });
+    await saveEntry(db, keeper.userId, { wikidataId: mine.wikidataId, status: "complete", rating: 80 });
+    await saveEntry(db, keeper.userId, { wikidataId: later.wikidataId, status: "next" });
+    await saveEntry(db, keeper.userId, { wikidataId: series.wikidataId, status: "current" });
     const kept = (wikidataId: string) =>
       db
         .select()
@@ -468,30 +468,30 @@ try {
       "the catalog lists the person's titles",
     );
     check((await row(theirs.wikidataId).count()) === 0, "and none of someone else's");
-    await main.getByRole("tab", { name: "Done 1" }).click();
-    await own.waitForURL((url) => url.searchParams.get("status") === "done");
-    await row(planned.wikidataId).first().waitFor({ state: "detached", timeout: 8000 });
+    await main.getByRole("tab", { name: "Complete 1" }).click();
+    await own.waitForURL((url) => url.searchParams.get("status") === "complete");
+    await row(later.wikidataId).first().waitFor({ state: "detached", timeout: 8000 });
     check(
       (await row(mine.wikidataId).count()) > 0 && (await row(series.wikidataId).count()) === 0,
       "a status tab keeps only the titles with that status",
     );
 
-    // A big import, in the table: "All" shows ten of what is started, the last logged first, and
+    // A big import, in the table: "All" shows ten of what is current, the last logged first, and
     // leads to the rest.
     await home.addCookies([{ name: "donguri-display", value: "catalog-table", url: base }]);
     const many = await db.select({ id: works.wikidataId }).from(works)
       .where(notInArray(works.wikidataId, [series, ...movies].map((work) => work.wikidataId)))
       .limit(12);
     for (const { id } of many) {
-      await saveEntry(db, keeper.userId, { wikidataId: id, status: "started" }, new Date(), { loggedAt: null });
+      await saveEntry(db, keeper.userId, { wikidataId: id, status: "current" }, new Date(), { loggedAt: null });
     }
     await own.goto(base, { waitUntil: "networkidle" });
-    const started = main.locator("section").filter({ has: own.getByRole("heading", { name: "Started" }) });
+    const started = main.locator("section").filter({ has: own.getByRole("heading", { name: "Current" }) });
     const going = started.locator("tbody tr");
     check(
       (await going.count()) === 10 &&
         (await going.first().locator(`a[href="/title/${series.wikidataId}"]`).count()) > 0,
-      "a big import leaves ten started titles on All, the last logged first",
+      "a big import leaves ten current titles on All, the last logged first",
     );
     check((await started.getByRole("link", { name: "All 13" }).count()) === 1, "with a link to all of them");
     // The tables of "All" line up: a column they share starts at the same place in each.
@@ -504,8 +504,8 @@ try {
       ),
     );
     check(starts.length > 1 && new Set(starts).size === 1, `the tables of All line up (${starts.join(" / ")})`);
-    await main.getByRole("tab", { name: "Started 13" }).click();
-    await own.waitForURL((url) => url.searchParams.get("status") === "started");
+    await main.getByRole("tab", { name: "Current 13" }).click();
+    await own.waitForURL((url) => url.searchParams.get("status") === "current");
     check((await until(() => main.locator("tbody tr").count(), (n) => n === 13)) === 13, "and every one on their own tab");
     await db.delete(entries).where(
       and(eq(entries.userId, keeper.userId), inArray(entries.wikidataId, many.map(({ id }) => id))),
@@ -547,7 +547,7 @@ try {
     await own.goto(base, { waitUntil: "networkidle" });
     check((await marks.count()) === 0, "and no longer once its page was opened");
 
-    // Search: the box in the header finds a title by name, a kind narrows it, Add adds it.
+    // Search: the box in the header finds a title by name, a type narrows it, Add adds it.
     await own.getByRole("combobox", { name: "Search titles" }).fill(series.title);
     await own.getByRole("button", { name: "Search", exact: true }).click();
     await own.waitForURL((url) => url.pathname === "/search" && url.searchParams.has("q"));
@@ -570,7 +570,7 @@ try {
     const fromSearch = await until(() => kept(added.wikidataId), Boolean);
     check(fromSearch !== null, "Add on a search result puts the title in the catalog");
 
-    // The title page: the next episode of a started series, and taking a title out.
+    // The title page: the next episode of a current series, and taking a title out.
     await own.goto(`${base}/title/${series.wikidataId}`, { waitUntil: "networkidle" });
     await own.getByRole("button", { name: "Log next episode" }).click();
     const logged = await until(
@@ -578,7 +578,7 @@ try {
       (entry) => JSON.stringify(entry?.times.at(-1)?.episodes ?? {}).length > 2,
     );
     check(
-      JSON.stringify(logged?.times.at(-1)?.episodes ?? {}).length > 2 && logged?.status === "started",
+      JSON.stringify(logged?.times.at(-1)?.episodes ?? {}).length > 2 && logged?.status === "current",
       "Log next episode marks one episode of the series watched",
     );
     // What comes with Plus is locked, and leads to the plans. Then it is paid for.
@@ -677,14 +677,14 @@ try {
       await deleteUser(db, free.userId);
     }
     await own.goto(`${base}/year/${new Date().getFullYear()}`, { waitUntil: "networkidle" });
-    check((await row(mine.wikidataId).count()) > 0, "the year in review shows a title done this year");
-    // A film done twice, each time with its day and rating, and a note on it.
+    check((await row(mine.wikidataId).count()) > 0, "the year in review shows a title completed this year");
+    // A film completed twice, each time with its day and rating, and a note on it.
     await own.goto(`${base}/title/${mine.wikidataId}`, { waitUntil: "networkidle" });
     const before = await kept(mine.wikidataId);
-    await own.getByRole("radio", { name: "Done", exact: true }).click();
-    await until(() => kept(mine.wikidataId), (entry) => entry?.status === "done");
+    await own.getByRole("radio", { name: "Complete", exact: true }).click();
+    await until(() => kept(mine.wikidataId), (entry) => entry?.status === "complete");
     await own.getByRole("button", { name: "Again", exact: true }).click();
-    await own.getByLabel("Time 1 done").fill("2019-05-04");
+    await own.getByLabel("Time 1 end").fill("2019-05-04");
     await own.getByLabel("Time 1 rating").fill("60");
     await own.getByLabel("Time 2 rating").fill("85");
     const twice = await until(
@@ -692,11 +692,11 @@ try {
       (entry) => entry?.rating === 85 && entry.times[0]?.finishedOn === "2019-05-04",
     );
     check(
-      twice?.status === "done" && twice.times.length === 2 && twice.times[0].rating === 60,
+      twice?.status === "complete" && twice.times.length === 2 && twice.times[0].rating === 60,
       `Again keeps both times, and the newest rating is the title's (${JSON.stringify(twice?.times)})`,
     );
     check(
-      (await own.locator(".logfoot").innerText()).includes("Done 2 times · 2019 · today"),
+      (await own.locator(".logfoot").innerText()).includes("Complete 2 times · 2019 · today"),
       "and the log says when",
     );
     await own.getByRole("button", { name: "Add note" }).click();
@@ -723,7 +723,7 @@ try {
       ]);
       return Bun.file(await download.path()).text();
     };
-    const ours = [mine.wikidataId, planned.wikidataId, series.wikidataId];
+    const ours = [mine.wikidataId, later.wikidataId, series.wikidataId];
     const json = await fileFrom("JSON");
     const records: unknown[] = JSON.parse(json).records;
     check(
@@ -772,7 +772,7 @@ try {
     check((await kept(known.id)) === null, "an import shows what it found before it writes anything");
     await own.getByRole("button", { name: "Import 1 title" }).click();
     const imported = await until(() => kept(known.id), (entry) => entry !== null);
-    check(imported?.status === "done" && imported.rating === 90, "then adds it, with its rating");
+    check(imported?.status === "complete" && imported.rating === 90, "then adds it, with its rating");
     check(!sent.some((body) => body.includes("unsent")), "and the file itself is never sent");
     await own.getByRole("main").getByRole("link", { name: "Catalog" }).click();
     await own.waitForURL(`${base}/`);

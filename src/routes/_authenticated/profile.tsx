@@ -15,18 +15,17 @@ import {
   EntryWall,
   entryLink,
   entryTitle,
-  entryType,
 } from "~/features/entries/components/EntryTitleCell";
 import { RatingChart } from "~/features/entries/components/RatingChart";
 import { watchlistOptions } from "~/features/entries/entries.queries";
-import { averageRating, doneIn, kindCounts, ratingCounts } from "~/features/entries/entries.stats";
+import { averageRating, doneIn, ratingCounts, typeCounts } from "~/features/entries/entries.stats";
 import { STATUS_LABELS } from "~/features/entries/entries.tracking";
 import { ImportButton } from "~/features/import/ImportButton";
 import { profileDataOptions } from "~/features/profile/profile.queries";
 import { ShareDialog } from "~/features/profile/ShareDialog";
 import { shortHandle } from "~/features/profile/share";
-import { KindBars } from "~/features/works/components/KindWord";
-import { mediaTypeLabel } from "~/features/works/works.format";
+import { TypeBars } from "~/features/works/components/TypeWord";
+import { typeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
 import { howLong } from "~/lib/relative-day";
 import { m } from "~/paraglide/messages";
@@ -78,19 +77,19 @@ function ProfilePage() {
   const [sharing, setSharing] = useState(false);
 
   const figures = useMemo(() => {
-    const done = entries.filter((entry) => entry.status === "done");
+    const done = entries.filter((entry) => entry.status === "complete");
     return {
       done: done.length,
       average: averageRating(entries),
       thisYear: doneIn(entries, new Date().getUTCFullYear()).length,
-      kinds: kindCounts(entries),
+      types: typeCounts(entries),
       ratings: ratingCounts(entries),
       best: entries
         .filter((entry) => entry.rating != null)
         .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
         .slice(0, BEST_SHOWN),
       waiting: entries
-        .filter((entry) => entry.status === "planned")
+        .filter((entry) => entry.status === "next")
         .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
         .slice(0, WAITING_SHOWN),
     };
@@ -98,7 +97,7 @@ function ProfilePage() {
 
   const stats = [
     [entries.length, m.stat_titles()],
-    [figures.done, m.stat_done()],
+    [figures.done, m.stat_complete()],
     [figures.average ?? "–", m.stat_average()],
     [figures.thisYear, m.stat_this_year()],
   ] as const;
@@ -152,7 +151,7 @@ function ProfilePage() {
                 <section className="mt-4">
                   <SectionHeading
                     end={
-                      <Link to="/" search={{ status: "done" }}>
+                      <Link to="/" search={{ status: "complete" }}>
                         {m.see_all()}
                       </Link>
                     }
@@ -186,7 +185,7 @@ function ProfilePage() {
                         <td>
                           <EntryTitleCell item={item} />
                         </td>
-                        <td className="max-sm:hidden">{mediaTypeLabel(entryType(item))}</td>
+                        <td className="max-sm:hidden">{typeLabel(item.type)}</td>
                         <td className="num">
                           <b className="text-ink">{item.rating}</b>
                         </td>
@@ -217,8 +216,8 @@ function ProfilePage() {
                 </p>
               </>
             )}
-            <h2 className="sh">{m.by_kind()}</h2>
-            <KindBars counts={figures.kinds} />
+            <h2 className="sh">{m.by_type()}</h2>
+            <TypeBars counts={figures.types} />
             {figures.best.length > 0 && (
               <>
                 <h2 className="sh">{m.ratings()}</h2>
@@ -227,7 +226,7 @@ function ProfilePage() {
             )}
             {figures.waiting.length > 0 && (
               <>
-                <h2 className="sh">{m.planned_the_longest()}</h2>
+                <h2 className="sh">{m.next_the_longest()}</h2>
                 <ul className="mini">
                   {figures.waiting.map((item) => (
                     <li key={item.id}>

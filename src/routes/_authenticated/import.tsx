@@ -10,12 +10,7 @@ import { ImportStart, type Matched, picked, SOURCES, useUndo } from "~/features/
 import { type Candidate, type ImportRow, inRequests, toWrite } from "~/features/import/import";
 import { beginMyImport, importMyRows, shareMyImport } from "~/features/import/import.functions";
 import { importOptions } from "~/features/import/import.queries";
-import {
-  displayMediaType,
-  kindPlural,
-  mediaTypeLabel,
-  playedFor,
-} from "~/features/works/works.format";
+import { playedFor, typeLabel, typePlural } from "~/features/works/works.format";
 import { pageTitle } from "~/lib/og";
 import { libraryChanged } from "~/lib/query";
 import { m } from "~/paraglide/messages";
@@ -48,8 +43,7 @@ function ImportPage() {
   );
 }
 
-const typeOf = ({ mediaType, animationOrigin }: Candidate) =>
-  mediaTypeLabel(displayMediaType(mediaType, animationOrigin));
+const typeOf = ({ type }: Candidate) => typeLabel(type);
 const inWords = (candidate: Candidate) =>
   [
     candidate.title,
@@ -68,11 +62,11 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
   const router = useRouter();
   const { source, matches } = file;
   // Saving an album on Spotify does not say it was heard: the person says, once for all.
-  const [albums, setAlbums] = useState<"done" | "planned">("done");
+  const [albums, setAlbums] = useState<"complete" | "next">("complete");
   const hasAlbums = source === "spotify" && file.rows.some((row) => row.kinds[0] === "album");
   const rows = useMemo(
     () =>
-      albums === "done"
+      albums === "complete"
         ? file.rows
         : file.rows.map(
             (row): ImportRow =>
@@ -145,14 +139,14 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
       </dl>
       {hasAlbums && (
         <label className="mt-3 flex items-center gap-2">
-          {kindPlural("album")}
+          {typePlural("album")}
           <select
             className="field"
             value={albums}
             onChange={(e) => setAlbums(e.target.value as typeof albums)}
           >
-            <option value="done">{STATUS_LABELS.done}</option>
-            <option value="planned">{STATUS_LABELS.planned}</option>
+            <option value="complete">{STATUS_LABELS.complete}</option>
+            <option value="next">{STATUS_LABELS.next}</option>
           </select>
         </label>
       )}

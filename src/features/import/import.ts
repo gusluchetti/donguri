@@ -1,7 +1,8 @@
 /** Bringing a catalog in from elsewhere: what every source's file is turned into. */
 
 import type { WorkKind } from "~/db/schema";
-import type { StatusValue, Time, WatchedEpisodes } from "~/features/entries/entries.tracking";
+import type { EntryStatus } from "~/db/words";
+import type { Time, WatchedEpisodes } from "~/features/entries/entries.tracking";
 
 export const IMPORT_SOURCES = [
   "myanimelist",
@@ -26,7 +27,7 @@ export interface ImportRow {
   kinds: WorkKind[];
   /** Its ids, as `work_external_ids` names their sources, the surest first; or an "isbn". */
   ids: { source: string; value: string }[];
-  status: StatusValue;
+  status: EntryStatus;
   rating: number | null;
   /** Each time through, oldest first, without its episodes. */
   times: Pick<Time, "done" | "startedOn" | "finishedOn" | "rating">[];
@@ -47,8 +48,7 @@ export interface Candidate {
   id: string;
   title: string;
   year: number | null;
-  mediaType: string;
-  animationOrigin: string | null;
+  type: string;
   season: number | null;
 }
 
@@ -64,7 +64,7 @@ export interface Match {
 /** What of a row is sent to find its title: nothing of what the person did with it. */
 export const toFind = (row: ImportRow): ImportRow => ({
   ...row,
-  status: "planned",
+  status: "next",
   rating: null,
   times: [],
   episodes: undefined,

@@ -85,7 +85,7 @@ const SAMPLES: Sample[] = [
   { title: "Alien³", type: "movie", year: 1992, genre: "sci-fi horror" },
   { title: "A 1ª Vez", type: "tv", year: 2019, genre: "comedy" },
   { title: "Spy × Family", type: "anime", year: 2022, genre: "action comedy" },
-  { title: "Go, Dog. Go!", type: "tv_series", year: 2021, genre: "family comedy" },
+  { title: "Go, Dog. Go!", type: "tv", year: 2021, genre: "family comedy" },
   { title: "Half-Life 2", type: "game", year: 2004, genre: "shooter sci-fi" },
   { title: "Mr. & Mrs. Smith", type: "movie", year: 2005, genre: "action comedy" },
   { title: "Blade Runner", type: "movie", year: 1982, genre: "sci-fi thriller" },
@@ -94,7 +94,7 @@ const SAMPLES: Sample[] = [
   { title: "Don't Look Now", type: "movie", year: 1973, genre: "thriller" },
   { title: "2001: A Space Odyssey", type: "movie", year: 1968, genre: "sci-fi" },
   { title: "Neon Genesis Evangelion", type: "anime", year: 1995, genre: "mecha drama" },
-  { title: "What We Do in the Shadows", type: "tv_series", year: 2019, genre: "comedy horror" },
+  { title: "What We Do in the Shadows", type: "tv", year: 2019, genre: "comedy horror" },
   { title: "Who's Afraid of Virginia Woolf?", type: "movie", year: 1966, genre: "drama" },
   { title: "Fullmetal Alchemist: Brotherhood", type: "anime", year: 2009, genre: "adventure" },
   {
@@ -109,7 +109,7 @@ const SAMPLES: Sample[] = [
     year: 1980,
     genre: "sci-fi adventure",
   },
-  { title: "Star Wars: Andor", type: "tv_series", year: 2022, genre: "sci-fi thriller" },
+  { title: "Star Wars: Andor", type: "tv", year: 2022, genre: "sci-fi thriller" },
   { title: "Toy Story", type: "movie", year: 1995, genre: "family comedy" },
   { title: "Toy Story 3", type: "movie", year: 2010, genre: "family comedy" },
   { title: "Everything Everywhere All at Once", type: "movie", year: 2022, genre: "comedy" },
@@ -138,7 +138,7 @@ const SAMPLES: Sample[] = [
 
 const KINDS = [
   { value: "movie", label: "Movie" },
-  { value: "tv_series", label: "TV" },
+  { value: "tv", label: "TV" },
   { value: "anime", label: "Anime" },
   { value: "game", label: "Game" },
   { value: "book", label: "Book" },
@@ -280,7 +280,7 @@ function Bench() {
             <div className="aspect-[2/3]">
               <CoverThumb
                 title={sample.title}
-                mediaType={sample.type}
+                type={sample.type}
                 year={sample.year}
                 genre={sample.genre}
                 size={80}
@@ -289,7 +289,7 @@ function Bench() {
             <span className="flex items-start gap-2">
               <CoverThumb
                 title={sample.title}
-                mediaType={sample.type}
+                type={sample.type}
                 year={sample.year}
                 genre={sample.genre}
                 size={36}

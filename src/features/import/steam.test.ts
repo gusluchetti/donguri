@@ -38,8 +38,8 @@ it("takes a played game as started and any other as planned, never done", async 
     },
   });
   expect(await steamGames("some_one")).toMatchObject([
-    { ids: [{ source: "steam", value: "620" }], status: "started", times: [{ done: false }] },
-    { ids: [{ source: "steam", value: "10" }], status: "planned", times: [] },
+    { ids: [{ source: "steam", value: "620" }], status: "current", times: [{ done: false }] },
+    { ids: [{ source: "steam", value: "10" }], status: "next", times: [] },
   ]);
 });
 
@@ -76,7 +76,7 @@ it("brings the time played and the day of the last achievement, the most played 
     { title: "1", minutesPlayed: 30, lastOn: undefined },
     { title: "4", minutesPlayed: 20, lastOn: undefined },
     { title: "5", minutesPlayed: 10, lastOn: undefined },
-    { title: "3", minutesPlayed: undefined, status: "planned" },
+    { title: "3", minutesPlayed: undefined, status: "next" },
   ]);
   expect(asked.sort()).toEqual(["1", "2", "5"]);
 });

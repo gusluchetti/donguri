@@ -26,7 +26,7 @@ function game(wikidataId: string, title: string, sitelinks: number): ClassifiedW
     ...result.item,
     wikidataId,
     kind: "game",
-    isAnime: false,
+    type: "game",
     title,
     originalTitle: null,
     titles: [],

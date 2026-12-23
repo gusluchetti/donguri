@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { around, mediaTypeLabel } from "./works.format";
+import { around, typeLabel } from "./works.format";
 
 describe("around", () => {
   const ten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -22,11 +22,11 @@ describe("around", () => {
   });
 });
 
-describe("mediaTypeLabel", () => {
+describe("typeLabel", () => {
   it("names a kind as the app says it", () => {
-    expect(mediaTypeLabel("movie")).toBe("Movie");
-    expect(mediaTypeLabel("tv_series")).toBe("TV");
+    expect(typeLabel("movie")).toBe("Movie");
+    expect(typeLabel("tv")).toBe("TV");
     // The kind is Music; an album is one of its titles.
-    expect(mediaTypeLabel("album")).toBe("Music");
+    expect(typeLabel("album")).toBe("Music");
   });
 });

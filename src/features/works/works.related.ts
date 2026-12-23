@@ -15,8 +15,8 @@ export interface RelatedWork {
   wikidataId: string;
   title: string;
   kind: Work["kind"];
-  subkind: string | null;
-  isAnime: boolean;
+  format: string | null;
+  type: Work["type"];
   year: number | null;
   /** The release date as stored, to sort by; pages word it with `year`. */
   released: string | null;
@@ -65,8 +65,8 @@ const workColumns = {
   wikidataId: works.wikidataId,
   title: works.title,
   kind: works.kind,
-  subkind: works.subkind,
-  isAnime: works.isAnime,
+  format: works.format,
+  type: works.type,
   isAdult: works.isAdult,
   releaseDate: works.releaseDate,
   genres: works.genres,
@@ -75,8 +75,8 @@ type WorkColumns = {
   wikidataId: string;
   title: string;
   kind: Work["kind"];
-  subkind: string | null;
-  isAnime: boolean;
+  format: string | null;
+  type: Work["type"];
   isAdult: boolean;
   releaseDate: string | null;
   genres: string[];
@@ -86,8 +86,8 @@ const asRelated = (row: WorkColumns, ordinal: number | null = null): RelatedWork
   wikidataId: row.wikidataId,
   title: row.title,
   kind: row.kind,
-  subkind: row.subkind,
-  isAnime: row.isAnime,
+  format: row.format,
+  type: row.type,
   year: yearOf(row.releaseDate),
   released: row.releaseDate,
   genre: row.genres.slice(0, 2).join(" ") || null,
@@ -112,7 +112,7 @@ async function membersOf(collectionId: string, limit: number): Promise<RelatedWo
 }
 
 /** Expansions and DLC are listed under their game, so they stay out of a series strip. */
-const isAddOn = (work: RelatedWork) => work.subkind === "expansion" || work.subkind === "dlc";
+const isAddOn = (work: RelatedWork) => work.format === "expansion" || work.format === "dlc";
 
 async function collectionsOf(work: Work): Promise<RelatedCollection[]> {
   const held = await getDb()
@@ -170,12 +170,12 @@ export async function relatedTo(work: Work): Promise<Related> {
   const id = work.wikidataId;
   const [outgoing, incoming, inCollections] = await Promise.all([
     db
-      .select({ ...workColumns, type: workRelations.type })
+      .select({ ...workColumns, relation: workRelations.type })
       .from(workRelations)
       .innerJoin(works, eq(works.wikidataId, workRelations.toWikidataId))
       .where(eq(workRelations.fromWikidataId, id)),
     db
-      .select({ ...workColumns, type: workRelations.type })
+      .select({ ...workColumns, relation: workRelations.type })
       .from(workRelations)
       .innerJoin(works, eq(works.wikidataId, workRelations.fromWikidataId))
       .where(eq(workRelations.toWikidataId, id)),
@@ -184,20 +184,20 @@ export async function relatedTo(work: Work): Promise<Related> {
 
   // Each link can be stated from either end: "A follows B" on A, or "B is followed by A" on B.
   const pick = (
-    out: (typeof outgoing)[number]["type"],
-    inn: (typeof outgoing)[number]["type"],
+    out: (typeof outgoing)[number]["relation"],
+    inn: (typeof outgoing)[number]["relation"],
   ): RelatedWork[] => {
     const found = new Map<string, RelatedWork>();
-    for (const row of outgoing) if (row.type === out) found.set(row.wikidataId, asRelated(row));
-    for (const row of incoming) if (row.type === inn) found.set(row.wikidataId, asRelated(row));
+    for (const row of outgoing) if (row.relation === out) found.set(row.wikidataId, asRelated(row));
+    for (const row of incoming) if (row.relation === inn) found.set(row.wikidataId, asRelated(row));
     found.delete(id);
     return [...found.values()].sort(
       (a, b) => (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title),
     );
   };
-  const only = (rows: typeof outgoing, type: (typeof outgoing)[number]["type"]) =>
+  const only = (rows: typeof outgoing, type: (typeof outgoing)[number]["relation"]) =>
     rows
-      .filter((row) => row.type === type && row.wikidataId !== id)
+      .filter((row) => row.relation === type && row.wikidataId !== id)
       .map((row) => asRelated(row))
       .sort((a, b) => (a.year ?? 9999) - (b.year ?? 9999) || a.title.localeCompare(b.title));
 

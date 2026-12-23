@@ -27,7 +27,7 @@ const ENTITY_LABELS: Record<EntityRole, string> = {
     return m.host();
   },
   get composer() {
-    return m.kind_album();
+    return m.type_album();
   },
   get developer() {
     return m.developer();

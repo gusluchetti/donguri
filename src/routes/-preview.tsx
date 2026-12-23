@@ -5,8 +5,8 @@ import type { EntryView } from "~/features/entries/entries.functions";
 import { entryOptions } from "~/features/entries/entries.queries";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { Facts } from "~/features/works/components/Facts";
-import { KindWord } from "~/features/works/components/KindWord";
-import { displayMediaType, genrePair } from "~/features/works/works.format";
+import { TypeWord } from "~/features/works/components/TypeWord";
+import { genrePair } from "~/features/works/works.format";
 import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import type { WorkView } from "~/features/works/works.view";
@@ -94,7 +94,7 @@ export function Preview(props: PreviewProps) {
 }
 
 function PreviewTitle({ item, meta, seen, signedIn, work, entry }: Shown) {
-  const type = displayMediaType(item.mediaType, item.animationOrigin);
+  const type = item.type;
   const title = { to: "/title/$wikidataId", params: { wikidataId: item.wikidataId } } as const;
 
   return (
@@ -103,7 +103,7 @@ function PreviewTitle({ item, meta, seen, signedIn, work, entry }: Shown) {
         <div className="aspect-[2/3]">
           <CoverThumb
             title={item.title}
-            mediaType={type}
+            type={type}
             year={item.startYear}
             genre={genrePair(item.genres)}
             size={160}
@@ -117,7 +117,7 @@ function PreviewTitle({ item, meta, seen, signedIn, work, entry }: Shown) {
             </Link>
           </h2>
           <p className="meta m-0">
-            <KindWord type={type} />
+            <TypeWord type={type} />
             {meta && ` · ${meta}`}
           </p>
           {item.description && <p className="m-0 mt-1 text-cell">{item.description}</p>}

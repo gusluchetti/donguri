@@ -70,10 +70,10 @@ beforeAll(async () => {
   const db = getDb();
   await db.delete(works).where(inArray(works.wikidataId, ALL));
   await db.insert(works).values([
-    { wikidataId: EDITED, kind: "movie", title: "Old Title" },
-    { wikidataId: DELETED, kind: "movie", title: "Deleted Film" },
-    { wikidataId: MERGED, kind: "movie", title: "Duplicate" },
-    { wikidataId: NO_LONGER_A_FILM, kind: "movie", title: "Was a Film" },
+    { wikidataId: EDITED, kind: "movie", type: "movie", title: "Old Title" },
+    { wikidataId: DELETED, kind: "movie", type: "movie", title: "Deleted Film" },
+    { wikidataId: MERGED, kind: "movie", type: "movie", title: "Duplicate" },
+    { wikidataId: NO_LONGER_A_FILM, kind: "movie", type: "movie", title: "Was a Film" },
   ]);
   userId = (
     await signInWithIdentity(db, {
@@ -83,8 +83,8 @@ beforeAll(async () => {
     })
   ).userId;
   await db.insert(entries).values([
-    { userId, wikidataId: MERGED, status: "done", rating: 90 },
-    { userId, wikidataId: DELETED, status: "planned" },
+    { userId, wikidataId: MERGED, status: "complete", rating: 90 },
+    { userId, wikidataId: DELETED, status: "next" },
   ]);
 });
 

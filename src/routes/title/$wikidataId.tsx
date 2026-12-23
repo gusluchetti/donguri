@@ -10,15 +10,10 @@ import { entryOptions, trackedIdsOptions } from "~/features/entries/entries.quer
 import type { Time, WatchedEpisodes } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { Facts } from "~/features/works/components/Facts";
-import { KindWord } from "~/features/works/components/KindWord";
 import { More } from "~/features/works/components/More";
 import { RelatedSections } from "~/features/works/components/RelatedWorks";
-import {
-  displayMediaType,
-  genrePair,
-  mediaTypeLabel,
-  subkindLabel,
-} from "~/features/works/works.format";
+import { TypeWord } from "~/features/works/components/TypeWord";
+import { formatLabel, genrePair, typeLabel } from "~/features/works/works.format";
 import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
@@ -87,14 +82,14 @@ export const Route = createFileRoute("/title/$wikidataId")({
     if (work && !description) {
       const parts: string[] = [];
       if (work.startYear) parts.push(String(work.startYear));
-      parts.push(mediaTypeLabel(work.mediaType));
+      parts.push(typeLabel(work.type));
       if (work.genres.length > 0) parts.push(work.genres.map((g) => g.name).join(", "));
       description = m.track_on({ facts: parts.join(" \u00b7 ") });
     }
-    if (work?.mediaType === "movie") ogType = "video.movie";
-    else if (work?.mediaType === "tv_series") ogType = "video.tv_show";
-    else if (work?.mediaType === "book") ogType = "book";
-    else if (work?.mediaType === "album") ogType = "music.album";
+    if (work?.kind === "movie") ogType = "video.movie";
+    else if (work?.kind === "tv") ogType = "video.tv_show";
+    else if (work?.kind === "book") ogType = "book";
+    else if (work?.kind === "album") ogType = "music.album";
 
     return {
       meta: [
@@ -158,9 +153,9 @@ type Fact = { text: string; more?: string[]; hint?: string };
 
 function buildExternalLinks(data: Work): { label: string; url: string }[] {
   const links: { label: string; url: string }[] = [];
-  const isAnime = data.animationOrigin === "anime";
-  const isGame = data.mediaType === "game";
-  const isTv = data.mediaType === "tv_series";
+  const isAnime = data.type === "anime";
+  const isGame = data.kind === "game";
+  const isTv = data.kind === "tv";
 
   if (data.imdbId) links.push({ label: "IMDb", url: `https://www.imdb.com/title/${data.imdbId}` });
   if (data.tmdbId && !isGame)
@@ -215,10 +210,10 @@ function buildMetaParts(data: Work): Fact[] {
   }
   if (data.countries.length > 0)
     parts.push({ text: data.countries[0], more: data.countries.slice(1) });
-  if (data.runtimeMinutes && data.mediaType === "movie")
+  if (data.runtimeMinutes && data.kind === "movie")
     parts.push({ text: m.minutes({ n: data.runtimeMinutes }) });
-  const subkind = subkindLabel(data.subkind);
-  if (subkind) parts.push({ text: subkind });
+  const format = formatLabel(data.format);
+  if (format) parts.push({ text: format });
   if (data.volumeCount && data.volumeCount > 1)
     parts.push({ text: m.n_volumes({ n: data.volumeCount }) });
   if (data.seasonCount) parts.push({ text: m.n_seasons({ count: data.seasonCount }) });
@@ -234,11 +229,11 @@ function buildMetaParts(data: Work): Fact[] {
 const two = (n: number) => String(n).padStart(2, "0");
 
 /** "Watched S01E02–E05": the episodes of one season watched on one day. A podcast's are heard. */
-function episodesLabel(season: number, episodes: number[], mediaType?: string): string {
+function episodesLabel(season: number, episodes: number[], kind?: string): string {
   const first = Math.min(...episodes);
   const last = Math.max(...episodes);
   const several = first !== last;
-  if (mediaType === "podcast") {
+  if (kind === "podcast") {
     return several ? m.heard_episodes({ first, last }) : m.heard_episode({ n: first });
   }
   return m.watched_code({
@@ -249,7 +244,7 @@ function episodesLabel(season: number, episodes: number[], mediaType?: string): 
 type Activity = { date: string; label: string };
 
 /** What was watched, a line for each day and season. */
-function episodeActivity(episodes: WatchedEpisodes, mediaType?: string): Activity[] {
+function episodeActivity(episodes: WatchedEpisodes, kind?: string): Activity[] {
   const groups = new Map<string, { date: string; season: number; numbers: number[] }>();
   for (const [season, watched] of Object.entries(episodes)) {
     for (const [number, date] of Object.entries(watched)) {
@@ -262,20 +257,20 @@ function episodeActivity(episodes: WatchedEpisodes, mediaType?: string): Activit
   }
   return [...groups.values()].map(({ date, season, numbers }) => ({
     date,
-    label: episodesLabel(season, numbers, mediaType),
+    label: episodesLabel(season, numbers, kind),
   }));
 }
 
 function buildActivityItems(
   entry: { createdAt?: Date | null },
   times: Time[],
-  mediaType?: string,
+  kind?: string,
 ): Activity[] {
-  const items = times.flatMap(({ startedOn, finishedOn, episodes }) => [
-    ...episodeActivity(episodes ?? {}, mediaType),
-    ...(startedOn ? [{ date: startedOn, label: m.started() }] : []),
-    ...(finishedOn
-      ? [{ date: finishedOn, label: mediaType === "movie" ? m.watched() : m.done() }]
+  const items = times.flatMap(({ done, startedOn, finishedOn, episodes }) => [
+    ...episodeActivity(episodes ?? {}, kind),
+    ...(startedOn ? [{ date: startedOn, label: m.start_2() }] : []),
+    ...(done && finishedOn
+      ? [{ date: finishedOn, label: kind === "movie" ? m.watched() : m.status_complete() }]
       : []),
   ]);
   if (entry.createdAt) {
@@ -287,16 +282,13 @@ function buildActivityItems(
 function ActivityTimeline({
   entry,
   times,
-  mediaType,
+  kind,
 }: {
   entry: { createdAt?: Date | null };
   times: Time[];
-  mediaType?: string;
+  kind?: string;
 }) {
-  const visible = useMemo(
-    () => buildActivityItems(entry, times, mediaType),
-    [entry, times, mediaType],
-  );
+  const visible = useMemo(() => buildActivityItems(entry, times, kind), [entry, times, kind]);
 
   if (visible.length === 0) return null;
 
@@ -357,7 +349,7 @@ function WorkPage({
   useHotkey("Backspace", handleBack);
   useHotkey("F", log.toggleFavorite, { enabled: !!auth && !!log.status });
 
-  const mediaDisplayType = displayMediaType(data.mediaType, data.animationOrigin);
+  const mediaDisplayType = data.type;
   const externalLinks = useMemo(() => buildExternalLinks(data), [data]);
   const metaParts = useMemo(() => buildMetaParts(data), [data]);
   const names = (items: { name: string }[]) => items.map((item) => item.name).join(", ");
@@ -377,7 +369,7 @@ function WorkPage({
               title={data.title}
               year={data.startYear}
               genre={genrePair(data.genres)}
-              mediaType={mediaDisplayType}
+              type={mediaDisplayType}
               posterUrl={data.posterUrl ?? undefined}
               size={160}
               loading="eager"
@@ -401,7 +393,7 @@ function WorkPage({
           <h1 className="page-title">{data.title}</h1>
           {data.originalTitle && <p className="m-0 text-ink-2">{data.originalTitle}</p>}
           <p className="meta m-0 mt-0.5">
-            <KindWord type={mediaDisplayType} />
+            <TypeWord type={mediaDisplayType} />
             {metaParts.map((part) => (
               <span key={part.text} title={part.hint}>
                 {" \u00b7 "}
@@ -438,12 +430,12 @@ function WorkPage({
               {isTv && !hasSeasons && (
                 <section className="mt-6">
                   <SectionHeading>
-                    {data.mediaType === "podcast" ? m.episodes() : m.seasons()}
+                    {data.kind === "podcast" ? m.episodes() : m.seasons()}
                   </SectionHeading>
                   <p className="meta m-0 py-2">{m.no_episode_list_yet()}</p>
                 </section>
               )}
-              {/* A title done once at one go has its day in the band above. */}
+              {/* A title completed once at one go has its day in the band above. */}
               {auth && log.status && log.times.length > (log.oneSitting ? 1 : 0) && (
                 <Times times={log.times} oneSitting={log.oneSitting} onChange={log.changeTimes} />
               )}
@@ -451,7 +443,7 @@ function WorkPage({
                 <ActivityTimeline
                   entry={entryQuery.data ?? {}}
                   times={log.times}
-                  mediaType={data.mediaType}
+                  kind={data.kind}
                 />
               )}
             </div>

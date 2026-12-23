@@ -67,7 +67,7 @@ describe("a MyAnimeList file", () => {
         year: null,
         kinds: ["tv", "movie"],
         ids: [{ source: "mal", value: "1" }],
-        status: "done",
+        status: "complete",
         rating: 80,
         times: [
           { done: true },
@@ -89,7 +89,7 @@ describe("a MyAnimeList file", () => {
         anime({ ...blank, my_status: "Plan to Watch", my_watched_episodes: "0" }),
       ),
     );
-    expect(rows.map((row) => row.status)).toEqual(["started", "archived", "planned"]);
+    expect(rows.map((row) => row.status)).toEqual(["current", "archive", "next"]);
     expect(rows.map((row) => row.rating)).toEqual([null, null, null]);
     expect(rows[0].times).toEqual([{ done: false }]);
     expect(rows[2].times).toEqual([]);
@@ -106,7 +106,7 @@ describe("a MyAnimeList file", () => {
     expect(rows[0]).toMatchObject({
       ids: [{ source: "mal_manga", value: "25" }],
       kinds: ["manga", "book"],
-      status: "started",
+      status: "current",
       watched: 4,
       length: 27,
     });
@@ -130,11 +130,11 @@ describe("an IMDb file", () => {
       title: 'Crouching, "Tiger"',
       year: 2000,
       kinds: ["movie"],
-      status: "done",
+      status: "complete",
       rating: 90,
       times: [{ done: true, rating: 90 }],
     });
-    expect(rows[1]).toMatchObject({ kinds: ["tv"], status: "planned", rating: null, times: [] });
+    expect(rows[1]).toMatchObject({ kinds: ["tv"], status: "next", rating: null, times: [] });
   });
 
   it("reads empty cells and lines within quotes", () => {
@@ -200,7 +200,7 @@ describe("a Trakt file", () => {
         { source: "tmdb_movie", value: "5" },
         { source: "trakt", value: "movies/film-1999" },
       ],
-      status: "done",
+      status: "complete",
       rating: 80,
       times: [
         { done: true, finishedOn: "2020-01-01" },
@@ -210,7 +210,7 @@ describe("a Trakt file", () => {
     // The season numbered by its year is not there.
     expect(rows[1].rating).toBeNull();
     expect(rows[1].episodes).toEqual({ 1: { 1: "2023-01-02" } });
-    expect(rows[2]).toMatchObject({ title: "Later", status: "planned" });
+    expect(rows[2]).toMatchObject({ title: "Later", status: "next" });
   });
 });
 
@@ -223,7 +223,7 @@ describe("a podcast app's file", () => {
     );
     expect(source).toBe("podcasts");
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ title: "Tom & Co", kinds: ["podcast"], status: "started" });
+    expect(rows[0]).toMatchObject({ title: "Tom & Co", kinds: ["podcast"], status: "current" });
     expect(rows[0].ids.map((id) => id.value)).toContain("https://feeds.example.com/Show");
   });
 
@@ -260,9 +260,9 @@ describe("a Letterboxd file", () => {
     expect(source).toBe("letterboxd");
     expect(new Map(rows.map((row) => [row.title, row.status]))).toEqual(
       new Map([
-        ["Later", "planned"],
-        ["One, Two", "done"],
-        ["Plain", "done"],
+        ["Later", "next"],
+        ["One, Two", "complete"],
+        ["Plain", "complete"],
       ]),
     );
     expect(rows.find((row) => row.year === 1999)).toMatchObject({
@@ -281,10 +281,10 @@ describe("a Letterboxd file", () => {
       `${head}\n2024-01-01,Later,2020,https://boxd.it/c`,
       "watchlist.csv",
     );
-    expect(rows).toMatchObject([{ title: "Later", status: "planned" }]);
+    expect(rows).toMatchObject([{ title: "Later", status: "next" }]);
     const reviews = `${head},Review\n2024-01-01,Seen,2020,https://boxd.it/c,Good`;
     expect((await read(reviews, "reviews.csv")).rows).toMatchObject([
-      { status: "done", note: "Good" },
+      { status: "complete", note: "Good" },
     ]);
   });
 });
@@ -314,7 +314,7 @@ describe("a Goodreads file", () => {
       times: [{ done: true }, { done: true, finishedOn: "2020-10-25", rating: 60 }],
       note: "a\nb & c",
     });
-    expect(rows.map((row) => row.status)).toEqual(["done", "planned", "archived"]);
+    expect(rows.map((row) => row.status)).toEqual(["complete", "next", "archive"]);
     expect(rows[1].ids).toEqual([]);
   });
 });
@@ -358,7 +358,7 @@ describe("a Spotify file", () => {
     expect(source).toBe("spotify");
     expect(rows).toMatchObject([
       { title: "Blue", by: "Miles", ids: [{ source: "spotify_album", value: "abc" }] },
-      { title: "Talk", ids: [{ source: "spotify_show", value: "def" }], status: "started" },
+      { title: "Talk", ids: [{ source: "spotify_show", value: "def" }], status: "current" },
     ]);
   });
 });

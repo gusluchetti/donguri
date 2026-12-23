@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { memo } from "react";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { mediaTypeLabel } from "~/features/works/works.format";
+import { typeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
 
 /**
@@ -22,7 +22,7 @@ export const PosterTile = memo(function PosterTile({
 }: {
   wikidataId: string;
   title: string;
-  /** The media type as shown: "movie", "tv_series", "anime", "game". */
+  /** The media type as shown: "movie", "tv", "anime", "game". */
   type: string;
   year: number | null;
   /** The title's first two genres as stored, with a space between. */
@@ -47,7 +47,7 @@ export const PosterTile = memo(function PosterTile({
       <span className="tile-poster">
         <CoverThumb
           title={title}
-          mediaType={type}
+          type={type}
           year={year}
           genre={genre}
           size={80}
@@ -56,7 +56,7 @@ export const PosterTile = memo(function PosterTile({
       </span>
       <span className="tt">{title}</span>
       <span className="tk">
-        <span>{[mediaTypeLabel(type), year].filter(Boolean).join(" · ")}</span>
+        <span>{[typeLabel(type), year].filter(Boolean).join(" · ")}</span>
         {end != null && <b>{end}</b>}
       </span>
     </Link>

@@ -5,9 +5,11 @@
  * episodes.
  */
 
-export type Kind = "movie" | "tv" | "game" | "book" | "manga" | "comic" | "album" | "podcast";
+import type { WorkKind } from "~/db/words";
 
-type Traits = { subkind?: string; anime?: boolean };
+export type Kind = WorkKind;
+
+type Traits = { format?: string; anime?: boolean };
 
 export interface KindRule {
   kind: Kind;
@@ -38,8 +40,8 @@ export interface KindRule {
   externalIds: Record<string, string>;
   /** Sources a work must have one of; without it the entity is rejected with the reason. */
   require?: { sources: string[]; reason: string };
-  /** Subkinds that win when an entity's types give several, first to last. */
-  subkindOrder?: string[];
+  /** Formats that win when an entity's types give several, first to last. */
+  formatOrder?: string[];
   /** Sources whose presence marks a work as anime even when its P31 doesn't say so. */
   animeSources: string[];
   /** Whether works of this kind run over time and are counted in episodes and seasons. */
@@ -61,23 +63,23 @@ export const MOVIE: KindRule = {
   accept: {
     Q11424: {}, // film
     Q202866: {}, // animated film
-    Q506240: { subkind: "tv_film" }, // television film
+    Q506240: { format: "tv_film" }, // television film
     Q20650540: { anime: true }, // anime film
-    Q24862: { subkind: "short" }, // short film
-    Q17517379: { subkind: "short" }, // animated short film
-    Q117209498: { subkind: "short", anime: true }, // anime short film
+    Q24862: { format: "short" }, // short film
+    Q17517379: { format: "short" }, // animated short film
+    Q117209498: { format: "short", anime: true }, // anime short film
     Q226730: {}, // silent film
-    Q20667187: { subkind: "short" }, // silent short film
+    Q20667187: { format: "short" }, // silent short film
     Q93204: {}, // documentary film
     Q7751682: {}, // serial film (Les Vampires)
-    Q98701476: { subkind: "tv_film" }, // television film broadcast in two parts
+    Q98701476: { format: "tv_film" }, // television film broadcast in two parts
   },
   acceptIfNotEpisodic: {
     Q1107: { anime: true }, // anime (generic)
   },
   acceptAlone: {
-    Q1261214: { subkind: "tv_film" }, // television special (Werewolf by Night)
-    Q104775758: { subkind: "tv_film", anime: true }, // anime television special
+    Q1261214: { format: "tv_film" }, // television special (Werewolf by Night)
+    Q104775758: { format: "tv_film", anime: true }, // anime television special
   },
   exclude: {
     Q24856: "film_series",
@@ -105,7 +107,7 @@ export const MOVIE: KindRule = {
 
 /**
  * Series, and Wikidata's broader "television program" (talk shows, news, game shows), which
- * also runs in seasons and episodes; those are marked with a subkind so they can be told apart.
+ * also runs in seasons and episodes; those are marked with a format so they can be told apart.
  */
 export const TV: KindRule = {
   kind: "tv",
@@ -120,18 +122,18 @@ export const TV: KindRule = {
     Q1107: { anime: true }, // anime (generic); the movie rule has already taken the films
     Q117467261: { anime: true }, // anime series
     Q104775758: { anime: true }, // anime television special, when it has episodes
-    Q1259759: { subkind: "miniseries" },
-    Q526877: { subkind: "web" }, // web series
-    Q117467240: { subkind: "web" }, // animated web series
-    Q220898: { subkind: "ova", anime: true }, // original video animation
-    Q113687694: { subkind: "ova", anime: true }, // original video animation series
-    Q1047299: { subkind: "ona", anime: true }, // original net animation
-    Q113671041: { subkind: "ona", anime: true }, // original net animation series
-    Q15416: { subkind: "program" }, // television program
-    Q7603925: { subkind: "program" }, // documentary television program
-    Q846662: { subkind: "program" }, // game show
-    Q622812: { subkind: "program" }, // talk show
-    Q3421644: { subkind: "program" }, // reality show
+    Q1259759: { format: "miniseries" },
+    Q526877: { format: "web" }, // web series
+    Q117467240: { format: "web" }, // animated web series
+    Q220898: { format: "ova", anime: true }, // original video animation
+    Q113687694: { format: "ova", anime: true }, // original video animation series
+    Q1047299: { format: "ona", anime: true }, // original net animation
+    Q113671041: { format: "ona", anime: true }, // original net animation series
+    Q15416: { format: "program" }, // television program
+    Q7603925: { format: "program" }, // documentary television program
+    Q846662: { format: "program" }, // game show
+    Q622812: { format: "program" }, // talk show
+    Q3421644: { format: "program" }, // reality show
   },
   acceptIfNotEpisodic: {},
   exclude: {
@@ -152,7 +154,7 @@ export const TV: KindRule = {
 };
 
 /**
- * Games. Expansions and downloadable content are kept, marked with a subkind: people track
+ * Games. Expansions and downloadable content are kept, marked with a format: people track
  * them, and many are typed as games anyway. Mods, editions and game series are not accepted.
  */
 export const GAME: KindRule = {
@@ -160,9 +162,9 @@ export const GAME: KindRule = {
   accept: {
     Q7889: {}, // video game
     Q111223304: {}, // video game reboot
-    Q209163: { subkind: "expansion" }, // expansion add-on
-    Q1066707: { subkind: "dlc" }, // downloadable content
-    Q16070115: { subkind: "compilation" }, // video game compilation
+    Q209163: { format: "expansion" }, // expansion add-on
+    Q1066707: { format: "dlc" }, // downloadable content
+    Q16070115: { format: "compilation" }, // video game compilation
     // Two games sold as a pair and tracked as one: "Pokémon Red and Blue".
     Q116774927: {}, // Pokémon paired versions
     Q116774997: {}, // paired remakes of Pokémon paired versions
@@ -200,16 +202,16 @@ const MANGA_IDS = {
  */
 const BOOK_FORMS: Record<string, Traits> = {
   Q8261: {}, // novel
-  Q149537: { subkind: "novella" },
-  Q12799318: { subkind: "novella" }, // short novel
-  Q1279564: { subkind: "story_collection" }, // short story collection
-  Q747381: { subkind: "light_novel" },
+  Q149537: { format: "novella" },
+  Q12799318: { format: "novella" }, // short novel
+  Q1279564: { format: "story_collection" }, // short story collection
+  Q747381: { format: "light_novel" },
 };
 export const BOOK: KindRule = {
   kind: "book",
   accept: {
     ...BOOK_FORMS,
-    Q104213567: { subkind: "light_novel" }, // light novel series: tracked as one title, like a manga
+    Q104213567: { format: "light_novel" }, // light novel series: tracked as one title, like a manga
   },
   acceptIfNotEpisodic: {},
   acceptWithForm: {
@@ -235,7 +237,7 @@ export const BOOK: KindRule = {
 /**
  * Manga and its neighbors, each tracked as one running title: a manga, manhwa or manhua series,
  * a webtoon. A kind of its own, as anime is shown apart from TV; which of them it is, is the
- * subkind. Listed before comics, so a manhwa that is also a webcomic is a manga.
+ * format. Listed before comics, so a manhwa that is also a webcomic is a manga.
  */
 export const MANGA: KindRule = {
   kind: "manga",
@@ -244,14 +246,14 @@ export const MANGA: KindRule = {
     Q8274: {}, // manga
     Q21202185: {}, // one-shot manga (Look Back)
     Q865484: {}, // yonkoma
-    Q116505896: { subkind: "story_collection" }, // manga collection
-    Q74262765: { subkind: "manhwa" }, // manhwa series
-    Q562214: { subkind: "manhwa" }, // manhwa
-    Q137637896: { subkind: "manhua" }, // manhua series
-    Q754669: { subkind: "manhua" }, // manhua
-    Q133863495: { subkind: "manhua" }, // Taiwanese manhua series
-    Q137644978: { subkind: "manhua" }, // Hong Kong manhua series
-    Q7978994: { subkind: "webtoon" },
+    Q116505896: { format: "story_collection" }, // manga collection
+    Q74262765: { format: "manhwa" }, // manhwa series
+    Q562214: { format: "manhwa" }, // manhwa
+    Q137637896: { format: "manhua" }, // manhua series
+    Q754669: { format: "manhua" }, // manhua
+    Q133863495: { format: "manhua" }, // Taiwanese manhua series
+    Q137644978: { format: "manhua" }, // Hong Kong manhua series
+    Q7978994: { format: "webtoon" },
   },
   acceptIfNotEpisodic: {},
   exclude: {
@@ -263,7 +265,7 @@ export const MANGA: KindRule = {
   },
   // Solo Leveling is a manhwa series and a webtoon at once.
   serial: true,
-  subkindOrder: ["manhwa", "manhua", "webtoon"],
+  formatOrder: ["manhwa", "manhua", "webtoon"],
   animeSources: [],
   episodic: false,
 };
@@ -278,8 +280,8 @@ export const COMIC: KindRule = {
     Q14406742: {}, // comic book series (The Walking Dead, Invincible)
     Q3297186: {}, // limited series (Watchmen)
     Q1004: {}, // comic
-    Q725377: { subkind: "graphic_novel" }, // graphic novel (Maus)
-    Q213369: { subkind: "webcomic" },
+    Q725377: { format: "graphic_novel" }, // graphic novel (Maus)
+    Q213369: { format: "webcomic" },
   },
   acceptIfNotEpisodic: {},
   exclude: {
@@ -291,7 +293,7 @@ export const COMIC: KindRule = {
     gcd: "P3589",
   },
   serial: true,
-  subkindOrder: ["graphic_novel", "webcomic"],
+  formatOrder: ["graphic_novel", "webcomic"],
   animeSources: [],
   episodic: false,
 };
@@ -302,12 +304,12 @@ export const ALBUM: KindRule = {
   accept: {
     Q482994: {}, // album
     Q208569: {}, // studio album
-    Q169930: { subkind: "ep" }, // extended play
-    Q107154516: { subkind: "ep" }, // mini album
-    Q209939: { subkind: "live" }, // live album
-    Q222910: { subkind: "compilation" }, // compilation album
-    Q4176708: { subkind: "soundtrack" }, // soundtrack album
-    Q1892995: { subkind: "mixtape" },
+    Q169930: { format: "ep" }, // extended play
+    Q107154516: { format: "ep" }, // mini album
+    Q209939: { format: "live" }, // live album
+    Q222910: { format: "compilation" }, // compilation album
+    Q4176708: { format: "soundtrack" }, // soundtrack album
+    Q1892995: { format: "mixtape" },
   },
   acceptIfNotEpisodic: {},
   exclude: {

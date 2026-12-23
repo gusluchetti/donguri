@@ -7,14 +7,14 @@ import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { activityOptions } from "~/features/activity/activity.queries";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
-import { useSaveEntry } from "~/features/entries/entries.mutations";
+import { useAddEntry } from "~/features/entries/entries.mutations";
 import { trackedIdsOptions, watchlistOptions } from "~/features/entries/entries.queries";
 import { ImportButton } from "~/features/import/ImportButton";
 import { InstallBanner } from "~/features/install/InstallOffer";
 import { welcomeTitlesOptions } from "~/features/welcome/welcome.queries";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { filterSearch } from "~/features/works/works.filters";
-import { displayMediaType, genrePair } from "~/features/works/works.format";
+import { genrePair } from "~/features/works/works.format";
 import { homepageSampleOptions } from "~/features/works/works.queries";
 import { ogTags, pageTitle } from "~/lib/og";
 import { m } from "~/paraglide/messages";
@@ -64,7 +64,7 @@ export const Route = createFileRoute("/")({
 /** A catalog with nothing in it says how to fill it, and offers a few titles most people know. */
 function EmptyCatalog() {
   const { data: known = [] } = useQuery(welcomeTitlesOptions([]));
-  const save = useSaveEntry();
+  const add = useAddEntry();
   return (
     <PageScroll>
       <div className="page py-4 sm:py-6">
@@ -87,7 +87,7 @@ function EmptyCatalog() {
                   <PosterTile
                     wikidataId={work.wikidataId}
                     title={work.title}
-                    type={displayMediaType(work.mediaType, work.animationOrigin)}
+                    type={work.type}
                     year={work.startYear}
                     genre={genrePair(work.genres)}
                     posterUrl={work.posterUrl}
@@ -95,8 +95,8 @@ function EmptyCatalog() {
                   <Button
                     size="small"
                     className="mt-1"
-                    disabled={save.isPending}
-                    onClick={() => save.mutate({ wikidataId: work.wikidataId, status: "planned" })}
+                    disabled={add.isPending}
+                    onClick={() => add.mutate({ wikidataId: work.wikidataId, status: "next" })}
                   >
                     {m.add()}
                   </Button>
@@ -109,7 +109,7 @@ function EmptyCatalog() {
           <SectionHeading>{m.how_a_catalog_works()}</SectionHeading>
           <ul className="mini mt-1">
             <li>{m.add_a_title_from_search_or()}</li>
-            <li>{m.set_its_status_planned_started_or()}</li>
+            <li>{m.set_its_status()}</li>
             <li>{m.rate_it_out_of_100_and()}</li>
           </ul>
         </section>

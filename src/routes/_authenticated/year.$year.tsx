@@ -7,7 +7,7 @@ import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { MonthChart } from "~/features/stats/MonthChart";
 import { toPlans, yearsOptions } from "~/features/stats/stats.queries";
-import { KindBars } from "~/features/works/components/KindWord";
+import { TypeBars } from "~/features/works/components/TypeWord";
 import { ogTags, pageTitle } from "~/lib/og";
 import { m } from "~/paraglide/messages";
 
@@ -39,7 +39,7 @@ const NOTHING = {
   months: [],
   episodes: 0,
   average: null,
-  kinds: {},
+  types: {},
   genres: [],
   streak: 0,
   best: [],
@@ -52,7 +52,7 @@ function YearPage() {
   const { months } = review;
   const most = Math.max(1, ...months.map(({ finished }) => finished));
   const stats = [
-    [review.done, m.stat_done()],
+    [review.done, m.stat_complete()],
     [review.episodes, m.stat_episodes()],
     [review.average ?? "–", m.stat_average()],
     [review.streak, m.stat_longest()],
@@ -93,20 +93,20 @@ function YearPage() {
             <div className="split">
               <div>
                 <section className="mt-4">
-                  <SectionHeading>{m.finished_each_month()}</SectionHeading>
+                  <SectionHeading>{m.complete_by_month()}</SectionHeading>
                   <MonthChart
-                    label={m.finished_each_month()}
+                    label={m.complete_by_month()}
                     months={months.map(({ month }) => month)}
                     values={months.map(({ finished }) => finished)}
                     max={most}
                     top={String(most)}
-                    read={(i) => m.n_finished({ count: months[i].finished })}
+                    read={(i) => m.n_complete({ count: months[i].finished })}
                   />
                 </section>
                 <section className="mt-4">
-                  <SectionHeading>{m.by_kind()}</SectionHeading>
+                  <SectionHeading>{m.by_type()}</SectionHeading>
                   <div className="mt-2">
-                    <KindBars counts={review.kinds} />
+                    <TypeBars counts={review.types} />
                   </div>
                 </section>
               </div>

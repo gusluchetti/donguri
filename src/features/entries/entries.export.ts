@@ -8,15 +8,11 @@
  * Both hold the same things, notes included, which the records do not (a note is private). An entry whose title is not in the catalog (yet) is in the file
  * too, without a title: it is still theirs.
  */
+
 import type { Entry, Work } from "~/db/schema";
+import type { EntryMark, EntryStatus } from "~/db/words";
 import { COLLECTION, toRecord } from "./entries.pds";
-import {
-  countWatchedEpisodes,
-  currentEpisodes,
-  type StatusValue,
-  type TagValue,
-  timesDone,
-} from "./entries.tracking";
+import { countWatchedEpisodes, currentEpisodes, timesDone } from "./entries.tracking";
 
 export const EXPORT_FORMATS = ["csv", "json"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
@@ -77,30 +73,33 @@ function episodesWatched({ entry }: ExportRow): number | null {
 }
 
 /** The file says the same in every language, so what reads it needs to know one. */
-const STATUS_WORDS: Record<StatusValue, string> = {
-  started: "Started",
-  planned: "Planned",
-  done: "Done",
-  archived: "Archived",
+const STATUS_WORDS: Record<EntryStatus, string> = {
+  current: "Current",
+  next: "Next",
+  complete: "Complete",
+  archive: "Archive",
 };
-const TAG_WORDS: Record<TagValue, string> = { finished: "Finished", mastered: "100%" };
+const MARK_WORDS: Record<EntryMark, string> = { story: "Story", "100%": "100%" };
 
 const COLUMNS: [string, (row: ExportRow) => string | number | null][] = [
   ["Wikidata ID", ({ entry }) => entry.wikidataId],
   ["Title", ({ work }) => work?.title ?? null],
-  ["Kind", ({ work }) => work?.kind ?? null],
-  ["Anime", ({ work }) => (work?.isAnime ? "yes" : null)],
+  ["Type", ({ work }) => work?.type ?? null],
+  ["Format", ({ work }) => work?.format ?? null],
   ["Status", ({ entry }) => STATUS_WORDS[entry.status]],
-  ["Marks", ({ entry }) => entry.tags.map((tag) => TAG_WORDS[tag]).join(", ") || null],
+  ["Marks", ({ entry }) => entry.marks.map((mark) => MARK_WORDS[mark]).join(", ") || null],
   ["Rating (0 to 100)", ({ entry }) => entry.rating],
   ["Favorite", ({ entry }) => (entry.isFavorite ? "yes" : null)],
-  ["Times done", ({ entry }) => timesDone(entry.times) || null],
-  ["Done on", ({ entry }) => entry.times.flatMap((t) => t.finishedOn ?? []).join(", ") || null],
+  ["Times complete", ({ entry }) => timesDone(entry.times) || null],
+  [
+    "Complete on",
+    ({ entry }) => entry.times.flatMap((t) => (t.done && t.finishedOn) || []).join(", ") || null,
+  ],
   ["Episodes watched", episodesWatched],
   ["Minutes played", ({ entry }) => entry.minutesPlayed],
   ["Note", ({ entry }) => entry.note || null],
   ["Added (UTC)", ({ entry }) => moment(entry.createdAt)],
-  ["First done (UTC)", ({ entry }) => (entry.completedAt ? moment(entry.completedAt) : null)],
+  ["First complete (UTC)", ({ entry }) => (entry.completedAt ? moment(entry.completedAt) : null)],
   ["Changed (UTC)", ({ entry }) => moment(entry.updatedAt)],
 ];
 

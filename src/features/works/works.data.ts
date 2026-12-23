@@ -8,25 +8,25 @@ import {
   podcastEpisodes,
   seasons,
   type Work,
-  type WorkKind,
+  type WorkType,
   wikidataRedirects,
   workExternalIds,
   workPopularity,
   works,
 } from "~/db/schema";
-import type { StatusValue } from "~/features/entries/entries.tracking";
+import type { EntryStatus } from "~/db/words";
+
 import type { Span } from "./works.filters";
 import { MAX_SEARCH_RESULTS, searchWorkIds } from "./works.search";
 import type { WorkSort } from "./works.view";
 
 export interface WorkFilter {
-  kind?: WorkKind;
-  anime?: boolean;
+  type?: WorkType;
   /** Slugs: a title has to have every one. */
   genres?: string[];
   years?: Span | null;
   /** Only titles in this person's catalog, with this status or rated in this span. */
-  mine?: { userId: string; status?: StatusValue; ratings?: Span | null };
+  mine?: { userId: string; status?: EntryStatus; ratings?: Span | null };
 }
 
 const between = (value: SQL, [from, to]: Span): SQL =>
@@ -73,9 +73,8 @@ export async function listWorkRows(
 ): Promise<WorkPage> {
   const { year, score, workId } = workPopularity;
   const conditions: (SQL | undefined)[] = [];
-  // The kind is read beside the score, where the indexes for one kind's lists have it.
-  if (filter.kind) conditions.push(eq(workPopularity.kind, filter.kind));
-  if (filter.anime !== undefined) conditions.push(eq(workPopularity.isAnime, filter.anime));
+  // The type is read beside the score, where the indexes for one type's lists have it.
+  if (filter.type) conditions.push(eq(workPopularity.type, filter.type));
   // The year is beside the score too, where a span of them is quicker to read.
   conditions.push(narrowed({ ...filter, years: null }));
   if (filter.years) conditions.push(between(sql`${year}`, filter.years));
@@ -93,8 +92,7 @@ export async function listWorkRows(
   }[sort];
   const rows = await getDb()
     .select({ work: works })
-    // Its columns named by place, for the release that renames "kind" (see works.search.ts).
-    .from(sql`work_popularity as work_popularity (work_id, views, score, year, kind)`)
+    .from(workPopularity)
     .innerJoin(works, eq(works.id, workId))
     .where(and(...conditions))
     .orderBy(...order)
@@ -119,8 +117,7 @@ export async function searchWorkRows(
   // follows; an order by year needs every result before it can be cut.
   const wanted = sort === "popular" ? offset + limit + 1 : MAX_SEARCH_RESULTS;
   const found = await searchWorkIds(db, query, {
-    kind: filter.kind,
-    anime: filter.anime,
+    type: filter.type,
     works: narrowed(filter),
     limit: wanted,
   });

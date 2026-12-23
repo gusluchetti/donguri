@@ -35,7 +35,7 @@ export function mailSettings(env: Record<string, string | undefined> = process.e
 /** What the email says changed, and the columns that say so. */
 const WATCHED: [string, (keyof Work)[]][] = [
   ["title", ["title", "originalTitle"]],
-  ["kind", ["kind", "subkind", "isAnime", "isAdult"]],
+  ["type", ["kind", "type", "format", "isAdult"]],
   ["description", ["description"]],
   ["release date", ["releaseDate", "releasePrecision"]],
   ["end date", ["endDate", "endPrecision"]],
@@ -88,12 +88,11 @@ export interface Changes {
   top: TopTitle[];
 }
 
-const kindLabel = (work: Pick<Work, "kind" | "isAnime">): string => {
-  if (work.isAnime && work.kind === "tv") return "Anime";
-  if (work.kind === "tv") return "TV";
-  // The kind is Music; an album is one of its titles.
-  if (work.kind === "album") return "Music";
-  return work.kind.charAt(0).toUpperCase() + work.kind.slice(1);
+const typeLabel = ({ type }: Pick<Work, "type">): string => {
+  if (type === "tv") return "TV";
+  // The type is Music; an album is one of its titles.
+  if (type === "album") return "Music";
+  return type.charAt(0).toUpperCase() + type.slice(1);
 };
 
 /** How many of its best-known titles a run keeps, and how many the email shows. */
@@ -114,7 +113,7 @@ export async function summarize(ids: string[], before: Map<string, Work>): Promi
     }
   }
   const byKind: Record<string, number> = {};
-  for (const { work } of written) byKind[kindLabel(work)] = (byKind[kindLabel(work)] ?? 0) + 1;
+  for (const { work } of written) byKind[typeLabel(work)] = (byKind[typeLabel(work)] ?? 0) + 1;
   const added = written.filter(({ work }) => !before.has(work.wikidataId)).length;
   const top = written
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.work.sitelinks - a.work.sitelinks)
@@ -124,7 +123,7 @@ export async function summarize(ids: string[], before: Map<string, Work>): Promi
       return {
         wikidataId: work.wikidataId,
         title: work.title,
-        kind: kindLabel(work),
+        kind: typeLabel(work),
         year: work.releaseDate?.slice(0, 4) ?? null,
         changes: was ? whatChanged(was, work) : [],
         score: score ?? 0,

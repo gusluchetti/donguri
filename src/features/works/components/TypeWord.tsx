@@ -1,13 +1,13 @@
-import { kindPlural, mediaTypeLabel } from "~/features/works/works.format";
-import { FILTER_TYPES } from "~/features/works/works.view";
+import { WORK_TYPES } from "~/db/words";
+import { typeLabel, typePlural } from "~/features/works/works.format";
 
 /**
- * The design's kinds, from the app's media types: "tv_series" is the kind "tv", and an album
+ * The design's kinds, from the app's media types: "tv" is the kind "tv", and an album
  * wears the color of music.
  */
 const KIND: Record<string, string> = {
   movie: "movie",
-  tv_series: "tv",
+  tv: "tv",
   anime: "anime",
   game: "game",
   book: "book",
@@ -21,10 +21,10 @@ const KIND: Record<string, string> = {
 export const kindOf = (type: string): string | undefined => KIND[type];
 
 /** A title's kind as a word in the kind's color: "Movie", "TV", "Anime", "Book". Never a pill. */
-export function KindWord({ type }: { type: string }) {
+export function TypeWord({ type }: { type: string }) {
   return (
     <span className="kind" data-kind={kindOf(type)}>
-      {mediaTypeLabel(type)}
+      {typeLabel(type)}
     </span>
   );
 }
@@ -33,8 +33,8 @@ export function KindWord({ type }: { type: string }) {
 const ALWAYS = 4;
 
 /** How many titles of each kind, as bars: the longest is the largest count. */
-export function KindBars({ counts }: { counts: Record<string, number> }) {
-  const rows = FILTER_TYPES.filter((type, index) => index < ALWAYS || (counts[type] ?? 0) > 0);
+export function TypeBars({ counts }: { counts: Record<string, number> }) {
+  const rows = WORK_TYPES.filter((type, index) => index < ALWAYS || (counts[type] ?? 0) > 0);
   const max = Math.max(1, ...rows.map((type) => counts[type] ?? 0));
   return (
     <dl className="kinds">
@@ -42,7 +42,7 @@ export function KindBars({ counts }: { counts: Record<string, number> }) {
         const count = counts[type] ?? 0;
         return (
           <div key={type} data-kind={kindOf(type)}>
-            <dt>{kindPlural(type)}</dt>
+            <dt>{typePlural(type)}</dt>
             <dd>
               <i style={{ width: `${((count / max) * 100).toFixed(0)}%` }} />
               <span>{count}</span>

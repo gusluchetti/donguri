@@ -2,10 +2,10 @@
  * What a title's rows in a file make of it here. Several rows can be one title: MyAnimeList has
  * an entry for every season of a show, and IMDb lists a film as rated and as wanted.
  */
+import type { EntryStatus } from "~/db/words";
 import {
   countWatchedEpisodes,
   newestRating,
-  type StatusValue,
   type Time,
   tidyTime,
   type WatchedEpisodes,
@@ -26,7 +26,7 @@ export interface Known {
 }
 
 export interface Planned {
-  status: StatusValue;
+  status: EntryStatus;
   rating: number | null;
   times: Time[];
   episodeProgress: number | null;
@@ -83,7 +83,7 @@ function countedEpisodes(rows: readonly PlannedRow[], seasons: Known["seasons"])
       total > 0 &&
       (row.length ?? watched) >= total - CLOSE_ENOUGH;
     if (holdsAll) {
-      let left = row.status === "done" ? total : watched;
+      let left = row.status === "complete" ? total : watched;
       for (const { seasonNumber, episodeCount } of numbered) {
         mark(marked, seasonNumber, Math.min(left, episodeCount ?? 0));
         left -= episodeCount ?? 0;
@@ -97,30 +97,31 @@ function countedEpisodes(rows: readonly PlannedRow[], seasons: Known["seasons"])
     mark(
       marked,
       season,
-      row.status === "done" ? (count ?? watched) : Math.min(watched, count ?? watched),
+      row.status === "complete" ? (count ?? watched) : Math.min(watched, count ?? watched),
     );
   }
   return marked;
 }
 
 /** One status for all the rows of a show. */
-function showStatus(rows: readonly PlannedRow[], have: number, total: number): StatusValue {
+function showStatus(rows: readonly PlannedRow[], have: number, total: number): EntryStatus {
   const statuses = new Set(rows.map((row) => row.status));
   if (rows.some((row) => row.episodes)) {
-    return total > 0 && have >= total ? "done" : "started";
+    return total > 0 && have >= total ? "complete" : "current";
   }
-  if (statuses.has("started")) return "started";
-  if (statuses.has("archived")) return "archived";
-  if (statuses.size > 1) return "started";
+  if (statuses.has("current")) return "current";
+  if (statuses.has("archive")) return "archive";
+  if (statuses.size > 1) return "current";
   const [status] = statuses;
-  // Every season there is done, and there are more here: the show goes on.
+  // Every season there is complete, and there are more here: the show goes on.
   const counted = rows.some((row) => row.watched);
-  if (status === "done" && counted && total > 0 && have < total - CLOSE_ENOUGH) return "started";
+  if (status === "complete" && counted && total > 0 && have < total - CLOSE_ENOUGH)
+    return "current";
   return status;
 }
 
 function planShow(rows: readonly PlannedRow[], known: Known): Pick<Planned, "status" | "times"> {
-  if (rows.every((row) => row.status === "planned")) return { status: "planned", times: [] };
+  if (rows.every((row) => row.status === "next")) return { status: "next", times: [] };
   const named = rows.find((row) => row.episodes)?.episodes;
   const counted = rows.some((row) => row.watched);
   const episodes =
@@ -130,12 +131,12 @@ function planShow(rows: readonly PlannedRow[], known: Known): Pick<Planned, "sta
     0,
   );
   const status = showStatus(rows, countWatchedEpisodes(episodes), total);
-  const seen = rows.filter((row) => row.status !== "planned");
+  const seen = rows.filter((row) => row.status !== "next");
   // Gone through again only when every part of it was.
   const again = Math.min(...seen.map((row) => row.times.filter((time) => time.done).length - 1));
   const days = Object.values(episodes ?? {}).flatMap((season) => Object.values(season));
   const dayed = days.filter(Boolean);
-  const done = status === "done";
+  const done = status === "complete";
   // The rating of the part finished last; a part with no day comes before those with one.
   const rated = seen
     .filter((row) => row.rating !== null)
@@ -163,7 +164,7 @@ function planShow(rows: readonly PlannedRow[], known: Known): Pick<Planned, "sta
   };
 }
 
-const SUREST: readonly StatusValue[] = ["done", "started", "archived", "planned"];
+const SUREST: readonly EntryStatus[] = ["complete", "current", "archive", "next"];
 
 /** The entry a title's rows make. */
 export function planEntry(rows: readonly PlannedRow[], known: Known): Planned {
@@ -178,7 +179,7 @@ export function planEntry(rows: readonly PlannedRow[], known: Known): Planned {
     episodeProgress:
       volumes === null
         ? null
-        : status === "done"
+        : status === "complete"
           ? (known.volumeCount ?? volumes)
           : Math.min(volumes, known.volumeCount ?? volumes),
     isFavorite: rows.some((row) => row.isFavorite),
@@ -210,8 +211,8 @@ export function fillGaps(
     mine.times.every(isBare) &&
     planned.times.some((time) => !isBare(time)) &&
     planned.times.length >= mine.times.length;
-  // A rating of something still only planned here would say it was seen.
-  const takesRating = mine.rating === null && mine.status !== "planned" && planned.rating !== null;
+  // A rating of something still only next here would say it was seen.
+  const takesRating = mine.rating === null && mine.status !== "next" && planned.rating !== null;
   const takesNote = !mine.note && !!planned.note;
   if (!takesTimes && !takesRating && !takesNote) return null;
   const rating = takesRating ? planned.rating : mine.rating;

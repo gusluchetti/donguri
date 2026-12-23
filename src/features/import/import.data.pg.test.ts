@@ -43,7 +43,7 @@ const row = (over: Partial<ImportRow>): ImportRow => ({
   year: null,
   kinds: ["movie"],
   ids: [],
-  status: "done",
+  status: "complete",
   rating: null,
   times: [{ done: true }],
   ...over,
@@ -67,6 +67,7 @@ beforeAll(async () => {
       {
         wikidataId: FILM,
         kind: "movie",
+        type: "movie",
         title: NAME,
         releaseDate: "1999-03-01",
         releasePrecision: "day" as const,
@@ -75,6 +76,7 @@ beforeAll(async () => {
       {
         wikidataId: TWIN,
         kind: "movie",
+        type: "movie",
         title: NAME,
         releaseDate: "2010-03-01",
         releasePrecision: "day" as const,
@@ -82,6 +84,7 @@ beforeAll(async () => {
       {
         wikidataId: REMAKE,
         kind: "movie",
+        type: "movie",
         title: NAME,
         releaseDate: "2010-09-01",
         releasePrecision: "day" as const,
@@ -89,22 +92,22 @@ beforeAll(async () => {
       {
         wikidataId: SHOW,
         kind: "tv",
+        type: "anime",
         title: SHOW_NAME,
         releaseDate: "2015-01-01",
         releasePrecision: "day" as const,
-        isAnime: true,
       },
     ])
     .returning({
       id: works.id,
       wikidataId: works.wikidataId,
       title: works.title,
-      kind: works.kind,
+      type: works.type,
     });
   const idOf = (id: string) => made.find((work) => work.wikidataId === id)?.id ?? "";
   await db
     .insert(workSearch)
-    .values(made.map(({ id, title, kind }) => ({ workId: id, term: searchKey(title), kind })));
+    .values(made.map(({ id, title, type }) => ({ workId: id, term: searchKey(title), type })));
   await db.insert(workExternalIds).values([
     { workId: idOf(FILM), source: "imdb", value: "tt990000100" },
     { workId: idOf(SHOW), source: "mal", value: "990000001" },
@@ -184,15 +187,21 @@ describe("finding books and albums", () => {
         BOOKS.map((wikidataId, i) => ({
           wikidataId,
           kind: "book" as const,
+          type: "book" as const,
           title: "Zzyx Poems",
           releaseDate: `199${i}-01-01`,
           releasePrecision: "year" as const,
         })),
       )
       .returning({ id: works.id });
-    await db
-      .insert(workSearch)
-      .values(made.map(({ id }) => ({ workId: id, term: "zzyx poems", kind: "book" as const })));
+    await db.insert(workSearch).values(
+      made.map(({ id }) => ({
+        workId: id,
+        term: "zzyx poems",
+        kind: "book" as const,
+        type: "book" as const,
+      })),
+    );
     await db
       .insert(workExternalIds)
       .values({ workId: made[2].id, source: "openlibrary", value: "OL990000001W" });
@@ -239,8 +248,12 @@ describe("finding books and albums", () => {
 
 describe("importing", () => {
   it("adds, fills gaps, and puts it all back", async () => {
-    await saveEntry(db, userId, { wikidataId: TWIN, status: "done", rating: null });
-    const mine = await saveEntry(db, userId, { wikidataId: REMAKE, status: "done", rating: 50 });
+    await saveEntry(db, userId, { wikidataId: TWIN, status: "complete", rating: null });
+    const mine = await saveEntry(db, userId, {
+      wikidataId: REMAKE,
+      status: "complete",
+      rating: 50,
+    });
     const twin = await getEntry(db, userId, TWIN);
 
     await beginImport(db, userId, "myanimelist");
@@ -265,7 +278,7 @@ describe("importing", () => {
     expect(await lastImport(db, userId)).toMatchObject({ source: "myanimelist", titles: 2 });
 
     const show = await getEntry(db, userId, SHOW);
-    expect(show).toMatchObject({ status: "done", note: null, completedAt: null });
+    expect(show).toMatchObject({ status: "complete", note: null, completedAt: null });
     expect(countWatchedEpisodes(show?.times[0].episodes)).toBe(24);
     expect((await getEntry(db, userId, TWIN))?.rating).toBe(80);
     expect(await getEntry(db, userId, REMAKE)).toEqual(mine);
@@ -287,7 +300,7 @@ describe("importing", () => {
       db,
       userId,
       [
-        { id: SHOW, season: null, row: row({ kinds: ["tv"], status: "started", times }) },
+        { id: SHOW, season: null, row: row({ kinds: ["tv"], status: "current", times }) },
         { id: FILM, season: null, row: row({}) },
       ],
       { notes: false },
@@ -306,7 +319,7 @@ describe("importing", () => {
     await beginImport(db, userId, "imdb");
     const picks = [
       { id: FILM, season: null, row: row({ note: "Loved it" }) },
-      { id: SHOW, season: null, row: row({ kinds: ["tv"], status: "planned", times: [] }) },
+      { id: SHOW, season: null, row: row({ kinds: ["tv"], status: "next", times: [] }) },
     ];
     await importTitles(db, userId, picks, { notes: true });
     expect(await getEntry(db, userId, FILM)).toMatchObject({ note: "Loved it", notePublic: false });
@@ -315,7 +328,7 @@ describe("importing", () => {
       added: 0,
       same: 2,
     });
-    await saveEntry(db, userId, { wikidataId: FILM, status: "done", rating: 90 });
+    await saveEntry(db, userId, { wikidataId: FILM, status: "complete", rating: 90 });
     expect(await undoImport(db, userId)).toBe(1);
     const left = (await listEntries(db, userId)).map(({ entry }) => entry.wikidataId);
     expect(left).toContain(FILM);
@@ -326,7 +339,7 @@ describe("importing", () => {
     const played = (minutesPlayed: number, lastOn: string) => ({
       id: FILM,
       season: null,
-      row: row({ status: "started", times: [{ done: false }], minutesPlayed, lastOn }),
+      row: row({ status: "current", times: [{ done: false }], minutesPlayed, lastOn }),
     });
     const now = async () => {
       const entry = await getEntry(db, userId, FILM);
@@ -349,7 +362,7 @@ describe("importing", () => {
     expect(await now()).toEqual([120, "2021-03-04"]);
 
     // Changing the log by hand leaves it.
-    await saveEntry(db, userId, { wikidataId: FILM, status: "done" });
+    await saveEntry(db, userId, { wikidataId: FILM, status: "complete" });
     expect((await now())[0]).toBe(120);
   });
 });

@@ -54,6 +54,7 @@ describe("series and seasons", () => {
     expect(counts).toMatchObject({ upserted: 2, seasons: 1 });
     expect(await work(SERIES)).toMatchObject({
       kind: "tv",
+      type: "tv",
       title: "Breaking Bad",
       releaseDate: "2008-01-20",
       endDate: "2013-09-29",
@@ -210,7 +211,7 @@ describe("episode progress on an entry", () => {
     const watched = { "1": { "1": "2024-05-01", "2": "2024-05-02" } };
     await saveEntry(db, userId, {
       wikidataId: SERIES,
-      status: "started",
+      status: "current",
       times: [{ done: false, episodes: watched }],
       episodeProgress: 2,
     });
@@ -220,7 +221,7 @@ describe("episode progress on an entry", () => {
     });
 
     const none = [{ done: false, episodes: {} }];
-    await saveEntry(db, userId, { wikidataId: SERIES, status: "started", times: none });
+    await saveEntry(db, userId, { wikidataId: SERIES, status: "current", times: none });
     expect(await getEntry(db, userId, SERIES)).toMatchObject({
       times: none,
       episodeProgress: null,

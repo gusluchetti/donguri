@@ -4,7 +4,14 @@ import { addUp, mailSettings, renderReport, sendMail, whatChanged } from "./repo
 
 type Work = typeof works.$inferSelect;
 const work = (over: Partial<Work>): Work =>
-  ({ wikidataId: "Q1", kind: "movie", title: "Dune", genres: ["scifi"], ...over }) as Work;
+  ({
+    wikidataId: "Q1",
+    kind: "movie",
+    type: "movie",
+    title: "Dune",
+    genres: ["scifi"],
+    ...over,
+  }) as Work;
 
 describe("mailSettings", () => {
   it("is off unless all three are set", () => {

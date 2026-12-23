@@ -18,6 +18,10 @@ import {
 import { ulid } from "ulid";
 import type { Known } from "~/features/entries/entries.news";
 import type { Time } from "~/features/entries/entries.tracking";
+import { ENTRY_MARKS, ENTRY_STATUSES, WORK_KINDS, WORK_TYPES } from "./words";
+
+export type { WorkKind, WorkType } from "./words";
+export { ENTRY_MARKS, ENTRY_STATUSES, WORK_KINDS, WORK_TYPES };
 
 export const users = pgTable("users", {
   id: text("id")
@@ -55,18 +59,6 @@ export type User = typeof users.$inferSelect;
 // ═══ Catalog v2 ═════════════════════════════════════════════════════════════
 // Tables are added by the slice that first needs them.
 
-export const WORK_KINDS = [
-  "movie",
-  "tv",
-  "game",
-  "book",
-  "manga",
-  "comic",
-  "album",
-  "podcast",
-] as const;
-export type WorkKind = (typeof WORK_KINDS)[number];
-
 /**
  * A date known only as far as its precision says is stored as a full date, the unknown month or
  * day as 01, with the precision beside it. This check keeps the pair honest: both set or both
@@ -91,12 +83,11 @@ export const works = pgTable(
       .primaryKey()
       .$defaultFn(() => ulid()),
     wikidataId: text("wikidata_id").notNull().unique(),
+    /** How it is tracked: in episodes, in volumes, in one sitting. Never shown. */
     kind: text("kind", { enum: WORK_KINDS }).notNull(),
-    /** Finer type within the kind: "short", "tv_film", … */
-    subkind: text("subkind"),
-    isAnime: boolean("is_anime").notNull().default(false),
-    /** What takes the place of the two above in the next release, which fills them. */
-    type: text("type"),
+    /** What people see and filter by: the kind, or "anime" for a series or movie that is one. */
+    type: text("type", { enum: WORK_TYPES }).notNull(),
+    /** Finer than the type: "ova", "ep", "manhwa", "tv_film", … */
     format: text("format"),
     /** Pornography by type or genre (see ADULT_TYPES); kept out of lists of related titles. */
     isAdult: boolean("is_adult").notNull().default(false),
@@ -124,7 +115,7 @@ export const works = pgTable(
     platforms: text("platforms").array().notNull().default(sql`'{}'::text[]`),
     /** Genre slugs (see catalog/genres.ts), in Wikidata's order. */
     genres: text("genres").array().notNull().default(sql`'{}'::text[]`),
-    /** Theme, format and audience slugs (see catalog/tags.ts), in Wikidata's order. */
+    /** Theme, style and audience slugs (see catalog/tags.ts), in Wikidata's order. */
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     /** Games: age ratings as "board:rating" ("esrb:t", "pegi:12"; see catalog/rules.ts). */
     ageRatings: text("age_ratings").array().notNull().default(sql`'{}'::text[]`),
@@ -147,6 +138,10 @@ export const works = pgTable(
     index("idx_works_genres").using("gin", table.genres),
     partialDate("works_release_date_precision", "release_date", "release_precision"),
     partialDate("works_end_date_precision", "end_date", "end_precision"),
+    check(
+      "works_type_valid",
+      sql`${table.type} = ${table.kind} or (${table.type} = 'anime' and ${table.kind} in ('tv', 'movie'))`,
+    ),
   ],
 );
 
@@ -426,29 +421,21 @@ export const workPopularity = pgTable(
      */
     year: smallint("year"),
     /**
-     * The work's kind and whether it is anime, copied here by the loader so a list of one kind
-     * is read straight off an index, not picked out of every kind's titles.
+     * The work's type, copied here by the loader so a list of one type is read straight off an
+     * index, not picked out of every type's titles.
      */
-    kind: text("kind", { enum: WORK_KINDS }).notNull(),
-    isAnime: boolean("is_anime").notNull().default(false),
+    type: text("type", { enum: WORK_TYPES }).notNull(),
   },
-  // These serve listWorkRows, one for each order it offers, for every kind together, for one
-  // kind, and for anime; its "order by" must name the columns as the index does ("desc nulls
-  // last") to use them. None holds the work's id, which is long: a tie is sorted as it is read.
+  // These serve listWorkRows, one for each order it offers, for every type together and for one;
+  // its "order by" must name the columns as the index does ("desc nulls last") to use them. None
+  // holds the work's id, which is long: a tie is sorted as it is read.
   (table) => [
     index("idx_work_popularity_score").on(table.score.desc()),
     index("idx_work_popularity_newest").on(table.year.desc(), table.score.desc()),
     index("idx_work_popularity_oldest").on(table.year, table.score.desc()),
-    index("idx_work_popularity_kind_score").on(table.kind, table.score.desc()),
-    index("idx_work_popularity_kind_newest").on(table.kind, table.year.desc(), table.score.desc()),
-    index("idx_work_popularity_kind_oldest").on(table.kind, table.year, table.score.desc()),
-    index("idx_work_popularity_anime_score").on(table.score.desc()).where(sql`is_anime`),
-    index("idx_work_popularity_anime_newest")
-      .on(table.year.desc(), table.score.desc())
-      .where(sql`is_anime`),
-    index("idx_work_popularity_anime_oldest")
-      .on(table.year, table.score.desc())
-      .where(sql`is_anime`),
+    index("idx_work_popularity_type_score").on(table.type, table.score.desc()),
+    index("idx_work_popularity_type_newest").on(table.type, table.year.desc(), table.score.desc()),
+    index("idx_work_popularity_type_oldest").on(table.type, table.year, table.score.desc()),
   ],
 );
 
@@ -484,8 +471,7 @@ export const workSearch = pgTable(
       .notNull()
       .references(() => works.id, { onDelete: "cascade" }),
     term: text("term").notNull(),
-    kind: text("kind", { enum: WORK_KINDS }).notNull(),
-    isAnime: boolean("is_anime").notNull().default(false),
+    type: text("type", { enum: WORK_TYPES }).notNull(),
     rank: integer("rank").notNull().default(0),
     shorthand: boolean("shorthand").notNull().default(false),
   },
@@ -529,15 +515,14 @@ export const workSearchWords = pgTable(
       .notNull()
       .references(() => works.id, { onDelete: "cascade" }),
     word: text("word").notNull(),
-    kind: text("kind", { enum: WORK_KINDS }).notNull(),
-    isAnime: boolean("is_anime").notNull().default(false),
+    type: text("type", { enum: WORK_TYPES }).notNull(),
     rank: integer("rank").notNull().default(0),
   },
   (table) => [
     primaryKey({ columns: [table.workId, table.word] }),
     index("idx_work_search_words_word").on(table.word, table.rank.desc()),
-    // With a kind chosen, so a common word in a small kind is still read in order.
-    index("idx_work_search_words_kind").on(table.word, table.kind, table.rank.desc()),
+    // With a type chosen, so a common word in a small type is still read in order.
+    index("idx_work_search_words_type").on(table.word, table.type, table.rank.desc()),
   ],
 );
 
@@ -627,16 +612,6 @@ export const sessions = pgTable(
 );
 
 /**
- * Where a title stands for its owner. The same four words for every kind of media, here and on
- * every page: planned (want to), started (in the middle of it), done (done with it, whether or
- * not an ending was reached), archived (tried it, not for me; kept but out of the way).
- */
-export const ENTRY_STATUSES = ["planned", "started", "done", "archived"] as const;
-
-/** Marks on top of a status. For a game that is done: reached the ending; did all of it. */
-export const ENTRY_TAGS = ["finished", "mastered"] as const;
-
-/**
  * A user's library: one row per user per title. Keyed on the Wikidata QID, which is the
  * stable public id (and the AT Protocol record key), so an entry can exist before, and
  * outlive, the catalog row it points at. Titles and types are read from `works`.
@@ -652,9 +627,8 @@ export const entries = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     wikidataId: text("wikidata_id").notNull(),
     status: text("status", { enum: ENTRY_STATUSES }).notNull(),
-    tags: text("tags", { enum: ENTRY_TAGS }).array().notNull().default(sql`'{}'::text[]`),
-    /** What takes the place of `tags` in the next release, which fills it. */
-    marks: text("marks").array().notNull().default(sql`'{}'::text[]`),
+    /** The owner's own; kept once made, whatever the status. Facts about the title are `works.tags`. */
+    marks: text("marks", { enum: ENTRY_MARKS }).array().notNull().default(sql`'{}'::text[]`),
     /** 0–100. */
     rating: integer("rating"),
     isFavorite: boolean("is_favorite").notNull().default(false),
@@ -685,7 +659,7 @@ export const entries = pgTable(
      * an import writes it today, about days long past. Null when nobody knows.
      */
     loggedAt: timestamp("logged_at").defaultNow(),
-    /** When the entry first became "done"; kept while it is gone through again. */
+    /** When the entry first became "complete"; kept while it is gone through again. */
     completedAt: timestamp("completed_at"),
     /** AT Protocol users: when this row was last written to their PDS. Null = not yet. */
     syncedAt: timestamp("synced_at"),
@@ -698,9 +672,9 @@ export const entries = pgTable(
     index("idx_entries_work").on(table.wikidataId),
     check(
       "entries_status_valid",
-      sql`${table.status} IN ('planned', 'started', 'done', 'archived')`,
+      sql`${table.status} IN ('next', 'current', 'complete', 'archive')`,
     ),
-    check("entries_tags_valid", sql`${table.tags} <@ ARRAY['finished', 'mastered']::text[]`),
+    check("entries_marks_valid", sql`${table.marks} <@ ARRAY['story', '100%']::text[]`),
   ],
 );
 

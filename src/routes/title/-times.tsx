@@ -27,8 +27,8 @@ export function Times({
         <thead>
           <tr>
             <th className="num w-px">{m.no()}</th>
-            {!oneSitting && <th>{m.started()}</th>}
-            <th>{m.done()}</th>
+            {!oneSitting && <th>{m.start_2()}</th>}
+            <th>{oneSitting ? m.day() : m.end()}</th>
             <th className="num">{m.rating()}</th>
             {times.length > 1 && (
               <th className="w-px">
@@ -45,7 +45,7 @@ export function Times({
                 <td>
                   <Field
                     type="date"
-                    aria-label={m.time_started({ n: at + 1 })}
+                    aria-label={m.time_start({ n: at + 1 })}
                     value={time.startedOn ?? ""}
                     max={time.finishedOn ?? today}
                     onChange={(e) => change(at, { startedOn: e.target.value || undefined })}
@@ -56,7 +56,7 @@ export function Times({
                 {time.done ? (
                   <Field
                     type="date"
-                    aria-label={m.time_done({ n: at + 1 })}
+                    aria-label={m.time_end({ n: at + 1 })}
                     value={time.finishedOn ?? ""}
                     min={time.startedOn}
                     max={today}

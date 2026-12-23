@@ -1,7 +1,7 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
-import { KindWord } from "~/features/works/components/KindWord";
-import { displayMediaType, genrePair } from "~/features/works/works.format";
+import { TypeWord } from "~/features/works/components/TypeWord";
+import { genrePair } from "~/features/works/works.format";
 import type { WorkView } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
 import { m } from "~/paraglide/messages";
@@ -37,7 +37,7 @@ export function SearchSuggestions({
       ) : (
         <div id={listId} role="listbox" aria-label={m.titles()}>
           {titles.map((item, index) => {
-            const type = displayMediaType(item.mediaType, item.animationOrigin);
+            const type = item.type;
             return (
               <Link
                 key={item.id}
@@ -54,7 +54,7 @@ export function SearchSuggestions({
                 <span className="sug-poster">
                   <CoverThumb
                     title={item.title}
-                    mediaType={type}
+                    type={type}
                     year={item.startYear}
                     genre={genrePair(item.genres)}
                     size={80}
@@ -63,7 +63,7 @@ export function SearchSuggestions({
                 </span>
                 <span className="sug-title">{item.title}</span>
                 <span className="sug-meta">
-                  <KindWord type={type} />
+                  <TypeWord type={type} />
                   {item.startYear && ` · ${item.startYear}`}
                 </span>
               </Link>

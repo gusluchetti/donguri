@@ -1,55 +1,57 @@
 /** What tracking a title involves: statuses and their wording, ratings, watched episodes. */
+import { ENTRY_MARKS, type EntryMark, type EntryStatus } from "~/db/words";
 import { m } from "~/paraglide/messages";
 
 /** The order statuses are listed in: what is under way first. */
-export const STATUS_ORDER = ["started", "planned", "done", "archived"] as const;
-export type StatusValue = (typeof STATUS_ORDER)[number];
+export const STATUS_ORDER = [
+  "current",
+  "next",
+  "complete",
+  "archive",
+] as const satisfies readonly EntryStatus[];
 
 /** One word per status, the same for every kind of media. */
-export const STATUS_LABELS: Record<StatusValue, string> = {
-  get started() {
-    return m.started();
+export const STATUS_LABELS: Record<EntryStatus, string> = {
+  get current() {
+    return m.status_current();
   },
-  get planned() {
-    return m.planned();
+  get next() {
+    return m.status_next();
   },
-  get done() {
-    return m.done();
+  get complete() {
+    return m.status_complete();
   },
-  get archived() {
-    return m.archived();
+  get archive() {
+    return m.status_archive();
   },
 };
 
-export const TAG_ORDER = ["finished", "mastered"] as const;
-export type TagValue = (typeof TAG_ORDER)[number];
-
-export const TAG_LABELS: Record<TagValue, string> = {
-  get finished() {
-    return m.finished();
+export const MARK_LABELS: Record<EntryMark, string> = {
+  get story() {
+    return m.mark_story();
   },
-  mastered: "100%",
+  "100%": "100%",
 };
 
-/** The tags a title of this kind can be given once it is done. Today only games have any. */
-export function availableTags(mediaType?: string | null): TagValue[] {
-  return mediaType === "game" ? [...TAG_ORDER] : [];
+/** The marks a title of this kind can be given once it is complete. Today only games have any. */
+export function availableMarks(kind?: string | null): readonly EntryMark[] {
+  return kind === "game" ? ENTRY_MARKS : [];
 }
 
 /**
- * Turn a tag on or off. Doing all of a game includes reaching its ending, so 100% brings
- * Finished with it and taking Finished away takes 100% too.
+ * Turn a mark on or off. Doing all of a game includes its story, so 100% brings Story with it
+ * and taking Story away takes 100% too.
  */
-export function toggleTag(tags: readonly TagValue[], tag: TagValue): TagValue[] {
-  const on = new Set(tags);
-  if (on.has(tag)) {
-    on.delete(tag);
-    if (tag === "finished") on.delete("mastered");
+export function toggleMark(marks: readonly EntryMark[], mark: EntryMark): EntryMark[] {
+  const on = new Set(marks);
+  if (on.has(mark)) {
+    on.delete(mark);
+    if (mark === "story") on.delete("100%");
   } else {
-    on.add(tag);
-    if (tag === "mastered") on.add("finished");
+    on.add(mark);
+    if (mark === "100%") on.add("story");
   }
-  return TAG_ORDER.filter((t) => on.has(t));
+  return ENTRY_MARKS.filter((known) => on.has(known));
 }
 
 /** Season number, to episode number, to the day it was watched: "" when the day is not known. */
@@ -63,6 +65,7 @@ export interface Time {
   /** Gone through to the end. Only the last time can be open. */
   done: boolean;
   startedOn?: string;
+  /** Kept on a time that was opened again, so completing it by hand brings the day back. */
   finishedOn?: string;
   /** 0 to 100. The title's rating is the newest of these. */
   rating?: number;
@@ -74,7 +77,7 @@ export interface Time {
 export function tidyTime(time: Time): Time {
   const tidy: Time = { done: time.done };
   if (time.startedOn) tidy.startedOn = time.startedOn;
-  if (time.finishedOn && time.done) tidy.finishedOn = time.finishedOn;
+  if (time.finishedOn) tidy.finishedOn = time.finishedOn;
   if (time.rating != null) tidy.rating = time.rating;
   if (time.episodes) tidy.episodes = time.episodes;
   return tidy;
@@ -111,16 +114,17 @@ export const newestRating = (times: readonly Time[]): number | null =>
   times.filter((time) => time.rating != null).at(-1)?.rating ?? null;
 
 /** A title taken in at one go: a movie, an album, a book that is not counted in volumes. */
-export function isOneSitting(mediaType: string | null, volumeCount?: number | null): boolean {
-  if (mediaType === "book") return (volumeCount ?? 0) < 2;
-  return mediaType === "movie" || mediaType === "album";
+export function isOneSitting(kind: string | null, volumeCount?: number | null): boolean {
+  if (kind === "book") return (volumeCount ?? 0) < 2;
+  return kind === "movie" || kind === "album";
 }
 
 /**
  * The times through after the status is set by hand. Setting it corrects the time under way
- * (done back to started opens it again); going through a title again is `again`.
+ * (complete back to current opens it again); going through a title again is `again`. No day
+ * that was already there is lost on the way: only one filled in today, by the same slip, goes.
  *
- * A day is filled in only for a title that was already in the catalog: one added as done was
+ * A day is filled in only for a title that was already in the catalog: one added as complete was
  * often seen years ago.
  */
 export function timesAfterStatus(
@@ -132,52 +136,60 @@ export function timesAfterStatus(
   if (from === to) return [...times];
   const last = times.at(-1);
   const onDay = from ? today : undefined;
-  if (to === "started") {
-    if (!last || (last.done && from !== "done")) {
+  if (to === "current") {
+    if (!last || (last.done && from !== "complete")) {
       return [...times, tidyTime({ done: false, startedOn: onDay })];
     }
-    return changeCurrent(times, { done: false, finishedOn: undefined });
+    const day = last.finishedOn === today ? undefined : last.finishedOn;
+    return changeCurrent(times, { done: false, finishedOn: day });
   }
-  if (to === "done") {
-    if (last && !last.done) return changeCurrent(times, { done: true, finishedOn: onDay });
-    if (!last || from === "planned") {
+  if (to === "complete") {
+    if (last && !last.done)
+      return changeCurrent(times, { done: true, finishedOn: last.finishedOn ?? onDay });
+    if (!last || from === "next") {
       return [...times, tidyTime({ done: true, finishedOn: onDay })];
     }
     return [...times];
   }
-  // Planned after all: a time that was opened and holds nothing is taken back.
-  const bare = last && !last.done && last.rating == null && !countWatchedEpisodes(last.episodes);
-  return to === "planned" && bare ? times.slice(0, -1) : [...times];
+  // Next after all: a time that was opened today and holds nothing is taken back.
+  const bare =
+    last &&
+    !last.done &&
+    last.rating == null &&
+    !last.finishedOn &&
+    (last.startedOn ?? today) === today &&
+    !countWatchedEpisodes(last.episodes);
+  return to === "next" && bare ? times.slice(0, -1) : [...times];
 }
 
 /**
- * Going through a done title once more. One taken in at one go is done again there and then;
- * any other is started again, and done when that time through is.
+ * Going through a complete title once more. One taken in at one go is complete again there and then;
+ * any other is current again, and complete when that time through is.
  */
 export function again(
   times: readonly Time[],
   oneSitting: boolean,
   today: string,
-): { status: "started" | "done"; times: Time[] } {
+): { status: "current" | "complete"; times: Time[] } {
   return oneSitting
-    ? { status: "done", times: [...times, { done: true, finishedOn: today }] }
-    : { status: "started", times: [...times, { done: false, startedOn: today }] };
+    ? { status: "complete", times: [...times, { done: true, finishedOn: today }] }
+    : { status: "current", times: [...times, { done: false, startedOn: today }] };
 }
 
-/** "Done 3 times", for a title gone through more than once. */
+/** "3 times", for a title gone through more than once. */
 export function timesDoneLabel(times: readonly Time[]): string | null {
   const count = timesDone(times);
-  return count > 1 ? m.done_times({ count }) : null;
+  return count > 1 ? m.n_times({ count }) : null;
 }
 
 /**
- * When the title was done, oldest first, where the day is known: "2019", "2023", and a day of
- * the last weeks in words. Nothing for a title done once: its day has its own place.
+ * When the title was completed, oldest first, where the day is known: "2019", "2023", and a day of
+ * the last weeks in words. Nothing for a title completed once: its day has its own place.
  */
 export function timesHistory(times: readonly Time[], today: string): string[] {
   if (timesDone(times) < 2) return [];
-  return times.flatMap(({ finishedOn }) => {
-    if (!finishedOn) return [];
+  return times.flatMap(({ done, finishedOn }) => {
+    if (!done || !finishedOn) return [];
     const days = (Date.parse(today) - Date.parse(finishedOn)) / 86_400_000;
     if (days < 1) return [m.today()];
     if (days < 7) return [m.this_week()];
@@ -204,22 +216,22 @@ export function timesFromOld(old: OldTimes): Time[] {
       : [raw as WatchedEpisodes];
   const more = old.replayCount ?? 0;
   const filled = runs.filter((run) => countWatchedEpisodes(run) > 0).length;
-  // A planned title has been gone through only if something says so.
-  const planned = old.status === "planned";
-  const count = planned
+  // A title that is next has been gone through only if something says so.
+  const next = old.status === "next";
+  const count = next
     ? Math.max(more && more + 1, filled, old.watchedOn ? 1 : 0)
     : Math.max(more + 1, runs.length);
   return Array.from({ length: count }, (_, i) => {
     const last = i === count - 1;
     const day = last ? (old.watchedOn ?? undefined) : undefined;
-    const started = old.status === "started";
-    const holds = planned ? countWatchedEpisodes(runs[i]) > 0 : true;
-    const done = old.status === "done" || !last || !holds || (!!day && !started);
+    const started = old.status === "current";
+    const holds = next ? countWatchedEpisodes(runs[i]) > 0 : true;
+    const done = old.status === "complete" || !last || !holds || (!!day && !started);
     return tidyTime({
       done,
       // A day given for a title still under way is as close to its start as is known.
       startedOn: done ? undefined : day,
-      finishedOn: day,
+      finishedOn: done ? day : undefined,
       rating: last ? (old.rating ?? undefined) : undefined,
       episodes: runs[i],
     });
@@ -319,13 +331,13 @@ export function lastEpisode(
 
 /**
  * What logging the next episode changes on an entry: the episode is marked in the time under
- * way, and the title is done once that was the last one. Null when nothing is left to watch.
+ * way, and the title is complete once that was the last one. Null when nothing is left to watch.
  */
 export function logNextEpisode(
   entry: { times: readonly Time[] },
   seasons: readonly { seasonNumber: number; episodeCount: number | null }[],
   date: string,
-): { status: StatusValue; times: Time[] } | null {
+): { status: EntryStatus; times: Time[] } | null {
   const before = currentEpisodes(entry.times);
   const next = nextEpisode(seasons, before);
   if (!next) return null;
@@ -334,26 +346,27 @@ export function logNextEpisode(
 }
 
 /**
- * An entry after the episodes of the time under way change: done once that is all of them. A
- * title set to done or archived by hand stays so, whatever is ticked.
+ * An entry after the episodes of the time under way change: complete once that is all of them.
+ * A title set to complete or archive by hand stays so, whatever is ticked. The last episode is
+ * of today, whatever day the time was finished on before it was opened again.
  */
 export function episodesChanged(
   { status, times }: { status: string | null; times: readonly Time[] },
   episodes: WatchedEpisodes,
   seasons: readonly { episodeCount: number | null }[],
   date: string,
-): { status: "started" | "done" | "archived"; times: Time[] } {
+): { status: "current" | "complete" | "archive"; times: Time[] } {
   const total = seasons.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
-  const done = status === "done" || (total > 0 && countWatchedEpisodes(episodes) >= total);
+  const done = status === "complete" || (total > 0 && countWatchedEpisodes(episodes) >= total);
   const last = times.at(-1);
   const first = countWatchedEpisodes(last?.episodes) === 0;
   return {
-    status: done ? "done" : status === "archived" ? "archived" : "started",
+    status: done ? "complete" : status === "archive" ? "archive" : "current",
     times: changeCurrent(times, {
       episodes,
       done,
       startedOn: last?.startedOn ?? (first ? date : undefined),
-      finishedOn: done ? (last?.finishedOn ?? date) : undefined,
+      finishedOn: done && !last?.done ? date : (last?.finishedOn ?? (done ? date : undefined)),
     }),
   };
 }
@@ -378,7 +391,7 @@ export function clearSeasonFrom(
 /**
  * A title counted in volumes, after its count is set: the count kept within what exists, and
  * the status that follows. Reading the last volume finishes it; reading any starts it. A title
- * already started, done or archived keeps its status until the last volume.
+ * already current, complete or in the archive keeps its status until the last volume.
  */
 export function volumesRead(
   next: number,
@@ -386,17 +399,17 @@ export function volumesRead(
   status: string | null,
 ): { count: number; status: string | null } {
   const count = Math.max(0, Math.min(total, Math.round(next) || 0));
-  if (count >= total) return { count, status: "done" };
-  if (count > 0 && (!status || status === "planned")) return { count, status: "started" };
+  if (count >= total) return { count, status: "complete" };
+  if (count > 0 && (!status || status === "next")) return { count, status: "current" };
   // Taking volumes back from a finished title means it is being read again.
-  return { count, status: status === "done" ? "started" : status };
+  return { count, status: status === "complete" ? "current" : status };
 }
 
-/** What logging the next volume changes on an entry: one more read, done at the last. */
+/** What logging the next volume changes on an entry: one more read, complete at the last. */
 export function nextVolume(
   read: number,
   total: number,
-): { status: "started" | "done"; episodeProgress: number } {
+): { status: "current" | "complete"; episodeProgress: number } {
   const count = Math.min(total, read + 1);
-  return { status: count >= total ? "done" : "started", episodeProgress: count };
+  return { status: count >= total ? "complete" : "current", episodeProgress: count };
 }

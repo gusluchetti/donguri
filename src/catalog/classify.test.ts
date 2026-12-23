@@ -77,8 +77,8 @@ describe("movies: real entities", () => {
     const work = accepted("Q25188");
     expect(work).toMatchObject({
       kind: "movie",
-      subkind: null,
-      isAnime: false,
+      format: null,
+      type: "movie",
       title: "Inception",
       originalLanguage: "en",
       releaseDate: "2010-07-08",
@@ -93,7 +93,7 @@ describe("movies: real entities", () => {
   it("flags an anime film and keeps its original title", () => {
     expect(accepted("Q155653")).toMatchObject({
       kind: "movie",
-      isAnime: true,
+      type: "anime",
       title: "Spirited Away",
       originalTitle: "千と千尋の神隠し",
       originalLanguage: "ja",
@@ -101,12 +101,12 @@ describe("movies: real entities", () => {
     });
   });
 
-  it("keeps short films, marked as a subkind", () => {
-    expect(accepted("Q1070468")).toMatchObject({ subkind: "short", runtimeMinutes: 24 });
+  it("keeps short films, marked as a format", () => {
+    expect(accepted("Q1070468")).toMatchObject({ format: "short", runtimeMinutes: 24 });
   });
 
   it("marks television films", () => {
-    expect(accepted("Q106639064").subkind).toBe("tv_film");
+    expect(accepted("Q106639064").format).toBe("tv_film");
   });
 
   it("keeps a film series as a collection, not a film", () => {
@@ -144,25 +144,25 @@ describe("movies: traps", () => {
 
   it("generic 'anime' is a film only when nothing says it has episodes", () => {
     const generic = (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item("Q1107")]);
-    expect(accepted("Q155653", generic)).toMatchObject({ kind: "movie", isAnime: true });
+    expect(accepted("Q155653", generic)).toMatchObject({ kind: "movie", type: "anime" });
     expect(
       accepted("Q155653", (e) => {
         generic(e);
         set(e, P.EPISODE_COUNT, [quantity("+26")]);
       }),
-    ).toMatchObject({ kind: "tv", isAnime: true, episodeCount: 26 });
+    ).toMatchObject({ kind: "tv", type: "anime", episodeCount: 26 });
   });
 
   it("an OVA is not a movie even without an episode count", () => {
     expect(
       accepted("Q155653", (e) => set(e, P.INSTANCE_OF, [item("Q1107"), item("Q220898")])),
-    ).toMatchObject({ kind: "tv", subkind: "ova", isAnime: true });
+    ).toMatchObject({ kind: "tv", format: "ova", type: "anime" });
   });
 
   it("a television special is a television film, unless it is an episode or runs for several", () => {
     expect(accepted("Q111426635")).toMatchObject({
       kind: "movie",
-      subkind: "tv_film",
+      format: "tv_film",
       title: "Werewolf by Night",
     });
     expect(rejectedBy("Q3239412")).toBe("not_alone"); // Treehouse of Horror, The Simpsons
@@ -182,19 +182,19 @@ describe("movies: traps", () => {
     const special = (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item("Q104775758")]);
     expect(accepted("Q155653", special)).toMatchObject({
       kind: "movie",
-      subkind: "tv_film",
-      isAnime: true,
+      format: "tv_film",
+      type: "anime",
     });
     expect(
       accepted("Q155653", (e) => {
         special(e);
         set(e, P.EPISODE_COUNT, [quantity("+4")]);
       }),
-    ).toMatchObject({ kind: "tv", isAnime: true });
+    ).toMatchObject({ kind: "tv", type: "anime" });
   });
 
   it("an anime id marks a plain 'film' as anime", () => {
-    expect(accepted("Q155653", (e) => set(e, P.INSTANCE_OF, [item("Q11424")])).isAnime).toBe(true);
+    expect(accepted("Q155653", (e) => set(e, P.INSTANCE_OF, [item("Q11424")])).type).toBe("anime");
   });
 
   it("an Anime News Network id alone does not: that site lists live-action and western films too", () => {
@@ -202,7 +202,7 @@ describe("movies: traps", () => {
       set(e, P.INSTANCE_OF, [item("Q11424")]);
       for (const property of ["P4086", "P8729", "P5646"]) set(e, property, []);
     });
-    expect(film.isAnime).toBe(false);
+    expect(film.type).toBe("movie");
     expect(film.externalIds.map((id) => id.source)).toContain("ann");
   });
 
@@ -269,8 +269,8 @@ describe("series: real entities", () => {
     const work = accepted("Q1079");
     expect(work).toMatchObject({
       kind: "tv",
-      subkind: null,
-      isAnime: false,
+      format: null,
+      type: "tv",
       title: "Breaking Bad",
       releaseDate: "2008-01-20",
       releasePrecision: "day",
@@ -288,10 +288,10 @@ describe("series: real entities", () => {
   });
 
   it("flags an anime series and marks a miniseries", () => {
-    expect(accepted("Q101244908")).toMatchObject({ kind: "tv", isAnime: true, episodeCount: 26 });
+    expect(accepted("Q101244908")).toMatchObject({ kind: "tv", type: "anime", episodeCount: 26 });
     expect(accepted("Q48741246")).toMatchObject({
       kind: "tv",
-      subkind: "miniseries",
+      format: "miniseries",
       episodeCount: 5,
     });
   });
@@ -309,12 +309,12 @@ describe("series: real entities", () => {
 describe("series: traps", () => {
   it("a television program is kept, marked as one unless it is also a series", () => {
     const program = (e: WikidataEntity) => set(e, P.INSTANCE_OF, [item("Q15416")]);
-    expect(accepted("Q1079", program)).toMatchObject({ kind: "tv", subkind: "program" });
+    expect(accepted("Q1079", program)).toMatchObject({ kind: "tv", format: "program" });
     expect(
-      accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q5398426")])).subkind,
+      accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q5398426")])).format,
     ).toBeNull();
     expect(
-      accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q1259759")])).subkind,
+      accepted("Q1079", (e) => set(e, P.INSTANCE_OF, [item("Q15416"), item("Q1259759")])).format,
     ).toBe("miniseries");
   });
 
@@ -322,8 +322,8 @@ describe("series: traps", () => {
     const risingImpact = accepted("Q128795805");
     expect(risingImpact).toMatchObject({
       kind: "tv",
-      subkind: "ona",
-      isAnime: true,
+      format: "ona",
+      type: "anime",
       title: "Rising Impact",
       releaseDate: "2024-06-22",
     });
@@ -396,7 +396,7 @@ describe("games", () => {
     // Overwatch has no English label on Wikidata, only the language-neutral one.
     expect(accepted("Q18515944")).toMatchObject({
       kind: "game",
-      subkind: null,
+      format: null,
       title: "Overwatch",
       releaseDate: "2016-05-24",
       platforms: ["windows", "ps4", "xbox-one", "switch"],
@@ -416,10 +416,10 @@ describe("games", () => {
   });
 
   it("keeps expansions and downloadable content, marked as such", () => {
-    expect(accepted("Q24807230")).toMatchObject({ kind: "game", subkind: "expansion" });
+    expect(accepted("Q24807230")).toMatchObject({ kind: "game", format: "expansion" });
     expect(accepted("Q1593353", (e) => set(e, P.INSTANCE_OF, [item("Q1066707")]))).toMatchObject({
       kind: "game",
-      subkind: "dlc",
+      format: "dlc",
       platforms: ["xbox-360", "ps3", "windows"],
     });
   });
@@ -429,7 +429,7 @@ describe("games", () => {
     for (const type of ["Q116774927", "Q116774997"]) {
       expect(accepted("Q18515944", (e) => set(e, P.INSTANCE_OF, [item(type)]))).toMatchObject({
         kind: "game",
-        subkind: null,
+        format: null,
       });
     }
   });
@@ -670,7 +670,7 @@ describe("what the second enrichment reads", () => {
   describe("books, comics, albums and podcasts", () => {
     it("takes a literary work whose form is novel as a book", () => {
       const dune = accepted("Q190192");
-      expect(dune).toMatchObject({ kind: "book", subkind: null, title: "Dune", volumeCount: null });
+      expect(dune).toMatchObject({ kind: "book", format: null, title: "Dune", volumeCount: null });
       expect(dune.releaseDate?.slice(0, 4)).toBe("1965");
       expect(dune.genres).toContain("sci-fi");
       expect(dune.entities).toContainEqual({ role: "author", to: "Q7934" });
@@ -681,7 +681,7 @@ describe("what the second enrichment reads", () => {
 
     it("keeps a story collection with its place in its series", () => {
       const lastWish = accepted("Q2414756");
-      expect(lastWish).toMatchObject({ kind: "book", subkind: "story_collection" });
+      expect(lastWish).toMatchObject({ kind: "book", format: "story_collection" });
       expect(lastWish.collections).toContainEqual({ id: "Q11835640", ordinal: 1 });
     });
 
@@ -704,7 +704,7 @@ describe("what the second enrichment reads", () => {
 
     it("takes a light novel series as one book counted in volumes", () => {
       const sao = accepted("Q27863");
-      expect(sao).toMatchObject({ kind: "book", subkind: "light_novel" });
+      expect(sao).toMatchObject({ kind: "book", format: "light_novel" });
       expect(sao.volumeCount).toBeGreaterThan(20);
       expect(sao.externalIds.map((id) => id.source)).toContain("mal_manga");
     });
@@ -723,9 +723,9 @@ describe("what the second enrichment reads", () => {
       const kuroko = accepted("Q482715");
       expect(kuroko).toMatchObject({
         kind: "manga",
-        subkind: null,
+        format: null,
         volumeCount: 30,
-        isAnime: false,
+        type: "manga",
       });
       expect(kuroko.releaseDate?.slice(0, 4)).toBe("2008");
       expect(kuroko.endDate?.slice(0, 4)).toBe("2014");
@@ -734,25 +734,25 @@ describe("what the second enrichment reads", () => {
 
     it("dates a comic book series from when it started", () => {
       const walkingDead = accepted("Q340181");
-      expect(walkingDead).toMatchObject({ kind: "comic", subkind: null });
+      expect(walkingDead).toMatchObject({ kind: "comic", format: null });
       expect(walkingDead.releaseDate?.slice(0, 4)).toBe("2003");
     });
 
     it("a manhwa is a manga, even when it is a webcomic too; a graphic novel is a comic", () => {
-      expect(accepted("Q106588507")).toMatchObject({ kind: "manga", subkind: "manhwa" });
+      expect(accepted("Q106588507")).toMatchObject({ kind: "manga", format: "manhwa" });
       // A one-shot.
       expect(accepted("Q107801214")).toMatchObject({ kind: "manga", title: "Look Back" });
-      expect(accepted("Q59696")).toMatchObject({ kind: "comic", subkind: "graphic_novel" });
+      expect(accepted("Q59696")).toMatchObject({ kind: "comic", format: "graphic_novel" });
     });
 
-    it("takes an album with who made it, and an EP as its own subkind", () => {
+    it("takes an album with who made it, and an EP as its own format", () => {
       const inRainbows = accepted("Q223295");
-      expect(inRainbows).toMatchObject({ kind: "album", subkind: null, volumeCount: null });
+      expect(inRainbows).toMatchObject({ kind: "album", format: null, volumeCount: null });
       expect(inRainbows.entities).toContainEqual({ role: "performer", to: "Q44190" });
       expect(inRainbows.externalIds.map((id) => id.source)).toContain("musicbrainz");
       expect(inRainbows.genres).toEqual(["rock"]);
       const ep = accepted("Q223295", (e) => set(e, P.INSTANCE_OF, [item("Q169930")]));
-      expect(ep.subkind).toBe("ep");
+      expect(ep.format).toBe("ep");
     });
 
     it("leaves out singles", () => {

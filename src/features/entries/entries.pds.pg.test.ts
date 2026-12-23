@@ -93,7 +93,7 @@ describe("syncEntriesWithPds", () => {
       [title]: {
         $type: COLLECTION,
         mediaRef: title,
-        status: "done",
+        status: "complete",
         rating: 90,
         createdAt: "2019-05-01T10:00:00.000Z",
         completedAt: "2019-05-03T21:00:00.000Z",
@@ -104,7 +104,7 @@ describe("syncEntriesWithPds", () => {
     expect(await syncEntriesWithPds(agent, userId, DID)).toMatchObject({ pulled: 1, pushed: 0 });
     const [entry] = await db.select().from(entries).where(eq(entries.wikidataId, title));
     expect(entry).toMatchObject({
-      status: "done",
+      status: "complete",
       rating: 90,
       createdAt: new Date("2019-05-01T10:00:00Z"),
       completedAt: new Date("2019-05-03T21:00:00Z"),
@@ -122,7 +122,7 @@ describe("syncEntriesWithPds", () => {
     const held = await saveEntry(
       db,
       userId,
-      { wikidataId: heldTitle, status: "done", tags: ["finished", "mastered"], rating: 70 },
+      { wikidataId: heldTitle, status: "complete", marks: ["story", "100%"], rating: 70 },
       changed,
     );
     await db.update(entries).set({ syncedAt: new Date() }).where(eq(entries.id, held.id));
@@ -148,16 +148,16 @@ describe("syncEntriesWithPds", () => {
       removed: 0,
     });
     expect(written[pulledTitle]).toMatchObject({
-      status: "done",
-      tags: ["finished"],
+      status: "complete",
+      marks: ["story"],
       rating: 70,
       fromAnotherApp: "kept",
       createdAt: "2023-01-01T00:00:00.000Z",
       updatedAt: changed.toISOString(),
     });
     expect(written[heldTitle]).toMatchObject({
-      status: "done",
-      tags: ["finished", "mastered"],
+      status: "complete",
+      marks: ["story", "100%"],
       fromAnotherApp: "kept",
       updatedAt: changed.toISOString(),
     });
@@ -176,7 +176,7 @@ describe("syncEntriesWithPds", () => {
     const rows = Array.from({ length: 1500 }, (_, i) => ({
       userId,
       wikidataId: `Q99000001${String(i).padStart(4, "0")}`,
-      status: "done" as const,
+      status: "complete" as const,
       times: [{ done: true }],
     }));
     await db.insert(entries).values(rows);
@@ -208,7 +208,7 @@ describe("pushEntries", () => {
       [31, 32, 33, 34].map(async (n) => ({
         entry: await saveEntry(db, userId, {
           wikidataId: `Q9900000000${n}`,
-          status: "started",
+          status: "current",
           times: [{ done: false, episodes: { "1": episodes } }],
         }),
       })),
@@ -245,7 +245,7 @@ describe("syncReviewsWithPds", () => {
 
   it("puts up what is public, takes down what is not, and reads back what it never had", async () => {
     const note = async (id: string, text: string | null, isPublic: boolean) => {
-      await saveEntry(db, userId, { wikidataId: id, status: "done" });
+      await saveEntry(db, userId, { wikidataId: id, status: "complete" });
       if (text !== null) {
         await saveNote(db, userId, id, { text, spoilers: false, isPublic });
       }

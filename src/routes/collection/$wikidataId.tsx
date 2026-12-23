@@ -7,11 +7,10 @@ import { ProgressBar } from "~/components/ProgressBar";
 import { Tabs } from "~/components/Tabs";
 import { SeriesTable, useAdultTitles } from "~/features/works/components/RelatedWorks";
 import { filterSearch } from "~/features/works/works.filters";
-import { displayMediaType } from "~/features/works/works.format";
 import { collectionOptions } from "~/features/works/works.queries";
 import type { RelatedWork } from "~/features/works/works.related";
 import { storyOrder } from "~/features/works/works.story";
-import { kindTabs, mediaTypeOf } from "~/features/works/works.view";
+import { typeTabs } from "~/features/works/works.view";
 import { ogTags, pageTitle } from "~/lib/og";
 import { m } from "~/paraglide/messages";
 
@@ -108,10 +107,9 @@ function CollectionPage() {
   if (!data) return null;
 
   const all = visible(data.members);
-  const typeOf = (work: RelatedWork) =>
-    displayMediaType(mediaTypeOf(work.kind), work.isAnime ? "anime" : null);
+  const typeOf = (work: RelatedWork) => work.type;
   const count = (value: string) => all.filter((work) => typeOf(work) === value).length;
-  const tabs = kindTabs()
+  const tabs = typeTabs()
     .map((tab) => ({
       ...tab,
       count: tab.value === "all" ? all.length : count(tab.value),
@@ -119,7 +117,7 @@ function CollectionPage() {
     .filter((tab) => tab.count > 0);
   const orders = ordersOf(type ? all.filter((work) => typeOf(work) === type) : all);
   const { order: shown, members } = orders.find((one) => one.order === order) ?? orders[0];
-  const done = members.filter((work) => trackedIds[work.wikidataId] === "done").length;
+  const done = members.filter((work) => trackedIds[work.wikidataId] === "complete").length;
 
   return (
     <PageScroll className="overflow-x-hidden">
@@ -133,7 +131,7 @@ function CollectionPage() {
         {/* All, and one kind: the tabs would say the same thing twice. */}
         {tabs.length > 2 && (
           <Tabs
-            label={m.kind()}
+            label={m.type_2()}
             tabs={tabs}
             value={type ?? "all"}
             onChange={(next) =>
@@ -148,10 +146,10 @@ function CollectionPage() {
           {done > 0 && (
             <div className="flex items-center gap-2">
               <span className="w-32">
-                <ProgressBar label={m.done()} value={done} max={members.length} />
+                <ProgressBar label={m.status_complete()} value={done} max={members.length} />
               </span>
               <span className="meta tabular-nums">
-                {m.n_of_total_done({ n: done, total: members.length })}
+                {m.n_of_total_complete({ n: done, total: members.length })}
               </span>
             </div>
           )}

@@ -100,25 +100,25 @@ await db.transaction(async (tx) => {
 
   // Popularity with a long tail, as in the real catalog: a few famous works, most obscure.
   await tx.execute(sql`
-    insert into works (id, wikidata_id, kind, is_anime, title, sitelinks)
+    insert into works (id, wikidata_id, kind, type, title, sitelinks)
     select 'SYN' || lpad(n::text, 23, '0'), 'Q9' || lpad(n::text, 9, '0'), 'movie',
-           pg_temp.h(n || ':anime') % 20 = 0, term,
+           case when pg_temp.h(n || ':anime') % 20 = 0 then 'anime' else 'movie' end, term,
            (250.0 / (1 + pg_temp.h(n || ':rank') % 2000))::int
     from bench_terms where v = 0`);
-  // Same id, flag and rank expressions as above, so no join back to works is needed; sorted
+  // Same id, type and rank expressions as above, so no join back to works is needed; sorted
   // so the primary-key index is filled in order rather than at random.
   await tx.execute(sql`
-    insert into work_search (work_id, term, kind, is_anime, rank)
-    select 'SYN' || lpad(n::text, 23, '0'), term, 'movie',
-           pg_temp.h(n || ':anime') % 20 = 0,
+    insert into work_search (work_id, term, type, rank)
+    select 'SYN' || lpad(n::text, 23, '0'), term,
+           case when pg_temp.h(n || ':anime') % 20 = 0 then 'anime' else 'movie' end,
            (250.0 / (1 + pg_temp.h(n || ':rank') % 2000))::int
     from (select distinct n, left(term, 200) as term from bench_terms) t
     order by n, term`);
   // Abbreviations, as the importer adds them: the initials of titles of two to six words.
   await tx.execute(sql`
-    insert into work_search (work_id, term, kind, is_anime, rank, shorthand)
-    select 'SYN' || lpad(n::text, 23, '0'), initials, 'movie',
-           pg_temp.h(n || ':anime') % 20 = 0,
+    insert into work_search (work_id, term, type, rank, shorthand)
+    select 'SYN' || lpad(n::text, 23, '0'), initials,
+           case when pg_temp.h(n || ':anime') % 20 = 0 then 'anime' else 'movie' end,
            (250.0 / (1 + pg_temp.h(n || ':rank') % 2000))::int, true
     from (
       select n, cardinality(string_to_array(term, ' ')) as words,

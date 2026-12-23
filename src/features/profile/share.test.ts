@@ -31,7 +31,7 @@ describe("sharePicture", () => {
     latest: "The Matrix",
     thisYear: 12,
     year: 2026,
-    kinds: { movie: 3 },
+    types: { movie: 3 },
     ratings: [],
   };
   /** The rows of a PNG made here: one filter byte, then red, green, blue for 1200 pixels. */

@@ -25,10 +25,10 @@ const handler: { fetch: (request: Request) => Promise<Response> } = (
 ).default;
 
 const db = getDb();
-// The first of each kind as the lists order them, so it is on the first page of its list.
-const best = async (kind: "movie" | "tv" | "game") => {
-  const [row] = (await listWorkRows({ kind }, { limit: 1 })).items;
-  if (!row) throw new Error(`no ${kind} in the database: seed it first (bun run db:seed)`);
+// The first of each type as the lists order them, so it is on the first page of its list.
+const best = async (type: "movie" | "tv" | "game") => {
+  const [row] = (await listWorkRows({ type }, { limit: 1 })).items;
+  if (!row) throw new Error(`no ${type} in the database: seed it first (bun run db:seed)`);
   return { id: row.wikidataId, title: row.title };
 };
 const [movie, series, game] = await Promise.all([best("movie"), best("tv"), best("game")]);

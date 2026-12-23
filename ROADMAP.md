@@ -34,5 +34,5 @@ The live order is one pinned issue: [Roadmap: order of work](https://github.com/
 - Your data: a privacy page, a full export, and account deletion.
 - Deploys that leave no gap, and a card to share your profile.
 - Books, manga, comics, music and podcasts, beside movies, TV, anime and games.
-- A welcome for new people: pick your kinds and a few titles you have finished.
+- A welcome for new people: pick what you track and a few titles you have completed.
 - Games ranked with help from IGDB.

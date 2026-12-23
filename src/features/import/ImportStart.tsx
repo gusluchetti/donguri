@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "~/components/Button";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
-import { kindPlural } from "~/features/works/works.format";
+import { typePlural } from "~/features/works/works.format";
 import { libraryChanged } from "~/lib/query";
 import { m } from "~/paraglide/messages";
 import { type ImportSource, type Match, MOST_ROWS, ROWS_A_REQUEST, toFind } from "./import";
@@ -29,7 +29,7 @@ export const SOURCES: Record<
   },
   letterboxd: {
     name: () => "Letterboxd",
-    brings: () => kindPlural("movie"),
+    brings: () => typePlural("movie"),
     at: "https://letterboxd.com/settings/data/",
   },
   trakt: {
@@ -39,12 +39,12 @@ export const SOURCES: Record<
   },
   goodreads: {
     name: () => "Goodreads",
-    brings: () => kindPlural("book"),
+    brings: () => typePlural("book"),
     at: "https://www.goodreads.com/review/import",
   },
   storygraph: {
     name: () => "StoryGraph",
-    brings: () => kindPlural("book"),
+    brings: () => typePlural("book"),
     at: "https://app.thestorygraph.com/user-export",
   },
   spotify: {
@@ -53,7 +53,7 @@ export const SOURCES: Record<
     at: "https://www.spotify.com/account/privacy/",
   },
   // Not a file: its games are asked for by the name of a profile.
-  steam: { name: () => "Steam", brings: () => kindPlural("game") },
+  steam: { name: () => "Steam", brings: () => typePlural("game") },
   podcasts: {
     name: () => m.podcast_apps(),
     brings: () => m.an_opml_file(),

@@ -18,16 +18,16 @@
           },
           "status": {
             "type": "string",
-            "description": "Where the title stands for its owner, the same four words for every kind of media. Records written before these names may hold in_progress, on_hold, completed, dropped or mastered.",
-            "knownValues": ["planned", "started", "done", "archived"],
+            "description": "Where the title stands for its owner, the same four words for every kind of media. complete means done with it, whether or not an ending was reached; archive means set aside. Records written before 2026-12-23 may hold planned, started, done or archived, and older ones in_progress, on_hold, completed, dropped or mastered.",
+            "knownValues": ["next", "current", "complete", "archive"],
             "maxLength": 32
           },
-          "tags": {
+          "marks": {
             "type": "array",
-            "description": "Marks on a title that is done. For a game: finished (reached the ending) and mastered (did all of it).",
+            "description": "What the person did in the title, whatever its status is now. For a game: story (reached the ending) and 100% (did all of it). Records written before 2026-12-23 hold tags in its place, with finished and mastered.",
             "items": {
               "type": "string",
-              "knownValues": ["finished", "mastered"],
+              "knownValues": ["story", "100%"],
               "maxLength": 32
             },
             "maxLength": 8
@@ -61,12 +61,19 @@
             "description": "The title's name when the record was written, so the record can be read without the catalog.",
             "maxLength": 512
           },
-          "mediaType": {
+          "kind": {
             "type": "string",
-            "description": "The kind of media. Records written before 2026-12 may hold anime, which is now a tv_series or movie with animationOrigin.",
+            "description": "How the title is tracked: an anime is a tv or a movie here. Records written before 2026-12-23 hold mediaType in its place, with tv_series for tv.",
+            "knownValues": ["movie", "tv", "game", "book", "manga", "comic", "album", "podcast"],
+            "maxLength": 32
+          },
+          "type": {
+            "type": "string",
+            "description": "What people call the title.",
             "knownValues": [
               "movie",
-              "tv_series",
+              "tv",
+              "anime",
               "game",
               "book",
               "manga",
@@ -74,12 +81,6 @@
               "album",
               "podcast"
             ],
-            "maxLength": 32
-          },
-          "animationOrigin": {
-            "type": "string",
-            "description": "Set to anime for an anime series or film. Absent otherwise.",
-            "knownValues": ["anime"],
             "maxLength": 32
           },
           "createdAt": {
@@ -95,7 +96,7 @@
           "completedAt": {
             "type": "string",
             "format": "datetime",
-            "description": "When the entry first became done. Absent if it never was, if the day is not known, and from records written before 2026-12-16."
+            "description": "When the entry first became complete. It stays when the status changes. Absent if it never was, if the day is not known, and from records written before 2026-12-16."
           }
         }
       }
@@ -116,7 +117,7 @@
         },
         "finishedOn": {
           "type": "string",
-          "description": "The day it was done (YYYY-MM-DD), where known.",
+          "description": "The day it was finished (YYYY-MM-DD), where known. A time that is not done has one when it was opened again.",
           "maxLength": 10
         },
         "rating": {

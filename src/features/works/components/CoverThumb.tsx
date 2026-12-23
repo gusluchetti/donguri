@@ -11,9 +11,9 @@ const subscribeNothing = () => () => {};
 const inBrowser = () => true;
 const onServer = () => false;
 
-/** A media type as pages name it, as one of the kinds a poster knows. */
-function kindOf(mediaType: string | undefined): PosterKind {
-  const kind = mediaType === "tv_series" ? "tv" : mediaType === "album" ? "music" : mediaType;
+/** A type as one of the kinds a poster knows: an album wears the color of music. */
+function kindOf(type: string | undefined): PosterKind {
+  const kind = type === "album" ? "music" : type;
   return (POSTER_KINDS as readonly string[]).includes(kind ?? "") ? (kind as PosterKind) : "movie";
 }
 
@@ -112,7 +112,7 @@ function specFor(
 
 type CoverThumbProps = {
   title: string;
-  mediaType?: string;
+  type?: string;
   year?: number | null;
   /** The title's first genre as stored, or its first two with a space between (`genrePair`). */
   genre?: string | null;
@@ -128,7 +128,7 @@ type CoverThumbProps = {
  */
 export function CoverThumb({
   title,
-  mediaType,
+  type,
   year,
   genre,
   size = 36,
@@ -140,7 +140,7 @@ export function CoverThumb({
   // A cover that came from the server starts as a flat color; its poster fades in over it.
   // A cover created in the browser has its poster from the start and needs no fade.
   const fadeIn = useRef(!canDraw).current;
-  const kind = kindOf(mediaType);
+  const kind = kindOf(type);
   // Large covers are drawn at the design's 80px and scaled, which also scales the dot pitch.
   const spec = canDraw ? specFor(title, year, genre, kind, isLarge ? 80 : size) : null;
   const face = spec?.letters?.face;

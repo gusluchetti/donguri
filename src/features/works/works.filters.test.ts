@@ -20,14 +20,14 @@ describe("filters in the address", () => {
         genre: "horror.sci-fi",
         year: "2020-2024",
         rating: "70-",
-        status: "done",
+        status: "complete",
       }),
     ).toEqual({
       type: "anime",
       genres: ["horror", "sci-fi"],
       years: [2020, 2024],
       ratings: [70, null],
-      status: "done",
+      status: "complete",
     });
   });
 

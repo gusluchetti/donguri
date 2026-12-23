@@ -72,7 +72,7 @@ describe("title search", () => {
       subject: `filters-test-${crypto.randomUUID()}`,
       handle: "fil",
     });
-    await saveEntry(db, userId, { wikidataId: "Q25188", status: "done", rating: 80 });
+    await saveEntry(db, userId, { wikidataId: "Q25188", status: "complete", rating: 80 });
     const listed = async (filter: WorkFilter) =>
       (await listWorkRows(filter, { limit: 100 })).items
         .map((work) => work.wikidataId)
@@ -94,10 +94,10 @@ describe("title search", () => {
       expect(await narrow({ years: [2010, 2010] })).toContain("Q25188");
       expect(await narrow({ years: [2011, null] })).not.toContain("Q25188");
       expect(await narrow({ years: [null, 2009] })).not.toContain("Q25188");
-      expect(await narrow({ mine: { userId, status: "done", ratings: [70, 90] } })).toEqual([
+      expect(await narrow({ mine: { userId, status: "complete", ratings: [70, 90] } })).toEqual([
         "Q25188",
       ]);
-      expect(await narrow({ mine: { userId, status: "planned" } })).toEqual([]);
+      expect(await narrow({ mine: { userId, status: "next" } })).toEqual([]);
       expect(await narrow({ mine: { userId, ratings: [81, null] } })).toEqual([]);
     }
     await db.delete(users).where(eq(users.id, userId));
@@ -168,22 +168,22 @@ describe("title search", () => {
     await db.insert(workSearch).values({
       workId: await idOf("Q4444"),
       term: "zzyzxalias",
-      kind: "movie",
+      type: "movie",
       rank: 995_000_000,
     });
     await db.insert(workSearchWords).values({
       workId: await idOf("Q25188"),
       word: "zzyzxalias",
-      kind: "movie",
+      type: "movie",
       rank: 999_800_000,
     });
     expect(await search("zzyzxalias")).toEqual(["Q25188", "Q4444"]);
   });
 
-  it("applies the anime filter", async () => {
-    expect(await search("spirited", { anime: true })).toContain("Q155653");
-    expect(await search("spirited", { anime: false })).not.toContain("Q155653");
-    expect(await search("inception", { anime: true })).not.toContain("Q25188");
+  it("applies the type filter: an anime movie is anime, not a movie", async () => {
+    expect(await search("spirited", { type: "anime" })).toContain("Q155653");
+    expect(await search("spirited", { type: "movie" })).not.toContain("Q155653");
+    expect(await search("inception", { type: "anime" })).not.toContain("Q25188");
   });
 
   it("returns nothing for empty or punctuation-only input", async () => {

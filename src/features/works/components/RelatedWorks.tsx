@@ -1,16 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { SectionHeading } from "~/components/SectionHeading";
-import { STATUS_LABELS, type StatusValue } from "~/features/entries/entries.tracking";
+import type { EntryStatus } from "~/db/words";
+import { STATUS_LABELS } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
-import {
-  around,
-  displayMediaType,
-  mediaTypeLabel,
-  subkindLabel,
-} from "~/features/works/works.format";
+import { around, formatLabel, typeLabel } from "~/features/works/works.format";
 import type { Related, RelatedWork } from "~/features/works/works.related";
-import { mediaTypeOf } from "~/features/works/works.view";
 import { cn } from "~/lib/cn";
 import { m } from "~/paraglide/messages";
 
@@ -52,8 +47,8 @@ function TitlesTable({
       </thead>
       <tbody>
         {rows.map(({ work, lead: first }) => {
-          const type = displayMediaType(mediaTypeOf(work.kind), work.isAnime ? "anime" : null);
-          const status = tracked[work.wikidataId] as StatusValue | null | undefined;
+          const type = work.type;
+          const status = tracked[work.wikidataId] as EntryStatus | null | undefined;
           const current = work.wikidataId === currentId;
           const cell = (
             <>
@@ -61,7 +56,7 @@ function TitlesTable({
                 title={work.title}
                 year={work.year}
                 genre={work.genre}
-                mediaType={type}
+                type={type}
                 size={16}
               />
               <span>{work.title}</span>
@@ -86,7 +81,7 @@ function TitlesTable({
                   </Link>
                 )}
               </td>
-              <td>{subkindLabel(work.subkind) ?? mediaTypeLabel(type)}</td>
+              <td>{formatLabel(work.format) ?? typeLabel(type)}</td>
               <td className="num">{work.year}</td>
               {hasStatus && <td>{status ? STATUS_LABELS[status] : null}</td>}
             </tr>
@@ -233,7 +228,7 @@ export function RelatedSections({
         // Counted only where the page has every title, not a part of a long list.
         const done =
           members.length === collection.total
-            ? members.filter((work) => tracked[work.wikidataId] === "done").length
+            ? members.filter((work) => tracked[work.wikidataId] === "complete").length
             : 0;
         return (
           <Section
@@ -246,7 +241,7 @@ export function RelatedSections({
             }
             end={
               <span>
-                {done > 0 && `${m.n_done({ count: done })} · `}
+                {done > 0 && `${m.n_complete({ count: done })} · `}
                 <Link
                   to="/collection/$wikidataId"
                   params={{ wikidataId: collection.wikidataId }}

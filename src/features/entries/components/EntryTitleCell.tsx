@@ -5,12 +5,10 @@ import type { CatalogEntry } from "~/features/entries/entries.functions";
 import type { News } from "~/features/entries/entries.news";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { PosterTile } from "~/features/works/components/PosterTile";
-import { displayMediaType } from "~/features/works/works.format";
 import { m } from "~/paraglide/messages";
 
-/** The media type an entry's title is shown as: "movie", "tv_series", "anime", "game". */
-export const entryType = (item: CatalogEntry) =>
-  displayMediaType(item.mediaType ?? "", item.animationOrigin);
+/** The media type an entry's title is shown as: "movie", "tv", "anime", "game". */
+export const entryType = (item: CatalogEntry) => item.type;
 export const entryTitle = (item: CatalogEntry) => item.workTitle ?? item.workWikidataId;
 export const entryLink = (item: CatalogEntry) =>
   ({ to: "/title/$wikidataId", params: { wikidataId: item.workWikidataId } }) as const;
@@ -33,7 +31,7 @@ export function EntryTitleCell({ item }: { item: CatalogEntry }) {
     <span className="tc">
       <CoverThumb
         title={entryTitle(item)}
-        mediaType={entryType(item)}
+        type={item.type}
         year={item.startYear}
         genre={item.genre}
         size={16}
@@ -71,7 +69,7 @@ export function EntryWall({ items, className }: { items: CatalogEntry[]; classNa
           key={item.id}
           wikidataId={item.workWikidataId}
           title={entryTitle(item)}
-          type={entryType(item)}
+          type={item.type}
           year={item.startYear}
           genre={item.genre}
           posterUrl={item.posterUrl}

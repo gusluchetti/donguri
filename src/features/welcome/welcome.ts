@@ -1,4 +1,4 @@
-import { FILTER_TYPES, type FilterType } from "~/features/works/works.view";
+import { WORK_TYPES, type WorkType } from "~/db/words";
 
 /** How many titles the welcome offers at a time, and the most it takes in one go. */
 export const OFFERED = 12;
@@ -6,7 +6,7 @@ export const MOST_PICKS = 48;
 
 /** The kinds in the order the welcome shows them, each with a well-known title for its poster. */
 export const WELCOME_KINDS: readonly {
-  type: FilterType;
+  type: WorkType;
   poster: { title: string; year: number; genre: string };
 }[] = [
   {
@@ -14,7 +14,7 @@ export const WELCOME_KINDS: readonly {
     poster: { title: "The Godfather", year: 1972, genre: "crime drama" },
   },
   {
-    type: "tv_series",
+    type: "tv",
     poster: { title: "Breaking Bad", year: 2008, genre: "crime drama" },
   },
   {
@@ -30,10 +30,10 @@ export const WELCOME_KINDS: readonly {
 ];
 
 /** The kinds named in the address, in the welcome's order; anything else in it is dropped. */
-export function parseKinds(value: string | undefined): FilterType[] {
+export function parseKinds(value: string | undefined): WorkType[] {
   const named = new Set((value ?? "").split(","));
   return WELCOME_KINDS.map((kind) => kind.type).filter(
-    (type) => named.has(type) && (FILTER_TYPES as readonly string[]).includes(type),
+    (type) => named.has(type) && (WORK_TYPES as readonly string[]).includes(type),
   );
 }
 

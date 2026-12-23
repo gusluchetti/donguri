@@ -4,8 +4,7 @@ import { statsOf, yearsOf } from "./stats";
 
 const entry = (over: Partial<CatalogEntry>) =>
   ({
-    mediaType: "movie",
-    animationOrigin: null,
+    type: "movie",
     rating: null,
     genreIds: [],
     times: [],
@@ -19,7 +18,8 @@ const film = entry({
   times: [{ done: true, startedOn: "2025-03-01", finishedOn: "2025-03-02" }] as never,
 });
 const series = entry({
-  mediaType: "tv_series",
+  kind: "tv",
+  type: "tv",
   times: [{ done: false, episodes: { 1: { 1: "2026-02-01", 2: "2026-02-02" } } }] as never,
 });
 

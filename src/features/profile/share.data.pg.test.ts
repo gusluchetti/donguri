@@ -66,28 +66,43 @@ describe("sharing a card", () => {
   it("counts what the profile counts: entries whose title is in the catalog", async () => {
     const id = await person(`counts-${tag}`);
     await db.insert(works).values([
-      { wikidataId: `Q-${tag}-1`, kind: "movie", title: "One", genres: ["drama", "comedy"] },
-      { wikidataId: `Q-${tag}-2`, kind: "tv", title: "Two", genres: ["drama"], isAnime: true },
+      {
+        wikidataId: `Q-${tag}-1`,
+        kind: "movie",
+        type: "movie",
+        title: "One",
+        genres: ["drama", "comedy"],
+      },
+      {
+        wikidataId: `Q-${tag}-2`,
+        kind: "tv",
+        type: "anime",
+        title: "Two",
+        genres: ["drama"],
+      },
     ]);
     await db.insert(entries).values([
       {
         userId: id,
         wikidataId: `Q-${tag}-1`,
-        status: "done",
+        status: "complete",
         rating: 80,
+        times: [{ done: true }],
         completedAt: new Date("2026-03-01"),
       },
       {
         userId: id,
         wikidataId: `Q-${tag}-2`,
-        status: "done",
+        status: "complete",
         rating: 61,
+        times: [{ done: true }],
         completedAt: new Date("2025-03-01"),
       },
       {
         userId: id,
         wikidataId: `Q-${tag}-gone`,
-        status: "done",
+        status: "complete",
+        times: [{ done: true }],
         completedAt: new Date("2026-05-01"),
       },
     ]);
@@ -98,7 +113,7 @@ describe("sharing a card", () => {
       latest: "One",
       thisYear: 1,
       year: 2026,
-      kinds: { movie: 1, anime: 1 },
+      types: { movie: 1, anime: 1 },
     });
     expect([card?.ratings[80], card?.ratings[61], card?.ratings[70]]).toEqual([1, 1, 0]);
   });

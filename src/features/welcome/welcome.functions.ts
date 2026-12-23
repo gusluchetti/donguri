@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { users } from "~/db/schema";
+import { WORK_TYPES } from "~/db/words";
 import { noteActivity } from "~/features/activity/activity.session";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { requireAuth } from "~/features/auth/auth.session";
@@ -11,12 +12,7 @@ import { alsoOnPds } from "~/features/entries/entries.also";
 import { saveEntry, trackedStatuses, workFor } from "~/features/entries/entries.data";
 import { pushEntry } from "~/features/entries/entries.pds";
 import { listWorkRows } from "~/features/works/works.data";
-import {
-  FILTER_TYPES,
-  filterForMediaType,
-  resolvePoster,
-  toWorkView,
-} from "~/features/works/works.view";
+import { resolvePoster, toWorkView } from "~/features/works/works.view";
 import { inTurn, MOST_PICKS, OFFERED } from "./welcome";
 
 /**
@@ -27,14 +23,14 @@ import { inTurn, MOST_PICKS, OFFERED } from "./welcome";
 export const getWelcomeTitles = createServerFn({ method: "GET" })
   .validator(
     z.object({
-      kinds: z.array(z.enum(FILTER_TYPES)).check(z.maxLength(FILTER_TYPES.length)),
+      kinds: z.array(z.enum(WORK_TYPES)).check(z.maxLength(WORK_TYPES.length)),
       round: z._default(z.int().check(z.minimum(0), z.maximum(20)), 0),
     }),
   )
   .handler(async ({ data }) => {
     const { userId } = await requireAuth();
     const tracked = await trackedStatuses(getDb(), userId);
-    const filters = data.kinds.length ? data.kinds.map(filterForMediaType) : [{}];
+    const filters = data.kinds.length ? data.kinds.map((type) => ({ type })) : [{}];
     // A few more than a share each, so titles already in the catalog can be left out.
     const each = Math.ceil(OFFERED / filters.length) + 4;
     const lists = await Promise.all(
@@ -49,7 +45,7 @@ export const getWelcomeTitles = createServerFn({ method: "GET" })
   });
 
 /**
- * The end of the welcome, by finishing or by skipping: each pick goes into the catalog as done,
+ * The end of the welcome, by finishing or by skipping: each pick goes into the catalog as complete,
  * and the welcome is not shown again.
  */
 export const finishWelcome = createServerFn({ method: "POST" })
@@ -65,7 +61,7 @@ export const finishWelcome = createServerFn({ method: "POST" })
     let added = 0;
     for (const wikidataId of new Set(data.picks)) {
       if (wikidataId in tracked || !(await workFor(db, wikidataId))) continue;
-      const entry = await saveEntry(db, userId, { wikidataId, status: "done" });
+      const entry = await saveEntry(db, userId, { wikidataId, status: "complete" });
       await noteActivity(userId);
       await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
       added++;

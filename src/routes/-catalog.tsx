@@ -6,6 +6,7 @@ import { ProgressBar } from "~/components/ProgressBar";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
+import type { EntryStatus } from "~/db/words";
 import { daysInARow, type Streak } from "~/features/activity/activity";
 import type { ListView } from "~/features/display/display";
 import { useDisplay } from "~/features/display/display.queries";
@@ -14,7 +15,6 @@ import {
   EntryWall,
   entryLink,
   entryTitle,
-  entryType,
   NewMark,
 } from "~/features/entries/components/EntryTitleCell";
 import type { CatalogEntry } from "~/features/entries/entries.functions";
@@ -23,17 +23,16 @@ import {
   countWatchedEpisodes,
   currentEpisodes,
   lastEpisode,
+  MARK_LABELS,
   STATUS_LABELS,
   STATUS_ORDER,
-  type StatusValue,
-  TAG_LABELS,
   timesDoneLabel,
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { typesIn, useFilters } from "~/features/works/components/Filters";
 import { genreRows } from "~/features/works/genre-words";
 import { filtersFrom, passes } from "~/features/works/works.filters";
-import { lengthOf, mediaTypeLabel, playedFor } from "~/features/works/works.format";
+import { lengthOf, playedFor, typeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
 import { m } from "~/paraglide/messages";
 
@@ -60,8 +59,8 @@ const VIEW_OPTIONS = [
   },
 ] as const;
 
-/** The sections of "All". What is archived is kept out of the way, on its own tab. */
-const ON_ALL: readonly StatusValue[] = ["started", "planned", "done"];
+/** The sections of "All". What is in the archive is kept out of the way, on its own tab. */
+const ON_ALL: readonly EntryStatus[] = ["current", "next", "complete"];
 /** How much of a section "All" shows: the rest is one click away, on the section's tab. */
 const ROWS_ON_ALL = 10;
 const TILES_ON_ALL = 24;
@@ -72,36 +71,36 @@ const NAMES_ON_ALL = 30;
  * and how many of all. A podcast's episodes are one run, counted from its feed.
  */
 function progressOf(item: CatalogEntry) {
-  const episodic = item.mediaType === "tv_series" || item.mediaType === "podcast";
+  const episodic = item.kind === "tv" || item.kind === "podcast";
   if (!episodic) {
     if (!item.volumeCount || item.volumeCount < 2) return null;
     const read = Math.min(item.episodeProgress ?? 0, item.volumeCount);
     return { at: read ? m.vol_at({ n: read }) : null, watched: read, total: item.volumeCount };
   }
   const fromFeed =
-    item.mediaType === "podcast" &&
+    item.kind === "podcast" &&
     item.seasons?.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0);
   const total = fromFeed || item.episodeCount;
   if (!total) return null;
   const watched = currentEpisodes(item.times);
   const last = lastEpisode(watched);
   const at = last
-    ? item.mediaType === "podcast"
+    ? item.kind === "podcast"
       ? `E${last.episode}`
       : `S${last.season} E${last.episode}`
     : null;
   return { at, watched: countWatchedEpisodes(watched), total };
 }
 
-/** What marks a title beyond its rating: "100%", "Done 3 times", "812 h". */
+/** What marks a title beyond its rating: "100%", "Complete 3 times", "812 h". */
 function marksOf(item: CatalogEntry): string {
-  const tag = item.tags.at(-1);
-  return [tag && TAG_LABELS[tag], timesDoneLabel(item.times), playedFor(item.minutesPlayed)]
+  const mark = item.marks.at(-1);
+  return [mark && MARK_LABELS[mark], timesDoneLabel(item.times), playedFor(item.minutesPlayed)]
     .filter(Boolean)
     .join(" · ");
 }
 
-/** Your catalog: what you have started, with its next step, then what is planned and done. */
+/** Your catalog: what is current, with its next step, then what is next and complete. */
 export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?: Streak }) {
   const search = route.useSearch();
   const { status } = search;
@@ -118,18 +117,18 @@ export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?:
         ),
       [entries],
     ),
-    types: useMemo(() => typesIn(entries.map(entryType)), [entries]),
+    types: useMemo(() => typesIn(entries.map((entry) => entry.type)), [entries]),
     mine: "rating",
   });
   const passing = useMemo(() => {
     const wanted = filtersFrom(search);
-    return entries.filter((entry) => passes({ ...entry, type: entryType(entry) }, wanted));
+    return entries.filter((entry) => passes(entry, wanted));
   }, [entries, search]);
 
   const byStatus = useMemo(() => {
     const groups = Object.fromEntries(STATUS_ORDER.map((s) => [s, [] as CatalogEntry[]]));
     for (const entry of passing) groups[entry.status]?.push(entry);
-    return groups as Record<StatusValue, CatalogEntry[]>;
+    return groups as Record<EntryStatus, CatalogEntry[]>;
   }, [passing]);
 
   const tabs = [
@@ -187,7 +186,7 @@ function Section({
   whole,
   view,
 }: {
-  status: StatusValue;
+  status: EntryStatus;
   items: CatalogEntry[];
   /** On the status's own tab: every title, and no heading (the tab says it). */
   whole: boolean;
@@ -203,7 +202,7 @@ function Section({
       />
     ) : view === "list" ? (
       <Names items={whole ? items : items.slice(0, NAMES_ON_ALL)} />
-    ) : status === "started" ? (
+    ) : status === "current" ? (
       <Going items={whole ? items : items.slice(0, ROWS_ON_ALL)} />
     ) : (
       <EntriesTable items={whole ? items : items.slice(0, ROWS_ON_ALL)} />
@@ -263,7 +262,7 @@ function Names({ items }: { items: CatalogEntry[] }) {
 }
 
 /**
- * What you have started, with where you are and the button that moves you on: a table from 768
+ * What is current, with where you are and the button that moves you on: a table from 768
  * wide, rows a thumb can hit under it.
  */
 function Going({ items }: { items: CatalogEntry[] }) {
@@ -310,7 +309,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
               <td>
                 <EntryTitleCell item={item} />
               </td>
-              <td>{mediaTypeLabel(entryType(item))}</td>
+              <td>{typeLabel(item.type)}</td>
               <td className="num max-lg:hidden">{item.startYear}</td>
               <td className="max-lg:hidden">{item.genres.join(", ")}</td>
               <td>{progress?.at ?? playedFor(item.minutesPlayed) ?? "–"}</td>
@@ -348,7 +347,7 @@ function Going({ items }: { items: CatalogEntry[] }) {
               <span className="row-poster">
                 <CoverThumb
                   title={entryTitle(item)}
-                  mediaType={entryType(item)}
+                  type={item.type}
                   year={item.startYear}
                   genre={item.genre}
                   size={80}
@@ -383,10 +382,10 @@ function Going({ items }: { items: CatalogEntry[] }) {
   );
 }
 
-/** Planned, done or archived titles as a table: what each is, when you last touched it, your rating. A narrow screen keeps the first columns. */
+/** Next, complete or archive titles as a table: what each is, when you last touched it, your rating. A narrow screen keeps the first columns. */
 function EntriesTable({ items }: { items: CatalogEntry[] }) {
   const goAgain = useGoAgain();
-  const anyDone = items.some((item) => item.status === "done");
+  const anyDone = items.some((item) => item.status === "complete");
   return (
     <table className="rt tight table-fixed">
       <thead>
@@ -409,7 +408,7 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
             <td>
               <EntryTitleCell item={item} />
             </td>
-            <td>{mediaTypeLabel(entryType(item))}</td>
+            <td>{typeLabel(item.type)}</td>
             <td className="num">{item.startYear}</td>
             <td className="max-lg:hidden">{item.genres.join(", ")}</td>
             <td className="max-xl:hidden">{item.country}</td>
@@ -422,7 +421,7 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
               <b className="text-ink">{item.rating}</b>
             </td>
             <td className="act max-md:hidden">
-              {item.status === "done" && (
+              {item.status === "complete" && (
                 <Button
                   size="small"
                   disabled={goAgain.isPending}
