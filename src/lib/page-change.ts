@@ -4,7 +4,8 @@
  * fades across under it. Every other change of page happens at once. The browser does the
  * moving, as a view transition whose rules are in layouts.css. This says when one runs, names
  * the poster that travels, and remembers where each page was reached from, so "back" can say
- * where it leads.
+ * where it leads. On a touch screen nothing travels: a phone draws two or three frames of a trip
+ * this short, and it reads as a stutter.
  */
 import type { AnyRouter, ParsedLocation } from "@tanstack/react-router";
 
@@ -83,7 +84,7 @@ function coverOf(id: string): HTMLElement | null {
 
 /** Call once, in the browser. */
 export function setUpPageChange(router: AnyRouter) {
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)");
   document.addEventListener(
     "click",
     (event) => {

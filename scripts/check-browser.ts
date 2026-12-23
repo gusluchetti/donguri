@@ -426,6 +426,32 @@ try {
     (await strip()) === 0 && !(await out.locator(".strip .echo").first().isVisible()),
     "and stand still, each once, with less motion",
   );
+  // A picked poster travels to its title's page under a mouse, and never on a touch screen, where
+  // the trip stuttered.
+  const trips = async (options: Parameters<typeof browser.newContext>[0]) => {
+    const visitor = await browser.newContext(options);
+    await visitor.addInitScript(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (update) => {
+        document.documentElement.dataset.trips = "1";
+        return start(update);
+      };
+    });
+    const p = await visitor.newPage();
+    await p.goto(`${base}/search?q=the`, { waitUntil: "networkidle" });
+    await p.locator('main a[href^="/title/"]').first().click();
+    await p.waitForURL(/\/title\//);
+    await p.locator("[data-title-poster]").first().waitFor();
+    const traveled = await p.evaluate(() => document.documentElement.dataset.trips === "1");
+    await visitor.close();
+    return traveled;
+  };
+  const [mouse, touch] = await Promise.all([
+    trips({ viewport: { width: 1280, height: 900 } }),
+    trips({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
+  ]);
+  check(mouse, "a picked poster travels to its title's page");
+  check(!touch, "and does not on a touch screen");
   check(
     !cookies.some((cookie) => cookie.name === "donguri-session"),
     "a sign-in answer this browser did not ask for signs nobody in",

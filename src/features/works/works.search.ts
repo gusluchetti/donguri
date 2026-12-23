@@ -200,8 +200,10 @@ export async function searchWorkIds(
   const words = found.map((row) => ({ ...row, similarity: 1 }));
   const hits = new Set([...prefix, ...words].map((row) => row.work_id)).size;
   // Enough already: the user is still typing, or the word is a real one, and the trigram scan
-  // (the expensive step) would only add guesses.
-  if (hits >= (several || words.length > 0 ? ENOUGH_PREFIX_HITS : limit)) {
+  // (the expensive step) would only add guesses. Never more than was asked for: the box under
+  // the search field asks for five.
+  const enough = several || words.length > 0 ? Math.min(ENOUGH_PREFIX_HITS, limit) : limit;
+  if (hits >= enough) {
     return mergeMatches(prefix, words).slice(0, limit);
   }
 
