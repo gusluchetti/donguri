@@ -1,26 +1,10 @@
 import { WORK_TYPES } from "~/db/words";
 import { typeLabel, typePlural } from "~/features/works/works.format";
 
-/**
- * The design's kinds, from the app's media types: "tv" is the kind "tv", and an album
- * wears the color of music.
- */
-const KIND: Record<string, string> = {
-  movie: "movie",
-  tv: "tv",
-  anime: "anime",
-  game: "game",
-  book: "book",
-  manga: "manga",
-  comic: "comic",
-  album: "music",
-  podcast: "podcast",
-};
+/** What `data-kind` on an element says, for the type's color. An album wears the color of music. */
+export const kindOf = (type: string): string => (type === "album" ? "music" : type);
 
-/** The kind a media type is drawn as: `data-kind` on an element gives it the kind's color. */
-export const kindOf = (type: string): string | undefined => KIND[type];
-
-/** A title's kind as a word in the kind's color: "Movie", "TV", "Anime", "Book". Never a pill. */
+/** A title's type as a word in its color: "Movie", "TV", "Anime", "Book". Never a pill. */
 export function TypeWord({ type }: { type: string }) {
   return (
     <span className="kind" data-kind={kindOf(type)}>

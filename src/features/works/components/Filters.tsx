@@ -2,8 +2,7 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useState } from "react";
 import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
-import type { EntryStatus } from "~/db/words";
-import { WORK_TYPES, type WorkType } from "~/db/words";
+import { type EntryStatus, WORK_TYPES, type WorkType } from "~/db/words";
 import { STATUS_LABELS, STATUS_ORDER } from "~/features/entries/entries.tracking";
 import { genreName } from "~/features/works/genre-words";
 import {

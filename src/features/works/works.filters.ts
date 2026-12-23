@@ -5,8 +5,7 @@
  */
 
 import * as z from "zod/mini";
-import type { EntryStatus } from "~/db/words";
-import { WORK_TYPES, type WorkType } from "~/db/words";
+import { type EntryStatus, WORK_TYPES, type WorkType } from "~/db/words";
 import { STATUS_ORDER } from "~/features/entries/entries.tracking";
 import { m } from "~/paraglide/messages";
 

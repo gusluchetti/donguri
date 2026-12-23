@@ -696,7 +696,7 @@ try {
       `Again keeps both times, and the newest rating is the title's (${JSON.stringify(twice?.times)})`,
     );
     check(
-      (await own.locator(".logfoot").innerText()).includes("Complete 2 times · 2019 · today"),
+      (await own.locator(".logfoot").innerText()).includes("2 times · 2019 · today"),
       "and the log says when",
     );
     await own.getByRole("button", { name: "Add note" }).click();

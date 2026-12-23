@@ -92,7 +92,7 @@ function progressOf(item: CatalogEntry) {
   return { at, watched: countWatchedEpisodes(watched), total };
 }
 
-/** What marks a title beyond its rating: "100%", "Complete 3 times", "812 h". */
+/** What marks a title beyond its rating: "100%", "3 times", "812 h". */
 function marksOf(item: CatalogEntry): string {
   const mark = item.marks.at(-1);
   return [mark && MARK_LABELS[mark], timesDoneLabel(item.times), playedFor(item.minutesPlayed)]
