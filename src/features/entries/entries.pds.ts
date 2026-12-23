@@ -544,8 +544,9 @@ export function toReview(entry: Entry, work: Work | null, previous?: ReviewRecor
   return record;
 }
 
-/** Whether a review on the PDS already says what the entry's note does. */
+/** Whether a review on the PDS already says what the entry's note does, in today's words. */
 export const sameReview = (entry: Entry, record: ReviewRecord): boolean =>
+  !("mediaType" in record) &&
   record.text === entry.note &&
   record.spoilers === entry.noteSpoilers &&
   (record.rating ?? null) === entry.rating;

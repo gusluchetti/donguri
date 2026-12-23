@@ -276,4 +276,22 @@ describe("syncReviewsWithPds", () => {
     const [back] = await db.select().from(entries).where(eq(entries.wikidataId, unknown));
     expect(back).toMatchObject({ note: "From my last account", notePublic: true });
   });
+
+  it("writes a review with the old word for its type back in today's, once", async () => {
+    await saveEntry(db, userId, { wikidataId: published, status: "complete" });
+    await saveNote(db, userId, published, { text: "Loved it", spoilers: false, isPublic: true });
+    const old = { ...review(published, "Loved it"), mediaType: "movie", fromAnotherApp: "kept" };
+    const { agent, written } = repository({ [published]: old }, REVIEWS);
+    expect(await syncReviewsWithPds(agent, userId, DID)).toMatchObject({ pushed: 1 });
+    expect(written[published]).toMatchObject({
+      text: "Loved it",
+      fromAnotherApp: "kept",
+      createdAt: "2024-01-01T00:00:00.000Z",
+    });
+    expect(written[published]).not.toHaveProperty("mediaType");
+
+    const next = repository(written, REVIEWS);
+    expect(await syncReviewsWithPds(next.agent, userId, DID)).toMatchObject({ pushed: 0 });
+    expect(next.written).toEqual({});
+  });
 });
