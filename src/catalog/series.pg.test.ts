@@ -88,6 +88,7 @@ describe("series and seasons", () => {
         episodeCount: 26,
         title: null,
         dataSource: "total",
+        fromTvmaze: false,
       },
     ]);
   });

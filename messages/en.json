@@ -786,5 +786,7 @@
   "services_an_import_asks": "Services an import asks",
   "open_library_gets_the_isbns": "Open Library gets the ISBNs in a book list, and Steam the profile you type, only when you ask. Steam answers with the games, how long each was played and the days of its achievements. Neither learns who you are here.",
   "start_2": "Start",
-  "end": "End"
+  "end": "End",
+  "tracks": "Tracks",
+  "picture": "Picture"
 }

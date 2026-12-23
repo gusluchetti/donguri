@@ -7,6 +7,8 @@
 #   deploy/catalog.sh popularity    # page views from QRank, then every score (cron, daily)
 #   deploy/catalog.sh feeds         # episodes of the podcasts people track (cron, daily)
 #   deploy/catalog.sh igdb          # games' list counts from IGDB, then every score (cron, daily)
+#   deploy/catalog.sh tvmaze        # series' seasons and episodes from TVmaze (cron, daily)
+#   deploy/catalog.sh pictures      # posters and covers from Wikimedia Commons (cron, weekly)
 #   deploy/catalog.sh report        # email about the updates since the last one (cron, every other day)
 #   deploy/catalog.sh status        # last run of each stage
 #

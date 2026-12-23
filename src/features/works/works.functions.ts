@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
 import { ensureFeed } from "~/catalog/feed";
+import { tracksOf } from "~/catalog/musicbrainz";
 import { type TagKind, tagRows } from "~/catalog/tags";
 import { platformRows } from "~/db/platform-data";
 import { getSessionData } from "~/features/auth/auth.session";
@@ -15,15 +16,10 @@ import {
 } from "~/features/works/works.data";
 import { type EntityGroup, entitiesOf } from "~/features/works/works.entities";
 import { filtersSchema } from "~/features/works/works.filters";
+import { picturesOf, pictureUrl, withPosters } from "~/features/works/works.pictures";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
 import { summaryOf } from "~/features/works/works.summary";
-import {
-  PAGES,
-  resolvePoster,
-  toWorkView,
-  WORK_SORTS,
-  type WorkView,
-} from "~/features/works/works.view";
+import { PAGES, toWorkView, WORK_SORTS, type WorkView } from "~/features/works/works.view";
 
 /** What getWork returns (written out to break circular inference). */
 type WorkDetail = WorkView & {
@@ -47,7 +43,15 @@ type WorkDetail = WorkView & {
     episodeCount: number | null;
     title: string | null;
     dataSource: string;
+    fromTvmaze: boolean;
   }[];
+  /** Its picture on Wikimedia Commons, who made it and the license it is shown under. */
+  picture: {
+    file: string;
+    author: string | null;
+    license: string;
+    licenseUrl: string | null;
+  } | null;
   related: Related;
 };
 
@@ -92,7 +96,7 @@ export const listWorks = createServerFn({ method: "GET" })
       ? await searchWorkRows(trimmedSearch, filter, at)
       : await listWorkRows(filter, at);
     return {
-      items: page.items.map((work) => toWorkView(work)),
+      items: await withPosters(page.items.map((work) => toWorkView(work))),
       more: page.more && number < PAGES,
     };
   });
@@ -122,7 +126,7 @@ export const getSamplesForHomepage = createServerFn({ method: "GET" }).handler(a
     const j = Math.floor(rand() * (i + 1));
     [samples[i], samples[j]] = [samples[j], samples[i]];
   }
-  return samples.slice(0, 25).map((m) => resolvePoster(m, "detail"));
+  return withPosters(samples.slice(0, 25));
 });
 
 /**
@@ -136,8 +140,19 @@ export const getWork = createServerFn({ method: "GET" })
     // A podcast's episodes come from its own feed, read the first time its page is opened.
     // The page does not wait for the show's host: it opens now and asks again while that runs.
     const feedReading = found.work.kind === "podcast" && (await ensureFeed(found.work.wikidataId));
+    const { wikidataId } = found.work;
+    const stored = (await picturesOf([wikidataId])).get(wikidataId);
     return {
       ...toWorkView(found.work, found.externalIds),
+      posterUrl: stored ? pictureUrl(stored, "l") : null,
+      picture: stored
+        ? {
+            file: stored.file,
+            author: stored.author,
+            license: stored.license,
+            licenseUrl: stored.licenseUrl,
+          }
+        : null,
       feedReading,
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),
@@ -150,8 +165,13 @@ export const getWork = createServerFn({ method: "GET" })
 
 /** The named, numbered episodes of one season. */
 export const getSeasonEpisodes = createServerFn({ method: "GET" })
-  .validator(z.object({ seasonId: z.string().check(z.regex(/^Q\d+(-feed)?$/)) }))
+  .validator(z.object({ seasonId: z.string().check(z.regex(/^Q\d+(-feed|-s\d+)?$/)) }))
   .handler(({ data }) => episodesOfSeason(data.seasonId));
+
+/** An album's tracks. The page asks once it is open: the first time, they are read just then. */
+export const getAlbumTracks = createServerFn({ method: "GET" })
+  .validator(z.object({ wikidataId: z.string().check(z.regex(/^Q\d+$/)) }))
+  .handler(({ data }) => tracksOf(data.wikidataId));
 
 /** A series, franchise or universe with the catalog works in it, in order. */
 export const getCollectionDetail = createServerFn({ method: "GET" })

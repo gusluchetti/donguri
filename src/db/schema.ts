@@ -230,6 +230,69 @@ export const episodes = pgTable(
 );
 
 /**
+ * What TVmaze lists for a series, for the many whose episodes Wikidata does not name
+ * (catalog/tvmaze.ts). One row a series read, with the moment TVmaze last changed it.
+ */
+export const tvmazeShows = pgTable("tvmaze_shows", {
+  workWikidataId: text("work_wikidata_id").primaryKey(),
+  tvmazeId: integer("tvmaze_id").notNull(),
+  /** TVmaze's own time of its last change, in seconds: a later one there means read it again. */
+  changed: integer("changed").notNull(),
+  /**
+   * Somebody had logged episodes on Wikidata's single run of this series before TVmaze's seasons
+   * arrived. It stays one run for good, so what they logged stays where it is.
+   */
+  asRun: boolean("as_run").notNull().default(false),
+});
+
+/** The numbered episodes of those series; specials have no number there and are left out. */
+export const tvmazeEpisodes = pgTable(
+  "tvmaze_episodes",
+  {
+    workWikidataId: text("work_wikidata_id")
+      .notNull()
+      .references(() => tvmazeShows.workWikidataId, { onDelete: "cascade" }),
+    season: integer("season").notNull(),
+    number: integer("number").notNull(),
+    title: text("title"),
+    airDate: text("air_date"),
+  },
+  (table) => [primaryKey({ columns: [table.workWikidataId, table.season, table.number] })],
+);
+
+/**
+ * A poster or cover from Wikimedia Commons under an open license, of which donguri keeps its own
+ * copy in two sizes (catalog/pictures.ts). What the license asks to be told is kept beside it.
+ */
+export const workPictures = pgTable("work_pictures", {
+  workWikidataId: text("work_wikidata_id").primaryKey(),
+  /** Its name on Commons, without "File:". */
+  file: text("file").notNull(),
+  /** Our copies are called this, then "-s" or "-l" and the ending: made from what is in the file. */
+  name: text("name").notNull(),
+  ending: text("ending", { enum: ["jpg", "png"] }).notNull(),
+  license: text("license").notNull(),
+  licenseUrl: text("license_url"),
+  author: text("author"),
+});
+
+export interface Track {
+  disc: number;
+  title: string;
+  seconds: number | null;
+}
+
+/**
+ * An album's tracks from MusicBrainz, read the first time somebody opens its page
+ * (catalog/musicbrainz.ts). No tracks: none were found, or the read failed on that day.
+ */
+export const albumTracks = pgTable("album_tracks", {
+  workWikidataId: text("work_wikidata_id").primaryKey(),
+  tracks: jsonb("tracks").$type<Track[]>().notNull(),
+  readAt: timestamp("read_at").notNull().defaultNow(),
+});
+
+/**
  * A podcast's episodes, read from the show's own feed (Wikidata has the show, not its episodes).
  * `number` is ours: episodes are counted in the order they came out, and one keeps its number
  * for good, so a log of "episode 212" still means the same episode after the feed drops its

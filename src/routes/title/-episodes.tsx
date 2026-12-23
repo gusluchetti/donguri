@@ -26,6 +26,7 @@ export type Season = {
   episodeCount: number | null;
   title: string | null;
   dataSource: string;
+  fromTvmaze: boolean;
 };
 
 /** A long-running series shows this many seasons, around the one you are on, until asked for all. */
@@ -69,10 +70,10 @@ function SeasonEpisodes({
   onChange: (watched: WatchedEpisodes) => void;
 }) {
   const { today, date, setDate, seen, seenCount, press } = useSeasonLog(season, watched, onChange);
-  // Names and air dates arrive after the buttons are drawn; only seasons from Wikidata have them.
+  // Names and air dates arrive after the buttons are drawn; a run made of a count has none.
   const { data: named } = useQuery({
     ...seasonEpisodesOptions(season.id),
-    enabled: season.dataSource === "wikidata",
+    enabled: season.dataSource !== "total",
   });
   const known = new Map(named?.map((episode) => [episode.number, episode]));
   const number = season.seasonNumber;
@@ -263,10 +264,12 @@ function FeedEpisodes({
  */
 export function Seasons({
   seasons,
+  tvmazeId,
   watched = {},
   onWatchedChange,
 }: {
   seasons: Season[];
+  tvmazeId: string | null;
   watched?: WatchedEpisodes;
   onWatchedChange?: (watched: WatchedEpisodes) => void;
 }) {
@@ -366,6 +369,18 @@ export function Seasons({
       </table>
       {seasons.some((s) => s.episodeCount == null) && (
         <p className="meta m-0 mt-1">{m.some_seasons_have_no_episode_count()}</p>
+      )}
+      {tvmazeId && seasons.some((s) => s.fromTvmaze) && (
+        <p className="meta m-0 mt-1">
+          <a
+            href={`https://www.tvmaze.com/shows/${tvmazeId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            TVmaze
+          </a>
+          {", CC BY-SA"}
+        </p>
       )}
     </section>
   );

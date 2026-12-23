@@ -30,6 +30,8 @@ services:
       DATABASE_URL: postgresql://donguri:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/prod.env}@db:5432/donguri
       DATABASE_SSL: disable
       PUBLIC_URL: https://${DOMAIN:?set DOMAIN in deploy/prod.env}
+      # Where pages find posters and covers: served by Caddy from the importer's folder below.
+      IMAGES_URL: https://img.${DOMAIN}
     # No port on the machine itself: a deploy runs the new container beside the old one for a
     # moment (deploy/deploy.sh), and two cannot hold one port. See "app-port" below.
     expose:
@@ -153,6 +155,8 @@ services:
       PUBLIC_URL: https://${DOMAIN}
     volumes:
       - ${IMPORT_DATA_DIR:-./data}:/data
+      # The pictures it keeps, where Caddy serves them from (deploy/caddy/site.caddy).
+      - ${SITES_DIR:-/opt/sites}/www/donguri/img:/data/img
     depends_on:
       db:
         condition: service_healthy

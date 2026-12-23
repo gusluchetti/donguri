@@ -58,7 +58,7 @@ env_value() { sed -n "s/^$1=//p" deploy/prod.env | tail -1; }
 SITES_DIR="${SITES_DIR:-/opt/sites}"
 DOMAIN="$(env_value DOMAIN)"
 SITE_MODE="$(env_value SITE_MODE)"
-install -d "$SITES_DIR/conf/donguri" "$SITES_DIR/www/donguri"
+install -d "$SITES_DIR/conf/donguri" "$SITES_DIR/www/donguri/img"
 cp deploy/caddy/live.caddy deploy/caddy/placeholder.caddy "$SITES_DIR/conf/donguri/"
 cp -r deploy/placeholder/. "$SITES_DIR/www/donguri/"
 sed -e "s/DOMAIN/${DOMAIN:?set DOMAIN in deploy/prod.env}/g" -e "s/SITE_MODE/${SITE_MODE:-placeholder}/g" \

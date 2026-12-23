@@ -12,7 +12,8 @@ import { alsoOnPds } from "~/features/entries/entries.also";
 import { saveEntry, trackedStatuses, workFor } from "~/features/entries/entries.data";
 import { pushEntry } from "~/features/entries/entries.pds";
 import { listWorkRows } from "~/features/works/works.data";
-import { resolvePoster, toWorkView } from "~/features/works/works.view";
+import { withPosters } from "~/features/works/works.pictures";
+import { toWorkView } from "~/features/works/works.view";
 import { inTurn, MOST_PICKS, OFFERED } from "./welcome";
 
 /**
@@ -37,11 +38,11 @@ export const getWelcomeTitles = createServerFn({ method: "GET" })
       filters.map(async (filter) => {
         const page = await listWorkRows(filter, { limit: each, offset: data.round * each });
         return page.items
-          .map((work) => resolvePoster(toWorkView(work), "detail"))
+          .map((work) => toWorkView(work))
           .filter((work) => !(work.wikidataId in tracked));
       }),
     );
-    return inTurn(lists, OFFERED);
+    return withPosters(inTurn(lists, OFFERED));
   });
 
 /**

@@ -51,6 +51,68 @@ already stored keep ordering games.
 
 Games keep their IGDB link: that id comes from Wikidata (P5794), not from IGDB.
 
+## TVmaze
+
+**What it does.** Seasons and episodes, with names and air dates, for the series whose episodes
+Wikidata does not name. Wikidata wins wherever it has them. A daily stage asks which shows changed
+and reads ours that are new or changed.
+
+**Terms** (tvmaze.com/api, read 2026-12-22). CC BY-SA, for any purpose, with a link back: the title
+page has one under the seasons it filled. Data we pass on carries the same license. 20 requests
+every 10 seconds, no key. Its pictures are not under that license and are not read.
+
+**Where it lives.**
+
+| What | Where |
+|---|---|
+| Code | `src/catalog/tvmaze.ts`, `tvmaze.test.ts`, `tvmaze.pg.test.ts` |
+| Data | the `tvmaze_shows` and `tvmaze_episodes` tables |
+| Where it is shown | `seasonsOf` and `episodesOfSeason` in `src/features/works/works.data.ts`, `fromTvmaze` in `src/routes/title/-episodes.tsx` |
+| The stage | `tvmaze` in `STAGES` in `src/catalog/main.ts`; a line in `deploy/cron` and `deploy/catalog.sh` |
+
+**To pause it.** Take its line out of `deploy/cron`. What is stored stays in use.
+
+**To take it out.** Delete the three files, the uses above, the stage's lines, and the two tables
+from `src/db/schema.ts`; then `bun run db:generate`. Episodes people logged on its seasons stay in
+their entries, but the pages show no such seasons any more: count those entries first.
+
+## Wikimedia Commons
+
+**What it does.** Posters of films and series, and covers of books, under an open license. donguri
+keeps its own copy of each in two sizes and never shows another site's. A weekly stage asks again:
+a picture that left Commons, or whose license changed, leaves here too.
+
+**Terms.** Each picture has its own license; only public domain, CC0, CC BY and CC BY-SA are taken
+(`isOpen`). The title page names the author and the license, with links to both.
+
+**Where it lives.**
+
+| What | Where |
+|---|---|
+| Code | `src/catalog/pictures.ts` and its tests; `commonsFiles` and `download` in `src/catalog/api.ts` |
+| Data | the `work_pictures` table; the files in `/opt/sites/www/donguri/img`, not in the backups: the stage gets them again |
+| Where it is shown | `src/features/works/works.pictures.ts` and what calls it; `PictureCredit` in `Facts.tsx` |
+| The address | `img.` before the site's own: a DNS record, a block in `deploy/caddy/site.caddy`, `IMAGES_URL` in `docker-compose.prod.yml` |
+| The stage | `pictures` in `STAGES` in `src/catalog/main.ts`; a line in `deploy/cron` and `deploy/catalog.sh` |
+
+**To pause it.** Empty the `work_pictures` table: every title goes back to its drawn poster.
+
+**To take it out.** Delete the code, the uses, the address and the stage's lines, the table from
+`src/db/schema.ts` (then `bun run db:generate`), and the folder of files.
+
+## MusicBrainz
+
+**What it does.** The tracks of an album, read when somebody first opens its page and kept.
+
+**Terms** (musicbrainz.org/doc/About/Data_License, read 2026-12-22). This part of its data is CC0.
+Genres, tags and ratings there are for non-commercial use only and are not read. One request a
+second, no key.
+
+**Where it lives.** `src/catalog/musicbrainz.ts` and its test, the `album_tracks` table,
+`getAlbumTracks` in `works.functions.ts` and `src/routes/title/-tracks.tsx`.
+
+**To take it out.** Delete those, and the table from `src/db/schema.ts`; then `bun run db:generate`.
+
 ## Resend
 
 **What it does.** Sends one short email every other day: how many titles the catalog updates

@@ -39,7 +39,8 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
 
   // Counted in episodes: a series, and a podcast, whose episodes are one run with no seasons.
   const isTv = work.kind === "tv" || work.kind === "podcast";
-  const oneRun = work.seasons.length === 1 && work.seasons[0].dataSource !== "wikidata";
+  const oneRun =
+    work.seasons.length === 1 && ["total", "feed"].includes(work.seasons[0].dataSource);
   const hasSeasons = isTv && work.seasons.length > 0;
   const totalEpisodes = hasSeasons
     ? work.seasons.reduce((sum, season) => sum + (season.episodeCount ?? 0), 0)

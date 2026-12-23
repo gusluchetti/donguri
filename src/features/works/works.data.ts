@@ -1,6 +1,7 @@
 /** Read queries over the catalog v2 tables. Server-side only. */
 import { and, arrayContains, asc, eq, inArray, isNotNull, lte, type SQL, sql } from "drizzle-orm";
 import { storedEpisodeCount } from "~/catalog/feed";
+import { tvmazeEpisodesOf, tvmazeSeasons } from "~/catalog/tvmaze";
 import { getDb } from "~/db";
 import {
   entries,
@@ -171,14 +172,18 @@ export interface SeasonRow {
   episodeCount: number | null;
   title: string | null;
   /**
-   * "wikidata": a season item. "total": the series' episode count shown as one run. "feed": a
-   * podcast's episodes, from its feed, as one run.
+   * "wikidata": a season item. "tvmaze": a season as TVmaze has it. "total": the series' episode
+   * count shown as one run. "feed": a podcast's episodes, from its feed, as one run.
    */
   dataSource: string;
+  /** Its episodes, or their names, are TVmaze's, whose license asks for a link where they show. */
+  fromTvmaze: boolean;
 }
 
 /** What ends the id of a podcast's one run of episodes: "Q109943806-feed". */
 const FEED_RUN = "-feed";
+/** A season of TVmaze's: "Q128795805-s1". */
+const TVMAZE_SEASON = /^(Q\d+)-s(\d+)$/;
 
 export interface EpisodeInfo {
   number: number;
@@ -200,6 +205,8 @@ export async function episodesOfSeason(seasonId: string): Promise<EpisodeInfo[]>
       .orderBy(asc(podcastEpisodes.number));
     return rows.map((row) => ({ number: row.number, title: row.title, airDate: row.publishedOn }));
   }
+  const [, series, number] = TVMAZE_SEASON.exec(seasonId) ?? [];
+  if (series) return tvmazeEpisodesOf(series, Number(number));
   const rows = await getDb()
     .select()
     .from(episodes)
@@ -211,13 +218,21 @@ export async function episodesOfSeason(seasonId: string): Promise<EpisodeInfo[]>
       listed.push({ number: row.number as number, title: row.title, airDate: row.airDate });
     }
   }
-  return listed;
+  if (listed.length > 0) return listed;
+  // Wikidata names none: TVmaze's names, when it has the season at the same length.
+  const [season] = await getDb().select().from(seasons).where(eq(seasons.wikidataId, seasonId));
+  if (!season) return [];
+  const length = (await tvmazeSeasons(season.seriesWikidataId)).get(season.number);
+  return length && length === (season.episodeCount ?? length)
+    ? tvmazeEpisodesOf(season.seriesWikidataId, season.number)
+    : [];
 }
 
 /**
  * The seasons of a series, in order. Wikidata has season items for a minority of series, and
- * episode counts on fewer still; where they cannot say how many episodes there are, the
- * series' own episode count is offered as a single run so progress can still be tracked.
+ * episode counts on fewer still. Where they cannot say how many episodes there are, the seasons
+ * are TVmaze's; where it has none either, the series' own episode count is offered as a single
+ * run so progress can still be tracked.
  */
 export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
   if (work.kind === "podcast") {
@@ -231,6 +246,7 @@ export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
         episodeCount,
         title: null,
         dataSource: "feed",
+        fromTvmaze: false,
       },
     ];
   }
@@ -251,13 +267,29 @@ export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
     }
   }
   const listed = [...byNumber.values()];
+  const tvmaze = await tvmazeSeasons(work.wikidataId);
   if (listed.some((season) => countOf(season) !== null)) {
-    return listed.map((season) => ({
-      id: season.wikidataId,
-      seasonNumber: season.number,
-      episodeCount: countOf(season),
-      title: season.title,
-      dataSource: "wikidata",
+    return listed.map((season) => {
+      const length = tvmaze.get(season.number);
+      const episodeCount = countOf(season) ?? length ?? null;
+      return {
+        id: season.wikidataId,
+        seasonNumber: season.number,
+        episodeCount,
+        title: season.title,
+        dataSource: "wikidata",
+        fromTvmaze: !season.episodeItems && !!length && length === episodeCount,
+      };
+    });
+  }
+  if (tvmaze.size > 0) {
+    return [...tvmaze].map(([seasonNumber, episodeCount]) => ({
+      id: `${work.wikidataId}-s${seasonNumber}`,
+      seasonNumber,
+      episodeCount,
+      title: null,
+      dataSource: "tvmaze",
+      fromTvmaze: true,
     }));
   }
   if (!work.episodeCount) return [];
@@ -268,6 +300,7 @@ export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
       episodeCount: work.episodeCount,
       title: null,
       dataSource: "total",
+      fromTvmaze: false,
     },
   ];
 }

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { Filters } from "~/features/works/works.filters";
 import {
+  getAlbumTracks,
   getCollectionDetail,
   getSamplesForHomepage,
   getSeasonEpisodes,
@@ -32,6 +33,14 @@ export function seasonEpisodesOptions(seasonId: string, count?: number | null) {
     staleTime: 60 * 60 * 1000,
     gcTime: 2 * 60 * 60 * 1000,
     persister,
+  });
+}
+
+export function albumTracksOptions(wikidataId: string) {
+  return queryOptions({
+    queryKey: ["tracks", DATA_VERSION, wikidataId],
+    queryFn: () => getAlbumTracks({ data: { wikidataId } }),
+    staleTime: 60 * 60 * 1000,
   });
 }
 

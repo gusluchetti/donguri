@@ -205,3 +205,94 @@ export async function queryServiceTime(): Promise<Date> {
   if (Number.isNaN(at.getTime())) throw new Error("the query service did not report its data time");
   return at;
 }
+
+/** A file on Wikimedia Commons, as far as keeping a copy of it goes. */
+export interface CommonsFile {
+  /** Its name, without "File:". */
+  file: string;
+  width: number;
+  height: number;
+  mime: string;
+  sha1: string;
+  /** The addresses of its smaller copies, SMALL_WIDTH and LARGE_WIDTH wide. */
+  small: string;
+  large: string;
+  /** Commons' own code ("cc-by-sa-4.0", "pd") and wording ("CC BY-SA 4.0"). */
+  licenseCode: string;
+  license: string;
+  licenseUrl: string | null;
+  /** HTML, as the page on Commons shows it. */
+  author: string | null;
+}
+
+/** Two of the widths Commons keeps ready; for any other it answers with the next one up. */
+const SMALL_WIDTH = 250;
+const LARGE_WIDTH = 500;
+
+/** Up to BATCH_SIZE files on Commons, by the name asked for. One that is gone has no entry. */
+export async function commonsFiles(names: string[]): Promise<Map<string, CommonsFile>> {
+  type Meta = Record<string, { value: string } | undefined>;
+  type Body = {
+    query?: {
+      normalized?: { from: string; to: string }[];
+      pages?: {
+        title: string;
+        imageinfo?: {
+          width: number;
+          height: number;
+          mime: string;
+          sha1: string;
+          url: string;
+          thumburl?: string;
+          extmetadata?: Meta;
+        }[];
+      }[];
+    };
+  };
+  const response = await request("https://commons.wikimedia.org/w/api.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      action: "query",
+      format: "json",
+      formatversion: "2",
+      prop: "imageinfo",
+      iiprop: "url|size|mime|sha1|extmetadata",
+      iiurlwidth: String(SMALL_WIDTH),
+      iiextmetadatafilter: "License|LicenseShortName|LicenseUrl|Artist",
+      titles: names.map((name) => `File:${name}`).join("|"),
+    }),
+  });
+  const { query } = (await response.json()) as Body;
+  const renamed = new Map(query?.normalized?.map(({ from, to }) => [from, to]));
+  const byTitle = new Map(query?.pages?.map((page) => [page.title, page.imageinfo?.[0]]));
+  const files = new Map<string, CommonsFile>();
+  for (const file of names) {
+    const info = byTitle.get(renamed.get(`File:${file}`) ?? `File:${file}`);
+    if (!info?.thumburl) continue;
+    const plain = (address: string) => address.split("?")[0];
+    const small = plain(info.thumburl);
+    files.set(file, {
+      file,
+      width: info.width,
+      height: info.height,
+      mime: info.mime,
+      sha1: info.sha1,
+      small,
+      large:
+        info.width > LARGE_WIDTH
+          ? small.replace(`/${SMALL_WIDTH}px-`, `/${LARGE_WIDTH}px-`)
+          : plain(info.url),
+      licenseCode: info.extmetadata?.License?.value ?? "",
+      license: info.extmetadata?.LicenseShortName?.value ?? "",
+      licenseUrl: info.extmetadata?.LicenseUrl?.value || null,
+      author: info.extmetadata?.Artist?.value || null,
+    });
+  }
+  return files;
+}
+
+/** A file's bytes. */
+export async function download(url: string): Promise<Uint8Array> {
+  return new Uint8Array(await (await request(url, undefined, WIKIPEDIA_PACE_MS)).arrayBuffer());
+}

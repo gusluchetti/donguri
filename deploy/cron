@@ -8,6 +8,10 @@
 30 13 * * * root REPO_DIR/deploy/catalog.sh popularity >> /var/log/donguri/catalog.log 2>&1
 # Games: IGDB's list counts, once a day (they change daily). Does nothing without an IGDB key.
 30 14 * * * root REPO_DIR/deploy/catalog.sh igdb >> /var/log/donguri/catalog.log 2>&1
+# Series: seasons and episodes from TVmaze, new and changed shows only, 6,000 a run at most.
+30 19 * * * root REPO_DIR/deploy/catalog.sh tvmaze >> /var/log/donguri/catalog.log 2>&1
+# Posters and covers from Wikimedia Commons: once a week, ask again for all of them.
+30 21 * * 0 root REPO_DIR/deploy/catalog.sh pictures >> /var/log/donguri/catalog.log 2>&1
 # Podcasts: read again the feed of every show in somebody's catalog, once a day.
 30 15 * * * root REPO_DIR/deploy/catalog.sh feeds >> /var/log/donguri/catalog.log 2>&1
 # Email: what the updates of the last two days did. Does nothing without a Resend key.

@@ -3,6 +3,7 @@ import type { getDb } from "~/db";
 import { genreRows } from "~/features/works/genre-words";
 import { seasonsOf } from "~/features/works/works.data";
 import { countryName } from "~/features/works/works.format";
+import { picturesOf, pictureUrl } from "~/features/works/works.pictures";
 import { yearOf } from "~/lib/partial-date";
 import { knownNow, listEntries } from "./entries.data";
 import { newsOf } from "./entries.news";
@@ -41,6 +42,11 @@ export async function catalogOf(
         }),
     ),
   );
+  const pictures = await picturesOf(rows.map(({ entry }) => entry.wikidataId));
+  const posterOf = (id: string) => {
+    const picture = pictures.get(id);
+    return picture ? pictureUrl(picture, "s") : null;
+  };
   return rows.map(({ entry, work }) => ({
     id: entry.id,
     workWikidataId: entry.wikidataId,
@@ -74,7 +80,7 @@ export async function catalogOf(
     /** The first two as stored, with a space between: what the poster reads. */
     genre: work.genres.slice(0, 2).join(" ") || null,
     country: work.countries[0] ? countryName(work.countries[0]) : null,
-    posterUrl: null as string | null,
+    posterUrl: posterOf(entry.wikidataId),
     startYear: yearOf(work.releaseDate),
   }));
 }

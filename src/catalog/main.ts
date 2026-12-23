@@ -18,6 +18,8 @@
  * words (every work's search words written again, after search starts reading something new).
  * igdb (for games, how many lists on IGDB.com each is on, then every work scored again; does
  * nothing without IGDB_CLIENT_ID and IGDB_CLIENT_SECRET).
+ * tvmaze (the seasons and episodes TVmaze lists for series, new and changed ones only).
+ * pictures (our own copies of the openly licensed posters and covers on Wikimedia Commons).
  * report (an email about the updates since the last report; does nothing without
  * RESEND_API_KEY, REPORT_FROM and REPORT_TO).
  * status prints the last run of each stage.
@@ -29,12 +31,14 @@ import { feedsStage } from "./feed";
 import { paths } from "./files";
 import { igdbStage } from "./igdb";
 import { loadStage } from "./load";
+import { picturesStage } from "./pictures";
 import { popularityStage } from "./popularity";
 import { reportStage } from "./report";
 import { lastRuns, recordRun } from "./runs";
 import { refreshSearchWords } from "./search-words";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
 import { summariesStage } from "./summaries";
+import { tvmazeStage } from "./tvmaze";
 import {
   episodesStage,
   namesStage,
@@ -66,6 +70,8 @@ const STAGES: Record<string, (options: StageOptions) => Promise<Counts>> = {
   popularity: popularityStage,
   feeds: feedsStage,
   igdb: igdbStage,
+  tvmaze: tvmazeStage,
+  pictures: picturesStage,
   report: (options) => reportStage(options),
   words: async () => {
     await refreshSearchWords(getDb(), "all");

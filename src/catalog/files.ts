@@ -15,6 +15,9 @@ import { gunzipSync } from "node:zlib";
 
 const dataDir = join(process.env.DATA_DIR || "./data", "catalog");
 
+/** The pictures kept of titles (pictures.ts). */
+export const picturesDir = join(process.env.DATA_DIR || "./data", "img");
+
 export const paths = {
   dataDir,
   /** Checked in: the pinned lists the fixture catalog is built from, one per kind. */
