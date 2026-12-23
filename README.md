@@ -208,11 +208,18 @@ budget. Both run in CI.
 ## Checks
 
 ```bash
-bun run validate       # Biome lint + format, typecheck, dependency check, unit tests
+bun run validate       # Biome lint + format, typecheck, dependency and layer checks, unit tests
 bun run check:deps     # Fails on a package nothing uses, or one imported without being declared
+bun run check:layers   # Fails on an import that points up a layer, or a copied block of 10 lines
+bun run map            # Draws the layers, who imports whom and every copy: dist/map.html
 bun run check:size     # After a build: fails when scripts, styles or the server bundle outgrow their budget
 bun run check:browser  # After a build, with a seeded database and Playwright's Chromium: the title page in a real browser
 ```
+
+The folders of `src` stand in layers, listed at the top of `scripts/map.ts`: pages above features,
+features above the importer, the database and the shared parts, the plain tools at the bottom. A
+file imports from its own layer or from below, never from above. When a piece is needed further
+down than where it is, move the piece down. A new feature gets a place in the list.
 
 ## License
 

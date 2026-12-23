@@ -40,6 +40,13 @@ export type WorkType = (typeof WORK_TYPES)[number];
  */
 export const ENTRY_STATUSES = ["next", "current", "complete", "archive"] as const;
 export type EntryStatus = (typeof ENTRY_STATUSES)[number];
+/** The order statuses are listed in: what is under way first. */
+export const STATUS_ORDER = [
+  "current",
+  "next",
+  "complete",
+  "archive",
+] as const satisfies readonly EntryStatus[];
 
 /** What an owner did in a title, kept whatever its status is after. For a game: its story, and all of it. */
 export const ENTRY_MARKS = ["story", "100%"] as const;

@@ -53,6 +53,16 @@ function newToken(): string {
     .replace(/=+$/, "");
 }
 
+/** The sign-in a provider's account is stored as, if it has been seen before. */
+async function identityOf(db: Db, { provider, subject }: IdentityProfile) {
+  const [identity] = await db
+    .select({ id: userIdentities.id, userId: userIdentities.userId })
+    .from(userIdentities)
+    .where(and(eq(userIdentities.provider, provider), eq(userIdentities.subject, subject)))
+    .limit(1);
+  return identity;
+}
+
 /**
  * Find the user behind a sign-in, creating one on first sight. Matching is by
  * (provider, subject) only: the same email arriving through another provider is a
@@ -68,16 +78,7 @@ export async function signInWithIdentity(
     avatarUrl: profile.avatarUrl ?? null,
     lastLoginAt: new Date(),
   };
-  const [existing] = await db
-    .select({ id: userIdentities.id, userId: userIdentities.userId })
-    .from(userIdentities)
-    .where(
-      and(
-        eq(userIdentities.provider, profile.provider),
-        eq(userIdentities.subject, profile.subject),
-      ),
-    )
-    .limit(1);
+  const existing = await identityOf(db, profile);
 
   if (existing) {
     await db.update(userIdentities).set(seen).where(eq(userIdentities.id, existing.id));
@@ -212,16 +213,7 @@ export async function connectIdentity(
     email: profile.email ?? null,
     avatarUrl: profile.avatarUrl ?? null,
   };
-  const [existing] = await db
-    .select({ id: userIdentities.id, userId: userIdentities.userId })
-    .from(userIdentities)
-    .where(
-      and(
-        eq(userIdentities.provider, profile.provider),
-        eq(userIdentities.subject, profile.subject),
-      ),
-    )
-    .limit(1);
+  const existing = await identityOf(db, profile);
   if (existing && existing.userId !== userId) return { outcome: "taken", identityId: existing.id };
   if (existing) {
     await db.update(userIdentities).set(seen).where(eq(userIdentities.id, existing.id));

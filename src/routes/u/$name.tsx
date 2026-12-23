@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { Figures } from "~/components/Figures";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { RatingChart } from "~/features/entries/components/RatingChart";
@@ -66,14 +67,7 @@ function SharedCardPage() {
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <dl className="stats three">
-          {lines.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Figures figures={lines} three />
         <div className="mt-6 grid gap-6 sm:grid-cols-2">
           <section>
             <h2 className="sh">{m.by_type()}</h2>

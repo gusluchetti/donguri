@@ -45,6 +45,8 @@ jobs:
       - run: bun run check:size
       # No package unused, none imported without being declared.
       - run: bun run check:deps
+      # No folder reaches into one above it, and no long copy of code: scripts/map.ts.
+      - run: bun run check:layers
       - run: bunx biome ci .
       - run: bun run typecheck
       - run: bun run test --coverage

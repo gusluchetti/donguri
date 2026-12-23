@@ -2,8 +2,7 @@ import { X } from "@phosphor-icons/react/dist/csr/X";
 import { useState } from "react";
 import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
-import { type EntryStatus, WORK_TYPES, type WorkType } from "~/db/words";
-import { STATUS_LABELS, STATUS_ORDER } from "~/features/entries/entries.tracking";
+import { type EntryStatus, STATUS_ORDER, WORK_TYPES, type WorkType } from "~/db/words";
 import { genreName } from "~/features/works/genre-words";
 import {
   type FilterSearch,
@@ -13,7 +12,7 @@ import {
   spanLabel,
   spanParam,
 } from "~/features/works/works.filters";
-import { typeLabel } from "~/features/works/works.format";
+import { STATUS_LABELS, typeLabel } from "~/features/works/works.format";
 import { m } from "~/paraglide/messages";
 
 type Change = (change: Partial<FilterSearch>) => void;

@@ -4,14 +4,7 @@
  * and compared with today's; a count that went down was a correction, and is not news.
  */
 
-/** What the catalog knows of a title that comes in parts. */
-export interface Known {
-  seasons: number;
-  episodes: number;
-  volumes: number;
-  /** How many of its first and last day are filled in. */
-  dates: number;
-}
+import type { Known } from "~/db/schema";
 
 export type News = "season" | "episodes" | "volume" | "date";
 

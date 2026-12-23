@@ -1,8 +1,7 @@
 /** Bringing a catalog in from elsewhere: what every source's file is turned into. */
 
-import type { WorkKind } from "~/db/schema";
+import type { Time, WatchedEpisodes, WorkKind } from "~/db/schema";
 import type { EntryStatus } from "~/db/words";
-import type { Time, WatchedEpisodes } from "~/features/entries/entries.tracking";
 
 export const IMPORT_SOURCES = [
   "myanimelist",

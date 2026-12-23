@@ -15,7 +15,7 @@
  * the title normalizer. A change anywhere else that alters the corpus needs a bump of the
  * "bench-corpus-v1" key in .github/workflows/ci.yml.
  */
-import { refreshSearchWords } from "~/features/works/works.search";
+import { refreshSearchWords } from "~/catalog/search-words";
 import { sql } from "drizzle-orm";
 import { getDb } from "~/db";
 

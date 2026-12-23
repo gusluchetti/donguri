@@ -4,6 +4,7 @@ import { Button } from "~/components/Button";
 import { Field } from "~/components/Field";
 import { ProgressBar } from "~/components/ProgressBar";
 import { SectionHeading } from "~/components/SectionHeading";
+import type { WatchedEpisodes } from "~/db/schema";
 import { useDisplay } from "~/features/display/display.queries";
 import {
   clearSeasonFrom,
@@ -12,7 +13,6 @@ import {
   markThroughEpisode,
   nextEpisode,
   todayISO,
-  type WatchedEpisodes,
 } from "~/features/entries/entries.tracking";
 import { seasonEpisodesOptions } from "~/features/works/works.queries";
 import { cn } from "~/lib/cn";
@@ -31,6 +31,30 @@ export type Season = {
 /** A long-running series shows this many seasons, around the one you are on, until asked for all. */
 const SEASONS_SHOWN = 12;
 
+/** What a season's list of episodes needs to log them: what is logged, the day, and a press. */
+function useSeasonLog(
+  { seasonNumber: number, episodeCount }: Season,
+  watched: WatchedEpisodes,
+  onChange?: (watched: WatchedEpisodes) => void,
+) {
+  const today = todayISO();
+  const [date, setDate] = useState(today);
+  const seen = watched[String(number)] ?? {};
+  const seenCount = countSeasonWatched(watched, number);
+  const press = (episode: number, through: boolean) => {
+    const next = through
+      ? markThroughEpisode(watched, number, episode, date)
+      : episode in seen
+        ? clearSeasonFrom(watched, number, episode, episode)
+        : markEpisode(watched, number, episode, date);
+    // The episode that completes the season, or "Mark all", is answered with the done sound.
+    const count = episodeCount ?? 0;
+    if (seenCount < count && countSeasonWatched(next, number) >= count) playSound("done");
+    onChange?.(next);
+  };
+  return { today, date, setDate, seen, seenCount, press };
+}
+
 /**
  * One season's episodes, under its row: a button each, pressed when watched. A click marks or
  * unmarks that one episode; a Shift-click marks every episode up to it.
@@ -44,8 +68,7 @@ function SeasonEpisodes({
   watched: WatchedEpisodes;
   onChange: (watched: WatchedEpisodes) => void;
 }) {
-  const today = todayISO();
-  const [date, setDate] = useState(today);
+  const { today, date, setDate, seen, seenCount, press } = useSeasonLog(season, watched, onChange);
   // Names and air dates arrive after the buttons are drawn; only seasons from Wikidata have them.
   const { data: named } = useQuery({
     ...seasonEpisodesOptions(season.id),
@@ -54,19 +77,6 @@ function SeasonEpisodes({
   const known = new Map(named?.map((episode) => [episode.number, episode]));
   const number = season.seasonNumber;
   const count = season.episodeCount ?? 0;
-  const seen = watched[String(number)] ?? {};
-  const seenCount = countSeasonWatched(watched, number);
-
-  const press = (episode: number, through: boolean) => {
-    if (through) change(markThroughEpisode(watched, number, episode, date));
-    else if (episode in seen) change(clearSeasonFrom(watched, number, episode, episode));
-    else change(markEpisode(watched, number, episode, date));
-  };
-  // The episode that completes the season, or "Mark all", is answered with the done sound.
-  const change = (next: WatchedEpisodes) => {
-    if (seenCount < count && countSeasonWatched(next, number) >= count) playSound("done");
-    onChange(next);
-  };
 
   return (
     <div className="grid gap-2">
@@ -142,28 +152,15 @@ function FeedEpisodes({
   watched?: WatchedEpisodes;
   onChange?: (watched: WatchedEpisodes) => void;
 }) {
-  const today = todayISO();
-  const [date, setDate] = useState(today);
+  const { today, date, setDate, seen, seenCount, press } = useSeasonLog(season, watched, onChange);
   const [all, setAll] = useState(false);
   const count = season.episodeCount ?? 0;
   const { data: named } = useQuery(seasonEpisodesOptions(season.id, count));
   const known = new Map(named?.map((episode) => [episode.number, episode]));
   const number = season.seasonNumber;
-  const seen = watched[String(number)] ?? {};
-  const seenCount = countSeasonWatched(watched, number);
   const [{ episodes: order }, setDisplay] = useDisplay();
   const numbers = Array.from({ length: count }, (_, i) => (order === "oldest" ? i + 1 : count - i));
   const shown = all ? numbers : numbers.slice(0, EPISODES_SHOWN);
-
-  const change = (next: WatchedEpisodes) => {
-    if (seenCount < count && countSeasonWatched(next, number) >= count) playSound("done");
-    onChange?.(next);
-  };
-  const press = (episode: number, through: boolean) => {
-    if (through) change(markThroughEpisode(watched, number, episode, date));
-    else if (episode in seen) change(clearSeasonFrom(watched, number, episode, episode));
-    else change(markEpisode(watched, number, episode, date));
-  };
 
   return (
     <section className="mt-6">

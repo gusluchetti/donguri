@@ -1,6 +1,6 @@
 /** One reader per service: what its file says, as `ImportRow`s. */
+import type { WatchedEpisodes } from "~/db/schema";
 import type { EntryStatus } from "~/db/words";
-import type { WatchedEpisodes } from "~/features/entries/entries.tracking";
 import type { ImportRow } from "./import";
 import { plainText, readCsv } from "./import.formats";
 

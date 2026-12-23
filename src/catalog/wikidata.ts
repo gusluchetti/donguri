@@ -80,6 +80,18 @@ export function bestClaims(entity: WikidataEntity, property: string): Claim[] {
   return preferred.length > 0 ? preferred : claims;
 }
 
+type ValueOf<T> = Extract<DataValue, { type: T }>["value"];
+
+/** The best-ranked values of a property that are of one type. */
+function bestValues<T extends DataValue["type"]>(
+  entity: WikidataEntity,
+  property: string,
+  type: T,
+): ValueOf<T>[] {
+  const values = bestClaims(entity, property).map((claim) => claim.mainsnak.datavalue);
+  return values.filter((dv) => dv?.type === type).map((dv) => dv?.value as ValueOf<T>);
+}
+
 export function entityIds(entity: WikidataEntity, property: string): string[] {
   const ids: string[] = [];
   for (const claim of valueClaims(entity, property)) {
@@ -99,11 +111,9 @@ export function strings(entity: WikidataEntity, property: string): string[] {
 }
 
 export function firstQuantity(entity: WikidataEntity, property: string): number | null {
-  for (const claim of bestClaims(entity, property)) {
-    const dv = claim.mainsnak.datavalue;
-    if (dv?.type !== "quantity") continue;
-    const amount = Number.parseFloat(dv.value.amount);
-    if (!Number.isNaN(amount)) return amount;
+  for (const { amount } of bestValues(entity, property, "quantity")) {
+    const n = Number.parseFloat(amount);
+    if (!Number.isNaN(n)) return n;
   }
   return null;
 }
@@ -112,11 +122,7 @@ export function monolingualText(
   entity: WikidataEntity,
   property: string,
 ): { text: string; language: string } | null {
-  for (const claim of bestClaims(entity, property)) {
-    const dv = claim.mainsnak.datavalue;
-    if (dv?.type === "monolingualtext") return dv.value;
-  }
-  return null;
+  return bestValues(entity, property, "monolingualtext")[0] ?? null;
 }
 
 export type { DatePrecision };
@@ -148,14 +154,13 @@ export function parseTime(value: { time: string; precision: number }): PartialDa
   return { date: `${year}-${month}-${day}`, precision: "day" };
 }
 
+const dates = (entity: WikidataEntity, property: string): PartialDate[] =>
+  bestValues(entity, property, "time").flatMap((value) => parseTime(value) ?? []);
+
 /** Earliest date among the best-ranked claims of a property. */
 export function earliestDate(entity: WikidataEntity, property: string): PartialDate | null {
   let earliest: PartialDate | null = null;
-  for (const claim of bestClaims(entity, property)) {
-    const dv = claim.mainsnak.datavalue;
-    if (dv?.type !== "time") continue;
-    const parsed = parseTime(dv.value);
-    if (!parsed) continue;
+  for (const parsed of dates(entity, property)) {
     if (!earliest || parsed.date < earliest.date) earliest = parsed;
     // Same instant, finer precision wins (1999 vs 1999-01-01).
     else if (parsed.date === earliest.date && rank(parsed) > rank(earliest)) earliest = parsed;
@@ -166,11 +171,8 @@ export function earliestDate(entity: WikidataEntity, property: string): PartialD
 /** Latest date among the best-ranked claims of a property. */
 export function latestDate(entity: WikidataEntity, property: string): PartialDate | null {
   let latest: PartialDate | null = null;
-  for (const claim of bestClaims(entity, property)) {
-    const dv = claim.mainsnak.datavalue;
-    if (dv?.type !== "time") continue;
-    const parsed = parseTime(dv.value);
-    if (parsed && (!latest || parsed.date > latest.date)) latest = parsed;
+  for (const parsed of dates(entity, property)) {
+    if (!latest || parsed.date > latest.date) latest = parsed;
   }
   return latest;
 }
@@ -187,11 +189,9 @@ const UNIT_TO_MINUTES: Record<string, number> = {
 
 /** Duration in whole minutes, converted from whatever unit Wikidata recorded. */
 export function durationMinutes(entity: WikidataEntity, property: string): number | null {
-  for (const claim of bestClaims(entity, property)) {
-    const dv = claim.mainsnak.datavalue;
-    if (dv?.type !== "quantity") continue;
-    const amount = Number.parseFloat(dv.value.amount);
-    const factor = UNIT_TO_MINUTES[dv.value.unit.split("/").pop() ?? ""];
+  for (const value of bestValues(entity, property, "quantity")) {
+    const amount = Number.parseFloat(value.amount);
+    const factor = UNIT_TO_MINUTES[value.unit.split("/").pop() ?? ""];
     if (Number.isNaN(amount) || factor === undefined) continue;
     const minutes = Math.round(amount * factor);
     if (minutes > 0) return minutes;

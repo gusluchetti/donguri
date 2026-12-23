@@ -30,8 +30,6 @@ import {
   works,
   workTitles,
 } from "~/db/schema";
-import { refreshSearchWords, searchTerms } from "~/features/works/works.search";
-import { shortenedTitles, shorthandFor } from "~/features/works/works.shorthand";
 import {
   type Classified,
   type ClassifiedCollection,
@@ -43,6 +41,8 @@ import {
 } from "./classify";
 import { inBatches, paths, readJsonl, requireFile, streamJsonl } from "./files";
 import { rescore, searchRank } from "./popularity";
+import { refreshSearchWords, searchTerms } from "./search-words";
+import { shortenedTitles, shorthandFor } from "./shorthand";
 import type { Counts, Reject, StageOptions } from "./stages";
 
 const BATCH = 500;
@@ -180,21 +180,30 @@ export async function upsertBatch(items: Classified[], tally: Tally): Promise<vo
   await upsertWorks(items.filter(isWork), tally);
 }
 
+/** The items whose content is not what is stored already, once each, with every item's hash. */
+async function changed<T extends Classified>(
+  table: typeof collections | typeof seasons | typeof works,
+  all: T[],
+  tally: Tally,
+): Promise<{ batch: T[]; hashes: Map<string, string> }> {
+  const hashes = new Map(all.map((item) => [item.wikidataId, contentHash(item)]));
+  const stored = await getDb()
+    .select({ wikidataId: table.wikidataId, importHash: table.importHash })
+    .from(table)
+    .where(inArray(table.wikidataId, [...hashes.keys()]));
+  const same = new Set(
+    stored.filter((s) => s.importHash === hashes.get(s.wikidataId)).map((s) => s.wikidataId),
+  );
+  tally.unchanged += same.size;
+  // The last occurrence wins if a file lists an item twice.
+  const once = [...new Map(all.map((item) => [item.wikidataId, item])).values()];
+  return { batch: once.filter((item) => !same.has(item.wikidataId)), hashes };
+}
+
 async function upsertCollections(all: ClassifiedCollection[], tally: Tally): Promise<void> {
   if (all.length === 0) return;
   const db = getDb();
-  const hashes = new Map(all.map((c) => [c.wikidataId, contentHash(c)]));
-  const stored = await db
-    .select({ wikidataId: collections.wikidataId, importHash: collections.importHash })
-    .from(collections)
-    .where(inArray(collections.wikidataId, [...hashes.keys()]));
-  const same = new Set(
-    stored.filter((c) => c.importHash === hashes.get(c.wikidataId)).map((c) => c.wikidataId),
-  );
-  const batch = [...new Map(all.map((c) => [c.wikidataId, c])).values()].filter(
-    (c) => !same.has(c.wikidataId),
-  );
-  tally.unchanged += same.size;
+  const { batch, hashes } = await changed(collections, all, tally);
   if (batch.length === 0) return;
   await db
     .insert(collections)
@@ -231,18 +240,7 @@ async function upsertCollections(all: ClassifiedCollection[], tally: Tally): Pro
 async function upsertSeasons(all: ClassifiedSeason[], tally: Tally): Promise<void> {
   if (all.length === 0) return;
   const db = getDb();
-  const hashes = new Map(all.map((s) => [s.wikidataId, contentHash(s)]));
-  const stored = await db
-    .select({ wikidataId: seasons.wikidataId, importHash: seasons.importHash })
-    .from(seasons)
-    .where(inArray(seasons.wikidataId, [...hashes.keys()]));
-  const same = new Set(
-    stored.filter((s) => s.importHash === hashes.get(s.wikidataId)).map((s) => s.wikidataId),
-  );
-  const batch = [...new Map(all.map((s) => [s.wikidataId, s])).values()].filter(
-    (s) => !same.has(s.wikidataId),
-  );
-  tally.unchanged += same.size;
+  const { batch, hashes } = await changed(seasons, all, tally);
   if (batch.length === 0) return;
   await db
     .insert(seasons)
@@ -277,19 +275,7 @@ async function upsertSeasons(all: ClassifiedSeason[], tally: Tally): Promise<voi
 async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
   if (all.length === 0) return;
   const db = getDb();
-  const hashes = new Map(all.map((w) => [w.wikidataId, contentHash(w)]));
-  const stored = await db
-    .select({ wikidataId: works.wikidataId, importHash: works.importHash })
-    .from(works)
-    .where(inArray(works.wikidataId, [...hashes.keys()]));
-  const same = new Set(
-    stored.filter((s) => s.importHash === hashes.get(s.wikidataId)).map((s) => s.wikidataId),
-  );
-  // The last occurrence wins if a file lists a work twice.
-  const batch = [...new Map(all.map((w) => [w.wikidataId, w])).values()].filter(
-    (w) => !same.has(w.wikidataId),
-  );
-  tally.unchanged += same.size;
+  const { batch, hashes } = await changed(works, all, tally);
   if (batch.length === 0) return;
 
   await db.transaction(async (tx) => {

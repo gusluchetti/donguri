@@ -1,11 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
+import { Figures } from "~/components/Figures";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { EntryWall } from "~/features/entries/components/EntryTitleCell";
+import { CompleteByMonth } from "~/features/stats/CompleteByMonth";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
-import { MonthChart } from "~/features/stats/MonthChart";
 import { toPlans, yearsOptions } from "~/features/stats/stats.queries";
 import { TypeBars } from "~/features/works/components/TypeWord";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -50,12 +51,11 @@ function YearPage() {
   const { finished, reviews } = useSuspenseQuery(yearsOptions()).data;
   const review = reviews[year] ?? NOTHING;
   const { months } = review;
-  const most = Math.max(1, ...months.map(({ finished }) => finished));
   const stats = [
-    [review.done, m.stat_complete()],
-    [review.episodes, m.stat_episodes()],
-    [review.average ?? "–", m.stat_average()],
-    [review.streak, m.stat_longest()],
+    [m.stat_complete(), review.done],
+    [m.stat_episodes(), review.episodes],
+    [m.stat_average(), review.average ?? "–"],
+    [m.stat_longest(), review.streak],
   ] as const;
 
   return (
@@ -72,14 +72,7 @@ function YearPage() {
               </Link>
             ))}
         </p>
-        <dl className="stats">
-          {stats.map(([value, label]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Figures figures={stats} />
         {review.done === 0 ? (
           <p className="meta m-0 mt-4">{m.nothing_in_year({ year: String(year) })}</p>
         ) : (
@@ -92,17 +85,7 @@ function YearPage() {
             )}
             <div className="split">
               <div>
-                <section className="mt-4">
-                  <SectionHeading>{m.complete_by_month()}</SectionHeading>
-                  <MonthChart
-                    label={m.complete_by_month()}
-                    months={months.map(({ month }) => month)}
-                    values={months.map(({ finished }) => finished)}
-                    max={most}
-                    top={String(most)}
-                    read={(i) => m.n_complete({ count: months[i].finished })}
-                  />
-                </section>
+                <CompleteByMonth months={months} />
                 <section className="mt-4">
                   <SectionHeading>{m.by_type()}</SectionHeading>
                   <div className="mt-2">

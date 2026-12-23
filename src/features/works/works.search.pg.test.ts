@@ -1,11 +1,9 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Classified, ClassifiedWork } from "~/catalog/classify";
-import { classify, isWork, type Refs } from "~/catalog/classify";
-import entitiesJson from "~/catalog/fixtures/entities.json";
-import refsJson from "~/catalog/fixtures/refs.json";
+import { madeUp, realWork } from "~/catalog/fixtures/works";
 import { loadWorks } from "~/catalog/load";
-import type { WikidataEntity } from "~/catalog/wikidata";
+import { addNameWords, refreshSearchWords } from "~/catalog/search-words";
 import { getDb } from "~/db";
 import {
   collections,
@@ -19,16 +17,15 @@ import {
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import { saveEntry } from "~/features/entries/entries.data";
 import { listWorkRows, searchWorkRows, type WorkFilter } from "./works.data";
-import { addNameWords, refreshSearchWords, type SearchFilter, searchWorkIds } from "./works.search";
+import { type SearchFilter, searchWorkIds } from "./works.search";
 
-const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
 // Inception, Spirited Away, The Immigrant (1917 short), Friends: The Reunion, Wanted
 const IDS = ["Q25188", "Q155653", "Q1070468", "Q106639064", "Q4444"];
 
 const cleanup = () => getDb().delete(works).where(inArray(works.wikidataId, IDS));
 
-/** Search, restricted to this test's works, returning QIDs in result order. */
-async function search(query: string, filter: SearchFilter = {}): Promise<string[]> {
+/** Search, restricted to a test's works, returning QIDs in result order. */
+async function search(query: string, filter: SearchFilter = {}, among = IDS): Promise<string[]> {
   const db = getDb();
   const ids = await searchWorkIds(db, query, filter);
   if (ids.length === 0) return [];
@@ -37,19 +34,13 @@ async function search(query: string, filter: SearchFilter = {}): Promise<string[
     .from(works)
     .where(inArray(works.id, ids));
   const qid = new Map(rows.map((r) => [r.id, r.wikidataId]));
-  return ids.map((id) => qid.get(id) as string).filter((q) => IDS.includes(q));
+  return ids.map((id) => qid.get(id) as string).filter((q) => among.includes(q));
 }
 
 describe("title search", () => {
   beforeAll(async () => {
     await cleanup();
-    await loadWorks(
-      IDS.map((id) => {
-        const result = classify(entities[id], refsJson as Refs);
-        if (!result.ok || !isWork(result.item)) throw new Error(`${id} rejected`);
-        return result.item;
-      }),
-    );
+    await loadWorks(IDS.map(realWork));
   });
   afterAll(cleanup);
 
@@ -252,21 +243,8 @@ describe("abbreviation search", () => {
   ].map(id);
   const MADE_UP = [RINGS, TOWERS, HOBBIT, IT, IN_TIME, LOTTERY, ANDREAS];
 
-  function film(wikidataId: string, title: string, over: Partial<ClassifiedWork> = {}) {
-    const result = classify(entities.Q25188, refsJson as Refs);
-    if (!result.ok || !isWork(result.item)) throw new Error("fixture rejected");
-    return {
-      ...result.item,
-      wikidataId,
-      title,
-      originalTitle: null,
-      titles: [],
-      externalIds: [],
-      collections: [],
-      relations: [],
-      ...over,
-    };
-  }
+  const film = (wikidataId: string, title: string, over: Partial<ClassifiedWork> = {}) =>
+    madeUp(wikidataId, title, { relations: [], ...over });
   const saga = (wikidataId: string, title: string, aliases: string[]): Classified => ({
     kind: "collection",
     wikidataId,
@@ -278,17 +256,7 @@ describe("abbreviation search", () => {
     wikidataRevision: 1,
   });
 
-  async function find(query: string): Promise<string[]> {
-    const db = getDb();
-    const ids = await searchWorkIds(db, query);
-    if (ids.length === 0) return [];
-    const rows = await db
-      .select({ id: works.id, wikidataId: works.wikidataId })
-      .from(works)
-      .where(inArray(works.id, ids));
-    const qid = new Map(rows.map((r) => [r.id, r.wikidataId]));
-    return ids.map((i) => qid.get(i) as string).filter((q) => MADE_UP.includes(q));
-  }
+  const find = (query: string) => search(query, {}, MADE_UP);
 
   const clear = async () => {
     await getDb().delete(works).where(inArray(works.wikidataId, MADE_UP));

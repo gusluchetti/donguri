@@ -9,7 +9,14 @@
 import type { Agent } from "@atproto/api";
 import { eq, inArray } from "drizzle-orm";
 import { getDb } from "~/db";
-import { type Entry, entries, type Work, works } from "~/db/schema";
+import {
+  type Entry,
+  entries,
+  type Time,
+  type WatchedEpisodes,
+  type Work,
+  works,
+} from "~/db/schema";
 import type { EntryMark, EntryStatus } from "~/db/words";
 import {
   isEntryStatus,
@@ -21,14 +28,7 @@ import {
   saveNote,
   workFor,
 } from "./entries.data";
-import {
-  countWatchedEpisodes,
-  type OldTimes,
-  type Time,
-  tidyTime,
-  timesFromOld,
-  type WatchedEpisodes,
-} from "./entries.tracking";
+import { countWatchedEpisodes, type OldTimes, tidyTime, timesFromOld } from "./entries.tracking";
 
 export const COLLECTION = "app.donguri.catalog.entry";
 export const REVIEWS = "app.donguri.catalog.review";

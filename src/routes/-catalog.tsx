@@ -6,7 +6,7 @@ import { ProgressBar } from "~/components/ProgressBar";
 import { RelativeDay } from "~/components/RelativeDay";
 import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
-import type { EntryStatus } from "~/db/words";
+import { type EntryStatus, STATUS_ORDER } from "~/db/words";
 import { daysInARow, type Streak } from "~/features/activity/activity";
 import type { ListView } from "~/features/display/display";
 import { useDisplay } from "~/features/display/display.queries";
@@ -24,15 +24,13 @@ import {
   currentEpisodes,
   lastEpisode,
   MARK_LABELS,
-  STATUS_LABELS,
-  STATUS_ORDER,
   timesDoneLabel,
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { typesIn, useFilters } from "~/features/works/components/Filters";
 import { genreRows } from "~/features/works/genre-words";
 import { filtersFrom, passes } from "~/features/works/works.filters";
-import { lengthOf, playedFor, typeLabel } from "~/features/works/works.format";
+import { lengthOf, playedFor, STATUS_LABELS, typeLabel } from "~/features/works/works.format";
 import { cn } from "~/lib/cn";
 import { m } from "~/paraglide/messages";
 

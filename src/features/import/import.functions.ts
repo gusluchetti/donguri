@@ -2,12 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
 import { getDb } from "~/db";
 import { WORK_KINDS } from "~/db/schema";
+import { STATUS_ORDER } from "~/db/words";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { requireAuth } from "~/features/auth/auth.session";
 import { alsoOnPds } from "~/features/entries/entries.also";
 import { NOTE_MAX, ratingSchema, timesSchema } from "~/features/entries/entries.data";
 import { deleteEntryRecords, syncEntriesWithPds } from "~/features/entries/entries.pds";
-import { STATUS_ORDER } from "~/features/entries/entries.tracking";
 import { m } from "~/paraglide/messages";
 import { IMPORT_SOURCES, type Match } from "./import";
 import {

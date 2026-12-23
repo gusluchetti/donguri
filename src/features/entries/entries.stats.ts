@@ -1,6 +1,6 @@
 /** Figures about a catalog, counted from its entries: for the profile, the stats and a year. */
 
-import type { Time } from "~/features/entries/entries.tracking";
+import type { Time } from "~/db/schema";
 import { genreRows } from "~/features/works/genre-words";
 
 type Typed = { type: string | null };

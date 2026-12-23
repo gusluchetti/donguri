@@ -3,9 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
 import { workPopularity, workSearch, works } from "~/db/schema";
 import { listWorkRows } from "~/features/works/works.data";
-import { type ClassifiedWork, classify, isWork, type Refs } from "./classify";
-import entitiesJson from "./fixtures/entities.json";
-import refsJson from "./fixtures/refs.json";
+import { madeUp } from "./fixtures/works";
 import { loadWorks } from "./load";
 import {
   MOVED,
@@ -15,7 +13,6 @@ import {
   storeViews,
   worksAddedSince,
 } from "./popularity";
-import type { WikidataEntity } from "./wikidata";
 
 // Made-up ids, so a catalog already in the database is left alone. Scores are places among
 // every work of the kind, so the tests compare these three with each other, not with numbers.
@@ -24,29 +21,13 @@ const NEW_HIT = "Q990000000072";
 const OBSCURE = "Q990000000073";
 const IDS = [CLASSIC, NEW_HIT, OBSCURE];
 
-function fixture(
-  wikidataId: string,
-  title: string,
-  sitelinks: number,
-  year?: number,
-): ClassifiedWork {
-  const entities = entitiesJson as unknown as Record<string, WikidataEntity>;
-  const result = classify(entities.Q25188, refsJson as Refs);
-  if (!result.ok || !isWork(result.item)) throw new Error("fixture rejected");
-  return {
-    ...result.item,
-    wikidataId,
+const fixture = (wikidataId: string, title: string, sitelinks: number, year?: number) =>
+  madeUp(wikidataId, title, {
     kind: "game",
     type: "game",
-    title,
-    originalTitle: null,
-    titles: [],
-    externalIds: [],
-    collections: [],
     sitelinks,
     ...(year && { releaseDate: `${year}-01-01`, releasePrecision: "year" }),
-  };
-}
+  });
 
 const cleanup = () => getDb().delete(works).where(inArray(works.wikidataId, IDS));
 

@@ -1,5 +1,6 @@
 /** How a work is worded. Pure, shared by the list and title pages. */
 
+import type { EntryStatus } from "~/db/words";
 import { language } from "~/lib/language";
 import { m } from "~/paraglide/messages";
 
@@ -33,6 +34,22 @@ const TYPE_WORDS: Record<string, readonly [one: () => string, many: () => string
 };
 export const typeLabel = (type: string): string => TYPE_WORDS[type]?.[0]() ?? type;
 export const typePlural = (type: string): string => TYPE_WORDS[type]?.[1]() ?? type;
+
+/** One word per status, the same for every kind of media. */
+export const STATUS_LABELS: Record<EntryStatus, string> = {
+  get current() {
+    return m.status_current();
+  },
+  get next() {
+    return m.status_next();
+  },
+  get complete() {
+    return m.status_complete();
+  },
+  get archive() {
+    return m.status_archive();
+  },
+};
 
 /** How long a game was played: "45 min", "812 h". */
 export function playedFor(minutes: number | null | undefined): string | null {

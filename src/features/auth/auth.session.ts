@@ -10,6 +10,7 @@
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 import { getDb } from "~/db";
 import { IDENTITY_PROVIDERS, type IdentityProvider } from "~/db/schema";
+import { cleanEnv } from "~/lib/env";
 import { note } from "~/lib/request-log";
 import {
   createSession,
@@ -114,4 +115,11 @@ export function forgetSignIn(): void {
 export function lastSignIn(): IdentityProvider | null {
   const value = getCookie(LAST_USED_COOKIE);
   return IDENTITY_PROVIDERS.find((p) => p === value) ?? null;
+}
+
+/** What signs the ticket of a merge waiting for its answer (auth.store.ts). */
+export function ticketSecret(): string {
+  const secret = cleanEnv(process.env.SESSION_SECRET);
+  if (!secret) throw new Error("SESSION_SECRET is not configured");
+  return secret;
 }

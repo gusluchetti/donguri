@@ -27,6 +27,7 @@ const IMPLICIT: Record<string, string> = {
   "@types/react-dom": "types for react-dom",
   "@vitest/coverage-v8": "what vitest loads for --coverage, which CI passes",
   concurrently: "scripts/dev.ts runs it, for the site and the tunnel together",
+  jscpd: "scripts/map.ts runs it, to find copied code",
 };
 
 // Our own code: src, scripts and the config files at the top level.
