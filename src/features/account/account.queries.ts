@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getAuthState } from "~/features/auth/auth.functions";
+import { getAuthState } from "./account.functions";
 
 export function authOptions() {
   return queryOptions({

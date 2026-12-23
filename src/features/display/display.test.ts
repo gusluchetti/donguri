@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DISPLAY, displayCookieIn, parseDisplay, serializeDisplay } from "./display";
+import { canWith } from "~/features/plus/features";
+import {
+  allowedLooks,
+  DEFAULT_DISPLAY,
+  displayCookieIn,
+  parseDisplay,
+  serializeDisplay,
+} from "./display";
 
 describe("display choices", () => {
   it("reads back what it wrote", () => {
@@ -37,5 +44,14 @@ describe("display choices", () => {
       "catalog-table.search-table",
     );
     expect(displayCookieIn("a=1")).toBeUndefined();
+  });
+
+  it("puts back only the looks someone cannot use", () => {
+    const worn = { ...DEFAULT_DISPLAY, theme: "paper", sounds: "pen", catalog: "list" } as never;
+    const back = { theme: DEFAULT_DISPLAY.theme, sounds: DEFAULT_DISPLAY.sounds, catalog: "list" };
+    expect(allowedLooks(worn, canWith(false))).toMatchObject(back);
+    expect(allowedLooks(worn, canWith(true))).toEqual(worn);
+    const themes = allowedLooks(worn, { ...canWith(false), "theme:paper": true });
+    expect(themes).toMatchObject({ theme: "paper", sounds: DEFAULT_DISPLAY.sounds });
   });
 });

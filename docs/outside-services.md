@@ -115,8 +115,9 @@ Plus, and `off` takes it away. It writes the purchase a message from Creem would
 1. Cancel the open subscriptions in Creem's dashboard.
 2. Delete `src/features/plus/`, `scripts/dev-plus.ts`, `plus.tsx`, the `/api/creem` line, the `stopCharging` block, the
    `Plus` parts of `settings.tsx`, `stats.tsx`, `year.$year.tsx`, `privacy.tsx` and `__root.tsx`,
-   and `plus` and `can` from `AuthState`. In `stats.functions.ts`, `requireFeature` becomes
-   `requireAuth`; `theirs` goes from `display.functions.ts`.
+   and `plus` and `can` from `AuthState` (`src/features/account/`). In `stats.functions.ts`, `requireFeature` becomes
+   `requireAuth`; `theirs` goes from `display.functions.ts`,
+   and `allowedLooks` from `display.ts`.
 3. Delete `creemPurchases` from `src/db/schema.ts` and its line in `mergeUsers`, and run
    `bun run db:generate`: the migration it writes drops the table.
 4. Remove the keys from `.env.example`, `deploy/prod.env.example` and the droplet's `prod.env`.

@@ -1,7 +1,7 @@
 /**
- * An account's first and last step: what comes back from a sign-in provider, and deleting it.
- * Both reach the catalog as well as the sign-ins, which is why they stand above features/auth
- * and features/entries.
+ * An account as a whole: who is signed in and what they have, what comes back from a sign-in
+ * provider, and deleting it. Each needs more than the sign-ins (Plus, the catalog), which is why
+ * they stand above features/auth.
  */
 import { createServerFn } from "@tanstack/react-start";
 import * as z from "zod/mini";
@@ -29,6 +29,7 @@ import {
   deleteUser,
   type IdentityProfile,
   issueMergeTicket,
+  type SessionData,
   signInWithIdentity,
 } from "~/features/auth/auth.store";
 import {
@@ -36,9 +37,27 @@ import {
   syncEntriesWithPds,
   syncReviewsWithPds,
 } from "~/features/entries/entries.pds";
-import { stopCharging } from "~/features/plus/plus.access";
+import { type Can, canWith } from "~/features/plus/features";
+import { hasPlus, stopCharging } from "~/features/plus/plus.access";
 import { log } from "~/lib/logger";
 import { m } from "~/paraglide/messages";
+
+/** The signed-in person, as the pages know them. */
+export type AuthState = SessionData & {
+  /** They have the paid extras (features/plus). Where nothing is for sale, nobody does. */
+  plus: boolean;
+  /** Each feature, and whether they have it: for drawing locks. The server asks again. */
+  can: Can;
+};
+
+export const getAuthState = createServerFn({ method: "GET" }).handler(
+  async (): Promise<AuthState | null> => {
+    const session = await getSessionData();
+    if (!session) return null;
+    const plus = await hasPlus(session.userId);
+    return { ...session, plus, can: canWith(plus) };
+  },
+);
 
 /**
  * The end of every provider's callback. Usually that signs the user in. If they are already

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { THEMES } from "~/features/display/themes";
+import { THEMES } from "~/lib/themes";
 
 /**
  * The design tokens are set in one place, design/tokens.css, which app.css imports. A few
@@ -95,7 +95,7 @@ describe("design tokens", () => {
     // What may write a color out, and why. Add to this list only with a reason.
     const allowed: Record<string, RegExp> = {
       // The browser bar's color is a meta tag; the test above holds these to the bg tokens.
-      "src/features/display/themes.ts": /#[0-9a-f]{6}/g,
+      "src/lib/themes.ts": /#[0-9a-f]{6}/g,
     };
     // The poster generator draws with colors it computes: that is its job.
     const skipped = /\.test\.tsx?$|\/poster\.ts$|^src\/fonts\.css$|\.gen\.ts$/;

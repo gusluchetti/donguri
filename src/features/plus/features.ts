@@ -6,9 +6,9 @@
  * by asking around the page. The page is told the answer for this person, `auth.can`, and uses it
  * only to draw a lock or lead to the plans. It never works one out.
  */
-import { DEFAULT_DISPLAY, type Display } from "~/features/display/display";
-import type { Theme } from "~/features/display/themes";
+
 import type { SoundPack } from "~/lib/sound-packs";
+import type { Theme } from "~/lib/themes";
 
 export type Feature = "stats" | "year" | `theme:${Theme}` | `sounds:${SoundPack}`;
 export const FEATURES: Record<Feature, "free" | "plus"> = {
@@ -32,13 +32,6 @@ export const canWith = (plus: boolean): Can =>
   Object.fromEntries(
     Object.entries(FEATURES).map(([feature, who]) => [feature, plus || who === "free"]),
   ) as Can;
-
-/** Someone's display choices, with the looks they cannot use put back to the usual ones. */
-export const allowedLooks = (display: Display, can: Can): Display => ({
-  ...display,
-  theme: can[`theme:${display.theme}`] ? display.theme : DEFAULT_DISPLAY.theme,
-  sounds: can[`sounds:${display.sounds}`] ? display.sounds : DEFAULT_DISPLAY.sounds,
-});
 
 /** What the server says instead of the data of a feature someone does not have. */
 export const NEEDS_PLUS = "NEEDS_PLUS";

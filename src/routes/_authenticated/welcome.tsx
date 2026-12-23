@@ -6,7 +6,7 @@ import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import type { WorkType } from "~/db/words";
-import { authOptions } from "~/features/auth/auth.queries";
+import { authOptions } from "~/features/account/account.queries";
 import { parseKinds, WELCOME_KINDS } from "~/features/welcome/welcome";
 import { finishWelcome } from "~/features/welcome/welcome.functions";
 import { welcomeTitlesOptions } from "~/features/welcome/welcome.queries";

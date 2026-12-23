@@ -23,17 +23,16 @@ import {
 import { clear } from "idb-keyval";
 import { type ReactNode, useEffect, useState } from "react";
 import { PageScroll } from "~/components/PageScroll";
+import type { AuthState } from "~/features/account/account.functions";
 import { rememberZone } from "~/features/activity/zone";
-import type { AuthState } from "~/features/auth/auth.functions";
 import { m } from "~/paraglide/messages";
 import "../app.css";
 import { AcornMark } from "~/components/AcornMark";
 import { Button, buttonClass } from "~/components/Button";
 import { HelpOverlay } from "~/components/HelpOverlay";
 import { LinkButton } from "~/components/LinkButton";
-import { authOptions } from "~/features/auth/auth.queries";
+import { authOptions } from "~/features/account/account.queries";
 import { displayOptions, useDisplay } from "~/features/display/display.queries";
-import { THEMES } from "~/features/display/themes";
 import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
@@ -48,6 +47,7 @@ import { cameFromPath } from "~/lib/page-change";
 import { checkCatalogFreshness } from "~/lib/query";
 import { topIfHere } from "~/lib/scroll";
 import { listenForSounds, setPack, setSound, soundIsOn } from "~/lib/sound";
+import { THEMES } from "~/lib/themes";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
