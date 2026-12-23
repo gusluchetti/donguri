@@ -10,7 +10,7 @@
  * with --only, just those works, after a rule changes for a few; with --types, every item of
  * those Wikidata types, after they join rules.ts),
  * names (names of the people, places, subjects and companies works point at),
- * summaries (the opening of each work's English Wikipedia article),
+ * summaries (the opening of each work's Wikipedia article, in English and in Portuguese),
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
  * Wikidata's episode items; also run by update and reconcile),
  * popularity (page views from QRank when it has a newer file, then every work scored again;
@@ -23,9 +23,20 @@
  * report (an email about the updates since the last report; does nothing without
  * RESEND_API_KEY, REPORT_FROM and REPORT_TO).
  * status prints the last run of each stage.
+ * changes prints what the updates of the last day changed: how many titles per field, then the
+ * best-known titles (--limit, 20) value by value; from another moment with --since, and one
+ * title's whole history with --only.
  */
 import { sql } from "drizzle-orm";
 import { getDb } from "~/db";
+import {
+  changedFields,
+  changedTitles,
+  countChangedTitles,
+  describeChange,
+  describeChanges,
+  titleHistory,
+} from "./changes";
 import { dumpStage } from "./dump";
 import { feedsStage } from "./feed";
 import { paths } from "./files";
@@ -120,6 +131,31 @@ async function status(): Promise<void> {
   }
 }
 
+async function changes({ only, since, limit }: ReturnType<typeof parseArgs>): Promise<void> {
+  if (only) {
+    for (const id of only) {
+      const history = await titleHistory(id);
+      out(`${id}: ${history.length} changes`);
+      for (const change of history) {
+        out(
+          `  ${change.at.toISOString().slice(0, 16).replace("T", " ")}  ${describeChange(change)}`,
+        );
+      }
+    }
+    return;
+  }
+  const from = since ? new Date(since) : new Date(Date.now() - 86_400_000);
+  if (Number.isNaN(from.getTime())) throw new Error(`not a date: ${since}`);
+  out(`${await countChangedTitles(from)} titles changed since ${from.toISOString()}`);
+  for (const { field, titles } of await changedFields(from)) {
+    out(`${String(titles).padStart(8)}  ${field.replaceAll("_", " ")}`);
+  }
+  for (const title of await changedTitles(from, limit ?? 20)) {
+    out(`\n${title.title} (${title.type}, ${title.year ?? "no date"}) ${title.wikidataId}`);
+    for (const line of describeChanges(title.changes)) out(`  ${line}`);
+  }
+}
+
 async function runStage(name: string, options: StageOptions): Promise<void> {
   const startedAt = new Date();
   const record = async (ok: boolean, counts: Counts, error?: string) => {
@@ -139,9 +175,13 @@ async function runStage(name: string, options: StageOptions): Promise<void> {
   }
 }
 
-const { stage, only, types, limit, resume, since, force } = parseArgs(process.argv.slice(2));
+const args = parseArgs(process.argv.slice(2));
+const { stage, only, types, limit, resume, since, force } = args;
 if (stage === "status") {
   await status();
+  process.exit(0);
+} else if (stage === "changes") {
+  await changes(args);
   process.exit(0);
 } else if (stage && (STAGES[stage] || CHAINS[stage])) {
   const log = (message: string) => out(`[${stage}] ${message}`);
@@ -151,7 +191,7 @@ if (stage === "status") {
   process.exit(0);
 } else {
   process.stderr.write(
-    `usage: bun run catalog <${[...Object.keys(STAGES), ...Object.keys(CHAINS), "status"].join("|")}> [--only Q1,Q2] [--limit N] [--resume] [--since DATE] [--force]\n`,
+    `usage: bun run catalog <${[...Object.keys(STAGES), ...Object.keys(CHAINS), "status", "changes"].join("|")}> [--only Q1,Q2] [--limit N] [--resume] [--since DATE] [--force]\n`,
   );
   process.exit(1);
 }

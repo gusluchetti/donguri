@@ -78,10 +78,15 @@ export const newTally = (): Tally => ({
  */
 const WRITES_VERSION = 2;
 
-/** Changes whenever anything the importer would write for this item changes. */
-const contentHash = (item: Classified) =>
+/**
+ * Changes whenever anything the importer would write for this item changes. Not with Wikidata's
+ * revision number: a third of the edits there touch nothing kept here.
+ */
+export const contentHash = (item: Classified) =>
   createHash("sha1")
-    .update(`${WRITES_VERSION}:${JSON.stringify(item)}`)
+    .update(
+      `${WRITES_VERSION}:${JSON.stringify({ ...item, wikidataRevision: undefined, unresolved: undefined })}`,
+    )
     .digest("hex");
 
 type Writer = Pick<ReturnType<typeof getDb>, "select" | "insert" | "delete">;

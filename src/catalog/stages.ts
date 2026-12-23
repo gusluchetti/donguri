@@ -44,8 +44,8 @@ export interface StageOptions {
   log: (message: string) => void;
 }
 
-/** What a stage did, kept in its run record. Lists are for the report email (see report.ts). */
-export type Counts = Record<string, number | string | Record<string, number> | object[]>;
+/** What a stage did, kept in its run record. */
+export type Counts = Record<string, number | string | Record<string, number>>;
 
 /**
  * Every item of an accepted type. With --limit, only the best-known ones by number of

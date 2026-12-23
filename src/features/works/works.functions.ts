@@ -18,8 +18,9 @@ import { type EntityGroup, entitiesOf } from "~/features/works/works.entities";
 import { filtersSchema } from "~/features/works/works.filters";
 import { picturesOf, pictureUrl, withPosters } from "~/features/works/works.pictures";
 import { getCollection, type Related, relatedTo } from "~/features/works/works.related";
-import { summaryOf } from "~/features/works/works.summary";
+import { type Summary, summaryOf } from "~/features/works/works.summary";
 import { PAGES, toWorkView, WORK_SORTS, type WorkView } from "~/features/works/works.view";
+import { getLocale } from "~/paraglide/runtime";
 
 /** What getWork returns (written out to break circular inference). */
 type WorkDetail = WorkView & {
@@ -28,7 +29,7 @@ type WorkDetail = WorkView & {
   tags: { id: string; name: string; kind: TagKind }[];
   entities: EntityGroup[];
   /** The opening of the English Wikipedia article, and the article it is from. */
-  summary: { text: string; article: string } | null;
+  summary: Summary | null;
   platforms: {
     id: string;
     slug: string;
@@ -156,7 +157,7 @@ export const getWork = createServerFn({ method: "GET" })
       feedReading,
       tags: tagRows(found.work.tags),
       entities: await entitiesOf(found.work.wikidataId),
-      summary: await summaryOf(found.work.wikidataId),
+      summary: await summaryOf(found.work.wikidataId, getLocale()),
       platforms: platformRows(found.work.platforms),
       seasons: await seasonsOf(found.work),
       related: await relatedTo(found.work),

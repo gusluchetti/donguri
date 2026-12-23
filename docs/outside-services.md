@@ -115,9 +115,9 @@ second, no key.
 
 ## Resend
 
-**What it does.** Sends one short email every other day: how many titles the catalog updates
-since the last email changed, the five best known of them with what changed, which runs failed
-and why, and whether the site answers. Nothing about accounts or people is in it.
+**What it does.** Sends one short email every other day: the ten best-known titles the catalog
+updates changed since the last email, with what changed, and any update that failed or a site
+that does not answer. Nothing about accounts or people is in it.
 
 **Terms.** Resend's free plan (100 emails a day) covers the one every other day this sends.
 
@@ -126,8 +126,7 @@ and why, and whether the site answers. Nothing about accounts or people is in it
 | What | Where |
 |---|---|
 | Code | `src/catalog/report.ts`, `report.test.ts`, `report.pg.test.ts` |
-| Data | no table: each update's run record (`import_runs.counts`) carries its summary |
-| Its place in the update | the `storedWorks` and `summarize` lines of `updateStage` in `src/catalog/update.ts` |
+| Data | none of its own: it reads the change log (`catalog_changes`) and `import_runs` |
 | The stage | `report` in `STAGES` in `src/catalog/main.ts`; a line in `deploy/cron` and `deploy/catalog.sh` |
 | Keys | `RESEND_API_KEY`, `REPORT_FROM`, `REPORT_TO` in `.env` and `deploy/prod.env` |
 
@@ -135,9 +134,8 @@ and why, and whether the site answers. Nothing about accounts or people is in it
 
 **To take it out.**
 
-1. Delete the three `report*` files, the two lines in `updateStage`, the stage's lines in
-   `main.ts`, `deploy/cron` and `deploy/catalog.sh`, and `object[]` from `Counts` in
-   `src/catalog/stages.ts`.
+1. Delete the three `report*` files and the stage's lines in `main.ts`, `deploy/cron` and
+   `deploy/catalog.sh`. The change log stays: `catalog changes` reads it too.
 2. Remove the keys from `.env.example`, `deploy/prod.env.example` and the droplet's `prod.env`,
    and the importer's `PUBLIC_URL` line in `docker-compose.prod.yml`.
 

@@ -443,19 +443,28 @@ export const workEntities = pgTable(
   ],
 );
 
+/** The Wikipedias read for summaries, named as their addresses are: one a language of the app. */
+export const SUMMARY_LANGUAGES = ["en", "pt"] as const;
+export type SummaryLanguage = (typeof SUMMARY_LANGUAGES)[number];
+
 /**
- * The opening of a work's English Wikipedia article (the `summaries` stage). A row means the
- * work has been asked about: `article` is null when there is no English article, and `extract`
- * is null when the article gave nothing to show. `fetchedAt` is null until Wikipedia has been
+ * The opening of a work's Wikipedia article in a language (the `summaries` stage). A row means
+ * the work has been asked about: `article` is null when that language has none, and `extract` is
+ * null when the article gave nothing to show. `fetchedAt` is null until Wikipedia has been
  * asked. The text is Wikipedia's, under CC BY-SA: show it with a link to the article.
  */
-export const workSummaries = pgTable("work_summaries", {
-  wikidataId: text("wikidata_id").primaryKey(),
-  article: text("article"),
-  extract: text("extract"),
-  checkedAt: timestamp("checked_at").notNull().defaultNow(),
-  fetchedAt: timestamp("fetched_at"),
-});
+export const workSummaries = pgTable(
+  "work_summaries",
+  {
+    wikidataId: text("wikidata_id").notNull(),
+    language: text("language", { enum: SUMMARY_LANGUAGES }).notNull().default("en"),
+    article: text("article"),
+    extract: text("extract"),
+    checkedAt: timestamp("checked_at").notNull().defaultNow(),
+    fetchedAt: timestamp("fetched_at"),
+  },
+  (table) => [primaryKey({ columns: [table.wikidataId, table.language] })],
+);
 
 /**
  * How well known a work is (see catalog/popularity.ts). One column per outside signal, as the
@@ -616,6 +625,29 @@ export const importRuns = pgTable(
     error: text("error"),
   },
   (table) => [index("idx_import_runs_stage").on(table.stage, table.startedAt.desc())],
+);
+
+/**
+ * What each update of the catalog changed, a field of a title at a time (catalog/changes.ts).
+ * Kept for 90 days, for looking back; nothing in the app reads it. A season's and an episode's
+ * changes are filed under their series, with `part` saying which ("season 3", "S3E5").
+ */
+export const catalogChanges = pgTable(
+  "catalog_changes",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    at: timestamp("at").notNull().defaultNow(),
+    wikidataId: text("wikidata_id").notNull(),
+    part: text("part"),
+    field: text("field").notNull(),
+    /** For a list, `before` holds only what left it and `after` only what joined it. */
+    before: jsonb("before").$type<string | number | boolean | null | string[]>(),
+    after: jsonb("after").$type<string | number | boolean | null | string[]>(),
+  },
+  (table) => [
+    index("idx_catalog_changes_at").on(table.at),
+    index("idx_catalog_changes_title").on(table.wikidataId, table.at),
+  ],
 );
 
 // ── Accounts v2 ─────────────────────────────────────────────────────────────

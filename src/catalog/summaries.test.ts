@@ -21,6 +21,19 @@ describe("the opening of an article", () => {
     );
   });
 
+  it("knows the abbreviations of Portuguese too", () => {
+    const text =
+      "Dona Flor é um livro sobre a Sra. Guimarães. Passa-se no séc. XX. Saiu no vol. 3. Fim.";
+    expect(introOf(text)).toBe(
+      "Dona Flor é um livro sobre a Sra. Guimarães. Passa-se no séc. XX. Saiu no vol. 3.",
+    );
+  });
+
+  it("does not end a sentence inside brackets", () => {
+    const text = "Go, Dog. Go! (bra: Vai, Cachorro. Vai!) é um livro. Dois. Três.";
+    expect(introOf(text)).toBe("Go, Dog. Go! (bra: Vai, Cachorro. Vai!) é um livro. Dois.");
+  });
+
   it("does not take a title's exclamation marks for sentence ends", () => {
     const text = "Tora! Tora! Tora! is a 1970 war film. Two. Three. Four.";
     expect(introOf(text)).toBe("Tora! Tora! Tora! is a 1970 war film. Two. Three.");

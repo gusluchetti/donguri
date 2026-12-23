@@ -4,7 +4,7 @@
  * codes, drops everything no later stage reads, and appends the result to entities.jsonl.
  */
 import { existsSync } from "node:fs";
-import { BATCH_SIZE, type FetchedBatch, getEntities } from "./api";
+import { BATCH_SIZE, type FetchedBatch, getCodes } from "./api";
 import type { Refs } from "./classify";
 import { JsonlWriter, paths, readJson, streamLines, writeText } from "./files";
 import { TITLE_LANGUAGES } from "./rules";
@@ -88,8 +88,8 @@ function chunks<T>(items: T[], size: number): T[][] {
 
 export { chunks };
 
-/** How reference entities are fetched; replaceable so tests need no network. */
-export type Lookup = (ids: string[], props: string) => Promise<FetchedBatch>;
+/** How the codes of countries and languages are fetched; replaceable so tests need no network. */
+export type Lookup = (ids: string[]) => Promise<FetchedBatch>;
 
 const ID_AT_START = /^\{"id":"(Q\d+)"/;
 
@@ -113,7 +113,7 @@ export class Ingest {
   static async open(
     options: { resume?: boolean; dryRun?: boolean; lookup?: Lookup } = {},
   ): Promise<Ingest> {
-    const ingest = new Ingest(options.dryRun ?? false, options.lookup ?? getEntities);
+    const ingest = new Ingest(options.dryRun ?? false, options.lookup ?? getCodes);
     const resume = options.resume && existsSync(paths.entities);
     if (resume) {
       if (existsSync(paths.refs)) {
@@ -160,7 +160,7 @@ export class Ingest {
     }
     const unknown = [...countryIds, ...languageIds].filter((id) => !this.asked.has(id));
     for (const batch of chunks([...new Set(unknown)], BATCH_SIZE)) {
-      for (const ref of (await this.lookup(batch, "claims")).entities) {
+      for (const ref of (await this.lookup(batch)).entities) {
         const country = countryCode(ref);
         const language = anyRank(ref, P.ISO_639_1) ?? anyRank(ref, P.ISO_639_3);
         if (country && countryIds.has(ref.id)) this.refs.countries[ref.id] = country;

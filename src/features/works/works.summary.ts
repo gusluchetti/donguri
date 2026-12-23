@@ -1,14 +1,28 @@
-/** The opening of a work's English Wikipedia article, for its page. */
-import { eq } from "drizzle-orm";
+/** The opening of a work's Wikipedia article, for its page. */
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "~/db";
-import { workSummaries } from "~/db/schema";
+import { type SummaryLanguage, workSummaries } from "~/db/schema";
 
+export interface Summary {
+  text: string;
+  article: string;
+  language: SummaryLanguage;
+}
+
+/** In the language asked for; where that Wikipedia has nothing, in the other one. */
 export async function summaryOf(
   workWikidataId: string,
-): Promise<{ text: string; article: string } | null> {
+  language: SummaryLanguage,
+): Promise<Summary | null> {
   const [row] = await getDb()
-    .select({ text: workSummaries.extract, article: workSummaries.article })
+    .select({
+      text: workSummaries.extract,
+      article: workSummaries.article,
+      language: workSummaries.language,
+    })
     .from(workSummaries)
-    .where(eq(workSummaries.wikidataId, workWikidataId));
-  return row?.text && row.article ? { text: row.text, article: row.article } : null;
+    .where(and(eq(workSummaries.wikidataId, workWikidataId), isNotNull(workSummaries.extract)))
+    .orderBy(sql`${workSummaries.language} <> ${language}`)
+    .limit(1);
+  return row?.text && row.article ? { ...row, text: row.text, article: row.article } : null;
 }

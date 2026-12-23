@@ -36,11 +36,11 @@ import {
   selectItems,
   sparql,
 } from "./api";
+import { type Change, diffItems, forgetOldChanges, recordChanges, storedItems } from "./changes";
 import { type Classified, classify } from "./classify";
 import { paths, readJsonl } from "./files";
 import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
-import { storedWorks, summarize } from "./report";
 import { acceptedTypes, MAX_TITLE_LENGTH, TITLE_LANGUAGES } from "./rules";
 import { addNameWords } from "./search-words";
 import type { Counts, StageOptions } from "./stages";
@@ -65,18 +65,21 @@ export interface Applied extends Tally {
   missing: number;
   /** Items that exist but no longer classify as a work. */
   rejected: number;
+  /** Values that read differently now (see changes.ts). */
+  changes: number;
 }
 
 /**
  * Bring the database in line with Wikidata for these ids, whatever happened to each: edited
  * or new (written), unchanged (skipped), merged (redirect recorded, entries moved), deleted or
- * no longer a work (removed).
+ * no longer a work (removed). Every value that moved is recorded in `catalog_changes`.
  */
 export async function applyChanges(ids: string[], deps: ApplyDeps): Promise<Applied> {
   const ingest = await Ingest.open({ dryRun: true, lookup: deps.lookup });
   const tally = newTally();
   let missing = 0;
   let rejected = 0;
+  let changes = 0;
   for (const batch of chunks([...new Set(ids)], BATCH_SIZE)) {
     const result = await deps.getEntities(batch, ENTITY_PROPS);
     const accepted: Classified[] = [];
@@ -88,14 +91,19 @@ export async function applyChanges(ids: string[], deps: ApplyDeps): Promise<Appl
     }
     missing += result.missing.length;
     rejected += gone.length - result.missing.length;
+    const touched = [...new Set([...batch, ...Object.values(result.redirects)])];
+    const before = await storedItems(touched);
     await upsertBatch(accepted, tally);
     await removeWorks(gone, tally);
     await applyRedirects(
       Object.entries(result.redirects).map(([from, to]) => ({ from, to })),
       tally,
     );
+    const moved = diffItems(before, await storedItems(touched), result.redirects);
+    await recordChanges(moved);
+    changes += moved.length;
   }
-  return { ...tally, requested: new Set(ids).size, missing, rejected };
+  return { ...tally, requested: new Set(ids).size, missing, rejected, changes };
 }
 
 /**
@@ -142,10 +150,13 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
   options.log(`changes from ${since} to ${until.toISOString()}`);
 
   const ids = new Set<string>();
+  // One type at a time: several in one query run out of time. The hint lets the service read the
+  // dates off its index, instead of opening the date of every item of the type.
   for (const type of acceptedTypes()) {
     const found = await selectItems(`
       SELECT ?item WHERE {
-        ?item wdt:P31 wd:${type} ; schema:dateModified ?modified .
+        ?item wdt:P31 wd:${type} . ?item schema:dateModified ?modified .
+        hint:Prior hint:rangeSafe true .
         FILTER(?modified > "${since}"^^xsd:dateTime)
       }`);
     for (const id of found) ids.add(id);
@@ -153,8 +164,7 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
   const todo = options.limit ? [...ids].slice(0, options.limit) : [...ids];
   options.log(`${todo.length} items changed`);
 
-  // Kept to tell afterward what this run wrote, for the email (see report.ts).
-  const before = await storedWorks(todo);
+  await forgetOldChanges();
   const applied = await applyChanges(todo, { getEntities });
   const counts = await finish(applied);
   const listed = await episodesStage(options, "changed");
@@ -163,7 +173,6 @@ export async function updateStage(options: StageOptions): Promise<Counts> {
   const summarized = await summariesStage({ ...options, limit: SUMMARIES_PER_UPDATE });
   return {
     ...counts,
-    ...(await summarize(todo, before)),
     named: names.named,
     summaries: summarized.summaries,
     seasonEpisodeCounts: listed.changed,
@@ -342,7 +351,12 @@ export async function applyEpisodeItems(counted: Map<string, number>): Promise<n
 export async function applyMalIds(listed: Map<string, string[]>): Promise<number> {
   const db = getDb();
   const held = await db
-    .select({ id: seasons.wikidataId, malIds: seasons.malIds })
+    .select({
+      id: seasons.wikidataId,
+      series: seasons.seriesWikidataId,
+      number: seasons.number,
+      malIds: seasons.malIds,
+    })
     .from(seasons)
     .where(sql`${seasons.malIds} <> '{}' or ${inArray(seasons.wikidataId, [...listed.keys()])}`);
   const changed = held.filter(({ id, malIds }) => (listed.get(id) ?? []).join() !== malIds.join());
@@ -352,6 +366,15 @@ export async function applyMalIds(listed: Map<string, string[]>): Promise<number
       .set({ malIds: listed.get(id) ?? [] })
       .where(eq(seasons.wikidataId, id));
   }
+  await recordChanges(
+    changed.map(({ id, series, number, malIds }) => ({
+      wikidataId: series,
+      part: `season ${number}`,
+      field: "mal",
+      before: malIds.filter((malId) => !listed.get(id)?.includes(malId)),
+      after: (listed.get(id) ?? []).filter((malId) => !malIds.includes(malId)),
+    })),
+  );
   return changed.length;
 }
 
@@ -425,6 +448,40 @@ export function episodeRows(answer: Record<string, string>[]): EpisodeRow[] {
     byId.set(wikidataId, kept);
   }
   return [...byId.values()].map(({ lang: _lang, ...row }) => row);
+}
+
+/** Episodes as the change log tells them; one without a number is shown nowhere, so not here. */
+function episodeItems(
+  rows: EpisodeRow[],
+  seasonOf: Map<string, { series: string; number: number }>,
+) {
+  return new Map(
+    rows.flatMap((row) => {
+      const season = seasonOf.get(row.seasonWikidataId);
+      if (!season || row.number === null) return [];
+      const item = {
+        wikidataId: season.series,
+        part: `S${season.number}E${row.number}`,
+        name: row.title ?? `Episode ${row.number}`,
+        values: { title: row.title, air_date: row.airDate },
+      };
+      return [[row.wikidataId, item] as const];
+    }),
+  );
+}
+
+/** What replacing these seasons' episodes with `rows` changes. */
+async function episodeChanges(seasonIds: string[], rows: EpisodeRow[]): Promise<Change[]> {
+  const db = getDb();
+  const [stored, held] = await Promise.all([
+    db.select().from(episodes).where(inArray(episodes.seasonWikidataId, seasonIds)),
+    db
+      .select({ id: seasons.wikidataId, series: seasons.seriesWikidataId, number: seasons.number })
+      .from(seasons)
+      .where(inArray(seasons.wikidataId, seasonIds)),
+  ]);
+  const seasonOf = new Map(held.map((season) => [season.id, season]));
+  return diffItems(episodeItems(stored, seasonOf), episodeItems(rows, seasonOf));
 }
 
 /** Make these seasons' stored episodes exactly `rows`. */
@@ -548,7 +605,9 @@ export async function episodesStage(
   let written = 0;
   for (const batch of chunks(wanted, SEASONS_PER_QUERY)) {
     const rows = await readHalving(batch, fetchEpisodes);
+    const moved = await episodeChanges(batch, rows);
     await replaceEpisodes(batch, rows);
+    await recordChanges(moved);
     written += rows.length;
   }
   options.log(`${written} episodes read for ${wanted.length} seasons`);
