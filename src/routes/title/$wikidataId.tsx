@@ -16,6 +16,7 @@ import { TypeWord } from "~/features/works/components/TypeWord";
 import { formatLabel, genrePair, typeLabel } from "~/features/works/works.format";
 import type { FullWork } from "~/features/works/works.functions";
 import { workOptions } from "~/features/works/works.queries";
+import type { Summary } from "~/features/works/works.summary";
 import { useHotkey } from "~/lib/hotkeys/use-hotkey";
 import { prefetchImage } from "~/lib/image-prefetch";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -123,12 +124,12 @@ function WorkRoute() {
 }
 
 /** The opening of the Wikipedia article, with the link and license notice its license asks for. */
-function Lead({ text, article }: { text: string; article: string }) {
+function Lead({ text, article, language }: Summary) {
   return (
-    <p className="title-lead">
+    <p className="title-lead" lang={language}>
       {text}{" "}
       <a
-        href={`https://en.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
+        href={`https://${language}.wikipedia.org/wiki/${encodeURIComponent(article.replaceAll(" ", "_"))}`}
         target="_blank"
         rel="noopener noreferrer"
         title={m.text_from_wikipedia_under_the_cc()}

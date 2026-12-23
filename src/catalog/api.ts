@@ -1,15 +1,15 @@
 /**
  * Wikidata API and query service client: updates, fixture catalogs, tracing single entities.
- * Also asks English Wikipedia for article introductions.
+ * Also asks Wikipedia, in English and Portuguese, for article introductions.
  * A full catalog is quicker from the dump (dump.ts), but this works for that too.
  */
+import type { SummaryLanguage } from "~/db/schema";
 import { type Claim, P, type WikidataEntity } from "./wikidata";
 
 // Wikimedia asks bots for a contact URL; an identified client also gets the higher rate limit.
 export const USER_AGENT = "donguri-import-bot/2.0 (https://donguri.app)";
 const API = "https://www.wikidata.org/w/api.php";
 const SPARQL = "https://query.wikidata.org/sparql";
-const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
 export const BATCH_SIZE = 50;
 /** Wikipedia returns at most this many introductions per request. */
 export const INTROS_PER_REQUEST = 20;
@@ -118,10 +118,13 @@ export async function getEntities(
 }
 
 /**
- * The plain-text introductions of English Wikipedia articles, by the title asked for. A title
- * that leads nowhere, or to a disambiguation page, has no entry.
+ * The plain-text introductions of one Wikipedia's articles, by the title asked for. A title that
+ * leads nowhere, or to a disambiguation page, has no entry.
  */
-export async function wikipediaIntros(titles: string[]): Promise<Map<string, string>> {
+export async function wikipediaIntros(
+  titles: string[],
+  language: SummaryLanguage,
+): Promise<Map<string, string>> {
   if (titles.length > INTROS_PER_REQUEST) {
     throw new Error(`at most ${INTROS_PER_REQUEST} titles per request`);
   }
@@ -151,7 +154,11 @@ export async function wikipediaIntros(titles: string[]): Promise<Map<string, str
       titles: titles.join("|"),
       ...more,
     });
-    const response = await request(`${WIKIPEDIA}?${params}`, undefined, WIKIPEDIA_PACE_MS);
+    const response = await request(
+      `https://${language}.wikipedia.org/w/api.php?${params}`,
+      undefined,
+      WIKIPEDIA_PACE_MS,
+    );
     const body = (await response.json()) as Body;
     for (const step of [...(body.query?.normalized ?? []), ...(body.query?.redirects ?? [])]) {
       renamed.set(step.from, step.to);

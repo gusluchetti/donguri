@@ -443,19 +443,28 @@ export const workEntities = pgTable(
   ],
 );
 
+/** The Wikipedias read for summaries, named as their addresses are: one a language of the app. */
+export const SUMMARY_LANGUAGES = ["en", "pt"] as const;
+export type SummaryLanguage = (typeof SUMMARY_LANGUAGES)[number];
+
 /**
- * The opening of a work's English Wikipedia article (the `summaries` stage). A row means the
- * work has been asked about: `article` is null when there is no English article, and `extract`
- * is null when the article gave nothing to show. `fetchedAt` is null until Wikipedia has been
+ * The opening of a work's Wikipedia article in a language (the `summaries` stage). A row means
+ * the work has been asked about: `article` is null when that language has none, and `extract` is
+ * null when the article gave nothing to show. `fetchedAt` is null until Wikipedia has been
  * asked. The text is Wikipedia's, under CC BY-SA: show it with a link to the article.
  */
-export const workSummaries = pgTable("work_summaries", {
-  wikidataId: text("wikidata_id").primaryKey(),
-  article: text("article"),
-  extract: text("extract"),
-  checkedAt: timestamp("checked_at").notNull().defaultNow(),
-  fetchedAt: timestamp("fetched_at"),
-});
+export const workSummaries = pgTable(
+  "work_summaries",
+  {
+    wikidataId: text("wikidata_id").notNull(),
+    language: text("language", { enum: SUMMARY_LANGUAGES }).notNull().default("en"),
+    article: text("article"),
+    extract: text("extract"),
+    checkedAt: timestamp("checked_at").notNull().defaultNow(),
+    fetchedAt: timestamp("fetched_at"),
+  },
+  (table) => [primaryKey({ columns: [table.wikidataId, table.language] })],
+);
 
 /**
  * How well known a work is (see catalog/popularity.ts). One column per outside signal, as the

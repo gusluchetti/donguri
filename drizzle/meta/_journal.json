@@ -421,6 +421,13 @@
       "when": 1798048745820,
       "tag": "0059_catalog_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798052087790,
+      "tag": "0060_summary_languages",
+      "breakpoints": true
     }
   ]
 }

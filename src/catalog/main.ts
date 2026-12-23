@@ -10,7 +10,7 @@
  * with --only, just those works, after a rule changes for a few; with --types, every item of
  * those Wikidata types, after they join rules.ts),
  * names (names of the people, places, subjects and companies works point at),
- * summaries (the opening of each work's English Wikipedia article),
+ * summaries (the opening of each work's Wikipedia article, in English and in Portuguese),
  * episodes (per-season episode counts, and episode names, numbers and air dates, from
  * Wikidata's episode items; also run by update and reconcile),
  * popularity (page views from QRank when it has a newer file, then every work scored again;
