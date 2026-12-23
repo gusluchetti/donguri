@@ -618,6 +618,29 @@ export const importRuns = pgTable(
   (table) => [index("idx_import_runs_stage").on(table.stage, table.startedAt.desc())],
 );
 
+/**
+ * What each update of the catalog changed, a field of a title at a time (catalog/changes.ts).
+ * Kept for 90 days, for looking back; nothing in the app reads it. A season's and an episode's
+ * changes are filed under their series, with `part` saying which ("season 3", "S3E5").
+ */
+export const catalogChanges = pgTable(
+  "catalog_changes",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    at: timestamp("at").notNull().defaultNow(),
+    wikidataId: text("wikidata_id").notNull(),
+    part: text("part"),
+    field: text("field").notNull(),
+    /** For a list, `before` holds only what left it and `after` only what joined it. */
+    before: jsonb("before").$type<string | number | boolean | null | string[]>(),
+    after: jsonb("after").$type<string | number | boolean | null | string[]>(),
+  },
+  (table) => [
+    index("idx_catalog_changes_at").on(table.at),
+    index("idx_catalog_changes_title").on(table.wikidataId, table.at),
+  ],
+);
+
 // ── Accounts v2 ─────────────────────────────────────────────────────────────
 
 export const IDENTITY_PROVIDERS = ["atproto", "google", "github"] as const;

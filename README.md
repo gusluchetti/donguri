@@ -121,6 +121,7 @@ bun run catalog dump       # The same entities from the dump instead (--limit N 
 bun run catalog classify   # Apply the rules in rules.ts → works.jsonl, rejects.jsonl
 bun run catalog load       # Write works.jsonl to the database
 bun run catalog status     # Last run of each stage, with counts (kept in `import_runs`)
+bun run catalog changes    # What the last day's updates changed, value by value (`catalog_changes`)
 
 bun run catalog update     # Items changed on Wikidata since the last run → database
 bun run catalog update --since 2026-12-01T00:00:00Z   # …or since a given moment

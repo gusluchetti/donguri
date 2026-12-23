@@ -11,6 +11,7 @@
 #   deploy/catalog.sh pictures      # posters and covers from Wikimedia Commons (cron, weekly)
 #   deploy/catalog.sh report        # email about the updates since the last one (cron, every other day)
 #   deploy/catalog.sh status        # last run of each stage
+#   deploy/catalog.sh changes       # what the last day's updates changed
 #
 # A second run that starts while one is still going exits at once, so a long bootstrap and a
 # scheduled update never write at the same time.

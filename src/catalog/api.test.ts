@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sparql } from "./api";
+import { getCodes, sparql } from "./api";
+import { strings } from "./wikidata";
 
 const WHOLE = '{"results":{"bindings":[{"item":{"value":"Q1"}}]}}';
 const CUT = WHOLE.slice(0, 30);
@@ -34,5 +35,29 @@ describe("sparql", () => {
     await vi.runAllTimersAsync();
     await failed;
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("getCodes", () => {
+  it("reads as the whole items would, preferred codes first", async () => {
+    const row = (property: string, code: string, rank: string) => ({
+      item: { value: "http://www.wikidata.org/entity/Q9288" },
+      property: { value: `http://www.wikidata.org/prop/${property}` },
+      code: { value: code },
+      rank: { value: `http://wikiba.se/ontology#${rank}Rank` },
+    });
+    const bindings = [
+      row("P218", "he", "Preferred"),
+      row("P218", "iw", "Normal"),
+      row("P220", "old", "Deprecated"),
+    ].reverse();
+    answers(JSON.stringify({ results: { bindings } }));
+    const asked = getCodes(["Q9288"]);
+    await vi.runAllTimersAsync();
+    const [hebrew] = (await asked).entities;
+    expect(hebrew.id).toBe("Q9288");
+    expect(strings(hebrew, "P218")).toEqual(["he", "iw"]);
+    expect(strings(hebrew, "P220")).toEqual([]);
+    expect(hebrew.claims?.P220[0].rank).toBe("deprecated");
   });
 });

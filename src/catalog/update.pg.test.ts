@@ -1,7 +1,7 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
-import { entries, importRuns, users, wikidataRedirects, works } from "~/db/schema";
+import { catalogChanges, entries, importRuns, users, wikidataRedirects, works } from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import type { FetchedBatch } from "./api";
 import entitiesJson from "./fixtures/entities.json";
@@ -93,6 +93,7 @@ afterAll(async () => {
   await db.delete(users).where(eq(users.id, userId));
   await db.delete(works).where(inArray(works.wikidataId, ALL));
   await db.delete(wikidataRedirects).where(eq(wikidataRedirects.fromId, MERGED));
+  await db.delete(catalogChanges);
   await db.delete(importRuns).where(inArray(importRuns.stage, ["update", "dump"]));
 });
 
@@ -138,6 +139,69 @@ describe("applyChanges", () => {
   it("writes nothing when run again with no further changes", async () => {
     const applied = await applyChanges([EDITED, NEW, MERGED], { getEntities, lookup });
     expect(applied).toMatchObject({ upserted: 0, unchanged: 3, removed: 0 });
+  });
+});
+
+describe("the change log", () => {
+  const logged = async () => {
+    const rows = await getDb()
+      .select()
+      .from(catalogChanges)
+      .where(inArray(catalogChanges.wikidataId, ALL))
+      .orderBy(catalogChanges.id);
+    return rows.map((row) => [row.wikidataId, row.field, row.before, row.after]);
+  };
+
+  it("has what the pass above changed", async () => {
+    const rows = await logged();
+    expect(rows).toContainEqual([EDITED, "title", "Old Title", "Edited Title"]);
+    expect(rows).toContainEqual([NEW, "added", null, "Brand New Film"]);
+    expect(rows).toContainEqual([DELETED, "removed", "Deleted Film", null]);
+    expect(rows).toContainEqual([MERGED, "removed", "Duplicate", SURVIVOR]);
+    expect(rows).toContainEqual([NO_LONGER_A_FILM, "removed", "Was a Film", null]);
+  });
+
+  it("gets each value that moved, and nothing from an edit that touches none we keep", async () => {
+    await getDb().delete(catalogChanges);
+    const entity = wikidata[NEW];
+    entity.lastrevid = 999_999;
+    entity.descriptions = { ...entity.descriptions, uz: { language: "uz", value: "film" } };
+    expect(await applyChanges([NEW], { getEntities, lookup })).toMatchObject({
+      upserted: 0,
+      unchanged: 1,
+      changes: 0,
+    });
+
+    entity.labels = { en: { language: "en", value: "Renamed Film" } };
+    const time = { time: "+2030-05-01T00:00:00Z", precision: 10 };
+    entity.claims = {
+      ...entity.claims,
+      P577: [
+        {
+          rank: "normal",
+          mainsnak: { snaktype: "value", datavalue: { type: "time", value: time } },
+        },
+      ],
+      P57: [
+        {
+          rank: "normal",
+          mainsnak: {
+            snaktype: "value",
+            datavalue: { type: "wikibase-entityid", value: { id: "Q990000000099" } },
+          },
+        },
+      ],
+    };
+    await applyChanges([NEW], { getEntities, lookup });
+    const rows = Object.fromEntries(
+      (await logged()).map(([, field, was, is]) => [field, [was, is]]),
+    );
+    expect(rows).toMatchObject({
+      title: ["Brand New Film", "Renamed Film"],
+      release_date: [expect.any(String), "2030-05"],
+      director: [expect.any(Array), ["Q990000000099"]],
+    });
+    expect(Object.keys(rows).sort()).toEqual(["director", "names", "release_date", "title"]);
   });
 });
 

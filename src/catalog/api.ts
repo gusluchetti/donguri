@@ -3,7 +3,7 @@
  * Also asks English Wikipedia for article introductions.
  * A full catalog is quicker from the dump (dump.ts), but this works for that too.
  */
-import type { WikidataEntity } from "./wikidata";
+import { type Claim, P, type WikidataEntity } from "./wikidata";
 
 // Wikimedia asks bots for a contact URL; an identified client also gets the higher rate limit.
 export const USER_AGENT = "donguri-import-bot/2.0 (https://donguri.app)";
@@ -207,6 +207,40 @@ export async function sparql(query: string, tries = 3): Promise<Record<string, s
 export async function selectItems(query: string): Promise<string[]> {
   const ids = (await sparql(query)).map((row) => row.item?.split("/").pop() ?? "");
   return [...new Set(ids.filter((id) => /^Q\d+$/.test(id)))];
+}
+
+const CODE_PROPERTIES = [P.ISO_3166_1_ALPHA_2, P.ISO_3166_3, P.ISO_639_1, P.ISO_639_3];
+
+/**
+ * These countries and languages with nothing but their ISO codes. Fetched whole they are the
+ * largest items Wikidata has: 40 of them came to 20 MB, for two letters each.
+ */
+export async function getCodes(ids: string[]): Promise<FetchedBatch> {
+  const rows = await sparql(`
+    SELECT ?item ?property ?code ?rank WHERE {
+      VALUES ?item { ${ids.map((id) => `wd:${id}`).join(" ")} }
+      VALUES (?property ?value) { ${CODE_PROPERTIES.map((p) => `(p:${p} ps:${p})`).join(" ")} }
+      ?item ?property ?claim . ?claim ?value ?code ; wikibase:rank ?rank .
+    } ORDER BY ?item ?property ?code`);
+  const claims = new Map<string, Record<string, Claim[]>>();
+  for (const { item, property, code, rank } of rows) {
+    const [id, name] = [item, property].map((uri) => uri.split("/").pop() ?? "");
+    const held = claims.get(id) ?? {};
+    held[name] = [
+      ...(held[name] ?? []),
+      {
+        // "http://wikiba.se/ontology#PreferredRank"
+        rank: rank.replace(/^.*#(\w+)Rank$/, "$1").toLowerCase() as Claim["rank"],
+        mainsnak: { snaktype: "value", datavalue: { type: "string", value: code } },
+      },
+    ];
+    claims.set(id, held);
+  }
+  return {
+    entities: [...claims].map(([id, held]) => ({ id, type: "item", claims: held })),
+    redirects: {},
+    missing: [],
+  };
 }
 
 /** The moment the query service's data is current to. Changes after it are not visible yet. */
