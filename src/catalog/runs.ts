@@ -14,6 +14,21 @@ export interface RunRecord {
 }
 
 /**
+ * Why a run failed, short enough to read. A failed database write names its whole statement,
+ * values and all (over 100,000 characters for a batch), so there only the cause is told.
+ */
+export function failureReason(error: unknown): string {
+  const parts: string[] = [];
+  for (let at = error; at; at = at instanceof Error ? at.cause : null) {
+    const message = at instanceof Error ? at.message : String(at);
+    if (!(message.startsWith("Failed query:") && at instanceof Error && at.cause)) {
+      parts.push(message);
+    }
+  }
+  return parts.join(": ").slice(0, 500);
+}
+
+/**
  * Best effort: the file stages also run where there is no database (building fixtures), and a
  * missing history row must not fail an import that otherwise worked.
  */

@@ -116,8 +116,8 @@ second, no key.
 ## Resend
 
 **What it does.** Sends one short email every other day: how many titles the catalog updates
-since the last email changed, the five best known of them with what changed, and whether the
-site answers. Nothing about accounts or people is in it.
+since the last email changed, the five best known of them with what changed, which runs failed
+and why, and whether the site answers. Nothing about accounts or people is in it.
 
 **Terms.** Resend's free plan (100 emails a day) covers the one every other day this sends.
 

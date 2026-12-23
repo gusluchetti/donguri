@@ -174,20 +174,33 @@ export async function wikipediaIntros(titles: string[]): Promise<Map<string, str
   return intros;
 }
 
-/** Run a SPARQL query and return its rows as variable -> value. */
-export async function sparql(query: string): Promise<Record<string, string>[]> {
-  const response = await request(SPARQL, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ query, format: "json" }),
-  });
-  // A query that runs out of time is answered 200 with the rows it had, cut off mid-JSON.
-  const body = (await response.json().catch(() => {
-    throw new Error("the query service cut its answer short");
-  })) as { results: { bindings: Record<string, { value: string }>[] } };
-  return body.results.bindings.map((row) =>
-    Object.fromEntries(Object.entries(row).map(([name, cell]) => [name, cell.value])),
-  );
+/** A query that ran out of time often fits a little later, when the service is less busy. */
+const CUT_SHORT_WAIT_MS = 30_000;
+
+/**
+ * Run a SPARQL query and return its rows as variable -> value. An answer cut short is asked for
+ * again, `tries` times in all.
+ */
+export async function sparql(query: string, tries = 3): Promise<Record<string, string>[]> {
+  for (let attempt = 1; ; attempt++) {
+    const response = await request(SPARQL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ query, format: "json" }),
+    });
+    // A query that runs out of time is answered 200 with the rows it had, cut off mid-JSON.
+    const body = (await response.json().catch(() => null)) as {
+      results: { bindings: Record<string, { value: string }>[] };
+    } | null;
+    if (body) {
+      return body.results.bindings.map((row) =>
+        Object.fromEntries(Object.entries(row).map(([name, cell]) => [name, cell.value])),
+      );
+    }
+    if (attempt >= tries) throw new Error("Wikidata cut its answer short");
+    apiStats.retries++;
+    await new Promise((r) => setTimeout(r, CUT_SHORT_WAIT_MS));
+  }
 }
 
 /** Run a SPARQL query that selects ?item and return the QIDs in result order. */

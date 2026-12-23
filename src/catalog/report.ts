@@ -1,7 +1,7 @@
 /**
  * The email about the catalog, every other day: how many titles the updates since the last
- * email wrote, the five best known of them with what changed about each, and whether the site
- * answers.
+ * email wrote, the five best known of them with what changed about each, which runs failed and
+ * why, and whether the site answers.
  *
  * Each update keeps a small summary of what it wrote in its run record (`summarize`); the
  * `report` stage adds up the runs since the last report and mails the result through Resend
@@ -132,19 +132,48 @@ export async function summarize(ids: string[], before: Map<string, Work>): Promi
   return { added, changed: written.length - added, byKind, top };
 }
 
+type Run = Pick<typeof importRuns.$inferSelect, "stage" | "startedAt" | "ok" | "counts" | "error">;
+
+export interface Failure {
+  stage: string;
+  at: Date;
+  reason: string;
+  /** When a later run did this one's work too; null while none has. */
+  caughtUp: Date | null;
+}
+
+/**
+ * A good update starts where the last good one ended, so it covers any that failed in between;
+ * one run with --limit covers only a part, and records no `until`. A reconcile always checks
+ * everything.
+ */
+const catchesUp = (run: Run, failed: Run) =>
+  run.ok &&
+  run.stage === failed.stage &&
+  run.startedAt > failed.startedAt &&
+  (run.stage !== "update" || typeof run.counts.until === "string");
+
 /** The update and reconcile runs of a stretch of time, added up. */
 export function addUp(
-  runs: { stage: string; ok: boolean; counts: Record<string, unknown> }[],
-): Changes & { updates: number; failed: number; removed: number; total: number | null } {
+  runs: Run[],
+): Changes & { updates: number; failures: Failure[]; removed: number; total: number | null } {
   const number = (value: unknown) => (typeof value === "number" ? value : 0);
-  const sum = { added: 0, changed: 0, removed: 0, updates: 0, failed: 0 };
+  const sum = { added: 0, changed: 0, removed: 0, updates: 0 };
+  const failures: Failure[] = [];
   const byKind: Record<string, number> = {};
   const titles = new Map<string, TopTitle>();
   let total: number | null = null;
   // Oldest first, so the newest run has the last word on a title and on the total.
   for (const run of runs) {
     if (run.stage === "update") sum.updates += 1;
-    if (!run.ok) sum.failed += 1;
+    if (!run.ok) {
+      failures.push({
+        stage: run.stage,
+        at: run.startedAt,
+        reason: run.error ?? "no reason recorded",
+        caughtUp: runs.find((later) => catchesUp(later, run))?.startedAt ?? null,
+      });
+    }
     sum.added += number(run.counts.added);
     sum.changed += number(run.counts.changed);
     sum.removed += number(run.counts.removed);
@@ -161,7 +190,7 @@ export function addUp(
     }
   }
   const top = [...titles.values()].sort((a, b) => b.score - a.score).slice(0, TOP);
-  return { ...sum, byKind, top, total };
+  return { ...sum, failures, byKind, top, total };
 }
 
 export interface Report extends ReturnType<typeof addUp> {
@@ -175,6 +204,20 @@ export interface Report extends ReturnType<typeof addUp> {
 const count = (n: number) => n.toLocaleString("en-US");
 const minute = (date: Date) => `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 
+const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const clock = (date: Date) => date.toISOString().slice(11, 16);
+
+/** "Update failed Dec 22 17:15 UTC: Wikidata cut its answer short. Caught up at 21:34." */
+function failureLine({ stage, at, reason, caughtUp }: Failure): string {
+  const name = stage.charAt(0).toUpperCase() + stage.slice(1);
+  const why = reason.split("\n")[0].slice(0, 200).replace(/\.$/, "");
+  const sameDay = caughtUp && DAY.format(caughtUp) === DAY.format(at);
+  const end = caughtUp
+    ? `Caught up ${sameDay ? "at" : DAY.format(caughtUp)} ${clock(caughtUp)}.`
+    : "Not caught up yet.";
+  return `${name} failed ${DAY.format(at)} ${clock(at)} UTC: ${why}. ${end}`;
+}
+
 export function renderReport(report: Report): { subject: string; text: string } {
   const updated = report.added + report.changed;
   const kinds = Object.entries(report.byKind)
@@ -187,15 +230,18 @@ export function renderReport(report: Report): { subject: string; text: string } 
     }`,
     `   ${report.publicUrl}/title/${title.wikidataId}`,
   ]);
+  const open = report.failures.some((failure) => !failure.caughtUp);
+  const failed = `${count(report.failures.length)} ${open ? "FAILED" : "failed"}`;
   const runs =
     report.updates === 0
       ? `NO catalog update has run since ${minute(report.since)}.`
       : `${count(report.updates)} catalog ${report.updates === 1 ? "update" : "updates"} since ${minute(report.since)}, ${
-          report.failed > 0 ? `${count(report.failed)} FAILED` : "all fine"
+          report.failures.length > 0 ? failed : "all fine"
         }.`;
   const site = report.siteVersion ? `Site up, version ${report.siteVersion}` : "Site NOT answering";
   const lines = [
     runs,
+    ...report.failures.map(failureLine),
     "",
     `${count(updated)} titles updated: ${count(report.added)} new, ${count(report.changed)} changed. ${count(report.removed)} removed.`,
     ...(kinds ? [kinds] : []),
@@ -204,7 +250,7 @@ export function renderReport(report: Report): { subject: string; text: string } 
     "",
     `${site}. Database ${(report.databaseBytes / 1024 ** 3).toFixed(1)} GB.`,
   ];
-  const trouble = report.failed > 0 || report.updates === 0 || !report.siteVersion;
+  const trouble = open || report.updates === 0 || !report.siteVersion;
   return {
     subject: `donguri: ${count(updated)} titles updated${trouble ? ", needs a look" : ""}`,
     text: lines.join("\n"),
@@ -272,7 +318,13 @@ export async function reportStage(
     .limit(1);
   const since = last?.startedAt ?? new Date(Date.now() - FIRST_REPORT_DAYS * 86_400_000);
   const runs = await db
-    .select({ stage: importRuns.stage, ok: importRuns.ok, counts: importRuns.counts })
+    .select({
+      stage: importRuns.stage,
+      startedAt: importRuns.startedAt,
+      ok: importRuns.ok,
+      counts: importRuns.counts,
+      error: importRuns.error,
+    })
     .from(importRuns)
     .where(and(inArray(importRuns.stage, ["update", "reconcile"]), gt(importRuns.startedAt, since)))
     .orderBy(importRuns.startedAt);
