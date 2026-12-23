@@ -40,6 +40,9 @@ const QUERIES = [
   "zzxqj", "qwertyuiop asdf",
 ];
 
+/** As many as the box under the search field asks for, and as many as a page of results. */
+const CASES = [5, 50].flatMap((limit) => QUERIES.map((query) => ({ query, limit })));
+
 const RUNS = 15;
 const FULL_SIZE_TERMS = 100_000;
 const env = (name: string, fallback: number) => Number.parseFloat(process.env[name] ?? "") || fallback;
@@ -94,23 +97,24 @@ out(
 );
 
 // Warm the connection and the cache so the first query isn't measuring startup.
-for (const query of QUERIES) await searchWorkIds(db, query);
+for (const { query, limit } of CASES) await searchWorkIds(db, query, { limit });
 
 const all: number[] = [];
 const rows: {
   query: string;
+  limit: number;
   hits: number;
   p50: number;
   p95: number;
   buffers: number;
   fullScan: boolean;
 }[] = [];
-for (const query of QUERIES) {
+for (const { query, limit } of CASES) {
   const times: number[] = [];
   let hits = 0;
   for (let i = 0; i < RUNS; i++) {
     const started = performance.now();
-    hits = (await searchWorkIds(db, query)).length;
+    hits = (await searchWorkIds(db, query, { limit })).length;
     times.push(performance.now() - started);
   }
   times.sort((a, b) => a - b);
@@ -118,7 +122,7 @@ for (const query of QUERIES) {
 
   // Once more, collecting the statements it runs, to look at their plans.
   const statements: { step: string; statement: SQL }[] = [];
-  await searchWorkIds(db, query, {}, (step, statement) => statements.push({ step, statement }));
+  await searchWorkIds(db, query, { limit }, (step, statement) => statements.push({ step, statement }));
   let buffers = 0;
   let fullScan = false;
   for (const { step, statement } of statements) {
@@ -129,6 +133,7 @@ for (const query of QUERIES) {
   }
   rows.push({
     query,
+    limit,
     hits,
     p50: percentile(times, 0.5),
     p95: percentile(times, 0.95),
@@ -138,11 +143,11 @@ for (const query of QUERIES) {
 }
 
 out(
-  `${"query".padEnd(24)} ${"hits".padStart(4)} ${"p50 ms".padStart(8)} ${"p95 ms".padStart(8)} ${"pages".padStart(7)}`,
+  `${"query".padEnd(24)} ${"of".padStart(3)} ${"hits".padStart(4)} ${"p50 ms".padStart(8)} ${"p95 ms".padStart(8)} ${"pages".padStart(7)}`,
 );
 for (const row of rows) {
   out(
-    `${row.query.padEnd(24)} ${String(row.hits).padStart(4)} ${row.p50.toFixed(1).padStart(8)} ${row.p95.toFixed(1).padStart(8)} ${String(row.buffers).padStart(7)}${row.fullScan ? "  full scan" : ""}`,
+    `${row.query.padEnd(24)} ${String(row.limit).padStart(3)} ${String(row.hits).padStart(4)} ${row.p50.toFixed(1).padStart(8)} ${row.p95.toFixed(1).padStart(8)} ${String(row.buffers).padStart(7)}${row.fullScan ? "  full scan" : ""}`,
   );
 }
 all.sort((a, b) => a - b);
@@ -158,12 +163,12 @@ if (terms < minTerms) {
 if (p95 > budgetMs) failures.push(`p95 of all runs is ${p95.toFixed(1)} ms (budget ${budgetMs} ms)`);
 for (const row of rows) {
   if (row.p50 > budgetMs) {
-    failures.push(`"${row.query}" takes ${row.p50.toFixed(1)} ms every time (budget ${budgetMs} ms)`);
+    failures.push(`"${row.query}" (${row.limit}) takes ${row.p50.toFixed(1)} ms every time (budget ${budgetMs} ms)`);
   }
   if (fullSize && row.buffers > maxBuffers) {
-    failures.push(`"${row.query}" reads ${row.buffers} pages (budget ${maxBuffers})`);
+    failures.push(`"${row.query}" (${row.limit}) reads ${row.buffers} pages (budget ${maxBuffers})`);
   }
-  if (fullSize && row.fullScan) failures.push(`"${row.query}" scans the whole search table`);
+  if (fullSize && row.fullScan) failures.push(`"${row.query}" (${row.limit}) scans the whole search table`);
 }
 if (!fullSize) out("(catalog under 100,000 terms: page and scan checks skipped)");
 

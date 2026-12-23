@@ -77,7 +77,7 @@
   }
 }
 
-/* A drawn poster arriving over the flat color the server sent (CoverThumb). */
+/* A drawn poster arriving over the flat color the server sent (CoverThumb); at once on a touch screen. */
 @keyframes dg-poster-in {
   from {
     opacity: 0;
@@ -86,7 +86,7 @@
 .dg-poster-in {
   animation: dg-poster-in 220ms ease-out;
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
   .dg-poster-in {
     animation: none;
   }

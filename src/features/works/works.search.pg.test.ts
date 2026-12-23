@@ -122,6 +122,19 @@ describe("title search", () => {
     expect(orphans).toBe(0);
   });
 
+  it("skips the trigram scan once it has as many titles as were asked for", async () => {
+    // The box under the search field asks for five. Waiting for eight, it ran the scan for every
+    // letter typed after "the", seconds of work, and threw all of it away.
+    const db = getDb();
+    const ids = ["Q990000101", "Q990000102", "Q990000103", "Q990000104", "Q990000105"];
+    await loadWorks(ids.map((id, n) => madeUp(id, `Zorvath Keep ${n + 1}`, { relations: [] })));
+    const steps: string[] = [];
+    const found = await searchWorkIds(db, "zorvath ke", { limit: 5 }, (step) => steps.push(step));
+    await db.delete(works).where(inArray(works.wikidataId, ids));
+    expect(found).toHaveLength(5);
+    expect(steps).toEqual(["prefix", "word"]);
+  });
+
   it("cuts search into pages that follow one another, and says when one is the last", async () => {
     // "the" is in two of this test's own titles, so the test holds on an empty database too:
     // one to a page.
