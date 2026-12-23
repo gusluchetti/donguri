@@ -26,6 +26,7 @@ import { useTitleLog } from "./-log";
 import { NoteSection } from "./-note";
 import { Times } from "./-times";
 import { TrackingPanel } from "./-tracking";
+import { Tracks } from "./-tracks";
 
 const rootRoute = getRouteApi("__root__");
 
@@ -423,6 +424,7 @@ function WorkPage({
               {hasSeasons && (
                 <Seasons
                   seasons={data.seasons}
+                  tvmazeId={data.tvmazeId}
                   watched={auth ? log.watched : undefined}
                   onWatchedChange={auth ? log.setWatched : undefined}
                 />
@@ -446,6 +448,7 @@ function WorkPage({
                   kind={data.kind}
                 />
               )}
+              {data.kind === "album" && <Tracks wikidataId={data.wikidataId} />}
             </div>
             <div>
               {auth && log.status && entryQuery.data && (

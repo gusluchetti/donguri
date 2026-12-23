@@ -23,7 +23,8 @@ image CI publishes rather than building on the VM, and see the sizing variables 
 
 ## First deploy
 
-1. Create the VM and point DNS at it: `A` (and `AAAA`) records for the domain and `www`.
+1. Create the VM and point DNS at it: `A` (and `AAAA`) records for the domain, `www` and
+   `img` (posters and covers).
    Caddy can only obtain certificates once DNS resolves to the VM. Set up the machine's Caddy
    (above) if it is a new machine.
 2. On the VM, as root:

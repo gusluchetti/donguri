@@ -77,7 +77,7 @@ Use one for the kind word beside a title, and as the base hue of that kind's pos
 
 ## Posters
 
-Every title wears a generated poster until the catalog has images. It is drawn from the title, its kind, its year and its first two genres, and nothing else.
+Every title wears a generated poster, unless Wikimedia Commons has its real poster or cover under an open license: that one covers the drawing, and About names its author and license. The generated one is drawn from the title, its kind, its year and its first two genres, and nothing else.
 
 - **The title**, in capitals, centred on the sheet, in a face picked by its first genre. Whole words on balanced rows: a break after a colon, comma or dash is preferred, a row does not end on a small joining word ("of", "the", "and") if it can help it, and a word stands alone on a row only when the other ways would set the letters too small to read. So "MAD MAX: / FURY ROAD", not one word a row.
 - **The face says the genre.** The first genre picks one of seven moods and the mood picks the face, always at its heaviest weight:

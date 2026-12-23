@@ -143,9 +143,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         media:
           "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)",
       },
-      { rel: "preconnect", href: "https://image.tmdb.org", crossOrigin: "anonymous" },
-      { rel: "preconnect", href: "https://s4.anilist.co", crossOrigin: "anonymous" },
-      { rel: "preconnect", href: "https://images.igdb.com", crossOrigin: "anonymous" },
     ],
   }),
   beforeLoad: async ({ context }) => {

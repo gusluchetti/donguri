@@ -64,6 +64,29 @@ const CAST_SHOWN = 8;
 
 const names = (items: { name: string }[]) => items.map((item) => item.name).join(", ");
 
+/** Who made the picture and its license, each with the link an open license asks for. */
+function PictureCredit({ file, author, license, licenseUrl }: NonNullable<FullWork["picture"]>) {
+  const page = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file.replaceAll(" ", "_"))}`;
+  return (
+    <div>
+      <dt>{m.picture()}</dt>
+      <dd>
+        <a href={page} target="_blank" rel="noopener noreferrer">
+          {author ?? "Wikimedia Commons"}
+        </a>
+        {", "}
+        {licenseUrl ? (
+          <a href={licenseUrl} target="_blank" rel="noopener noreferrer">
+            {license}
+          </a>
+        ) : (
+          license
+        )}
+      </dd>
+    </div>
+  );
+}
+
 /**
  * The facts about one title, a row each: who made it, where it ran, its platforms and tags.
  * The long lists open in place, unless `more` says where the rest is to be read.
@@ -105,6 +128,7 @@ export function Facts({ work, more }: { work: FullWork; more?: ReactNode }) {
             <dd>{names(work.tags)}</dd>
           </div>
         )}
+        {work.picture && <PictureCredit {...work.picture} />}
       </dl>
       {more ??
         (hasDetails && (

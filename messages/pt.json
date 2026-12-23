@@ -800,5 +800,7 @@
   "services_an_import_asks": "Serviços que uma importação consulta",
   "open_library_gets_the_isbns": "A Open Library recebe os ISBNs de uma lista de livros, e a Steam o perfil que você digita, só quando você pede. A Steam responde com os jogos, quanto cada um foi jogado e os dias das conquistas. Nenhuma sabe quem você é aqui.",
   "start_2": "Início",
-  "end": "Fim"
+  "end": "Fim",
+  "tracks": "Faixas",
+  "picture": "Imagem"
 }

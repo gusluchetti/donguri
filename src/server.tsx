@@ -1,5 +1,8 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { JoseKey } from "@atproto/jwk-jose";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
+import { picturesDir } from "~/catalog/files";
 import { catalogStatus } from "~/catalog/runs";
 import { getDb } from "~/db";
 import { creemWebhook } from "~/features/plus/plus.access";
@@ -80,6 +83,19 @@ const respond = async (request: Request) => {
     if (!card) return new Response("Not found", { status: 404 });
     return new Response(sharePicture(card), {
       headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=600" },
+    });
+  }
+
+  // Posters and covers, on a machine with no address of their own for them (IMAGES_URL).
+  const poster = url.pathname.match(/^\/img\/([0-9a-f]{16}-[sl]\.(jpg|png))$/);
+  if (poster) {
+    const bytes = await readFile(join(picturesDir, poster[1])).catch(() => null);
+    if (!bytes) return new Response("Not found", { status: 404 });
+    return new Response(new Uint8Array(bytes), {
+      headers: {
+        "Content-Type": poster[2] === "png" ? "image/png" : "image/jpeg",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
     });
   }
 
