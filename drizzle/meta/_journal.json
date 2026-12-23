@@ -400,6 +400,13 @@
       "when": 1797983651460,
       "tag": "0056_words",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797984457523,
+      "tag": "0057_drop_old_words",
+      "breakpoints": true
     }
   ]
 }
