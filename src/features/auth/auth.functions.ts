@@ -20,30 +20,10 @@ import {
   mergeUsers,
   otherAccount,
   readMergeTicket,
-  type SessionData,
 } from "~/features/auth/auth.store";
-import { type Can, canWith } from "~/features/plus/features";
-import { hasPlus } from "~/features/plus/plus.access";
 import { cleanEnv } from "~/lib/env";
 import { log } from "~/lib/logger";
 import { m } from "~/paraglide/messages";
-
-/** The signed-in person, as the pages know them. */
-export type AuthState = SessionData & {
-  /** They have the paid extras (features/plus). Where nothing is for sale, nobody does. */
-  plus: boolean;
-  /** Each feature, and whether they have it: for drawing locks. The server asks again. */
-  can: Can;
-};
-
-export const getAuthState = createServerFn({ method: "GET" }).handler(
-  async (): Promise<AuthState | null> => {
-    const session = await getSessionData();
-    if (!session) return null;
-    const plus = await hasPlus(session.userId);
-    return { ...session, plus, can: canWith(plus) };
-  },
-);
 
 /** Mark the sign-in about to start as "add this to my account". */
 async function beginConnect(): Promise<void> {

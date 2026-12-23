@@ -1,5 +1,6 @@
+import type { Can } from "~/features/plus/features";
 import { PACKS, type SoundPack } from "~/lib/sound-packs";
-import { THEMES, type Theme } from "./themes";
+import { THEMES, type Theme } from "~/lib/themes";
 
 /**
  * How a person likes each list shown: as a table, as posters or by name alone, and with or without the picked
@@ -55,6 +56,13 @@ export function parseDisplay(raw: string | null | undefined): Display {
 export function serializeDisplay(display: Display): string {
   return NAMES.map((name) => `${name}-${display[name]}`).join(".");
 }
+
+/** Someone's display choices, with the looks they cannot use put back to the usual ones. */
+export const allowedLooks = (display: Display, can: Can): Display => ({
+  ...display,
+  theme: can[`theme:${display.theme}`] ? display.theme : DEFAULT_DISPLAY.theme,
+  sounds: can[`sounds:${display.sounds}`] ? display.sounds : DEFAULT_DISPLAY.sounds,
+});
 
 /** The cookie's value out of `document.cookie`. */
 export function displayCookieIn(cookies: string): string | undefined {

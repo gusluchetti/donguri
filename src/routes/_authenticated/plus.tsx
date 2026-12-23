@@ -5,7 +5,7 @@ import * as z from "zod/mini";
 import { Button } from "~/components/Button";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
-import { authOptions } from "~/features/auth/auth.queries";
+import { authOptions } from "~/features/account/account.queries";
 import { money, PLAN_WORDS, type Plan } from "~/features/plus/plus";
 import { buyPlus, getMyPlus, managePlus } from "~/features/plus/plus.functions";
 import { pageTitle } from "~/lib/og";

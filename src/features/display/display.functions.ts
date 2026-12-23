@@ -2,9 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { getCookie, setCookie } from "@tanstack/react-start/server";
 import * as z from "zod/mini";
 import { getSessionData } from "~/features/auth/auth.session";
-import { allowedLooks, canWith } from "~/features/plus/features";
+import { canWith } from "~/features/plus/features";
 import { canOf } from "~/features/plus/plus.access";
 import {
+  allowedLooks,
   DISPLAY_COOKIE,
   DISPLAY_MAX_AGE,
   type Display,
