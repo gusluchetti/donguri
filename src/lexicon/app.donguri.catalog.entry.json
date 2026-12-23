@@ -24,10 +24,10 @@
           },
           "marks": {
             "type": "array",
-            "description": "What the person did in the title, whatever its status is now. For a game: story (reached the ending) and 100% (did all of it). Records written before 2026-12-23 hold tags in its place, with finished and mastered.",
+            "description": "What the person did in the title, whatever its status is now. For a game: story (reached the ending) and 100% (did all of it). For a movie: theater and dub. For a series: dub. For a book: audiobook. For an album: concert (heard live) and vinyl. Records written before 2026-12-23 hold tags in its place, with finished and mastered.",
             "items": {
               "type": "string",
-              "knownValues": ["story", "100%"],
+              "knownValues": ["story", "100%", "theater", "dub", "audiobook", "concert", "vinyl"],
               "maxLength": 32
             },
             "maxLength": 8
@@ -63,8 +63,8 @@
           },
           "kind": {
             "type": "string",
-            "description": "How the title is tracked: an anime is a tv or a movie here. Records written before 2026-12-23 hold mediaType in its place, with tv_series for tv.",
-            "knownValues": ["movie", "tv", "game", "book", "manga", "comic", "album", "podcast"],
+            "description": "How the title is tracked: an anime is a tv or a movie here, and a manga is a comic. Records written before 2026-12-24 may hold manga, and those before 2026-12-23 hold mediaType in its place, with tv_series for tv.",
+            "knownValues": ["movie", "tv", "game", "book", "comic", "album", "podcast"],
             "maxLength": 32
           },
           "type": {

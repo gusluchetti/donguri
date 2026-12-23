@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
-import { entries, seasons, users, works } from "~/db/schema";
+import { ENTRY_MARKS, entries, seasons, users, works } from "~/db/schema";
 import { signInWithIdentity } from "~/features/auth/auth.store";
 import { timesAfterStatus } from "~/features/entries/entries.tracking";
 import {
@@ -152,6 +152,15 @@ describe("entries", () => {
       marks: ["story"],
     });
     expect(again.marks).toEqual(["story"]);
+  });
+
+  it("stores every mark there is", async () => {
+    const all = await saveEntry(db, userId, {
+      wikidataId: IN_CATALOG,
+      status: "complete",
+      marks: ENTRY_MARKS,
+    });
+    expect(all.marks).toEqual([...ENTRY_MARKS]);
   });
 
   it("loses nothing when a complete game goes to current, to archive and back", async () => {

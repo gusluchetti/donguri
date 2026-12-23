@@ -23,7 +23,7 @@ import {
   countWatchedEpisodes,
   currentEpisodes,
   lastEpisode,
-  MARK_LABELS,
+  shownMarks,
   timesDoneLabel,
 } from "~/features/entries/entries.tracking";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
@@ -92,8 +92,7 @@ function progressOf(item: CatalogEntry) {
 
 /** What marks a title beyond its rating: "100%", "3 times", "812 h". */
 function marksOf(item: CatalogEntry): string {
-  const mark = item.marks.at(-1);
-  return [mark && MARK_LABELS[mark], timesDoneLabel(item.times), playedFor(item.minutesPlayed)]
+  return [...shownMarks(item.marks), timesDoneLabel(item.times), playedFor(item.minutesPlayed)]
     .filter(Boolean)
     .join(" · ");
 }

@@ -137,7 +137,7 @@ const asStatus = (value: string | null) => STATUS_ORDER.find((s) => s === value)
 const marksOf = (entry: EntryView | null | undefined): EntryMark[] => entry?.marks ?? [];
 
 /**
- * The marks a complete title can carry: for a game, its story, or all of it.
+ * The marks a complete title can carry: for a game, its story, or all of it; for a book, audiobook.
  * Nothing is drawn for a title that is not complete or a kind that has no marks.
  */
 function MarkButtons({

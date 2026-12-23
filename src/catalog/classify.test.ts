@@ -722,7 +722,7 @@ describe("what the second enrichment reads", () => {
     it("takes a manga series as a manga with its volumes and the years it ran", () => {
       const kuroko = accepted("Q482715");
       expect(kuroko).toMatchObject({
-        kind: "manga",
+        kind: "comic",
         format: null,
         volumeCount: 30,
         type: "manga",
@@ -739,10 +739,12 @@ describe("what the second enrichment reads", () => {
     });
 
     it("a manhwa is a manga, even when it is a webcomic too; a graphic novel is a comic", () => {
-      expect(accepted("Q106588507")).toMatchObject({ kind: "manga", format: "manhwa" });
-      // A one-shot.
-      expect(accepted("Q107801214")).toMatchObject({ kind: "manga", title: "Look Back" });
-      expect(accepted("Q59696")).toMatchObject({ kind: "comic", format: "graphic_novel" });
+      expect(accepted("Q106588507")).toMatchObject({ type: "manga", format: "manhwa" });
+      expect(accepted("Q107801214")).toMatchObject({ type: "manga", format: "one_shot" });
+      // Maus is typed a limited series as well.
+      expect(accepted("Q59696")).toMatchObject({ type: "comic", format: "graphic_novel" });
+      const limited = accepted("Q340181", (e) => set(e, P.INSTANCE_OF, [item("Q3297186")]));
+      expect(limited).toMatchObject({ kind: "comic", type: "comic", format: "limited_series" });
     });
 
     it("takes an album with who made it, and an EP as its own format", () => {
@@ -753,6 +755,22 @@ describe("what the second enrichment reads", () => {
       expect(inRainbows.genres).toEqual(["rock"]);
       const ep = accepted("Q223295", (e) => set(e, P.INSTANCE_OF, [item("Q169930")]));
       expect(ep.format).toBe("ep");
+    });
+
+    it("reads that an album is live or a compilation from its form", () => {
+      const formed = (...forms: string[]) =>
+        accepted("Q223295", (e) =>
+          set(
+            e,
+            P.FORM_OF_CREATIVE_WORK,
+            forms.map((id) => item(id)),
+          ),
+        );
+      expect(formed("Q209939").format).toBe("live");
+      expect(formed("Q208569", "Q222910").format).toBe("compilation");
+      expect(formed("Q222910", "Q4176708").format).toBe("soundtrack");
+      const film = accepted("Q25188", (e) => set(e, P.FORM_OF_CREATIVE_WORK, [item("Q209939")]));
+      expect(film.format).toBeNull();
     });
 
     it("leaves out singles", () => {

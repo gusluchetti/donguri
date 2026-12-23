@@ -246,6 +246,7 @@ const hasOldTimes = (record: EntryRecord): boolean =>
 export const isOldShape = (record: EntryRecord): boolean =>
   hasOldTimes(record) ||
   record.status in OLD_STATUS ||
+  record.kind === "manga" || // a kind of its own until 2026-12-24
   OLD_WORD_FIELDS.some((field) => field in record);
 
 /** When a record last changed, according to itself. */

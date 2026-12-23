@@ -79,7 +79,15 @@ const STATUS_WORDS: Record<EntryStatus, string> = {
   complete: "Complete",
   archive: "Archive",
 };
-const MARK_WORDS: Record<EntryMark, string> = { story: "Story", "100%": "100%" };
+const MARK_WORDS: Record<EntryMark, string> = {
+  story: "Story",
+  "100%": "100%",
+  theater: "Theater",
+  dub: "Dub",
+  audiobook: "Audiobook",
+  concert: "Seen live",
+  vinyl: "Vinyl",
+};
 
 const COLUMNS: [string, (row: ExportRow) => string | number | null][] = [
   ["Wikidata ID", ({ entry }) => entry.wikidataId],

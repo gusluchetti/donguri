@@ -105,7 +105,7 @@ describe("a MyAnimeList file", () => {
     );
     expect(rows[0]).toMatchObject({
       ids: [{ source: "mal_manga", value: "25" }],
-      kinds: ["manga", "book"],
+      kinds: ["comic", "book"],
       status: "current",
       watched: 4,
       length: 27,

@@ -104,7 +104,7 @@ export async function allEntries(
 }
 
 /** The kinds that go on after they start, and so can have news. */
-const FOLLOWED: WorkKind[] = ["tv", "manga", "comic"];
+const FOLLOWED: WorkKind[] = ["tv", "comic"];
 
 /** What the catalog knows now of each of these titles, for the kinds that can have news. */
 export async function knownNow(db: Db, wikidataIds: string[]): Promise<Map<string, Known>> {

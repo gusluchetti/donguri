@@ -87,8 +87,17 @@ const FORMAT_LABEL: Record<string, string> = {
   get tv_film() {
     return m.tv_film();
   },
+  get film() {
+    return m.film();
+  },
   get miniseries() {
     return m.miniseries();
+  },
+  get web() {
+    return m.web_series();
+  },
+  get program() {
+    return m.tv_program();
   },
   ova: "OVA",
   ona: "ONA",
@@ -116,6 +125,11 @@ const FORMAT_LABEL: Record<string, string> = {
   get webcomic() {
     return m.webcomic();
   },
+  get limited_series() {
+    return m.limited_series();
+  },
+  one_shot: "One-shot",
+  yonkoma: "Yonkoma",
   ep: "EP",
   get live() {
     return m.live_album();
@@ -125,6 +139,9 @@ const FORMAT_LABEL: Record<string, string> = {
   },
   get mixtape() {
     return m.mixtape();
+  },
+  get remix() {
+    return m.remix_album();
   },
 };
 export const formatLabel = (format: string | null | undefined): string | undefined =>

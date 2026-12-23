@@ -145,7 +145,13 @@ export const isWork = (item: Classified): item is ClassifiedWork =>
   !isSeason(item) && !isCollection(item);
 
 const typeOf = (rule: KindRule, anime: boolean, ids: { source: string }[]): WorkType =>
-  anime || ids.some((id) => rule.animeSources.includes(id.source)) ? "anime" : rule.kind;
+  anime || ids.some((id) => rule.animeSources.includes(id.source))
+    ? "anime"
+    : (rule.type ?? rule.kind);
+
+/** An anime movie is a film, since its type says anime of a series and a movie alike. */
+const formatOf = (rule: KindRule, type: WorkType, format: string | null): string | null =>
+  format ?? (type === "anime" && rule.kind === "movie" ? "film" : null);
 
 export function classify(entity: WikidataEntity, refs: Refs): Classification {
   const reject = (rule: string, detail?: string): Classification => ({
@@ -195,14 +201,15 @@ export function classify(entity: WikidataEntity, refs: Refs): Classification {
       ? earlier(earliestDate(entity, P.PUBLICATION_DATE), earliestDate(entity, P.START_TIME))
       : earliestDate(entity, P.PUBLICATION_DATE);
     const end = runs ? latestDate(entity, P.END_TIME) : null;
+    const type = typeOf(rule, matched.anime, externalIds);
 
     return {
       ok: true,
       item: {
         wikidataId: entity.id,
         kind: rule.kind,
-        type: typeOf(rule, matched.anime, externalIds),
-        format: matched.format,
+        type,
+        format: formatOf(rule, type, matched.format),
         isAdult: [...types, ...entityIds(entity, P.GENRE)].some((id) => ADULT_TYPES.has(id)),
         title,
         originalTitle: original.title,
@@ -434,6 +441,7 @@ function matchKind(entity: WikidataEntity, types: string[], rule: KindRule): Kin
     ...accepted.map((t) => rule.accept[t] ?? alone[t]),
     ...conditional.map((t) => rule.acceptIfNotEpisodic[t]),
     ...byForm,
+    ...forms.flatMap((form) => rule.forms?.[form] ?? []),
   ];
   const ordered = rule.formatOrder?.find((format) => traits.some((t) => t.format === format));
   return {

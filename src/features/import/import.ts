@@ -22,7 +22,7 @@ export interface ImportRow {
   /** Who made it, for a kind whose titles are often alike: an author, an artist. */
   by?: string;
   year: number | null;
-  /** The kinds it can be here. MyAnimeList lists manga and light novels together. */
+  /** The kinds it can be here. MyAnimeList lists manga, comics to us, and light novels together. */
   kinds: WorkKind[];
   /** Its ids, as `work_external_ids` names their sources, the surest first; or an "isbn". */
   ids: { source: string; value: string }[];

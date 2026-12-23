@@ -1,6 +1,6 @@
 /** What tracking a title involves: marks, ratings, times through it, watched episodes. */
 import type { Time, WatchedEpisodes } from "~/db/schema";
-import { ENTRY_MARKS, type EntryMark, type EntryStatus } from "~/db/words";
+import { ENTRY_MARKS, type EntryMark, type EntryStatus, MARKS_OF, type WorkKind } from "~/db/words";
 import { m } from "~/paraglide/messages";
 
 export const MARK_LABELS: Record<EntryMark, string> = {
@@ -8,12 +8,32 @@ export const MARK_LABELS: Record<EntryMark, string> = {
     return m.mark_story();
   },
   "100%": "100%",
+  get theater() {
+    return m.mark_theater();
+  },
+  get dub() {
+    return m.mark_dub();
+  },
+  get audiobook() {
+    return m.mark_audiobook();
+  },
+  get concert() {
+    return m.mark_concert();
+  },
+  get vinyl() {
+    return m.mark_vinyl();
+  },
 };
 
-/** The marks a title of this kind can be given once it is complete. Today only games have any. */
-export function availableMarks(kind?: string | null): readonly EntryMark[] {
-  return kind === "game" ? ENTRY_MARKS : [];
-}
+/** The marks a title of this kind can be given once it is complete. */
+export const availableMarks = (kind?: string | null): readonly EntryMark[] =>
+  MARKS_OF[kind as WorkKind] ?? [];
+
+/** The marks worth a word in a list: 100% says the story was finished too. */
+export const shownMarks = (marks: readonly EntryMark[]): string[] =>
+  marks
+    .filter((mark) => mark !== "story" || !marks.includes("100%"))
+    .map((mark) => MARK_LABELS[mark]);
 
 /**
  * Turn a mark on or off. Doing all of a game includes its story, so 100% brings Story with it

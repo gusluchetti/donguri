@@ -4,21 +4,12 @@
  */
 
 /** How a title is tracked. Pages use it to decide what a log looks like; nobody is shown it. */
-export const WORK_KINDS = [
-  "movie",
-  "tv",
-  "game",
-  "book",
-  "manga",
-  "comic",
-  "album",
-  "podcast",
-] as const;
+export const WORK_KINDS = ["movie", "tv", "game", "book", "comic", "album", "podcast"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
 
 /**
  * What a title is to the people looking for it, in the order lists name them. The kind, except
- * that a series or a movie that is anime is anime, and only that.
+ * that a series or a movie that is anime is anime, a comic that is manga is manga, and only that.
  */
 export const WORK_TYPES = [
   "movie",
@@ -48,6 +39,22 @@ export const STATUS_ORDER = [
   "archive",
 ] as const satisfies readonly EntryStatus[];
 
-/** What an owner did in a title, kept whatever its status is after. For a game: its story, and all of it. */
-export const ENTRY_MARKS = ["story", "100%"] as const;
+/** What an owner did with a title that its status cannot say, kept whatever the status is after. */
+export const ENTRY_MARKS = [
+  "story",
+  "100%",
+  "theater",
+  "dub",
+  "audiobook",
+  "concert",
+  "vinyl",
+] as const;
 export type EntryMark = (typeof ENTRY_MARKS)[number];
+/** The marks each kind has. For a game, its story and all of it; for an album, its songs heard live. */
+export const MARKS_OF: Partial<Record<WorkKind, readonly EntryMark[]>> = {
+  movie: ["theater", "dub"],
+  tv: ["dub"],
+  game: ["story", "100%"],
+  book: ["audiobook"],
+  album: ["concert", "vinyl"],
+};

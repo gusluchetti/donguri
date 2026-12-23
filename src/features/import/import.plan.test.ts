@@ -127,7 +127,7 @@ describe("anything else from its rows", () => {
   });
 
   it("counts manga in volumes, all of them once done", () => {
-    const manga: Known = { kind: "manga", volumeCount: 27, seasons: [] };
+    const manga: Known = { kind: "comic", volumeCount: 27, seasons: [] };
     expect(planEntry([row({ status: "current", watched: 4 })], manga).episodeProgress).toBe(4);
     expect(planEntry([row({ watched: 26 })], manga).episodeProgress).toBe(27);
   });

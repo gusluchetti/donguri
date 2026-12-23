@@ -83,7 +83,7 @@ export const works = pgTable(
     wikidataId: text("wikidata_id").notNull().unique(),
     /** How it is tracked: in episodes, in volumes, in one sitting. Never shown. */
     kind: text("kind", { enum: WORK_KINDS }).notNull(),
-    /** What people see and filter by: the kind, or "anime" for a series or movie that is one. */
+    /** What people see and filter by: the kind, or "anime" or "manga" for what is one. */
     type: text("type", { enum: WORK_TYPES }).notNull(),
     /** Finer than the type: "ova", "ep", "manhwa", "tv_film", … */
     format: text("format"),
@@ -138,7 +138,7 @@ export const works = pgTable(
     partialDate("works_end_date_precision", "end_date", "end_precision"),
     check(
       "works_type_valid",
-      sql`${table.type} = ${table.kind} or (${table.type} = 'anime' and ${table.kind} in ('tv', 'movie'))`,
+      sql`${table.type} = ${table.kind} or (${table.type} = 'anime' and ${table.kind} in ('tv', 'movie')) or (${table.type} = 'manga' and ${table.kind} = 'comic')`,
     ),
   ],
 );
@@ -795,7 +795,10 @@ export const entries = pgTable(
       "entries_status_valid",
       sql`${table.status} IN ('next', 'current', 'complete', 'archive')`,
     ),
-    check("entries_marks_valid", sql`${table.marks} <@ ARRAY['story', '100%']::text[]`),
+    check(
+      "entries_marks_valid",
+      sql`${table.marks} <@ ARRAY[${sql.raw(ENTRY_MARKS.map((mark) => `'${mark}'`).join(", "))}]::text[]`,
+    ),
   ],
 );
 

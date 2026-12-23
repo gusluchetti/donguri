@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { ENTRY_MARKS, MARKS_OF } from "~/db/words";
 import {
   again,
+  availableMarks,
   changeCurrent,
   episodesChanged,
   lastEpisode,
@@ -9,12 +11,36 @@ import {
   markThroughEpisode,
   newestRating,
   nextEpisode,
+  shownMarks,
   timesAfterStatus,
   timesDone,
   timesFromOld,
   timesHistory,
+  toggleMark,
   volumesRead,
 } from "./entries.tracking";
+
+describe("marks", () => {
+  it("belong to a kind, and every one of them to some kind", () => {
+    expect(availableMarks("movie")).toEqual(["theater", "dub"]);
+    expect(availableMarks("comic")).toEqual([]);
+    expect(availableMarks(null)).toEqual([]);
+    expect(new Set(Object.values(MARKS_OF).flat())).toEqual(new Set(ENTRY_MARKS));
+  });
+
+  it("turn on and off apart from each other, but for a game's story and all of it", () => {
+    expect(toggleMark(["theater"], "dub")).toEqual(["theater", "dub"]);
+    expect(toggleMark(["theater", "dub"], "theater")).toEqual(["dub"]);
+    expect(toggleMark([], "100%")).toEqual(["story", "100%"]);
+    expect(toggleMark(["story", "100%"], "story")).toEqual([]);
+  });
+
+  it("are all named in a list, except a story that 100% already tells", () => {
+    expect(shownMarks(["theater", "dub"])).toEqual(["Theater", "Dub"]);
+    expect(shownMarks(["story", "100%"])).toEqual(["100%"]);
+    expect(shownMarks(["story"])).toEqual(["Story"]);
+  });
+});
 
 const seasons = [
   { seasonNumber: 2, episodeCount: 2 },

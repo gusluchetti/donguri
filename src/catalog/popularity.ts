@@ -131,9 +131,15 @@ const shareOf = (share: Record<WorkKind, number>, kind: SQL = sql`kind`): SQL =>
     sql` `,
   )} else 0 end)`;
 
-/** A value on a log scale from 0 to 1 within the kind. */
+/**
+ * The works a work is ranked among: its kind, with manga apart from other comics, or the many
+ * well-known manga would push every comic down.
+ */
+const RANKED_AMONG = sql`case when w.type = 'manga' then w.type else w.kind end`;
+
+/** A value on a log scale from 0 to 1 among those. */
 const scaled = (value: SQL): SQL =>
-  sql`coalesce(ln(1 + ${value}) / nullif(ln(1 + max(${value}) over (partition by w.kind)), 0), 0)`;
+  sql`coalesce(ln(1 + ${value}) / nullif(ln(1 + max(${value}) over (partition by ${RANKED_AMONG})), 0), 0)`;
 
 /** The signals of every work: the sum of SIGNALS as `base`, and each lift on its own scale. */
 function signals(): SQL {
@@ -152,7 +158,7 @@ function signals(): SQL {
       sql`left join ${sql.raw(table)} ${sql.raw(name)} on ${sql.raw(name)}.work_id = w.id`,
   );
   return sql`
-    select w.id, w.kind, coalesce(p.views, 0) as views,
+    select w.id, w.kind, ${RANKED_AMONG} as among, coalesce(p.views, 0) as views,
            (select count(*) from work_external_ids e where e.work_id = w.id) as outside_ids,
            ${sql.join([sql`${base} as base`, ...lifts], sql`, `)}
     from works w
@@ -191,10 +197,10 @@ export async function rescore(): Promise<Counts> {
       from (
         select id as work_id, views,
                percent_rank() over (
-                 partition by kind order by blend, ${ties()} outside_ids, id
+                 partition by among order by blend, ${ties()} outside_ids, id
                ) as placed
         from (
-          select id, kind, views, ${ties()} outside_ids, ${blend()} as blend
+          select id, among, views, ${ties()} outside_ids, ${blend()} as blend
           from (${signals()}) signals
         ) blended
       ) ranked`);

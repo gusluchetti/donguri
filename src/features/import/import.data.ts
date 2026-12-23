@@ -160,10 +160,16 @@ function byName(
   names: Map<string, Found[]>,
   makers: Map<string, Set<string>>,
 ): Match {
-  const isAnime = row.ids.some((id) => id.source === "mal");
+  // MyAnimeList knows no western series and no western comics.
+  const [isAnime, isManga] = ["mal", "mal_manga"].map((source) =>
+    row.ids.some((id) => id.source === source),
+  );
   const named = (title: string) =>
     (names.get(searchKey(title)) ?? []).filter(
-      (hit) => (row.kinds as string[]).includes(hit.kind) && (!isAnime || hit.type === "anime"),
+      (hit) =>
+        (row.kinds as string[]).includes(hit.kind) &&
+        (!isAnime || hit.type === "anime") &&
+        (!isManga || hit.type !== "comic"),
     );
   const away = (hit: Found) =>
     row.year === null || hit.year === null ? 2 : Math.abs(row.year - hit.year);

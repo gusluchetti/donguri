@@ -54,7 +54,7 @@ export function readMyAnimeList(xml: string): ImportRow[] {
         ? field.series_type === "Movie"
           ? ["movie", "tv"]
           : ["tv", "movie"]
-        : ["manga", "book"],
+        : ["comic", "book"],
       ids: [{ source: isAnime ? "mal" : "mal_manga", value: id }],
       status,
       rating,
@@ -349,7 +349,7 @@ function timesRead(
 }
 
 /** People shelve comics and manga there too. */
-const READ_KINDS: ImportRow["kinds"] = ["book", "manga", "comic"];
+const READ_KINDS: ImportRow["kinds"] = ["book", "comic"];
 const isbns = (...values: (string | undefined)[]) =>
   values.flatMap((value) => {
     const isbn = value?.replaceAll(/[^\dX]/gi, "").toUpperCase() ?? "";

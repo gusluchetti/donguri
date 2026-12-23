@@ -20,6 +20,8 @@ const CLASSIC = "Q990000000071";
 const NEW_HIT = "Q990000000072";
 const OBSCURE = "Q990000000073";
 const IDS = [CLASSIC, NEW_HIT, OBSCURE];
+const MANGA = ["Q990000000074", "Q990000000075"];
+const COMIC = "Q990000000076";
 
 const fixture = (wikidataId: string, title: string, sitelinks: number, year?: number) =>
   madeUp(wikidataId, title, {
@@ -29,7 +31,10 @@ const fixture = (wikidataId: string, title: string, sitelinks: number, year?: nu
     ...(year && { releaseDate: `${year}-01-01`, releasePrecision: "year" }),
   });
 
-const cleanup = () => getDb().delete(works).where(inArray(works.wikidataId, IDS));
+const cleanup = () =>
+  getDb()
+    .delete(works)
+    .where(inArray(works.wikidataId, [...IDS, ...MANGA, COMIC]));
 
 async function stored(wikidataId: string) {
   const [row] = await getDb()
@@ -68,6 +73,17 @@ describe("popularity scores", () => {
     expect(hit.views).toBe(40_000_000);
     expect(hit.score).toBeGreaterThan(classic.score as number);
     expect(classic.score).toBeGreaterThan(obscure.score as number);
+  });
+
+  it("ranks manga apart from the other comics", async () => {
+    const comic = (id: string, type: "manga" | "comic", sitelinks: number) =>
+      madeUp(id, `Zzpop ${id}`, { kind: "comic", type, sitelinks });
+    await loadWorks([comic(COMIC, "comic", 90)]);
+    const alone = await stored(COMIC);
+    await loadWorks(MANGA.map((id) => comic(id, "manga", 100)));
+    await rescore();
+    // Both manga are better known than it, and take no place from it.
+    expect((await stored(COMIC)).score).toBe(alone.score);
   });
 
   it("gives search the same numbers, and the lists the same order", async () => {

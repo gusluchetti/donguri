@@ -298,6 +298,8 @@ describe("the moments a record carries", () => {
     expect(isOldShape({ ...record, status: "completed" })).toBe(true);
     expect(isOldShape({ ...record, status: "in_progress" })).toBe(true);
     expect(isOldShape({ ...record, watchedAt: "2020-01-01" })).toBe(true);
+    expect(isOldShape({ ...record, kind: "manga", type: "manga" })).toBe(true);
+    expect(isOldShape({ ...record, kind: "comic", type: "manga" })).toBe(false);
     // Not ours to rename: a status this app has never written.
     expect(isOldShape({ ...record, status: "someday" })).toBe(false);
   });

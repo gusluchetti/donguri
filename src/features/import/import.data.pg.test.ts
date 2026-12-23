@@ -216,6 +216,38 @@ describe("finding books and albums", () => {
   });
   afterAll(clearBooks);
 
+  it("takes MyAnimeList's manga for the manga, not a western comic of the same name", async () => {
+    const pair = ["Q990000000113", "Q990000000114"];
+    const clear = () => db.delete(works).where(inArray(works.wikidataId, pair));
+    await clear();
+    const made = await db
+      .insert(works)
+      .values(
+        (["comic", "manga"] as const).map((type, i) => ({
+          wikidataId: pair[i],
+          kind: "comic" as const,
+          type,
+          title: "Zzyx Panels",
+        })),
+      )
+      .returning({ id: works.id, type: works.type });
+    await db.insert(workSearch).values(
+      made.map(({ id, type }) => ({
+        workId: id,
+        term: "zzyx panels",
+        type,
+      })),
+    );
+    const mal = [{ source: "mal_manga", value: "990000001" }];
+    const [match] = await matchRows(
+      db,
+      [row({ title: "Zzyx Panels", kinds: ["comic", "book"], ids: mal })],
+      none,
+    );
+    expect(match.candidates.map(({ id }) => id)).toEqual([pair[1]]);
+    await clear();
+  });
+
   it("goes from an edition's ISBN to the book", async () => {
     const asked: string[] = [];
     const find = async (isbns: readonly string[]) => {
