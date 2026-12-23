@@ -29,7 +29,7 @@ import type { TrackingPanelProps } from "./-tracking";
  * asks for the entry itself and is drawn when it arrives.
  */
 export function useTitleLog(work: FullWork, known?: EntryView | null) {
-  // As it stood when the title was opened: what arrives later is the band's to read.
+  // As it stood when the title was opened: a newer one that arrives later is the band's to take.
   const [entry] = useState(known);
   const [isFavorite, setIsFavorite] = useState(entry?.isFavorite ?? false);
   const [times, setTimes] = useState<Time[]>(entry?.times ?? []);
@@ -102,6 +102,7 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
     wikidataId: work.wikidataId,
     kind: work.kind,
     initialEntry: entry,
+    latestEntry: known,
     statusState: { value: status, set: setStatus, change: changeStatus },
     favoriteState: { value: isFavorite, set: setIsFavorite },
     ratingState: { value: rating, set: setRating },

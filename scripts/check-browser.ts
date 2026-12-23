@@ -170,6 +170,33 @@ try {
     `marking it a favorite keeps it complete (saved: ${kept?.status}, favorite ${kept?.isFavorite})`,
   );
 
+  // 4. Leaving a title before its save is answered, then going back to it, shows what was saved.
+  // The page is drawn from the copy it had before, and the entry that arrives after it was once
+  // ignored: the log stayed empty, and a status picked in it wrote over the one saved.
+  const HELD_MS = 400;
+  await page.route("**/_serverFn/**", async (route) => {
+    try {
+      const response = await route.fetch();
+      await Bun.sleep(HELD_MS);
+      await route.fulfill({ response });
+    } catch {
+      // The page left before the answer.
+    }
+  });
+  const fourth = movies[3].wikidataId;
+  await open(fourth);
+  await choose("Complete");
+  await until(
+    () => saved(fourth),
+    (row) => row?.status === "complete",
+  );
+  await shuffle();
+  await page.goBack();
+  await page.locator(`[data-title-poster="${fourth}"]`).waitFor();
+  const late = await until(shown, (status) => status === "Complete", 6000);
+  check(late === "Complete", `left before its save was answered, a title still shows it (${late ?? "no status"})`);
+  await page.unroute("**/_serverFn/**");
+
   // 5. Going from one title to another, the page changes in one go. The preview beside the
   // search results once drew the picked row's poster and title at once and its log and facts a
   // moment later, and the title page drew a spinner where the log was to be, which then pushed

@@ -48,6 +48,8 @@ export type TrackingPanelProps = {
   wikidataId: string;
   kind?: string;
   initialEntry?: EntryView | null;
+  /** The same entry as it is now: newer than the first once a save made before is answered. */
+  latestEntry?: EntryView | null;
   /** `set` puts a saved value back; `change` is the person's choice, which the times follow. */
   statusState: StatePair<string | null> & { change: (v: string) => void };
   favoriteState: StatePair<boolean>;
@@ -292,6 +294,7 @@ export function TrackingPanel({
   wikidataId,
   kind,
   initialEntry,
+  latestEntry,
   statusState,
   favoriteState,
   ratingState,
@@ -361,12 +364,27 @@ export function TrackingPanel({
     !sameTimes(times, serverEntry.current?.times ?? []) ||
     (countState !== undefined && localCount !== (serverEntry.current?.episodeProgress ?? null));
 
-  const handleSaveRef = useRef<(() => void) | undefined>(undefined);
-  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // One save at a time. The timer can come due while a save is still on its way (a slow
   // connection, or a save made by hand a moment earlier): that call does nothing, and once the
   // save has settled the timer looks again and sends whatever is still unsaved.
   const saving = useRef(false);
+
+  // Coming back to a title before its last save was answered draws the page from the copy it had
+  // before the save. The entry then arrives, newer, and takes its place, unless something was
+  // changed here meanwhile.
+  const isStale =
+    !!latestEntry &&
+    new Date(latestEntry.updatedAt).getTime() >
+      new Date(serverEntry.current?.updatedAt ?? 0).getTime();
+  useEffect(() => {
+    if (!isStale || !latestEntry || isDirty || saving.current) return;
+    setEntry(latestEntry);
+    serverEntry.current = latestEntry;
+    syncFromEntry(latestEntry);
+  }, [isStale, latestEntry, isDirty, syncFromEntry]);
+
+  const handleSaveRef = useRef<(() => void) | undefined>(undefined);
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [savesSettled, setSavesSettled] = useState(0);
 
   const handleSave = useCallback(async () => {
