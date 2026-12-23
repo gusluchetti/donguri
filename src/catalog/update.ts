@@ -483,9 +483,11 @@ export async function readHalving<T, R>(
   }
 }
 
+/** A batch cut short is asked for once: readHalving then reads smaller ones, down to a season. */
 async function fetchEpisodes(seasonIds: string[]): Promise<EpisodeRow[]> {
   return episodeRows(
-    await sparql(`
+    await sparql(
+      `
       SELECT ?episode ?season ?number ?title ?lang ?date ?precision WHERE {
         VALUES ?season { ${seasonIds.map((id) => `wd:${id}`).join(" ")} }
         ?episode p:P4908 ?link . ?link ps:P4908 ?season .
@@ -498,7 +500,9 @@ async function fetchEpisodes(seasonIds: string[]): Promise<EpisodeRow[]> {
           ?episode p:P577/psv:P577 ?aired .
           ?aired wikibase:timeValue ?date ; wikibase:timePrecision ?precision .
         }
-      }`),
+      }`,
+      seasonIds.length > 1 ? 1 : undefined,
+    ),
   );
 }
 

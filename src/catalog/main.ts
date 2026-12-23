@@ -34,7 +34,7 @@ import { loadStage } from "./load";
 import { picturesStage } from "./pictures";
 import { popularityStage } from "./popularity";
 import { reportStage } from "./report";
-import { lastRuns, recordRun } from "./runs";
+import { failureReason, lastRuns, recordRun } from "./runs";
 import { refreshSearchWords } from "./search-words";
 import { type Counts, classifyStage, fetchStage, type StageOptions, select } from "./stages";
 import { summariesStage } from "./summaries";
@@ -134,7 +134,7 @@ async function runStage(name: string, options: StageOptions): Promise<void> {
     await record(true, counts);
     out(`[${name}] ${JSON.stringify(counts)}`);
   } catch (error) {
-    await record(false, {}, error instanceof Error ? error.message : String(error));
+    await record(false, {}, failureReason(error));
     throw error;
   }
 }

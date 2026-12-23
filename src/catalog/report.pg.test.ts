@@ -70,10 +70,19 @@ describe("the email about the catalog", () => {
     const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
     const run = (stage: string, startedAt: Date, counts = {}) =>
       recordRun({ stage, startedAt, durationMs: 1000, ok: true, counts });
-    // An update the last email already covered, that email, then the update still to tell.
+    // An update the last email already covered, that email, then what is still to tell: an update
+    // that failed and the one that caught up.
     await run("update", hoursAgo(30), { added: 500, changed: 500, removed: 0 });
     await run("report", hoursAgo(24), { sent: 1 });
-    await run("update", hoursAgo(8), { ...summary, removed: 2, worksInDatabase: 3 });
+    await recordRun({
+      stage: "update",
+      startedAt: hoursAgo(16),
+      durationMs: 1000,
+      ok: false,
+      counts: {},
+      error: "Wikidata cut its answer short",
+    });
+    await run("update", hoursAgo(8), { ...summary, removed: 2, worksInDatabase: 3, until: "now" });
 
     const sent: { subject: string; text: string }[] = [];
     const counts = await reportStage({ log }, settings, async (url, init) => {
@@ -81,9 +90,12 @@ describe("the email about the catalog", () => {
       sent.push(JSON.parse(String(init?.body)));
       return Response.json({ id: "1" });
     });
-    expect(counts).toEqual({ sent: 1, runs: 1 });
+    expect(counts).toEqual({ sent: 1, runs: 2 });
     expect(sent[0].subject).toBe("donguri: 2 titles updated");
-    expect(sent[0].text).toContain("1 catalog update since ");
+    expect(sent[0].text).toContain("2 catalog updates since ");
+    expect(sent[0].text).toMatch(
+      /\nUpdate failed .+ UTC: Wikidata cut its answer short\. Caught up .+\.\n/,
+    );
     expect(sent[0].text).toContain("2 titles updated: 1 new, 1 changed. 2 removed.");
     expect(sent[0].text).toContain("1. Brand New (Anime): new");
     expect(sent[0].text).toContain("2. New Title (Movie): title, genres");
