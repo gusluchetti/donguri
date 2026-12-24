@@ -47,7 +47,7 @@ export interface EntryRecord {
   type?: string;
   createdAt: string;
   updatedAt?: string;
-  /** When the entry first became complete. Records written before 2026-12-16 do not have it. */
+  /** When the entry first became done. Records written before 2026-12-16 do not have it. */
   completedAt?: string;
   [other: string]: unknown;
 }
@@ -66,12 +66,15 @@ const OLD_TIME_FIELDS = ["replayCount", "watchedAt", "watchedEpisodes"] as const
 /** The same day's change of words: `marks`, and `kind` with `type`, took the place of these. */
 const OLD_WORD_FIELDS = ["tags", "mediaType", "animationOrigin"] as const;
 
-/** The status names of 2026-12-22 and before. A record keeps its own until it is next written. */
+/**
+ * The status names before 2026-12-25. A record keeps its own until it is next written. "done"
+ * was one of the first of them too, and had the meaning "complete" had after it: all of it.
+ */
 const OLD_STATUS: Record<string, EntryStatus> = {
   planned: "next",
   started: "current",
-  done: "complete",
   archived: "archive",
+  complete: "done",
 };
 /** Those from before the four statuses, and v1's before those. */
 const LEGACY_STATUS: Record<string, EntryStatus> = {
@@ -80,21 +83,28 @@ const LEGACY_STATUS: Record<string, EntryStatus> = {
   in_progress: "current",
   paused: "current",
   on_hold: "current",
-  completed: "complete",
-  mastered: "complete",
+  completed: "done",
+  mastered: "done",
   dropped: "archive",
 };
 const statusOf = ({ status }: EntryRecord) => LEGACY_STATUS[status] ?? OLD_STATUS[status] ?? status;
 
-const OLD_MARK: Record<string, EntryMark> = { finished: "story", mastered: "100%" };
+const OLD_MARK: Record<string, EntryMark> = { story: "finished", mastered: "100%" };
 
-/** The marks in a record: today's, those it called tags, or what a legacy status said as well. */
+const hasOldWords = (record: EntryRecord) => OLD_WORD_FIELDS.some((field) => field in record);
+
+/** The marks in a record: today's, those it called tags, or what an old status said as well. */
 function marksOf(record: EntryRecord): EntryMark[] {
-  if (record.status === "mastered") return ["story", "100%"];
-  if (record.status === "completed" && record.mediaType === "game") return ["story"];
-  if (record.status in LEGACY_STATUS) return [];
-  if (record.marks !== undefined || !Array.isArray(record.tags)) return parseMarks(record.marks);
-  return parseMarks(record.tags.map((tag) => OLD_MARK[tag]));
+  const { status } = record;
+  if (status === "mastered") return ["finished", "100%"];
+  if (status === "completed") return ["finished"];
+  if (status in LEGACY_STATUS) return [];
+  const named = record.marks ?? record.tags;
+  const marks = Array.isArray(named) ? named.map((mark) => OLD_MARK[mark] ?? mark) : [];
+  // Only a game had a mark for its ending; of anything else, the status said it.
+  const kind = record.kind ?? record.mediaType;
+  const wasAll = status === "complete" || (status === "done" && hasOldWords(record));
+  return parseMarks(wasAll && kind !== "game" ? [...marks, "finished"] : marks);
 }
 
 function timeRecord({ episodes, ...time }: Time): TimeRecord {
@@ -222,9 +232,9 @@ export function fromRecord(record: EntryRecord) {
 
 /**
  * The moments a record carries that are not its last change: when the entry was added and when
- * it first became complete. Read when a record is pulled, so an entry that comes back from the PDS
+ * it first became done. Read when a record is pulled, so an entry that comes back from the PDS
  * (a new device, an account made again) keeps them. Anything that is not a moment is left out; a
- * record that lists its times and has no `completedAt` was completed on a day nobody knows.
+ * record that lists its times and has no `completedAt` was done on a day nobody knows.
  */
 export function recordDates(record: EntryRecord): { createdAt?: Date; completedAt?: Date | null } {
   const moment = (value: unknown) => {
@@ -246,7 +256,9 @@ const hasOldTimes = (record: EntryRecord): boolean =>
 export const isOldShape = (record: EntryRecord): boolean =>
   hasOldTimes(record) ||
   record.status in OLD_STATUS ||
-  OLD_WORD_FIELDS.some((field) => field in record);
+  record.kind === "manga" || // a kind of its own until 2026-12-24
+  (Array.isArray(record.marks) && record.marks.includes("story")) ||
+  hasOldWords(record);
 
 /** When a record last changed, according to itself. */
 export function recordTime(record: EntryRecord): Date {

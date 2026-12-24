@@ -44,8 +44,8 @@ export function averageRating(entries: readonly Rated[]): number | null {
 const isoDay = (at: Date | string) => new Date(at).toISOString().slice(0, 10);
 
 /**
- * The days a title was finished on, each time through. A title completed with no day given counts on
- * the day it was marked complete (in UTC, so the server and the browser count alike); one that was
+ * The days a title was finished on, each time through. A title done with no day given counts on
+ * the day it was marked done (in UTC, so the server and the browser count alike); one that was
  * imported without a day has neither, and counts on none.
  */
 export function finishDays({ times, completedAt }: Finished): string[] {

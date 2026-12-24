@@ -61,11 +61,11 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
   const router = useRouter();
   const { source, matches } = file;
   // Saving an album on Spotify does not say it was heard: the person says, once for all.
-  const [albums, setAlbums] = useState<"complete" | "next">("complete");
+  const [albums, setAlbums] = useState<"done" | "next">("done");
   const hasAlbums = source === "spotify" && file.rows.some((row) => row.kinds[0] === "album");
   const rows = useMemo(
     () =>
-      albums === "complete"
+      albums === "done"
         ? file.rows
         : file.rows.map(
             (row): ImportRow =>
@@ -144,7 +144,7 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
             value={albums}
             onChange={(e) => setAlbums(e.target.value as typeof albums)}
           >
-            <option value="complete">{STATUS_LABELS.complete}</option>
+            <option value="done">{STATUS_LABELS.done}</option>
             <option value="next">{STATUS_LABELS.next}</option>
           </select>
         </label>

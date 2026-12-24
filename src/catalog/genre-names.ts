@@ -1,9 +1,9 @@
 /**
- * The genres donguri shows: the name of each, and the kinds that have titles in it. Apart from
+ * The genres donguri shows: the name of each, and the types that have titles in it. Apart from
  * genres.ts, which holds the long lists of Wikidata items behind them, so a page can load these.
  */
 /**
- * Slug -> its name, a letter for each kind with 40 titles or more in it (2026-12-22, read by
+ * Slug -> its name, a letter for each type with 40 titles or more in it (2026-12-22, read by
  * features/works/genre-words.ts), and its name in Portuguese.
  */
 export const GENRE_NAMES: Record<string, [name: string, kinds: string, portuguese: string]> = {

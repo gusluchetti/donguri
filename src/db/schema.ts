@@ -83,7 +83,7 @@ export const works = pgTable(
     wikidataId: text("wikidata_id").notNull().unique(),
     /** How it is tracked: in episodes, in volumes, in one sitting. Never shown. */
     kind: text("kind", { enum: WORK_KINDS }).notNull(),
-    /** What people see and filter by: the kind, or "anime" for a series or movie that is one. */
+    /** What people see and filter by: the kind, or "anime" or "manga" for what is one. */
     type: text("type", { enum: WORK_TYPES }).notNull(),
     /** Finer than the type: "ova", "ep", "manhwa", "tv_film", … */
     format: text("format"),
@@ -138,7 +138,7 @@ export const works = pgTable(
     partialDate("works_end_date_precision", "end_date", "end_precision"),
     check(
       "works_type_valid",
-      sql`${table.type} = ${table.kind} or (${table.type} = 'anime' and ${table.kind} in ('tv', 'movie'))`,
+      sql`${table.type} = ${table.kind} or (${table.type} = 'anime' and ${table.kind} in ('tv', 'movie')) or (${table.type} = 'manga' and ${table.kind} = 'comic')`,
     ),
   ],
 );
@@ -715,7 +715,7 @@ export interface Time {
   /** Gone through to the end. Only the last time can be open. */
   done: boolean;
   startedOn?: string;
-  /** Kept on a time that was opened again, so completing it by hand brings the day back. */
+  /** Kept on a time that was opened again, so setting it to done by hand brings the day back. */
   finishedOn?: string;
   /** 0 to 100. The title's rating is the newest of these. */
   rating?: number;
@@ -780,7 +780,7 @@ export const entries = pgTable(
      * an import writes it today, about days long past. Null when nobody knows.
      */
     loggedAt: timestamp("logged_at").defaultNow(),
-    /** When the entry first became "complete"; kept while it is gone through again. */
+    /** When the entry first became "done"; kept while it is gone through again. */
     completedAt: timestamp("completed_at"),
     /** AT Protocol users: when this row was last written to their PDS. Null = not yet. */
     syncedAt: timestamp("synced_at"),
@@ -791,11 +791,11 @@ export const entries = pgTable(
     uniqueIndex("idx_entries_user_work").on(table.userId, table.wikidataId),
     index("idx_entries_user_updated").on(table.userId, table.updatedAt.desc()),
     index("idx_entries_work").on(table.wikidataId),
+    check("entries_status_valid", sql`${table.status} IN ('next', 'current', 'done', 'archive')`),
     check(
-      "entries_status_valid",
-      sql`${table.status} IN ('next', 'current', 'complete', 'archive')`,
+      "entries_marks_valid",
+      sql`${table.marks} <@ ARRAY[${sql.raw(ENTRY_MARKS.map((mark) => `'${mark}'`).join(", "))}]::text[]`,
     ),
-    check("entries_marks_valid", sql`${table.marks} <@ ARRAY['story', '100%']::text[]`),
   ],
 );
 

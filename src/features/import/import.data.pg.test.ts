@@ -43,7 +43,7 @@ const row = (over: Partial<ImportRow>): ImportRow => ({
   year: null,
   kinds: ["movie"],
   ids: [],
-  status: "complete",
+  status: "done",
   rating: null,
   times: [{ done: true }],
   ...over,
@@ -216,6 +216,38 @@ describe("finding books and albums", () => {
   });
   afterAll(clearBooks);
 
+  it("takes MyAnimeList's manga for the manga, not a western comic of the same name", async () => {
+    const pair = ["Q990000000113", "Q990000000114"];
+    const clear = () => db.delete(works).where(inArray(works.wikidataId, pair));
+    await clear();
+    const made = await db
+      .insert(works)
+      .values(
+        (["comic", "manga"] as const).map((type, i) => ({
+          wikidataId: pair[i],
+          kind: "comic" as const,
+          type,
+          title: "Zzyx Panels",
+        })),
+      )
+      .returning({ id: works.id, type: works.type });
+    await db.insert(workSearch).values(
+      made.map(({ id, type }) => ({
+        workId: id,
+        term: "zzyx panels",
+        type,
+      })),
+    );
+    const mal = [{ source: "mal_manga", value: "990000001" }];
+    const [match] = await matchRows(
+      db,
+      [row({ title: "Zzyx Panels", kinds: ["comic", "book"], ids: mal })],
+      none,
+    );
+    expect(match.candidates.map(({ id }) => id)).toEqual([pair[1]]);
+    await clear();
+  });
+
   it("goes from an edition's ISBN to the book", async () => {
     const asked: string[] = [];
     const find = async (isbns: readonly string[]) => {
@@ -248,10 +280,10 @@ describe("finding books and albums", () => {
 
 describe("importing", () => {
   it("adds, fills gaps, and puts it all back", async () => {
-    await saveEntry(db, userId, { wikidataId: TWIN, status: "complete", rating: null });
+    await saveEntry(db, userId, { wikidataId: TWIN, status: "done", rating: null });
     const mine = await saveEntry(db, userId, {
       wikidataId: REMAKE,
-      status: "complete",
+      status: "done",
       rating: 50,
     });
     const twin = await getEntry(db, userId, TWIN);
@@ -278,7 +310,12 @@ describe("importing", () => {
     expect(await lastImport(db, userId)).toMatchObject({ source: "myanimelist", titles: 2 });
 
     const show = await getEntry(db, userId, SHOW);
-    expect(show).toMatchObject({ status: "complete", note: null, completedAt: null });
+    expect(show).toMatchObject({
+      status: "done",
+      marks: ["finished"],
+      note: null,
+      completedAt: null,
+    });
     expect(countWatchedEpisodes(show?.times[0].episodes)).toBe(24);
     expect((await getEntry(db, userId, TWIN))?.rating).toBe(80);
     expect(await getEntry(db, userId, REMAKE)).toEqual(mine);
@@ -328,7 +365,7 @@ describe("importing", () => {
       added: 0,
       same: 2,
     });
-    await saveEntry(db, userId, { wikidataId: FILM, status: "complete", rating: 90 });
+    await saveEntry(db, userId, { wikidataId: FILM, status: "done", rating: 90 });
     expect(await undoImport(db, userId)).toBe(1);
     const left = (await listEntries(db, userId)).map(({ entry }) => entry.wikidataId);
     expect(left).toContain(FILM);
@@ -362,7 +399,7 @@ describe("importing", () => {
     expect(await now()).toEqual([120, "2021-03-04"]);
 
     // Changing the log by hand leaves it.
-    await saveEntry(db, userId, { wikidataId: FILM, status: "complete" });
+    await saveEntry(db, userId, { wikidataId: FILM, status: "done" });
     expect((await now())[0]).toBe(120);
   });
 });

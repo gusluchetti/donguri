@@ -23,8 +23,8 @@ export const Route = createFileRoute("/u/$name")({
     const title = pageTitle(cardName(card));
     const description = [
       card.topGenre && m.top_genre_is({ genre: card.topGenre }),
-      card.latest && m.latest_complete_is({ title: card.latest }),
-      m.complete_in_is({ year: String(card.year), n: card.thisYear }),
+      card.latest && m.latest_done_is({ title: card.latest }),
+      m.done_in_is({ year: String(card.year), n: card.thisYear }),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -50,8 +50,8 @@ function SharedCardPage() {
   const { auth } = Route.useRouteContext();
   const lines = [
     [m.top_genre(), card.topGenre ?? "–"],
-    [m.latest_complete(), card.latest ?? "–"],
-    [m.complete_in_year({ year: String(card.year) }), card.thisYear],
+    [m.latest_done(), card.latest ?? "–"],
+    [m.done_in_year({ year: String(card.year) }), card.thisYear],
   ] as const;
   const rated = card.ratings.some((count) => count > 0);
 

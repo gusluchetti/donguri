@@ -193,10 +193,8 @@ function Titles({ kinds }: { kinds: WorkType[] }) {
     <>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
         <div>
-          <h1 className="page-title">{m.have_you_completed_any_of_these()}</h1>
-          <p className="m-0 mt-1 max-w-[560px] text-ink-2">
-            {m.pick_the_ones_you_have_completed()}
-          </p>
+          <h1 className="page-title">{m.have_you_finished_any_of_these()}</h1>
+          <p className="m-0 mt-1 max-w-[560px] text-ink-2">{m.pick_the_ones_you_have_finished()}</p>
         </div>
         <button
           type="button"
@@ -246,7 +244,7 @@ function Titles({ kinds }: { kinds: WorkType[] }) {
           disabled={picked.length === 0 || finish.isPending}
           onClick={() => finish.mutate([...picked])}
         >
-          {picked.length > 0 ? m.add_n({ n: picked.length }) : m.add_and_finish()}
+          {picked.length > 0 ? m.add_n({ n: picked.length }) : m.add()}
         </Button>
         <LinkButton to="/welcome" search={{ step: "kinds", kinds: kinds.join(",") || undefined }}>
           {m.back()}

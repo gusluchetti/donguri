@@ -72,7 +72,13 @@ const account = await signInWithIdentity(db, {
 const token = await createSession(db, account);
 const saved = async (wikidataId: string) => {
   const [row] = await db
-    .select({ status: entries.status, isFavorite: entries.isFavorite })
+    .select({
+      status: entries.status,
+      isFavorite: entries.isFavorite,
+      marks: entries.marks,
+      volumes: entries.episodeProgress,
+      times: entries.times,
+    })
     .from(entries)
     .where(and(eq(entries.userId, account.userId), eq(entries.wikidataId, wikidataId)));
   return row ?? null;
@@ -142,12 +148,12 @@ try {
     check((await saved(next)) === null, "and nothing is saved to the title Shuffle opened");
   }
 
-  // 3. Going back to a complete title after starting another keeps it complete.
+  // 3. Going back to a title that is done after starting another keeps it done.
   await open(third);
-  await choose("Complete");
+  await choose("Done");
   await until(
     () => saved(third),
-    (row) => row?.status === "complete",
+    (row) => row?.status === "done",
   );
   next = await shuffle();
   await choose("Current");
@@ -157,8 +163,8 @@ try {
   );
   await page.goBack();
   await page.locator(`[data-title-poster="${third}"]`).waitFor();
-  const back = await until(shown, (status) => status === "Complete", 3000);
-  check(back === "Complete", `back on the complete title, it shows Complete (it shows ${back ?? "no status"})`);
+  const back = await until(shown, (status) => status === "Done", 3000);
+  check(back === "Done", `back on a title that is done, it shows Done (it shows ${back ?? "no status"})`);
   const favorite = page.getByRole("button", { name: "Favorite", exact: true });
   if (await favorite.count()) await favorite.first().click();
   const kept = await until(
@@ -166,8 +172,81 @@ try {
     (row) => row?.isFavorite === true,
   );
   check(
-    kept?.isFavorite === true && kept.status === "complete",
-    `marking it a favorite keeps it complete (saved: ${kept?.status}, favorite ${kept?.isFavorite})`,
+    kept?.isFavorite === true && kept.status === "done",
+    `marking it a favorite keeps it done (saved: ${kept?.status}, favorite ${kept?.isFavorite})`,
+  );
+
+  // 4. Leaving a title before its save is answered, then going back to it, shows what was saved.
+  // The page is drawn from the copy it had before, and the entry that arrives after it was once
+  // ignored: the log stayed empty, and a status picked in it wrote over the one saved.
+  const HELD_MS = 400;
+  await page.route("**/_serverFn/**", async (route) => {
+    try {
+      const response = await route.fetch();
+      await Bun.sleep(HELD_MS);
+      await route.fulfill({ response });
+    } catch {
+      // The page left before the answer.
+    }
+  });
+  const fourth = movies[3].wikidataId;
+  await open(fourth);
+  await choose("Done");
+  await until(
+    () => saved(fourth),
+    (row) => row?.status === "done",
+  );
+  await shuffle();
+  await page.goBack();
+  await page.locator(`[data-title-poster="${fourth}"]`).waitFor();
+  const late = await until(shown, (status) => status === "Done", 6000);
+  check(late === "Done", `left before its save was answered, a title still shows it (${late ?? "no status"})`);
+  await page.unroute("**/_serverFn/**");
+
+  // Done says nothing of the end, but for a title taken in at one go. Finished does: a comic's
+  // volumes follow it, and a series asks for its episodes.
+  const markedFinished = () =>
+    log.getByRole("button", { name: "Finished", exact: true }).getAttribute("aria-pressed");
+  check((await markedFinished()) === "true", "a movie that is done is finished");
+  const manga = (await listWorkRows({ type: "manga" }, { limit: 40 })).items.find(
+    (work) => (work.volumeCount ?? 0) > 1,
+  );
+  if (!manga) throw new Error("no manga with volumes in the database: seed it first");
+  await open(manga.wikidataId);
+  await log.getByRole("button", { name: "Log next volume" }).click();
+  await choose("Done");
+  const partway = await until(
+    () => saved(manga.wikidataId),
+    (row) => row?.status === "done",
+  );
+  check(
+    partway?.volumes === 1 && partway.marks.length === 0 && (await markedFinished()) === "false",
+    `a manga done after a volume keeps its count, unfinished (${partway?.volumes}, ${partway?.marks})`,
+  );
+  await log.getByRole("button", { name: "Finished", exact: true }).click();
+  const whole = await until(
+    () => saved(manga.wikidataId),
+    (row) => row?.marks.includes("finished") ?? false,
+  );
+  check(whole?.volumes === manga.volumeCount, `finished, it has all its volumes (${whole?.volumes})`);
+  await open(series.wikidataId);
+  await choose("Done");
+  const ask = page.getByText("Log all episodes?");
+  await until(
+    () => saved(series.wikidataId),
+    (row) => row?.status === "done",
+  );
+  check((await ask.count()) === 0, "a series that is done is not asked about its episodes");
+  await log.getByRole("button", { name: "Finished", exact: true }).click();
+  await ask.waitFor();
+  await page.getByRole("button", { name: "Yes, log all" }).click();
+  const all = await until(
+    () => saved(series.wikidataId),
+    (row) => Object.keys(row?.times.at(-1)?.episodes ?? {}).length > 0,
+  );
+  check(
+    all?.status === "done" && all.marks.includes("finished") && !!all.times.at(-1)?.episodes,
+    "finished, it is, and its episodes are logged",
   );
 
   // 5. Going from one title to another, the page changes in one go. The preview beside the
@@ -360,7 +439,7 @@ try {
   );
 
   // Someone new: the home page sends them to the welcome once, their pick lands in the catalog
-  // as complete, and the home page is theirs after that.
+  // as done, and the home page is theirs after that.
   const newcomer = await signInWithIdentity(db, {
     provider: "github",
     subject: `check-browser-new-${Date.now()}`,
@@ -377,17 +456,17 @@ try {
     await hello.getByRole("link", { name: "Start" }).click();
     await hello.getByRole("checkbox", { name: "Movies" }).check();
     await hello.getByRole("link", { name: "Next" }).click();
-    await hello.getByRole("heading", { name: "Have you completed any of these?" }).waitFor();
+    await hello.getByRole("heading", { name: "Have you finished any of these?" }).waitFor();
     const offered = hello.locator(".picks input[type=checkbox]").first();
     const pickedTitle = (await offered.getAttribute("aria-label")) as string;
     await offered.check();
-    await hello.getByRole("button", { name: "Add 1 and finish" }).click();
+    await hello.getByRole("button", { name: "Add 1" }).click();
     await hello.waitForURL((url) => url.pathname === "/");
     const [kept] = await db
-      .select({ status: entries.status })
+      .select({ status: entries.status, marks: entries.marks })
       .from(entries)
       .where(eq(entries.userId, newcomer.userId));
-    check(kept?.status === "complete", "the title picked there is in the catalog as complete");
+    check(kept?.status === "done" && kept.marks.includes("finished"), "the title picked there is in the catalog as done, and finished");
     await hello.getByRole("link", { name: pickedTitle }).first().waitFor({ timeout: 8000 });
     await hello.goto(base, { waitUntil: "networkidle" });
     check(new URL(hello.url()).pathname === "/", "and the welcome is not shown a second time");
@@ -468,7 +547,7 @@ try {
   });
   try {
     await db.update(users).set({ welcomedAt: new Date() }).where(eq(users.id, keeper.userId));
-    await saveEntry(db, keeper.userId, { wikidataId: mine.wikidataId, status: "complete", rating: 80 });
+    await saveEntry(db, keeper.userId, { wikidataId: mine.wikidataId, status: "done", rating: 80 });
     await saveEntry(db, keeper.userId, { wikidataId: later.wikidataId, status: "next" });
     await saveEntry(db, keeper.userId, { wikidataId: series.wikidataId, status: "current" });
     const kept = (wikidataId: string) =>
@@ -494,8 +573,8 @@ try {
       "the catalog lists the person's titles",
     );
     check((await row(theirs.wikidataId).count()) === 0, "and none of someone else's");
-    await main.getByRole("tab", { name: "Complete 1" }).click();
-    await own.waitForURL((url) => url.searchParams.get("status") === "complete");
+    await main.getByRole("tab", { name: "Done 1" }).click();
+    await own.waitForURL((url) => url.searchParams.get("status") === "done");
     await row(later.wikidataId).first().waitFor({ state: "detached", timeout: 8000 });
     check(
       (await row(mine.wikidataId).count()) > 0 && (await row(series.wikidataId).count()) === 0,
@@ -703,12 +782,12 @@ try {
       await deleteUser(db, free.userId);
     }
     await own.goto(`${base}/year/${new Date().getFullYear()}`, { waitUntil: "networkidle" });
-    check((await row(mine.wikidataId).count()) > 0, "the year in review shows a title completed this year");
-    // A film completed twice, each time with its day and rating, and a note on it.
+    check((await row(mine.wikidataId).count()) > 0, "the year in review shows a title done this year");
+    // A film gone through twice, each time with its day and rating, and a note on it.
     await own.goto(`${base}/title/${mine.wikidataId}`, { waitUntil: "networkidle" });
     const before = await kept(mine.wikidataId);
-    await own.getByRole("radio", { name: "Complete", exact: true }).click();
-    await until(() => kept(mine.wikidataId), (entry) => entry?.status === "complete");
+    await own.getByRole("radio", { name: "Done", exact: true }).click();
+    await until(() => kept(mine.wikidataId), (entry) => entry?.status === "done");
     await own.getByRole("button", { name: "Again", exact: true }).click();
     await own.getByLabel("Time 1 end").fill("2019-05-04");
     await own.getByLabel("Time 1 rating").fill("60");
@@ -718,7 +797,7 @@ try {
       (entry) => entry?.rating === 85 && entry.times[0]?.finishedOn === "2019-05-04",
     );
     check(
-      twice?.status === "complete" && twice.times.length === 2 && twice.times[0].rating === 60,
+      twice?.status === "done" && twice.times.length === 2 && twice.times[0].rating === 60,
       `Again keeps both times, and the newest rating is the title's (${JSON.stringify(twice?.times)})`,
     );
     check(
@@ -798,7 +877,7 @@ try {
     check((await kept(known.id)) === null, "an import shows what it found before it writes anything");
     await own.getByRole("button", { name: "Import 1 title" }).click();
     const imported = await until(() => kept(known.id), (entry) => entry !== null);
-    check(imported?.status === "complete" && imported.rating === 90, "then adds it, with its rating");
+    check(imported?.status === "done" && imported.rating === 90, "then adds it, with its rating");
     check(!sent.some((body) => body.includes("unsent")), "and the file itself is never sent");
     await own.getByRole("main").getByRole("link", { name: "Catalog" }).click();
     await own.waitForURL(`${base}/`);

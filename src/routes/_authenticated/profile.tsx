@@ -77,7 +77,7 @@ function ProfilePage() {
   const [sharing, setSharing] = useState(false);
 
   const figures = useMemo(() => {
-    const done = entries.filter((entry) => entry.status === "complete");
+    const done = entries.filter((entry) => entry.status === "done");
     return {
       done: done.length,
       average: averageRating(entries),
@@ -97,7 +97,7 @@ function ProfilePage() {
 
   const stats = [
     [m.stat_titles(), entries.length],
-    [m.stat_complete(), figures.done],
+    [m.stat_done(), figures.done],
     [m.stat_average(), figures.average ?? "–"],
     [m.stat_this_year(), figures.thisYear],
   ] as const;
@@ -144,7 +144,7 @@ function ProfilePage() {
                 <section className="mt-4">
                   <SectionHeading
                     end={
-                      <Link to="/" search={{ status: "complete" }}>
+                      <Link to="/" search={{ status: "done" }}>
                         {m.see_all()}
                       </Link>
                     }

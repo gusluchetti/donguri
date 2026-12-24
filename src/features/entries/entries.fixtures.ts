@@ -6,7 +6,7 @@ export const entry = (over: Partial<Entry> = {}): Entry => ({
   id: "01",
   userId: "u",
   wikidataId: "Q47703",
-  status: "complete",
+  status: "done",
   marks: [],
   rating: 90,
   isFavorite: true,

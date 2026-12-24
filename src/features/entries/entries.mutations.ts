@@ -90,7 +90,7 @@ export function useLogNextEpisode() {
   });
 }
 
-/** "Again" on a complete title in a list: one more time through, from today. */
+/** "Again" on a title that is done, in a list: one more time through, from today. */
 export function useGoAgain() {
   const queryClient = useQueryClient();
   const router = useRouter();

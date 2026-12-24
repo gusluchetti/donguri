@@ -8,7 +8,7 @@
  *   refresh    by hand, when the importer starts keeping something new: every stored work
  *              read again, best known first (--limit N for only the first N), or after a
  *              rule changes for a few works: --only Q1,Q2 reads just those again; after a
- *              type joins rules.ts, --types Q1,Q2 reads every item that has it
+ *              type or a form joins rules.ts, --types Q1,Q2 reads every item that has it
  *   names      with each update and refresh: the names of the people, places, subjects and
  *              companies that works point at, for those not named yet
  *   episodes   with each update: how many episode items point at each season (for the seasons
@@ -41,7 +41,7 @@ import { type Classified, classify } from "./classify";
 import { paths, readJsonl } from "./files";
 import { chunks, Ingest, type Lookup } from "./ingest";
 import { applyRedirects, finish, newTally, removeWorks, type Tally, upsertBatch } from "./load";
-import { acceptedTypes, MAX_TITLE_LENGTH, TITLE_LANGUAGES } from "./rules";
+import { acceptedTypes, formsRead, MAX_TITLE_LENGTH, TITLE_LANGUAGES } from "./rules";
 import { addNameWords } from "./search-words";
 import type { Counts, StageOptions } from "./stages";
 import { summariesStage } from "./summaries";
@@ -203,8 +203,24 @@ export async function itemsOfTypes(types: string[], list = selectItems): Promise
   return [...ids];
 }
 
+/** The same for --types, which also takes the forms the rules read: every item of that form. */
+export async function itemsToRefresh(named: string[], list = selectItems): Promise<string[]> {
+  const types = new Set(acceptedTypes());
+  const forms = new Set(formsRead());
+  const ids = new Set(
+    await itemsOfTypes(
+      named.filter((id) => types.has(id) || !forms.has(id)),
+      list,
+    ),
+  );
+  for (const form of named.filter((id) => forms.has(id))) {
+    for (const id of await list(`SELECT ?item WHERE { ?item wdt:P7937 wd:${form} }`)) ids.add(id);
+  }
+  return [...ids];
+}
+
 export async function refreshStage(options: StageOptions): Promise<Counts> {
-  const ids = options.only ?? (options.types && (await itemsOfTypes(options.types)));
+  const ids = options.only ?? (options.types && (await itemsToRefresh(options.types)));
   const todo =
     ids ??
     (

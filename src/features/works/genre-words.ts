@@ -1,11 +1,12 @@
 /** Genres as a page says them, in the reader's language. The names are in catalog/genre-names.ts. */
 import { GENRE_NAMES } from "~/catalog/genre-names";
-import type { WorkKind } from "~/db/schema";
+import type { WorkType } from "~/db/words";
 import { getLocale } from "~/paraglide/runtime";
 
-const LETTERS: Record<WorkKind, string> = {
+const LETTERS: Record<WorkType, string> = {
   movie: "m",
   tv: "t",
+  anime: "mt",
   game: "g",
   book: "b",
   manga: "n",
@@ -22,9 +23,9 @@ export function genreRows(slugs: readonly string[]): { id: string; name: string 
   return slugs.flatMap((slug) => (GENRE_NAMES[slug] ? [{ id: slug, name: genreName(slug) }] : []));
 }
 
-/** The genres found in one of these kinds (in any, with none given), by name. */
-export function genresOfKinds(kinds: readonly WorkKind[]): { id: string; name: string }[] {
-  const letters = kinds.map((kind) => LETTERS[kind]);
+/** The genres found in titles of this type (of any, with none given), by name. */
+export function genresOfType(type?: WorkType): { id: string; name: string }[] {
+  const letters = type ? [...LETTERS[type]] : [];
   const slugs = Object.keys(GENRE_NAMES).filter(
     (slug) => !letters.length || letters.some((letter) => GENRE_NAMES[slug][1].includes(letter)),
   );

@@ -19,10 +19,12 @@ import {
   countWatchedEpisodes,
   currentEpisodes,
   MARK_LABELS,
+  marksAfterEnd,
   markThroughEpisode,
   newestRating,
   sameTimes,
   timesAfterStatus,
+  timesDone,
   timesDoneLabel,
   timesHistory,
   todayISO,
@@ -48,17 +50,21 @@ export type TrackingPanelProps = {
   wikidataId: string;
   kind?: string;
   initialEntry?: EntryView | null;
+  /** The same entry as it is now: newer than the first once a save made before is answered. */
+  latestEntry?: EntryView | null;
   /** `set` puts a saved value back; `change` is the person's choice, which the times follow. */
   statusState: StatePair<string | null> & { change: (v: string) => void };
   favoriteState: StatePair<boolean>;
   ratingState: StatePair<number | null>;
   timesState: StatePair<Time[]>;
+  /** `change` is the person's choice, which the volumes follow. */
+  marksState: StatePair<EntryMark[]> & { change: (marks: EntryMark[]) => void };
   /** The episodes of the time under way, changed all at once. */
   onEpisodes?: (episodes: WatchedEpisodes) => void;
   /** A title counted in volumes: how many are read. Kept in the entry's plain counter. */
   countState?: StatePair<number | null>;
   onAgain: () => void;
-  /** Taken in at one go (a movie, an album, a novel): it has a day, and rating it means complete. */
+  /** Taken in at one go (a movie, an album, a novel): it has a day, and rating it means done. */
   oneSitting?: boolean;
   /** What the day is called: "Watched on" for a movie. */
   dayLabel?: string;
@@ -103,7 +109,7 @@ function useTrackingShortcuts({
   const statusKeyMap: Record<string, string> = {
     N: "next",
     C: "current",
-    D: "complete",
+    D: "done",
     A: "archive",
   };
 
@@ -137,8 +143,8 @@ const asStatus = (value: string | null) => STATUS_ORDER.find((s) => s === value)
 const marksOf = (entry: EntryView | null | undefined): EntryMark[] => entry?.marks ?? [];
 
 /**
- * The marks a complete title can carry: for a game, its story, or all of it.
- * Nothing is drawn for a title that is not complete or a kind that has no marks.
+ * The marks a title that is done can carry: finished, and for a game all of it, for a book
+ * audiobook. Nothing is drawn for one that is not done.
  */
 function MarkButtons({
   status,
@@ -151,11 +157,10 @@ function MarkButtons({
   marks: EntryMark[];
   onChange: (marks: EntryMark[]) => void;
 }) {
-  const choices = availableMarks(kind);
-  if (status !== "complete" || choices.length === 0) return null;
+  if (status !== "done") return null;
   return (
     <div className="flex flex-wrap gap-2">
-      {choices.map((mark) => (
+      {availableMarks(kind).map((mark) => (
         <Button
           key={mark}
           aria-pressed={marks.includes(mark)}
@@ -173,7 +178,7 @@ type LogFootProps = {
   onFavorite: () => void;
   times: Time[];
   minutesPlayed?: number | null;
-  /** Only for a title that is complete. */
+  /** Only for a title that is done. */
   onAgain?: () => void;
   isDirty: boolean;
   hasServerEntry: boolean;
@@ -183,7 +188,7 @@ type LogFootProps = {
 };
 
 /**
- * Under the band: favorite, once more, and the times completed on the left; on the right, removing,
+ * Under the band: favorite, once more, and the times gone through on the left; on the right, removing,
  * and whether the log is saved. Saving needs no button: it is one only when a save has failed.
  */
 function LogFoot({
@@ -292,10 +297,12 @@ export function TrackingPanel({
   wikidataId,
   kind,
   initialEntry,
+  latestEntry,
   statusState,
   favoriteState,
   ratingState,
   timesState,
+  marksState,
   onEpisodes,
   countState,
   onAgain,
@@ -315,13 +322,13 @@ export function TrackingPanel({
 
   const [entry, setEntry] = useState<EntryView | null>(hasInitial ? initialEntry : null);
   const [loaded, setLoaded] = useState(hasInitial);
-  const [localMarks, setLocalMarks] = useState<EntryMark[]>(marksOf(initialEntry));
   const serverEntry = useRef<EntryView | null>(hasInitial ? (initialEntry ?? null) : null);
 
   const { value: localStatus, set: setLocalStatus, change: changeStatus } = statusState;
   const { value: localIsFavorite, set: setLocalIsFavorite } = favoriteState;
   const { value: localRating, set: setLocalRating } = ratingState;
   const { value: times, set: setTimes } = timesState;
+  const { value: localMarks, set: setLocalMarks, change: changeMarks } = marksState;
   const timesNow = useRef(times);
   timesNow.current = times;
   const localCount = countState?.value ?? null;
@@ -336,7 +343,7 @@ export function TrackingPanel({
       setTimes(e?.times ?? []);
       setLocalCount?.(e?.episodeProgress ?? null);
     },
-    [setLocalRating, setLocalStatus, setLocalIsFavorite, setTimes, setLocalCount],
+    [setLocalRating, setLocalStatus, setLocalIsFavorite, setLocalMarks, setTimes, setLocalCount],
   );
 
   const entryQuery = useQuery({
@@ -361,12 +368,27 @@ export function TrackingPanel({
     !sameTimes(times, serverEntry.current?.times ?? []) ||
     (countState !== undefined && localCount !== (serverEntry.current?.episodeProgress ?? null));
 
-  const handleSaveRef = useRef<(() => void) | undefined>(undefined);
-  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // One save at a time. The timer can come due while a save is still on its way (a slow
   // connection, or a save made by hand a moment earlier): that call does nothing, and once the
   // save has settled the timer looks again and sends whatever is still unsaved.
   const saving = useRef(false);
+
+  // Coming back to a title before its last save was answered draws the page from the copy it had
+  // before the save. The entry then arrives, newer, and takes its place, unless something was
+  // changed here meanwhile.
+  const isStale =
+    !!latestEntry &&
+    new Date(latestEntry.updatedAt).getTime() >
+      new Date(serverEntry.current?.updatedAt ?? 0).getTime();
+  useEffect(() => {
+    if (!isStale || !latestEntry || isDirty || saving.current) return;
+    setEntry(latestEntry);
+    serverEntry.current = latestEntry;
+    syncFromEntry(latestEntry);
+  }, [isStale, latestEntry, isDirty, syncFromEntry]);
+
+  const handleSaveRef = useRef<(() => void) | undefined>(undefined);
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [savesSettled, setSavesSettled] = useState(0);
 
   const handleSave = useCallback(async () => {
@@ -504,13 +526,16 @@ export function TrackingPanel({
     });
   }
 
-  // A series set to complete with no episode ticked asks first whether all of them were watched.
   const handleStatusChange = (next: string) => {
-    if (next === localStatus) return;
-    const isSeries = kind === "tv";
+    if (next !== localStatus) changeStatus(next);
+  };
+
+  // A series marked finished with no episode ticked: the band offers to log all of them.
+  const handleMarks = (next: EntryMark[]) => {
+    const finishes = next.includes("finished") && !localMarks.includes("finished");
     const none = countWatchedEpisodes(currentEpisodes(times)) === 0;
-    if (next === "complete" && isSeries && totalEpisodes > 0 && none) setShowMarkAllPrompt(true);
-    else changeStatus(next);
+    setShowMarkAllPrompt(finishes && kind === "tv" && totalEpisodes > 0 && none);
+    changeMarks(next);
   };
 
   const [showMarkAllPrompt, setShowMarkAllPrompt] = useState(false);
@@ -525,11 +550,6 @@ export function TrackingPanel({
       }
     }
     onEpisodes?.(episodes);
-    setShowMarkAllPrompt(false);
-  };
-  /** Only the status: no episode is marked. */
-  const handleCancelMarkAll = () => {
-    changeStatus("complete");
     setShowMarkAllPrompt(false);
   };
 
@@ -554,13 +574,15 @@ export function TrackingPanel({
     );
   }
 
-  // Turning the knob on a title with no status puts it in the catalog: a movie as complete (you
+  // Turning the knob on a title with no status puts it in the catalog: a movie as done (you
   // rate a movie after watching it), anything else as current.
   // The rating belongs to the time under way. Taking it back leaves the one given before.
   const rate = (rating: number | null) => {
-    const status = localStatus ?? (rating == null ? null : oneSitting ? "complete" : "current");
+    const status = localStatus ?? (rating == null ? null : oneSitting ? "done" : "current");
     const on = localStatus || !status ? times : timesAfterStatus(times, null, status, today);
     const rated = on.length ? changeCurrent(on, { rating: rating ?? undefined }) : on;
+    if (oneSitting)
+      setLocalMarks(marksAfterEnd(localMarks, on, timesDone(times) > 0, timesDone(on) > 0));
     setLocalStatus(status);
     setTimes(rated);
     setLocalRating(rating ?? newestRating(rated));
@@ -578,7 +600,7 @@ export function TrackingPanel({
         />
         <div className="log-detail">
           {progress && <ProgressRows progress={progress} />}
-          {localStatus === "complete" && oneSitting && (
+          {localStatus === "done" && oneSitting && (
             <div className="flex items-center gap-2 text-ink-2">
               {dayLabel}
               <Field
@@ -592,12 +614,7 @@ export function TrackingPanel({
               />
             </div>
           )}
-          <MarkButtons
-            status={localStatus}
-            kind={kind}
-            marks={localMarks}
-            onChange={setLocalMarks}
-          />
+          <MarkButtons status={localStatus} kind={kind} marks={localMarks} onChange={handleMarks} />
         </div>
         <div className="log-rating">
           <span>{m.your_rating()}</span>
@@ -610,14 +627,14 @@ export function TrackingPanel({
         )}
       </section>
 
-      {showMarkAllPrompt && (
+      {showMarkAllPrompt && localStatus === "done" && (
         <p className="flex flex-wrap items-center gap-2 m-0 py-2 border-b border-line">
           {m.log_all_episodes()}
           <Button variant="primary" size="small" onClick={handleMarkAllEpisodes}>
             {m.yes_log_all()}
           </Button>
-          <Button size="small" onClick={handleCancelMarkAll}>
-            {m.no_only_the_status()}
+          <Button size="small" onClick={() => setShowMarkAllPrompt(false)}>
+            {m.no_answer()}
           </Button>
         </p>
       )}
@@ -628,7 +645,7 @@ export function TrackingPanel({
           onFavorite={() => setLocalIsFavorite(!localIsFavorite)}
           times={times}
           minutesPlayed={entry?.minutesPlayed}
-          onAgain={localStatus === "complete" ? onAgain : undefined}
+          onAgain={localStatus === "done" ? onAgain : undefined}
           isDirty={isDirty}
           hasServerEntry={!!serverEntry.current?.status}
           actionState={action.state}

@@ -93,13 +93,13 @@ describe("export", () => {
       "Marks",
       "Rating (0 to 100)",
       "Favorite",
-      "Times complete",
-      "Complete on",
+      "Times done",
+      "Done on",
       "Episodes watched",
       "Minutes played",
       "Note",
       "Added (UTC)",
-      "First complete (UTC)",
+      "First done (UTC)",
       "Changed (UTC)",
     ]);
     expect(first).toEqual([
@@ -107,7 +107,7 @@ describe("export", () => {
       "The Godfather",
       "movie",
       "",
-      "Complete",
+      "Done",
       "",
       "90",
       "yes",
@@ -141,10 +141,10 @@ describe("export", () => {
 
   it("starts the CSV with a byte-order mark, and names a game's marks as the app does", () => {
     const csv = exportCsv([
-      { entry: entry({ marks: ["story", "100%"] }), work: work({ kind: "game", type: "game" }) },
+      { entry: entry({ marks: ["finished", "100%"] }), work: work({ kind: "game", type: "game" }) },
     ]);
     expect(csv.charCodeAt(0)).toBe(0xfe_ff);
-    expect(csv).toContain('"Story, 100%"');
+    expect(csv).toContain('"Finished, 100%"');
   });
 
   it("quotes what would break a row, and defuses what a spreadsheet would run", () => {

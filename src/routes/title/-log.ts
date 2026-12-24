@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Time, WatchedEpisodes } from "~/db/schema";
+import type { EntryMark } from "~/db/words";
 import type { EntryView } from "~/features/entries/entries.functions";
 import {
   again,
@@ -9,9 +10,11 @@ import {
   episodesChanged,
   isOneSitting,
   markEpisode,
+  marksAfterEnd,
   newestRating,
   nextEpisode,
   timesAfterStatus,
+  timesDone,
   todayISO,
   volumesRead,
 } from "~/features/entries/entries.tracking";
@@ -29,13 +32,14 @@ import type { TrackingPanelProps } from "./-tracking";
  * asks for the entry itself and is drawn when it arrives.
  */
 export function useTitleLog(work: FullWork, known?: EntryView | null) {
-  // As it stood when the title was opened: what arrives later is the band's to read.
+  // As it stood when the title was opened: a newer one that arrives later is the band's to take.
   const [entry] = useState(known);
   const [isFavorite, setIsFavorite] = useState(entry?.isFavorite ?? false);
   const [times, setTimes] = useState<Time[]>(entry?.times ?? []);
   const [rating, setRating] = useState<number | null>(entry?.rating ?? null);
   const [status, setStatus] = useState<string | null>(entry?.status ?? null);
   const [count, setCount] = useState<number | null>(entry?.episodeProgress ?? null);
+  const [marks, setMarks] = useState<EntryMark[]>(entry?.marks ?? []);
 
   // Counted in episodes: a series, and a podcast, whose episodes are one run with no seasons.
   const isTv = work.kind === "tv" || work.kind === "podcast";
@@ -54,31 +58,38 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
     setTimes(next);
     setRating(newestRating(next));
   };
+  const oneSitting = isOneSitting(work.kind, work.volumeCount);
   /** Set the status, and what that says of the time under way. */
   const changeStatus = (next: string) => {
     const after = timesAfterStatus(times, status, next, todayISO());
+    if (oneSitting)
+      setMarks(marksAfterEnd(marks, after, timesDone(times) > 0, timesDone(after) > 0));
     // A rating given while the title was only next goes to the first time through it.
     const loose = rating !== null && newestRating(after) === null && after.length > 0;
     setTimes(loose ? changeCurrent(after, { rating }) : after);
     setStatus(next);
   };
   const setVolumes = (next: number) => {
-    const after = volumesRead(next, totalVolumes, status);
+    const after = volumesRead(next, totalVolumes, status, read);
     setCount(after.count);
+    setMarks(marksAfterEnd(marks, times, read >= totalVolumes, after.count >= totalVolumes));
     if (after.status && after.status !== status) changeStatus(after.status);
   };
-  // Complete means all of it: the count follows.
-  useEffect(() => {
-    if (status === "complete" && totalVolumes > 0 && (count ?? 0) < totalVolumes)
+  /** Set the marks by hand. Finished means all of it: the volumes follow. */
+  const changeMarks = (next: EntryMark[]) => {
+    if (next.includes("finished") && !marks.includes("finished") && totalVolumes > 0)
       setCount(totalVolumes);
-  }, [status, count, totalVolumes]);
-  const oneSitting = isOneSitting(work.kind, work.volumeCount);
+    setMarks(next);
+  };
   const dayLabel = work.kind === "movie" ? m.watched_on() : m.day();
 
   const watched = useMemo(() => currentEpisodes(times), [times]);
   // The last episode finishes the title: the time under way ends with it.
+  const isAll = (episodes: WatchedEpisodes) =>
+    totalEpisodes > 0 && countWatchedEpisodes(episodes) >= totalEpisodes;
   const setWatched = (next: WatchedEpisodes) => {
     const after = episodesChanged({ status, times }, next, work.seasons, todayISO());
+    setMarks(marksAfterEnd(marks, after.times, isAll(watched), isAll(next)));
     setTimes(after.times);
     setStatus(after.status);
   };
@@ -102,10 +113,12 @@ export function useTitleLog(work: FullWork, known?: EntryView | null) {
     wikidataId: work.wikidataId,
     kind: work.kind,
     initialEntry: entry,
+    latestEntry: known,
     statusState: { value: status, set: setStatus, change: changeStatus },
     favoriteState: { value: isFavorite, set: setIsFavorite },
     ratingState: { value: rating, set: setRating },
     timesState: { value: times, set: setTimes },
+    marksState: { value: marks, set: setMarks, change: changeMarks },
     onEpisodes: setWatched,
     countState: totalVolumes > 0 ? { value: count, set: setCount } : undefined,
     onAgain: goAgain,

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { episodeRows, itemsOfTypes, MAX_REMOVAL_SHARE, planReconcile, readHalving } from "./update";
+import {
+  episodeRows,
+  itemsOfTypes,
+  itemsToRefresh,
+  MAX_REMOVAL_SHARE,
+  planReconcile,
+  readHalving,
+} from "./update";
 
 const ids = (n: number, from = 1) => Array.from({ length: n }, (_, i) => `Q${from + i}`);
 
@@ -39,6 +46,13 @@ describe("itemsOfTypes", () => {
     const list = async (query: string) => (query.includes("Q113671041") ? ["Q1", "Q2"] : ["Q2"]);
     expect(await itemsOfTypes(["Q113671041", "Q226730"], list)).toEqual(["Q1", "Q2"]);
     await expect(itemsOfTypes(["Q42"], list)).rejects.toThrow(/Q42/);
+  });
+
+  it("reads again by form too, and refuses what the rules read as neither", async () => {
+    const list = async (query: string) => (query.includes("P7937") ? ["Q1", "Q2"] : ["Q2", "Q3"]);
+    expect(await itemsToRefresh(["Q209939"], list)).toEqual(["Q2", "Q3", "Q1"]); // a type and a form
+    expect(await itemsToRefresh(["Q21202185"], list)).toEqual(["Q2", "Q3"]); // a type
+    await expect(itemsToRefresh(["Q42"], list)).rejects.toThrow(/Q42/);
   });
 });
 

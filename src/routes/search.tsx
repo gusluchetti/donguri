@@ -13,7 +13,7 @@ import { useFilters } from "~/features/works/components/Filters";
 import { PosterTile } from "~/features/works/components/PosterTile";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
 import { TypeWord } from "~/features/works/components/TypeWord";
-import { genresOfKinds } from "~/features/works/genre-words";
+import { genresOfType } from "~/features/works/genre-words";
 import { type FilterSearch, filterSearch, filtersFrom } from "~/features/works/works.filters";
 import { genrePair, lengthOf, STATUS_LABELS, typeLabel } from "~/features/works/works.format";
 import { workListOptions } from "~/features/works/works.queries";
@@ -169,7 +169,7 @@ function SearchPage() {
   const filters = useFilters({
     search: filterParams,
     onChange: changeFilters,
-    genres: genresOfKinds(type === "anime" ? ["movie", "tv"] : type ? [type] : []),
+    genres: genresOfType(type),
     mine: auth ? "status and rating" : undefined,
   });
 

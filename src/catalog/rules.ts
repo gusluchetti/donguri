@@ -5,7 +5,7 @@
  * episodes.
  */
 
-import type { WorkKind } from "~/db/words";
+import type { WorkKind, WorkType } from "~/db/words";
 
 export type Kind = WorkKind;
 
@@ -13,6 +13,8 @@ type Traits = { format?: string; anime?: boolean };
 
 export interface KindRule {
   kind: Kind;
+  /** What people see, where the rule takes one type of its kind: manga among comics. */
+  type?: WorkType;
   /** An entity needs at least one of these P31 values to be considered. */
   accept: Record<string, Traits>;
   /**
@@ -27,11 +29,21 @@ export interface KindRule {
    */
   acceptAlone?: Record<string, Traits>;
   /**
+   * P31 values accepted only when the entity has no number in a series. Wikidata types a comic
+   * strip and each single drawing of xkcd alike, and only the drawing is "no. 1175 of xkcd".
+   */
+  acceptUnnumbered?: Record<string, Traits>;
+  /**
    * P31 values too broad to accept alone, as type -> form: the entity is taken only when its
    * "form of creative work" is one of the forms. A "literary work" is a novel, a poem, a
    * treatise or a hymn, and only the form says which.
    */
   acceptWithForm?: Record<string, Record<string, Traits>>;
+  /**
+   * What a "form of creative work" says of an entity the rule has taken. Wikidata types nearly
+   * every album "album" and says apart that it is live, or a compilation.
+   */
+  forms?: Record<string, Traits>;
   /** P31 values that reject the entity outright, with the reason recorded. */
   exclude: Record<string, string>;
   /** P31 values that reject the entity when it also has episodes or seasons. */
@@ -236,16 +248,17 @@ export const BOOK: KindRule = {
 
 /**
  * Manga and its neighbors, each tracked as one running title: a manga, manhwa or manhua series,
- * a webtoon. A kind of its own, as anime is shown apart from TV; which of them it is, is the
- * format. Listed before comics, so a manhwa that is also a webcomic is a manga.
+ * a webtoon. Comics to the tracking and manga to people, as anime is TV; which of them it is, is
+ * the format. Listed before comics, so a manhwa that is also a webcomic is a manga.
  */
 export const MANGA: KindRule = {
-  kind: "manga",
+  kind: "comic",
+  type: "manga",
   accept: {
     Q21198342: {}, // manga series
     Q8274: {}, // manga
-    Q21202185: {}, // one-shot manga (Look Back)
-    Q865484: {}, // yonkoma
+    Q21202185: { format: "one_shot" }, // one-shot manga (Look Back)
+    Q865484: { format: "yonkoma" }, // four-panel manga
     Q116505896: { format: "story_collection" }, // manga collection
     Q74262765: { format: "manhwa" }, // manhwa series
     Q562214: { format: "manhwa" }, // manhwa
@@ -265,23 +278,29 @@ export const MANGA: KindRule = {
   },
   // Solo Leveling is a manhwa series and a webtoon at once.
   serial: true,
-  formatOrder: ["manhwa", "manhua", "webtoon"],
+  formatOrder: ["manhwa", "manhua", "webtoon", "one_shot", "yonkoma"],
   animeSources: [],
   episodic: false,
 };
 
 /**
  * Comics, each tracked as one running title: a comic book series, a limited series, a graphic
- * novel, a webcomic. Newspaper strips, single issues and story arcs are not taken.
+ * novel, a webcomic, a newspaper strip. Single issues, single strips and story arcs are not
+ * taken.
  */
 export const COMIC: KindRule = {
   kind: "comic",
   accept: {
     Q14406742: {}, // comic book series (The Walking Dead, Invincible)
-    Q3297186: {}, // limited series (Watchmen)
+    Q3297186: { format: "limited_series" }, // limited series (Watchmen)
     Q1004: {}, // comic
     Q725377: { format: "graphic_novel" }, // graphic novel (Maus)
     Q213369: { format: "webcomic" },
+  },
+  acceptUnnumbered: {
+    Q838795: { format: "strip" }, // comic strip (Peanuts)
+    Q21191134: { format: "strip" }, // comic strip series (Garfield)
+    Q448728: { format: "strip" }, // daily comic strip
   },
   acceptIfNotEpisodic: {},
   exclude: {
@@ -293,9 +312,23 @@ export const COMIC: KindRule = {
     gcd: "P3589",
   },
   serial: true,
-  formatOrder: ["graphic_novel", "webcomic"],
+  formatOrder: ["graphic_novel", "webcomic", "limited_series", "strip"],
   animeSources: [],
   episodic: false,
+};
+
+/** What sets an album apart, stated as its type or, far more often, as its form. */
+const ALBUM_FORMS: Record<string, Traits> = {
+  Q209939: { format: "live" }, // live album
+  Q20089094: { format: "live" }, // live video album
+  Q222910: { format: "compilation" }, // compilation album
+  Q109565790: { format: "compilation" }, // double compilation album
+  Q723849: { format: "compilation" }, // greatest hits album
+  Q4176708: { format: "soundtrack" }, // soundtrack album
+  Q60030240: { format: "soundtrack" }, // compilation soundtrack album
+  Q108064011: { format: "soundtrack" }, // cast album
+  Q963099: { format: "remix" }, // remix album
+  Q1892995: { format: "mixtape" },
 };
 
 /** Albums and EPs. Singles and songs are not taken. */
@@ -306,12 +339,12 @@ export const ALBUM: KindRule = {
     Q208569: {}, // studio album
     Q169930: { format: "ep" }, // extended play
     Q107154516: { format: "ep" }, // mini album
-    Q209939: { format: "live" }, // live album
-    Q222910: { format: "compilation" }, // compilation album
-    Q4176708: { format: "soundtrack" }, // soundtrack album
-    Q1892995: { format: "mixtape" },
+    ...ALBUM_FORMS,
   },
   acceptIfNotEpisodic: {},
+  forms: ALBUM_FORMS,
+  // A live EP is an EP; the songs of a film gathered on one album are its soundtrack.
+  formatOrder: ["ep", "mixtape", "soundtrack", "live", "remix", "compilation"],
   exclude: {
     Q59557805: "unreleased_album",
   },
@@ -498,6 +531,7 @@ export function acceptedTypes(): string[] {
         ...Object.keys(rule.accept),
         ...Object.keys(rule.acceptIfNotEpisodic),
         ...Object.keys(rule.acceptAlone ?? {}),
+        ...Object.keys(rule.acceptUnnumbered ?? {}),
         ...Object.keys(rule.acceptWithForm ?? {}),
       ]),
       ...SEASON_TYPES,
@@ -505,6 +539,9 @@ export function acceptedTypes(): string[] {
     ]),
   ];
 }
+
+/** The forms that say something of a work already taken (`KindRule.forms`). */
+export const formsRead = (): string[] => RULES.flatMap((rule) => Object.keys(rule.forms ?? {}));
 
 /** Languages whose labels and aliases are kept for search, in priority order (from v1). */
 export const TITLE_LANGUAGES = ["en", "mul", "ja", "ko", "zh", "fr", "es", "pt", "de"] as const;

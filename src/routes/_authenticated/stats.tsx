@@ -6,7 +6,7 @@ import { SectionHeading } from "~/components/SectionHeading";
 import { Tabs } from "~/components/Tabs";
 import { daysInARow } from "~/features/activity/activity";
 import { RatingChart } from "~/features/entries/components/RatingChart";
-import { CompleteByMonth } from "~/features/stats/CompleteByMonth";
+import { DoneByMonth } from "~/features/stats/DoneByMonth";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { Heatmap } from "~/features/stats/Heatmap";
@@ -106,12 +106,12 @@ function StatsPage() {
             )}
             <div className="split">
               <div>
-                <CompleteByMonth months={months} />
+                <DoneByMonth months={months} />
                 <section className="mt-4">
-                  <SectionHeading>{m.share_complete()}</SectionHeading>
+                  <SectionHeading>{m.share_done()}</SectionHeading>
                   <MonthChart
                     line
-                    label={m.share_of_the_catalog_complete_by()}
+                    label={m.share_of_the_catalog_done_by()}
                     months={names}
                     values={months.map(({ added, done }) => (added ? percent(done, added) : null))}
                     max={100}
@@ -127,7 +127,7 @@ function StatsPage() {
                 </section>
                 {figures.lengths.length > 0 && (
                   <section className="mt-4">
-                    <SectionHeading>{m.days_to_complete()}</SectionHeading>
+                    <SectionHeading>{m.days_taken()}</SectionHeading>
                     <table className="rt tight">
                       <thead>
                         <tr>
