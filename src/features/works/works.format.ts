@@ -128,6 +128,9 @@ const FORMAT_LABEL: Record<string, string> = {
   get limited_series() {
     return m.limited_series();
   },
+  get strip() {
+    return m.comic_strip();
+  },
   one_shot: "One-shot",
   yonkoma: "Yonkoma",
   ep: "EP",

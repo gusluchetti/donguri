@@ -747,6 +747,34 @@ describe("what the second enrichment reads", () => {
       expect(limited).toMatchObject({ kind: "comic", type: "comic", format: "limited_series" });
     });
 
+    it("takes a newspaper strip, but not one numbered drawing of a webcomic", () => {
+      const strip = (type: string) =>
+        accepted("Q340181", (e) => set(e, P.INSTANCE_OF, [item(type)]));
+      expect(strip("Q838795")).toMatchObject({ kind: "comic", type: "comic", format: "strip" });
+      expect(strip("Q21191134").format).toBe("strip");
+      const drawing = (e: WikidataEntity, ...types: string[]) => {
+        set(
+          e,
+          P.INSTANCE_OF,
+          types.map((id) => item(id)),
+        );
+        set(e, P.PART_OF_SERIES, [item("Q13915")]);
+        const [claim] = e.claims?.[P.PART_OF_SERIES] ?? [];
+        claim.qualifiers = {
+          [P.SERIES_ORDINAL]: [
+            {
+              snaktype: "value",
+              datavalue: { type: "string", value: "1175" },
+            },
+          ],
+        };
+      };
+      expect(rejectedBy("Q340181", (e) => drawing(e, "Q838795"))).toBe("numbered_part");
+      // A type that is taken by itself still is.
+      const album = accepted("Q340181", (e) => drawing(e, "Q838795", "Q725377"));
+      expect(album.format).toBe("graphic_novel");
+    });
+
     it("takes an album with who made it, and an EP as its own format", () => {
       const inRainbows = accepted("Q223295");
       expect(inRainbows).toMatchObject({ kind: "album", format: null, volumeCount: null });

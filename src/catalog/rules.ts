@@ -29,6 +29,11 @@ export interface KindRule {
    */
   acceptAlone?: Record<string, Traits>;
   /**
+   * P31 values accepted only when the entity has no number in a series. Wikidata types a comic
+   * strip and each single drawing of xkcd alike, and only the drawing is "no. 1175 of xkcd".
+   */
+  acceptUnnumbered?: Record<string, Traits>;
+  /**
    * P31 values too broad to accept alone, as type -> form: the entity is taken only when its
    * "form of creative work" is one of the forms. A "literary work" is a novel, a poem, a
    * treatise or a hymn, and only the form says which.
@@ -280,7 +285,8 @@ export const MANGA: KindRule = {
 
 /**
  * Comics, each tracked as one running title: a comic book series, a limited series, a graphic
- * novel, a webcomic. Newspaper strips, single issues and story arcs are not taken.
+ * novel, a webcomic, a newspaper strip. Single issues, single strips and story arcs are not
+ * taken.
  */
 export const COMIC: KindRule = {
   kind: "comic",
@@ -290,6 +296,11 @@ export const COMIC: KindRule = {
     Q1004: {}, // comic
     Q725377: { format: "graphic_novel" }, // graphic novel (Maus)
     Q213369: { format: "webcomic" },
+  },
+  acceptUnnumbered: {
+    Q838795: { format: "strip" }, // comic strip (Peanuts)
+    Q21191134: { format: "strip" }, // comic strip series (Garfield)
+    Q448728: { format: "strip" }, // daily comic strip
   },
   acceptIfNotEpisodic: {},
   exclude: {
@@ -301,7 +312,7 @@ export const COMIC: KindRule = {
     gcd: "P3589",
   },
   serial: true,
-  formatOrder: ["graphic_novel", "webcomic", "limited_series"],
+  formatOrder: ["graphic_novel", "webcomic", "limited_series", "strip"],
   animeSources: [],
   episodic: false,
 };
@@ -520,6 +531,7 @@ export function acceptedTypes(): string[] {
         ...Object.keys(rule.accept),
         ...Object.keys(rule.acceptIfNotEpisodic),
         ...Object.keys(rule.acceptAlone ?? {}),
+        ...Object.keys(rule.acceptUnnumbered ?? {}),
         ...Object.keys(rule.acceptWithForm ?? {}),
       ]),
       ...SEASON_TYPES,
