@@ -63,7 +63,7 @@ describe("title search", () => {
       subject: `filters-test-${crypto.randomUUID()}`,
       handle: "fil",
     });
-    await saveEntry(db, userId, { wikidataId: "Q25188", status: "complete", rating: 80 });
+    await saveEntry(db, userId, { wikidataId: "Q25188", status: "done", rating: 80 });
     const listed = async (filter: WorkFilter) =>
       (await listWorkRows(filter, { limit: 100 })).items
         .map((work) => work.wikidataId)
@@ -85,7 +85,7 @@ describe("title search", () => {
       expect(await narrow({ years: [2010, 2010] })).toContain("Q25188");
       expect(await narrow({ years: [2011, null] })).not.toContain("Q25188");
       expect(await narrow({ years: [null, 2009] })).not.toContain("Q25188");
-      expect(await narrow({ mine: { userId, status: "complete", ratings: [70, 90] } })).toEqual([
+      expect(await narrow({ mine: { userId, status: "done", ratings: [70, 90] } })).toEqual([
         "Q25188",
       ]);
       expect(await narrow({ mine: { userId, status: "next" } })).toEqual([]);

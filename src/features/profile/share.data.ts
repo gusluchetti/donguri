@@ -101,7 +101,7 @@ export async function sharedCard(
     handle: await publicHandle(db, user.id),
     since: user.since,
     topGenre: genreFigures(rows)[0]?.name ?? null,
-    latest: rows.find((row) => row.status === "complete" && row.completedAt)?.title ?? null,
+    latest: rows.find((row) => row.status === "done" && row.completedAt)?.title ?? null,
     thisYear: doneIn(rows, year).length,
     year,
     types: typeCounts(rows),

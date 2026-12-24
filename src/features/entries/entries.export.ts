@@ -76,11 +76,11 @@ function episodesWatched({ entry }: ExportRow): number | null {
 const STATUS_WORDS: Record<EntryStatus, string> = {
   current: "Current",
   next: "Next",
-  complete: "Complete",
+  done: "Done",
   archive: "Archive",
 };
 const MARK_WORDS: Record<EntryMark, string> = {
-  story: "Story",
+  finished: "Finished",
   "100%": "100%",
   theater: "Theater",
   dub: "Dub",
@@ -98,16 +98,16 @@ const COLUMNS: [string, (row: ExportRow) => string | number | null][] = [
   ["Marks", ({ entry }) => entry.marks.map((mark) => MARK_WORDS[mark]).join(", ") || null],
   ["Rating (0 to 100)", ({ entry }) => entry.rating],
   ["Favorite", ({ entry }) => (entry.isFavorite ? "yes" : null)],
-  ["Times complete", ({ entry }) => timesDone(entry.times) || null],
+  ["Times done", ({ entry }) => timesDone(entry.times) || null],
   [
-    "Complete on",
+    "Done on",
     ({ entry }) => entry.times.flatMap((t) => (t.done && t.finishedOn) || []).join(", ") || null,
   ],
   ["Episodes watched", episodesWatched],
   ["Minutes played", ({ entry }) => entry.minutesPlayed],
   ["Note", ({ entry }) => entry.note || null],
   ["Added (UTC)", ({ entry }) => moment(entry.createdAt)],
-  ["First complete (UTC)", ({ entry }) => (entry.completedAt ? moment(entry.completedAt) : null)],
+  ["First done (UTC)", ({ entry }) => (entry.completedAt ? moment(entry.completedAt) : null)],
   ["Changed (UTC)", ({ entry }) => moment(entry.updatedAt)],
 ];
 

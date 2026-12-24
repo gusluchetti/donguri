@@ -107,7 +107,7 @@ Nine pages: Home, Search, Title, Franchise, Shelf, Friends, You, Settings, Sign 
 |---|---|---|---|
 | Search | Filters: type, year, genre, shelf | The table (title, type, year, length, genre, country, friends, status, yours) or the poster grid | The picked row, open: poster, status, progress, facts |
 | Title | The infobox | Title and lead, the log as one band, then three columns: Seasons; Franchise and Your notes; Friends and more from the same creator | |
-| Shelf | | Current as a table with a Log next button per row; Next and Complete as poster rows | Your year by type, your grades, longest on the shelf |
+| Shelf | | Current as a table with a Log next button per row; Next and Done as poster rows | Your year by type, your grades, longest on the shelf |
 | Friends | | One row per thing a friend did, their grade beside yours | Who you follow, popular this week |
 | You | | Counts, highest grades, recent log | By type, grades, top genres |
 
@@ -124,7 +124,7 @@ Between 640 and 1023 use the phone layout up to 640 wide, with the infobox back 
 
 ## Voice
 
-Plain and literal, sentence case, no exclamation marks. Name the thing and the action: "Log next episode", "Add note", "Search titles". Status is one of four words: Next, Current, Complete, Archive. In Portuguese: Próximo, Atual, Completo, Arquivo; a rating is a "nota", so a note is an "anotação". Portuguese runs longer: look at a new control in both. Counts are numerals with their unit: "254 of 814 episodes", "86 min".
+Plain and literal, sentence case, no exclamation marks. Name the thing and the action: "Log next episode", "Add note", "Search titles". Status is one of four words: Next, Current, Done, Archive. In Portuguese: Próximo, Atual, Feito, Arquivo; a rating is a "nota", so a note is an "anotação". Portuguese runs longer: look at a new control in both. Counts are numerals with their unit: "254 of 814 episodes", "86 min".
 
 ## Logo and icons
 

@@ -3,7 +3,7 @@
  * an entry for every season of a show, and IMDb lists a film as rated and as wanted.
  */
 import type { Time, WatchedEpisodes } from "~/db/schema";
-import type { EntryStatus } from "~/db/words";
+import type { EntryMark, EntryStatus } from "~/db/words";
 import { countWatchedEpisodes, newestRating, tidyTime } from "~/features/entries/entries.tracking";
 import type { ImportRow } from "./import";
 
@@ -22,6 +22,7 @@ export interface Known {
 
 export interface Planned {
   status: EntryStatus;
+  marks: EntryMark[];
   rating: number | null;
   times: Time[];
   episodeProgress: number | null;
@@ -78,7 +79,7 @@ function countedEpisodes(rows: readonly PlannedRow[], seasons: Known["seasons"])
       total > 0 &&
       (row.length ?? watched) >= total - CLOSE_ENOUGH;
     if (holdsAll) {
-      let left = row.status === "complete" ? total : watched;
+      let left = row.status === "done" ? total : watched;
       for (const { seasonNumber, episodeCount } of numbered) {
         mark(marked, seasonNumber, Math.min(left, episodeCount ?? 0));
         left -= episodeCount ?? 0;
@@ -92,7 +93,7 @@ function countedEpisodes(rows: readonly PlannedRow[], seasons: Known["seasons"])
     mark(
       marked,
       season,
-      row.status === "complete" ? (count ?? watched) : Math.min(watched, count ?? watched),
+      row.status === "done" ? (count ?? watched) : Math.min(watched, count ?? watched),
     );
   }
   return marked;
@@ -102,16 +103,15 @@ function countedEpisodes(rows: readonly PlannedRow[], seasons: Known["seasons"])
 function showStatus(rows: readonly PlannedRow[], have: number, total: number): EntryStatus {
   const statuses = new Set(rows.map((row) => row.status));
   if (rows.some((row) => row.episodes)) {
-    return total > 0 && have >= total ? "complete" : "current";
+    return total > 0 && have >= total ? "done" : "current";
   }
   if (statuses.has("current")) return "current";
   if (statuses.has("archive")) return "archive";
   if (statuses.size > 1) return "current";
   const [status] = statuses;
-  // Every season there is complete, and there are more here: the show goes on.
+  // Every season there is done, and there are more here: the show goes on.
   const counted = rows.some((row) => row.watched);
-  if (status === "complete" && counted && total > 0 && have < total - CLOSE_ENOUGH)
-    return "current";
+  if (status === "done" && counted && total > 0 && have < total - CLOSE_ENOUGH) return "current";
   return status;
 }
 
@@ -131,7 +131,7 @@ function planShow(rows: readonly PlannedRow[], known: Known): Pick<Planned, "sta
   const again = Math.min(...seen.map((row) => row.times.filter((time) => time.done).length - 1));
   const days = Object.values(episodes ?? {}).flatMap((season) => Object.values(season));
   const dayed = days.filter(Boolean);
-  const done = status === "complete";
+  const done = status === "done";
   // The rating of the part finished last; a part with no day comes before those with one.
   const rated = seen
     .filter((row) => row.rating !== null)
@@ -159,7 +159,7 @@ function planShow(rows: readonly PlannedRow[], known: Known): Pick<Planned, "sta
   };
 }
 
-const SUREST: readonly EntryStatus[] = ["complete", "current", "archive", "next"];
+const SUREST: readonly EntryStatus[] = ["done", "current", "archive", "next"];
 
 /** The entry a title's rows make. */
 export function planEntry(rows: readonly PlannedRow[], known: Known): Planned {
@@ -167,14 +167,18 @@ export function planEntry(rows: readonly PlannedRow[], known: Known): Planned {
   const { status, times } =
     known.kind === "tv" ? planShow(rows, known) : { status: best.status, times: [...best.times] };
   const volumes = known.kind === "tv" || !best.watched ? null : best.watched;
+  // The other services say "completed", "read" or "watched" of the whole of it. A show that was
+  // only rated there may not have been watched to the end.
+  const onlyRated = known.kind === "tv" && !rows.some((row) => row.watched || row.episodes);
   return {
     status,
+    marks: status === "done" && !onlyRated ? ["finished"] : [],
     times,
     rating: newestRating(times) ?? rows.find((row) => row.rating !== null)?.rating ?? null,
     episodeProgress:
       volumes === null
         ? null
-        : status === "complete"
+        : status === "done"
           ? (known.volumeCount ?? volumes)
           : Math.min(volumes, known.volumeCount ?? volumes),
     isFavorite: rows.some((row) => row.isFavorite),

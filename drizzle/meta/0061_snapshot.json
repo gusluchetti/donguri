@@ -1,5 +1,5 @@
 {
-  "id": "58412698-f76b-4b8f-93e4-64d1cbcf591c",
+  "id": "bc6bb5c6-1688-438f-b7b1-a204c0dba334",
   "prevId": "3c86b18a-8472-4b69-b11b-90f4741fbe4c",
   "version": "7",
   "dialect": "postgresql",
@@ -661,11 +661,11 @@
       "checkConstraints": {
         "entries_status_valid": {
           "name": "entries_status_valid",
-          "value": "\"entries\".\"status\" IN ('next', 'current', 'complete', 'archive')"
+          "value": "\"entries\".\"status\" IN ('next', 'current', 'done', 'archive')"
         },
         "entries_marks_valid": {
           "name": "entries_marks_valid",
-          "value": "\"entries\".\"marks\" <@ ARRAY['story', '100%', 'theater', 'dub', 'audiobook', 'concert', 'vinyl']::text[]"
+          "value": "\"entries\".\"marks\" <@ ARRAY['finished', '100%', 'theater', 'dub', 'audiobook', 'concert', 'vinyl']::text[]"
         }
       },
       "isRLSEnabled": false

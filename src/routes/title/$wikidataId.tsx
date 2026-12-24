@@ -272,7 +272,7 @@ function buildActivityItems(
     ...episodeActivity(episodes ?? {}, kind),
     ...(startedOn ? [{ date: startedOn, label: m.start_2() }] : []),
     ...(done && finishedOn
-      ? [{ date: finishedOn, label: kind === "movie" ? m.watched() : m.status_complete() }]
+      ? [{ date: finishedOn, label: kind === "movie" ? m.watched() : m.status_done() }]
       : []),
   ]);
   if (entry.createdAt) {
@@ -438,7 +438,7 @@ function WorkPage({
                   <p className="meta m-0 py-2">{m.no_episode_list_yet()}</p>
                 </section>
               )}
-              {/* A title completed once at one go has its day in the band above. */}
+              {/* A title gone through once at one go has its day in the band above. */}
               {auth && log.status && log.times.length > (log.oneSitting ? 1 : 0) && (
                 <Times times={log.times} oneSitting={log.oneSitting} onChange={log.changeTimes} />
               )}

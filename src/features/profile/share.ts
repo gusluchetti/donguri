@@ -17,9 +17,9 @@ export type SharedCard = {
   since: number | null;
   /** The genre most of their titles have, by its name. */
   topGenre: string | null;
-  /** The title they completed last. */
+  /** The title they were done with last. */
   latest: string | null;
-  /** Completed in `year`, the year the card was read in (UTC). */
+  /** Done in `year`, the year the card was read in (UTC). */
   thisYear: number;
   year: number;
   /** For the two graphs the profile has: titles of each kind, and titles at each rating. */

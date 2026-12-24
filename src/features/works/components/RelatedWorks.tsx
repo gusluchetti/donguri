@@ -227,7 +227,7 @@ export function RelatedSections({
         // Counted only where the page has every title, not a part of a long list.
         const done =
           members.length === collection.total
-            ? members.filter((work) => tracked[work.wikidataId] === "complete").length
+            ? members.filter((work) => tracked[work.wikidataId] === "done").length
             : 0;
         return (
           <Section
@@ -240,7 +240,7 @@ export function RelatedSections({
             }
             end={
               <span>
-                {done > 0 && `${m.n_complete({ count: done })} · `}
+                {done > 0 && `${m.n_done({ count: done })} · `}
                 <Link
                   to="/collection/$wikidataId"
                   params={{ wikidataId: collection.wikidataId }}

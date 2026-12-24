@@ -198,20 +198,19 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
     const change =
       volumes > 1
         ? read < volumes
-          ? nextVolume(read, volumes)
+          ? nextVolume(existing, volumes)
           : null
         : logNextEpisode(existing, await seasonsOf(work), data.on);
     if (!change) return { ok: true };
     // The last volume ends the time under way.
     const last = existing.times.at(-1);
     const times =
-      volumes > 1 && change.status === "complete" && last
+      volumes > 1 && change.status === "done" && last
         ? changeCurrent(existing.times, { done: true, finishedOn: data.on })
         : existing.times;
 
     const entry = await saveEntry(getDb(), who.userId, {
       wikidataId: existing.wikidataId,
-      marks: existing.marks,
       rating: existing.rating,
       isFavorite: existing.isFavorite,
       times,
@@ -221,12 +220,12 @@ export const logMyNextEpisode = createServerFn({ method: "POST" })
     return written(who, entry);
   });
 
-/** A complete title gone through once more, from anywhere it is listed: see `again`. */
+/** A title that is done gone through once more, from anywhere it is listed: see `again`. */
 export const goAgain = createServerFn({ method: "POST" })
   .validator(ON_A_DAY)
   .handler(async ({ data }) => {
     const { who, existing, work } = await mine(data.wikidataId);
-    if (existing.status !== "complete") return { ok: true };
+    if (existing.status !== "done") return { ok: true };
     const oneSitting = isOneSitting(work.kind, work.volumeCount);
     const entry = await saveEntry(getDb(), who.userId, {
       ...existing,

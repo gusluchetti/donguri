@@ -85,7 +85,7 @@ describe("sharing a card", () => {
       {
         userId: id,
         wikidataId: `Q-${tag}-1`,
-        status: "complete",
+        status: "done",
         rating: 80,
         times: [{ done: true }],
         completedAt: new Date("2026-03-01"),
@@ -93,7 +93,7 @@ describe("sharing a card", () => {
       {
         userId: id,
         wikidataId: `Q-${tag}-2`,
-        status: "complete",
+        status: "done",
         rating: 61,
         times: [{ done: true }],
         completedAt: new Date("2025-03-01"),
@@ -101,7 +101,7 @@ describe("sharing a card", () => {
       {
         userId: id,
         wikidataId: `Q-${tag}-gone`,
-        status: "complete",
+        status: "done",
         times: [{ done: true }],
         completedAt: new Date("2026-05-01"),
       },

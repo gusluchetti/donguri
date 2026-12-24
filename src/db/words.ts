@@ -26,22 +26,22 @@ export type WorkType = (typeof WORK_TYPES)[number];
 
 /**
  * Where a title stands for its owner, the same four words for every kind: next (want to),
- * current (in the middle of it), complete (done with it, whether or not an ending was reached),
+ * current (in the middle of it), done (done with it, whether or not the end was reached),
  * archive (set aside; kept, but out of the way).
  */
-export const ENTRY_STATUSES = ["next", "current", "complete", "archive"] as const;
+export const ENTRY_STATUSES = ["next", "current", "done", "archive"] as const;
 export type EntryStatus = (typeof ENTRY_STATUSES)[number];
 /** The order statuses are listed in: what is under way first. */
 export const STATUS_ORDER = [
   "current",
   "next",
-  "complete",
+  "done",
   "archive",
 ] as const satisfies readonly EntryStatus[];
 
 /** What an owner did with a title that its status cannot say, kept whatever the status is after. */
 export const ENTRY_MARKS = [
-  "story",
+  "finished",
   "100%",
   "theater",
   "dub",
@@ -50,11 +50,11 @@ export const ENTRY_MARKS = [
   "vinyl",
 ] as const;
 export type EntryMark = (typeof ENTRY_MARKS)[number];
-/** The marks each kind has. For a game, its story and all of it; for an album, its songs heard live. */
+/** The marks a kind has beside "finished", which every kind does. An album's songs were heard live. */
 export const MARKS_OF: Partial<Record<WorkKind, readonly EntryMark[]>> = {
   movie: ["theater", "dub"],
   tv: ["dub"],
-  game: ["story", "100%"],
+  game: ["100%"],
   book: ["audiobook"],
   album: ["concert", "vinyl"],
 };

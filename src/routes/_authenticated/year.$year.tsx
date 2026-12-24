@@ -4,7 +4,7 @@ import { Figures } from "~/components/Figures";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
 import { EntryWall } from "~/features/entries/components/EntryTitleCell";
-import { CompleteByMonth } from "~/features/stats/CompleteByMonth";
+import { DoneByMonth } from "~/features/stats/DoneByMonth";
 import { GenreRadar } from "~/features/stats/GenreRadar";
 import { GenreTable } from "~/features/stats/GenreTable";
 import { toPlans, yearsOptions } from "~/features/stats/stats.queries";
@@ -52,7 +52,7 @@ function YearPage() {
   const review = reviews[year] ?? NOTHING;
   const { months } = review;
   const stats = [
-    [m.stat_complete(), review.done],
+    [m.stat_done(), review.done],
     [m.stat_episodes(), review.episodes],
     [m.stat_average(), review.average ?? "–"],
     [m.stat_longest(), review.streak],
@@ -85,7 +85,7 @@ function YearPage() {
             )}
             <div className="split">
               <div>
-                <CompleteByMonth months={months} />
+                <DoneByMonth months={months} />
                 <section className="mt-4">
                   <SectionHeading>{m.by_type()}</SectionHeading>
                   <div className="mt-2">

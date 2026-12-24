@@ -22,6 +22,7 @@ import { useGoAgain, useLogNextEpisode } from "~/features/entries/entries.mutati
 import {
   countWatchedEpisodes,
   currentEpisodes,
+  isOneSitting,
   lastEpisode,
   shownMarks,
   timesDoneLabel,
@@ -58,7 +59,7 @@ const VIEW_OPTIONS = [
 ] as const;
 
 /** The sections of "All". What is in the archive is kept out of the way, on its own tab. */
-const ON_ALL: readonly EntryStatus[] = ["current", "next", "complete"];
+const ON_ALL: readonly EntryStatus[] = ["current", "next", "done"];
 /** How much of a section "All" shows: the rest is one click away, on the section's tab. */
 const ROWS_ON_ALL = 10;
 const TILES_ON_ALL = 24;
@@ -92,12 +93,13 @@ function progressOf(item: CatalogEntry) {
 
 /** What marks a title beyond its rating: "100%", "3 times", "812 h". */
 function marksOf(item: CatalogEntry): string {
-  return [...shownMarks(item.marks), timesDoneLabel(item.times), playedFor(item.minutesPlayed)]
+  const marks = shownMarks(item.marks, isOneSitting(item.kind, item.volumeCount));
+  return [...marks, timesDoneLabel(item.times), playedFor(item.minutesPlayed)]
     .filter(Boolean)
     .join(" · ");
 }
 
-/** Your catalog: what is current, with its next step, then what is next and complete. */
+/** Your catalog: what is current, with its next step, then what is next and done. */
 export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?: Streak }) {
   const search = route.useSearch();
   const { status } = search;
@@ -379,10 +381,10 @@ function Going({ items }: { items: CatalogEntry[] }) {
   );
 }
 
-/** Next, complete or archive titles as a table: what each is, when you last touched it, your rating. A narrow screen keeps the first columns. */
+/** Next, done or archive titles as a table: what each is, when you last touched it, your rating. A narrow screen keeps the first columns. */
 function EntriesTable({ items }: { items: CatalogEntry[] }) {
   const goAgain = useGoAgain();
-  const anyDone = items.some((item) => item.status === "complete");
+  const anyDone = items.some((item) => item.status === "done");
   return (
     <table className="rt tight table-fixed">
       <thead>
@@ -418,7 +420,7 @@ function EntriesTable({ items }: { items: CatalogEntry[] }) {
               <b className="text-ink">{item.rating}</b>
             </td>
             <td className="act max-md:hidden">
-              {item.status === "complete" && (
+              {item.status === "done" && (
                 <Button
                   size="small"
                   disabled={goAgain.isPending}

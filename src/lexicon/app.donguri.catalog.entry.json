@@ -18,16 +18,24 @@
           },
           "status": {
             "type": "string",
-            "description": "Where the title stands for its owner, the same four words for every kind of media. complete means done with it, whether or not an ending was reached; archive means set aside. Records written before 2026-12-23 may hold planned, started, done or archived, and older ones in_progress, on_hold, completed, dropped or mastered.",
-            "knownValues": ["next", "current", "complete", "archive"],
+            "description": "Where the title stands for its owner, the same four words for every kind of media. done means done with it, whether or not the end was reached (the mark finished says it was); archive means set aside. Records written before 2026-12-25 may hold complete for done, those before 2026-12-23 planned, started or archived, and older ones in_progress, on_hold, completed, dropped or mastered.",
+            "knownValues": ["next", "current", "done", "archive"],
             "maxLength": 32
           },
           "marks": {
             "type": "array",
-            "description": "What the person did in the title, whatever its status is now. For a game: story (reached the ending) and 100% (did all of it). For a movie: theater and dub. For a series: dub. For a book: audiobook. For an album: concert (heard live) and vinyl. Records written before 2026-12-23 hold tags in its place, with finished and mastered.",
+            "description": "What the person did in the title, whatever its status is now. finished (reached the end), for any kind. For a game: 100% (did all of it). For a movie: theater and dub. For a series: dub. For a book: audiobook. For an album: concert (heard live) and vinyl. Records written before 2026-12-25 may hold story for finished, and those before 2026-12-23 hold tags in its place, with mastered for 100%.",
             "items": {
               "type": "string",
-              "knownValues": ["story", "100%", "theater", "dub", "audiobook", "concert", "vinyl"],
+              "knownValues": [
+                "finished",
+                "100%",
+                "theater",
+                "dub",
+                "audiobook",
+                "concert",
+                "vinyl"
+              ],
               "maxLength": 32
             },
             "maxLength": 8
@@ -96,7 +104,7 @@
           "completedAt": {
             "type": "string",
             "format": "datetime",
-            "description": "When the entry first became complete. It stays when the status changes. Absent if it never was, if the day is not known, and from records written before 2026-12-16."
+            "description": "When the entry first became done. It stays when the status changes. Absent if it never was, if the day is not known, and from records written before 2026-12-16."
           }
         }
       }
@@ -108,7 +116,7 @@
       "properties": {
         "done": {
           "type": "boolean",
-          "description": "Gone through to the end. Only the last time can be open."
+          "description": "Over, whether or not it reached the end. Only the last time can be open."
         },
         "startedOn": {
           "type": "string",

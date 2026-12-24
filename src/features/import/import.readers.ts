@@ -25,7 +25,7 @@ const outOfFive = outOf(5);
 const MAL_STATUS: Record<string, EntryStatus> = {
   Watching: "current",
   Reading: "current",
-  Completed: "complete",
+  Completed: "done",
   "On-Hold": "current",
   Dropped: "archive",
   "Plan to Watch": "next",
@@ -44,7 +44,7 @@ export function readMyAnimeList(xml: string): ImportRow[] {
     const isAnime = list === "anime";
     const id = isAnime ? field.series_animedb_id : field.manga_mangadb_id;
     if (!status || !id) return [];
-    const done = status === "complete";
+    const done = status === "done";
     const rating = outOfTen(field.my_score);
     const again = done ? whole(isAnime ? field.my_times_watched : field.my_times_read) : 0;
     return {
@@ -104,7 +104,7 @@ export function readImdb(csv: string): ImportRow[] {
       year: whole(row.Year) || null,
       kinds,
       ids: [{ source: "imdb", value: row.Const }],
-      status: rating === null ? "next" : "complete",
+      status: rating === null ? "next" : "done",
       rating,
       times: rating === null ? [] : [{ done: true, rating }],
     };
@@ -178,7 +178,7 @@ function markFirst(marked: WatchedEpisodes, season: number, episode: number, on 
 function addWatched({ row, days, episodes }: TraktSeen, item: TraktItem): void {
   const on = day(item.watched_at ?? item.last_watched_at);
   if (item.movie) {
-    row.status = "complete";
+    row.status = "done";
     // A film is listed twice: each play, and once more with its latest day.
     if (on) days.add(on);
     return;
@@ -228,7 +228,7 @@ export function readTrakt(files: Map<string, string>): ImportRow[] {
   }
 
   return [...seen.values()].map(({ row, days, episodes }) => {
-    if (row.status === "next" && row.rating !== null) row.status = "complete";
+    if (row.status === "next" && row.rating !== null) row.status = "done";
     if (row.status === "next") return row;
     if (Object.keys(episodes).length) return { ...row, episodes };
     const times = [...days].sort().map((finishedOn) => ({ done: true, finishedOn }));
@@ -300,9 +300,9 @@ export function readLetterboxd(files: Map<string, string>): ImportRow[] {
     });
   };
   list("watchlist.csv");
-  for (const { film } of list("watched.csv")) film.status = "complete";
+  for (const { film } of list("watched.csv")) film.status = "done";
   for (const { line, film } of list("diary.csv")) {
-    film.status = "complete";
+    film.status = "done";
     film.times.push({
       done: true,
       finishedOn: day(line["Watched Date"]),
@@ -310,11 +310,11 @@ export function readLetterboxd(files: Map<string, string>): ImportRow[] {
     });
   }
   for (const { line, film } of list("reviews.csv")) {
-    film.status = "complete";
+    film.status = "done";
     film.note = line.Review || film.note;
   }
   for (const { line, film } of list("ratings.csv")) {
-    film.status = "complete";
+    film.status = "done";
     film.rating = outOfFive(line.Rating);
   }
   for (const { film } of list("likes/films.csv")) film.isFavorite = true;
@@ -338,7 +338,7 @@ function timesRead(
   rating: number | null,
 ): ImportRow["times"] {
   if (status === "next") return [];
-  if (status !== "complete") return [{ done: false, startedOn: dated.at(-1)?.startedOn }];
+  if (status !== "done") return [{ done: false, startedOn: dated.at(-1)?.startedOn }];
   const undated = Math.min(99, Math.max(count, 1)) - dated.length;
   const times: ImportRow["times"] = [
     ...Array.from({ length: Math.max(0, undated) }, () => ({ done: true })),
@@ -357,7 +357,7 @@ const isbns = (...values: (string | undefined)[]) =>
   });
 
 const GOODREADS_STATUS: Record<string, EntryStatus> = {
-  read: "complete",
+  read: "done",
   "currently-reading": "current",
   "to-read": "next",
 };
@@ -397,7 +397,7 @@ export function readGoodreads(csv: string): ImportRow[] {
 }
 
 const STORYGRAPH_STATUS: Record<string, EntryStatus> = {
-  read: "complete",
+  read: "done",
   "currently-reading": "current",
   paused: "current",
   "to-read": "next",
@@ -444,7 +444,7 @@ interface SpotifyLibrary {
 
 /**
  * The albums and shows saved there. Saving an album does not say it was heard: the page asks
- * once, for all of them, and "complete" here is only what it starts from.
+ * once, for all of them, and "done" here is only what it starts from.
  */
 export function readSpotify(json: string): ImportRow[] {
   const { albums = [], shows = [] }: SpotifyLibrary = JSON.parse(json);
@@ -457,7 +457,7 @@ export function readSpotify(json: string): ImportRow[] {
         year: null,
         kinds: ["album"],
         ids: [{ source: "spotify_album", value: idOf(uri) }],
-        status: "complete",
+        status: "done",
         rating: null,
         times: [{ done: true }],
       }),

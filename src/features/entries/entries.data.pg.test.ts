@@ -72,20 +72,20 @@ describe("entries", () => {
   });
 
   it("stamps completion once, and takes it back only the same day", async () => {
-    const done = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "complete" });
+    const done = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "done" });
     expect(done.completedAt).toBeInstanceOf(Date);
 
     const later = new Date(Date.now() + 60_000);
     const rated = await saveEntry(
       db,
       userId,
-      { wikidataId: IN_CATALOG, status: "complete", rating: 95 },
+      { wikidataId: IN_CATALOG, status: "done", rating: 95 },
       later,
     );
     expect(rated.completedAt).toEqual(done.completedAt);
     expect(rated.updatedAt).toEqual(later);
 
-    // Complete was a slip: the entry was not completed today.
+    // Done was a slip: the entry was not done today.
     const back = await saveEntry(db, userId, { wikidataId: IN_CATALOG, status: "current" });
     expect(back.completedAt).toBeNull();
   });
@@ -100,7 +100,7 @@ describe("entries", () => {
     const pulled = await saveEntry(
       db,
       userId,
-      { wikidataId: title, status: "complete" },
+      { wikidataId: title, status: "done" },
       changed,
       known,
     );
@@ -114,7 +114,7 @@ describe("entries", () => {
     const again = await saveEntry(
       db,
       userId,
-      { wikidataId: title, status: "complete", rating: 80 },
+      { wikidataId: title, status: "done", rating: 80 },
       new Date("2024-02-01T08:00:00Z"),
       {
         createdAt: new Date("2021-01-01T00:00:00Z"),
@@ -125,14 +125,14 @@ describe("entries", () => {
 
     // Done on a day nobody knows: a later change does not make one up.
     const undated = "Q990000000004";
-    const input = { wikidataId: undated, status: "complete" } as const;
+    const input = { wikidataId: undated, status: "done" } as const;
     expect(
       (await saveEntry(db, userId, input, changed, { completedAt: null })).completedAt,
     ).toBeNull();
     expect((await saveEntry(db, userId, { ...input, rating: 70 })).completedAt).toBeNull();
     await db.delete(entries).where(eq(entries.wikidataId, undated));
 
-    // Moved to another status, it still knows when it was first complete.
+    // Moved to another status, it still knows when it was first done.
     const next = await saveEntry(db, userId, { wikidataId: title, status: "next" }, changed);
     expect(next.completedAt).toEqual(firstDone);
     await db.delete(entries).where(eq(entries.wikidataId, title));
@@ -141,46 +141,46 @@ describe("entries", () => {
   it("keeps the marks it knows, whatever the status is after", async () => {
     const done = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,
-      status: "complete",
-      marks: ["100%", "story", "speedrun" as never, "story"],
+      status: "done",
+      marks: ["100%", "finished", "speedrun" as never, "finished"],
     });
-    expect(done.marks).toEqual(["story", "100%"]);
+    expect(done.marks).toEqual(["finished", "100%"]);
 
     const again = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,
       status: "current",
-      marks: ["story"],
+      marks: ["finished"],
     });
-    expect(again.marks).toEqual(["story"]);
+    expect(again.marks).toEqual(["finished"]);
   });
 
   it("stores every mark there is", async () => {
     const all = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,
-      status: "complete",
+      status: "done",
       marks: ENTRY_MARKS,
     });
     expect(all.marks).toEqual([...ENTRY_MARKS]);
   });
 
-  it("loses nothing when a complete game goes to current, to archive and back", async () => {
+  it("loses nothing when a done game goes to current, to archive and back", async () => {
     const title = "Q990000000006";
     const day = (n: number) => new Date(`2024-05-0${n}T12:00:00Z`);
     const today = "2024-05-02";
-    const marks = ["story", "100%"] as const;
+    const marks = ["finished", "100%"] as const;
     const first = await saveEntry(
       db,
       userId,
       {
         wikidataId: title,
-        status: "complete",
+        status: "done",
         marks,
         isFavorite: true,
         times: [{ done: true, startedOn: "2019-01-01", finishedOn: "2019-02-01", rating: 90 }],
       },
       day(1),
     );
-    const path = ["current", "archive", "current", "complete"] as const;
+    const path = ["current", "archive", "current", "done"] as const;
     let entry = first;
     for (const status of path) {
       const times = timesAfterStatus(entry.times, entry.status, status, today);
@@ -197,8 +197,8 @@ describe("entries", () => {
     expect(await add("current")).toMatchObject({ status: "current" });
     const kept = await saveEntry(db, userId, {
       wikidataId: title,
-      status: "complete",
-      marks: ["story"],
+      status: "done",
+      marks: ["finished"],
       rating: 88,
       isFavorite: true,
     });
@@ -213,7 +213,7 @@ describe("entries", () => {
       db.insert(entries).values({ ...row, status: "dropped" as never }),
     ).rejects.toThrow();
     await expect(
-      db.insert(entries).values({ ...row, status: "complete", marks: ["speedrun" as never] }),
+      db.insert(entries).values({ ...row, status: "done", marks: ["speedrun" as never] }),
     ).rejects.toThrow();
   });
 
@@ -223,7 +223,7 @@ describe("entries", () => {
 
     // Done says every time is; the title's rating is the newest one given.
     const twice = await save({
-      status: "complete",
+      status: "done",
       rating: 10,
       times: [
         { done: true, rating: 60, finishedOn: "2019-01-01" },
@@ -236,19 +236,19 @@ describe("entries", () => {
     // Started again: still done once, so the first-done moment and the marks stay.
     const again = await save({
       status: "current",
-      marks: ["story"],
+      marks: ["finished"],
       times: [...twice.times, { done: false }],
     });
     expect(again.completedAt).toEqual(twice.completedAt);
-    expect(again.marks).toEqual(["story"]);
+    expect(again.marks).toEqual(["finished"]);
     expect(again.rating).toBe(80);
 
     // A title added as done has one time, which takes the rating given.
-    expect((await save({ status: "complete", rating: 75 })).times).toEqual([
+    expect((await save({ status: "done", rating: 75 })).times).toEqual([
       { done: true, rating: 75 },
     ]);
     expect((await save({ status: "next" })).times).toEqual([]);
-    await save({ status: "complete" });
+    await save({ status: "done" });
   });
 
   it("keeps a note through every other change, and says when one was removed", async () => {
@@ -261,7 +261,7 @@ describe("entries", () => {
     });
     const rated = await saveEntry(db, userId, {
       wikidataId: IN_CATALOG,
-      status: "complete",
+      status: "done",
       rating: 5,
     });
     expect(rated.note).toBe("Bring tissues.");
@@ -273,7 +273,7 @@ describe("entries", () => {
 
   it("keeps each user's library to themselves", async () => {
     await saveEntry(db, otherUserId, { wikidataId: IN_CATALOG, status: "next" });
-    expect((await getEntry(db, userId, IN_CATALOG))?.status).toBe("complete");
+    expect((await getEntry(db, userId, IN_CATALOG))?.status).toBe("done");
     expect((await getEntry(db, otherUserId, IN_CATALOG))?.status).toBe("next");
     expect(await trackedStatuses(db, otherUserId)).toEqual({ [IN_CATALOG]: "next" });
   });
@@ -317,7 +317,7 @@ describe("entries", () => {
     await db.insert(seasons).values(season(2));
     expect(await news()).toBe("season");
     // A change to the entry is not a look at the title's page.
-    await saveEntry(db, userId, { wikidataId: series, status: "complete" });
+    await saveEntry(db, userId, { wikidataId: series, status: "done" });
     expect(await news()).toBe("season");
     await markSeen(db, userId, series);
     expect(await news()).toBeNull();
@@ -343,7 +343,7 @@ describe("entries", () => {
     await saveEntry(
       db,
       userId,
-      { wikidataId: IN_CATALOG, status: "complete", rating: 80 },
+      { wikidataId: IN_CATALOG, status: "done", rating: 80 },
       new Date("2024-02-01T00:00:00Z"),
     );
     await saveEntry(db, otherUserId, { wikidataId: IN_CATALOG, status: "current" });

@@ -43,8 +43,8 @@ export const STATUS_LABELS: Record<EntryStatus, string> = {
   get next() {
     return m.status_next();
   },
-  get complete() {
-    return m.status_complete();
+  get done() {
+    return m.status_done();
   },
   get archive() {
     return m.status_archive();

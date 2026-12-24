@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { countWatchedEpisodes } from "~/features/entries/entries.tracking";
 import { inRequests, toFind, toWrite } from "./import";
-import { fillGaps, type Known, type PlannedRow, planEntry } from "./import.plan";
+import { fillGaps, type Known, type Planned, type PlannedRow, planEntry } from "./import.plan";
 
 const row = (over: Partial<PlannedRow> = {}): PlannedRow => ({
   title: "Show",
   year: null,
   kinds: ["tv"],
   ids: [],
-  status: "complete",
+  status: "done",
   rating: null,
-  times: over.status === "next" ? [] : [{ done: (over.status ?? "complete") === "complete" }],
+  times: over.status === "next" ? [] : [{ done: (over.status ?? "done") === "done" }],
   season: null,
   ...over,
 });
@@ -39,7 +39,7 @@ describe("a show from its rows", () => {
       ],
       show(12, 13),
     );
-    expect(planned.status).toBe("complete");
+    expect(planned.status).toBe("done");
     // The season finished last gives the rating.
     expect(planned.rating).toBe(70);
     expect(planned.times).toHaveLength(1);
@@ -69,7 +69,7 @@ describe("a show from its rows", () => {
 
   it("spreads one long row over the seasons the catalog has", () => {
     const { status, times } = planEntry([row({ watched: 24, length: 25 })], show(12, 13));
-    expect(status).toBe("complete");
+    expect(status).toBe("done");
     expect(Object.keys(times[0].episodes ?? {})).toEqual(["1", "2"]);
   });
 
@@ -84,7 +84,7 @@ describe("a show from its rows", () => {
       row({ season: 2, watched: 13, length: 13 }),
     ];
     const { status, times } = planEntry(rows, run);
-    expect([status, countWatchedEpisodes(times[0].episodes)]).toEqual(["complete", 25]);
+    expect([status, countWatchedEpisodes(times[0].episodes)]).toEqual(["done", 25]);
   });
 
   it("was gone through again only as often as all of it was", () => {
@@ -102,10 +102,17 @@ describe("a show from its rows", () => {
     expect(planEntry(one, show(12, 13)).times).toHaveLength(1);
   });
 
+  it("is finished when its episodes say so, and not when it was only rated", () => {
+    expect(planEntry([row({ watched: 12 })], show(12)).marks).toEqual(["finished"]);
+    const rated = planEntry([row({ rating: 80 })], show(12));
+    expect([rated.status, rated.marks]).toEqual(["done", []]);
+    expect(planEntry([row({ season: 1, watched: 12 })], show(12, 13)).marks).toEqual([]);
+  });
+
   it("takes the days of episodes where the file has them", () => {
     const episodes = { 1: { 1: "2024-01-01", 2: "2024-01-03" } };
     const { status, times } = planEntry([row({ status: "current", times: [], episodes })], show(2));
-    expect(status).toBe("complete");
+    expect(status).toBe("done");
     expect(times).toEqual([
       { done: true, startedOn: "2024-01-01", finishedOn: "2024-01-03", episodes },
     ]);
@@ -120,7 +127,8 @@ describe("anything else from its rows", () => {
       row({ rating: 80, times: [{ done: true, rating: 80 }] }),
     ];
     expect(planEntry(rows, film)).toMatchObject({
-      status: "complete",
+      status: "done",
+      marks: ["finished"],
       rating: 80,
       episodeProgress: null,
     });
@@ -134,8 +142,9 @@ describe("anything else from its rows", () => {
 });
 
 describe("a title already in the catalog", () => {
-  const planned = {
-    status: "complete" as const,
+  const planned: Planned = {
+    status: "done",
+    marks: ["finished"],
     rating: 80,
     times: [{ done: true }, { done: true, finishedOn: "2020-01-01", rating: 80 }],
     episodeProgress: null,
@@ -143,7 +152,7 @@ describe("a title already in the catalog", () => {
     note: "From there",
   };
   it("gains a rating, a note and days where it has none", () => {
-    const mine = { status: "complete", rating: null, times: [{ done: true }], note: null };
+    const mine = { status: "done", rating: null, times: [{ done: true }], note: null };
     expect(fillGaps(mine, planned)).toEqual({
       rating: 80,
       note: "From there",
@@ -153,10 +162,10 @@ describe("a title already in the catalog", () => {
 
   it("keeps what it has", () => {
     const times = [{ done: true, finishedOn: "2019-05-05", rating: 60 }];
-    expect(fillGaps({ status: "complete", rating: 60, times, note: "Mine" }, planned)).toBeNull();
+    expect(fillGaps({ status: "done", rating: 60, times, note: "Mine" }, planned)).toBeNull();
     // Its own rating stays on the latest time when only the days are taken.
     const bare = {
-      status: "complete",
+      status: "done",
       rating: 60,
       times: [{ done: true, rating: 60 }],
       note: "Mine",

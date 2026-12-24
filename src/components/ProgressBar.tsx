@@ -1,6 +1,6 @@
 import { cn } from "~/lib/cn";
 
-/** How far along, as a bar: episodes watched of a season, titles complete of a series. */
+/** How far along, as a bar: episodes watched of a season, titles done of a series. */
 export function ProgressBar({
   label,
   value,

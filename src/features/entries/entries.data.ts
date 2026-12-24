@@ -145,14 +145,14 @@ export async function trackedStatuses(db: Db, userId: string): Promise<Record<st
 
 /**
  * An entry's times and rating, made to agree: only the last time is open, a title that is not
- * next has a time, one that is complete has none open, and the title's rating is its newest.
+ * next has a time, one that is done has none open, and the title's rating is its newest.
  */
 function settleTimes(input: EntryInput): { times: Time[]; rating: number | null } {
   const times = (input.times ?? []).map(tidyTime);
   if (!times.length && input.status !== "next") times.push({ done: false });
   const last = times.length - 1;
   for (const [i, time] of times.entries()) {
-    if (i < last || input.status === "complete") time.done = true;
+    if (i < last || input.status === "done") time.done = true;
   }
   const rating = newestRating(times) ?? input.rating ?? null;
   if (last >= 0 && rating !== null && newestRating(times) === null) times[last].rating = rating;
@@ -161,7 +161,7 @@ function settleTimes(input: EntryInput): { times: Time[]; rating: number | null 
 
 /**
  * Create or change an entry; its note is not touched (see `saveNote`). `completedAt` is set the
- * first time an entry is complete, and kept whatever its status is after that; only one set the
+ * first time an entry is done, and kept whatever its status is after that; only one set the
  * same day, by a slip put right at once, goes. `at` is when the change happened (now, unless it
  * is being copied in from the user's PDS).
  */

@@ -134,7 +134,7 @@ export const SHORTCUT_SECTIONS: ShortcutSection[] = [
       {
         keys: ["n", "c", "d", "a"],
         get description() {
-          return m.next_current_complete_archive();
+          return m.next_current_done_archive();
         },
       },
       {

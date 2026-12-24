@@ -117,7 +117,7 @@ function CollectionPage() {
     .filter((tab) => tab.count > 0);
   const orders = ordersOf(type ? all.filter((work) => typeOf(work) === type) : all);
   const { order: shown, members } = orders.find((one) => one.order === order) ?? orders[0];
-  const done = members.filter((work) => trackedIds[work.wikidataId] === "complete").length;
+  const done = members.filter((work) => trackedIds[work.wikidataId] === "done").length;
 
   return (
     <PageScroll className="overflow-x-hidden">
@@ -146,10 +146,10 @@ function CollectionPage() {
           {done > 0 && (
             <div className="flex items-center gap-2">
               <span className="w-32">
-                <ProgressBar label={m.status_complete()} value={done} max={members.length} />
+                <ProgressBar label={m.status_done()} value={done} max={members.length} />
               </span>
               <span className="meta tabular-nums">
-                {m.n_of_total_complete({ n: done, total: members.length })}
+                {m.n_of_total_done({ n: done, total: members.length })}
               </span>
             </div>
           )}

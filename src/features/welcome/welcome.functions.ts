@@ -46,8 +46,8 @@ export const getWelcomeTitles = createServerFn({ method: "GET" })
   });
 
 /**
- * The end of the welcome, by finishing or by skipping: each pick goes into the catalog as complete,
- * and the welcome is not shown again.
+ * The end of the welcome, by finishing or by skipping: each pick goes into the catalog as done
+ * and finished, and the welcome is not shown again.
  */
 export const finishWelcome = createServerFn({ method: "POST" })
   .validator(
@@ -62,7 +62,11 @@ export const finishWelcome = createServerFn({ method: "POST" })
     let added = 0;
     for (const wikidataId of new Set(data.picks)) {
       if (wikidataId in tracked || !(await workFor(db, wikidataId))) continue;
-      const entry = await saveEntry(db, userId, { wikidataId, status: "complete" });
+      const entry = await saveEntry(db, userId, {
+        wikidataId,
+        status: "done",
+        marks: ["finished"],
+      });
       await noteActivity(userId);
       await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
       added++;

@@ -67,7 +67,7 @@ describe("a MyAnimeList file", () => {
         year: null,
         kinds: ["tv", "movie"],
         ids: [{ source: "mal", value: "1" }],
-        status: "complete",
+        status: "done",
         rating: 80,
         times: [
           { done: true },
@@ -130,7 +130,7 @@ describe("an IMDb file", () => {
       title: 'Crouching, "Tiger"',
       year: 2000,
       kinds: ["movie"],
-      status: "complete",
+      status: "done",
       rating: 90,
       times: [{ done: true, rating: 90 }],
     });
@@ -200,7 +200,7 @@ describe("a Trakt file", () => {
         { source: "tmdb_movie", value: "5" },
         { source: "trakt", value: "movies/film-1999" },
       ],
-      status: "complete",
+      status: "done",
       rating: 80,
       times: [
         { done: true, finishedOn: "2020-01-01" },
@@ -261,8 +261,8 @@ describe("a Letterboxd file", () => {
     expect(new Map(rows.map((row) => [row.title, row.status]))).toEqual(
       new Map([
         ["Later", "next"],
-        ["One, Two", "complete"],
-        ["Plain", "complete"],
+        ["One, Two", "done"],
+        ["Plain", "done"],
       ]),
     );
     expect(rows.find((row) => row.year === 1999)).toMatchObject({
@@ -284,7 +284,7 @@ describe("a Letterboxd file", () => {
     expect(rows).toMatchObject([{ title: "Later", status: "next" }]);
     const reviews = `${head},Review\n2024-01-01,Seen,2020,https://boxd.it/c,Good`;
     expect((await read(reviews, "reviews.csv")).rows).toMatchObject([
-      { status: "complete", note: "Good" },
+      { status: "done", note: "Good" },
     ]);
   });
 });
@@ -314,7 +314,7 @@ describe("a Goodreads file", () => {
       times: [{ done: true }, { done: true, finishedOn: "2020-10-25", rating: 60 }],
       note: "a\nb & c",
     });
-    expect(rows.map((row) => row.status)).toEqual(["complete", "next", "archive"]);
+    expect(rows.map((row) => row.status)).toEqual(["done", "next", "archive"]);
     expect(rows[1].ids).toEqual([]);
   });
 });
