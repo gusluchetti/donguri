@@ -798,5 +798,9 @@
   "start_2": "Start",
   "end": "End",
   "tracks": "Tracks",
-  "picture": "Picture"
+  "picture": "Picture",
+  "import_from_elsewhere": "Already tracking elsewhere? Import from Letterboxd, MyAnimeList, IMDb, Trakt, Goodreads, StoryGraph, Spotify and podcast apps.",
+  "what_are_you_on_now": "What are you on now?",
+  "find_it": "Find it",
+  "now_rate_one": "Now rate one:"
 }

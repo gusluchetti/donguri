@@ -5,6 +5,7 @@ import { Button } from "~/components/Button";
 import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import { SectionHeading } from "~/components/SectionHeading";
+import { authOptions } from "~/features/account/account.queries";
 import { ImportStart, type Matched, picked, SOURCES, useUndo } from "~/features/import/ImportStart";
 import { type Candidate, type ImportRow, inRequests, toWrite } from "~/features/import/import";
 import { beginMyImport, importMyRows, shareMyImport } from "~/features/import/import.functions";
@@ -120,6 +121,8 @@ function Review({ file, onBack }: { file: Matched; onBack: () => void }) {
       return total;
     },
     onSettled: async () => {
+      // The session says "welcomed" from the first import on.
+      await queryClient.fetchQuery({ ...authOptions(), staleTime: 0 });
       await libraryChanged(queryClient);
       await router.invalidate();
     },

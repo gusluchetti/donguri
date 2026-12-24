@@ -39,6 +39,7 @@ import {
 } from "~/features/entries/entries.pds";
 import { type Can, canWith } from "~/features/plus/features";
 import { hasPlus, stopCharging } from "~/features/plus/plus.access";
+import { backTo } from "~/lib/back-to";
 import { log } from "~/lib/logger";
 import { m } from "~/paraglide/messages";
 
@@ -64,10 +65,10 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(
  * signed in and asked to connect this sign-in, it is added to their account instead; and if
  * it already has an account of its own, nothing changes until they agree to merge the two.
  */
-async function finishSignIn(
-  profile: IdentityProfile,
-): Promise<{ to: "/settings" } | { to: "/"; userId: string }> {
+async function finishSignIn(profile: IdentityProfile): Promise<{ to: string; userId?: string }> {
   const db = getDb();
+  // Checked again: a cookie is the browser's to change.
+  const back = backTo(takeBrief(BRIEF.back));
   const connectFor = takeBrief(BRIEF.connect);
   const session = connectFor ? await getSessionData() : null;
   if (session && session.userId === connectFor) {
@@ -84,7 +85,7 @@ async function finishSignIn(
   const { userId, identityId } = await signInWithIdentity(db, profile);
   await startSession(userId, identityId);
   rememberSignIn(profile.provider);
-  return { to: "/", userId };
+  return { to: back ?? "/", userId };
 }
 
 export const handleOAuthCallback = createServerFn({ method: "GET" })
@@ -122,7 +123,7 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
 
     // Signing in brings the library and the user's PDS in line; it never blocks signing in.
     // Connecting does not: the library goes to the PDS the first time they sign in this way.
-    if (result.to === "/") {
+    if (result.userId) {
       try {
         const agent = await getAuthenticatedAgent(did);
         await syncEntriesWithPds(agent, result.userId, did);

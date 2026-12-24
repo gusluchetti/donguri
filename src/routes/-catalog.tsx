@@ -27,6 +27,7 @@ import {
   shownMarks,
   timesDoneLabel,
 } from "~/features/entries/entries.tracking";
+import { nextStep } from "~/features/welcome/next-step";
 import { CoverThumb } from "~/features/works/components/CoverThumb";
 import { typesIn, useFilters } from "~/features/works/components/Filters";
 import { genreRows } from "~/features/works/genre-words";
@@ -171,11 +172,31 @@ export function Catalog({ entries, streak }: { entries: CatalogEntry[]; streak?:
           });
         }}
       />
+      {!status && <NextStep entries={entries} />}
       {shown.length === 0 && <p className="meta m-0 py-4">{m.no_titles_here()}</p>}
       {shown.map((s) => (
         <Section key={s} status={s} items={byStatus[s]} whole={!!status} view={view} />
       ))}
     </div>
+  );
+}
+
+/** One line for a new catalog: what to do now. Gone once it is done. */
+function NextStep({ entries }: { entries: CatalogEntry[] }) {
+  const step = nextStep(entries);
+  if (!step) return null;
+  return (
+    <p className="m-0 mt-3">
+      {step === "current" ? (
+        <>
+          {m.what_are_you_on_now()} <Link to="/search">{m.find_it()}</Link>
+        </>
+      ) : (
+        <>
+          {m.now_rate_one()} <Link {...entryLink(step.rate)}>{entryTitle(step.rate)}</Link>
+        </>
+      )}
+    </p>
   );
 }
 

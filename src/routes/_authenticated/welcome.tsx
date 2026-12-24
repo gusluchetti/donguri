@@ -7,6 +7,7 @@ import { LinkButton } from "~/components/LinkButton";
 import { PageScroll } from "~/components/PageScroll";
 import type { WorkType } from "~/db/words";
 import { authOptions } from "~/features/account/account.queries";
+import { ImportButton } from "~/features/import/ImportButton";
 import { parseKinds, WELCOME_KINDS } from "~/features/welcome/welcome";
 import { finishWelcome } from "~/features/welcome/welcome.functions";
 import { welcomeTitlesOptions } from "~/features/welcome/welcome.queries";
@@ -88,6 +89,7 @@ function Hello() {
         <LinkButton to="/welcome" search={{ step: "kinds" }} variant="primary">
           {m.start()}
         </LinkButton>
+        <ImportButton />
         <button
           type="button"
           className="linklike"
@@ -98,6 +100,7 @@ function Hello() {
         </button>
         <span className="meta">{m.two_questions_under_a_minute()}</span>
       </div>
+      <p className="meta m-0 mt-2 max-w-[560px]">{m.import_from_elsewhere()}</p>
       <div className="picks few mt-6" aria-hidden="true">
         {WELCOME_KINDS.map((kind) => (
           <div key={kind.type} className="pick on">

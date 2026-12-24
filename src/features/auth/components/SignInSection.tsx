@@ -12,8 +12,11 @@ import {
 } from "~/features/auth/auth.functions";
 import { m } from "~/paraglide/messages";
 
-/** The ways to sign in: Bluesky first, then whatever else this server can complete. */
-export function SignInSection() {
+/**
+ * The ways to sign in: Bluesky first, then whatever else this server can complete. `to` is the
+ * page to come back to.
+ */
+export function SignInSection({ to }: { to?: string }) {
   const { data: methods } = useQuery({
     queryKey: ["sign-in-methods"],
     queryFn: () => getSignInMethods(),
@@ -23,7 +26,7 @@ export function SignInSection() {
 
   return (
     <>
-      <BlueskyLoginForm lastUsed={methods?.lastUsed === "atproto"} />
+      <BlueskyLoginForm to={to} lastUsed={methods?.lastUsed === "atproto"} />
       {others && (
         <section className="mt-6">
           <SectionHeading>{m.other_ways()}</SectionHeading>
@@ -31,6 +34,7 @@ export function SignInSection() {
             {methods?.google && (
               <OAuthButton
                 provider="google"
+                to={to}
                 label={m.continue_with_google()}
                 lastUsed={methods.lastUsed === "google"}
                 icon={<GoogleLogo size={16} />}
@@ -39,6 +43,7 @@ export function SignInSection() {
             {methods?.github && (
               <OAuthButton
                 provider="github"
+                to={to}
                 label={m.continue_with_github()}
                 lastUsed={methods.lastUsed === "github"}
                 icon={<GithubLogo size={16} />}
@@ -55,7 +60,7 @@ export function SignInSection() {
 /** Said beside the sign-in this browser used last, so a returning person picks the same one. */
 const LAST_USED = m.last_used;
 
-function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
+function BlueskyLoginForm({ to, lastUsed }: { to?: string; lastUsed: boolean }) {
   const [handle, setHandle] = useState("");
   const [useHandle, setUseHandle] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -67,7 +72,7 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
     setLoading(true);
     setError(null);
     try {
-      const result = await initiateLogin({ data: { handle: withHandle } });
+      const result = await initiateLogin({ data: { handle: withHandle, to } });
       window.location.href = result.url;
     } catch (err) {
       setError(err instanceof Error ? err.message : m.failed_to_initiate_login());
@@ -144,11 +149,13 @@ function BlueskyLoginForm({ lastUsed }: { lastUsed: boolean }) {
 
 function OAuthButton({
   provider,
+  to,
   label,
   icon,
   lastUsed,
 }: {
   provider: "google" | "github";
+  to?: string;
   label: string;
   icon?: React.ReactNode;
   lastUsed: boolean;
@@ -158,7 +165,7 @@ function OAuthButton({
   const onClick = async () => {
     setLoading(true);
     try {
-      const result = await initiateOAuthLogin({ data: { provider } });
+      const result = await initiateOAuthLogin({ data: { provider, to } });
       window.location.href = result.url;
     } catch {
       setLoading(false);

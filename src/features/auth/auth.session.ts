@@ -10,6 +10,7 @@
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 import { getDb } from "~/db";
 import { IDENTITY_PROVIDERS, type IdentityProvider } from "~/db/schema";
+import { backTo } from "~/lib/back-to";
 import { cleanEnv } from "~/lib/env";
 import { note } from "~/lib/request-log";
 import {
@@ -68,6 +69,8 @@ export const BRIEF = {
   connect: "donguri-connect",
   /** A signed ticket: that sign-in has its own account, and merging awaits a yes. */
   merge: "donguri-merge",
+  /** The page the person was on when they went to sign in. */
+  back: "donguri-back",
 } as const;
 type Brief = (typeof BRIEF)[keyof typeof BRIEF];
 
@@ -90,6 +93,13 @@ export function takeBrief(name: Brief): string | null {
   const value = readBrief(name);
   deleteCookie(name, { path: "/" });
   return value;
+}
+
+/** Remember where a sign-in started, or forget where the one before did. */
+export function rememberBack(address: string | undefined): void {
+  const back = backTo(address);
+  if (back) setBrief(BRIEF.back, back);
+  else takeBrief(BRIEF.back);
 }
 
 // ── Which sign-in this browser used last ────────────────────────────────────

@@ -7,6 +7,9 @@ import { useSyncExternalStore } from "react";
 
 const KEY = "dg-install";
 
+/** How many titles somebody has before the install is offered unasked. */
+export const OFFER_FROM = 5;
+
 /** "later": closed for now, keep the small banner. "never": do not offer again. */
 type Choice = "later" | "never" | null;
 
@@ -57,12 +60,15 @@ if (typeof window !== "undefined") {
   });
 }
 
-/** One of: "hidden", "dialog" (offer it now), "banner" (a small reminder), "quiet". */
-function state(): "hidden" | "dialog" | "banner" | "quiet" {
+/**
+ * One of: "hidden", "dialog" (asked for), "unasked" (never offered yet), "banner" (a small
+ * reminder), "quiet".
+ */
+function state(): "hidden" | "dialog" | "unasked" | "banner" | "quiet" {
   if (!prompt && !inSafariTab()) return "hidden";
   if (open) return "dialog";
   const chosen = choice();
-  if (chosen === null) return "dialog";
+  if (chosen === null) return "unasked";
   return chosen === "later" ? "banner" : "quiet";
 }
 

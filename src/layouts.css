@@ -291,7 +291,7 @@
 
   /*
    * A title. Under 720 wide the infobox unpacks: its poster sits beside the title, and its
-   * facts follow the opening under "About", before the log. From 720 it is one box in a rail
+   * facts follow the opening under "About", before the log. The offer to sign in is above them. From 720 it is one box in a rail
    * beside the article.
    */
   .title-page {
@@ -300,6 +300,7 @@
     grid-template-areas:
       "poster head"
       "lead lead"
+      "join join"
       "about about"
       "body body";
     column-gap: 16px;
@@ -326,6 +327,10 @@
     margin: 12px 0 0;
     max-width: 75ch;
     color: var(--color-ink-2);
+  }
+  .title-join {
+    grid-area: join;
+    margin-top: 16px;
   }
   .title-body {
     grid-area: body;
@@ -442,10 +447,11 @@
   @media (min-width: 720px) {
     .title-page {
       grid-template-columns: 240px minmax(0, 1fr);
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: auto auto auto 1fr;
       grid-template-areas:
         "info head"
         "info lead"
+        "info join"
         "info body";
       column-gap: 0;
     }
@@ -464,9 +470,10 @@
     .title-about > .mh {
       display: none;
     }
-    /* One rule down the rail's edge: the three cells touch, and space between them is padding. */
+    /* One rule down the rail's edge: the cells touch, and space between them is padding. */
     .title-head,
     .title-lead,
+    .title-join,
     .title-body {
       margin-top: 0;
       padding-left: 24px;
@@ -476,6 +483,7 @@
       max-width: calc(75ch + 24px);
       padding-top: 8px;
     }
+    .title-join,
     .title-body {
       padding-top: 16px;
     }

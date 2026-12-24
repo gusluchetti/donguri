@@ -812,5 +812,9 @@
   "start_2": "Início",
   "end": "Fim",
   "tracks": "Faixas",
-  "picture": "Imagem"
+  "picture": "Imagem",
+  "import_from_elsewhere": "Já acompanha em outro lugar? Importe do Letterboxd, MyAnimeList, IMDb, Trakt, Goodreads, StoryGraph, Spotify e apps de podcast.",
+  "what_are_you_on_now": "O que você está vendo, lendo ou jogando agora?",
+  "find_it": "Buscar",
+  "now_rate_one": "Agora dê nota a um:"
 }
