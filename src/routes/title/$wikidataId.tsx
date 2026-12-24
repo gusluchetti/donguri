@@ -408,17 +408,25 @@ function WorkPage({
         </header>
         {data.summary && <Lead {...data.summary} />}
 
-        <div className="title-body">
-          {auth ? (
-            <TrackingPanel {...log.panel} />
-          ) : (
+        {!auth && (
+          <div className="title-join">
             <p className="m-0 py-2 border-y border-line-strong">
-              <LinkButton to="/login" variant="primary" size="small" className="mr-2">
+              <LinkButton
+                to="/login"
+                search={{ to: `/title/${wikidataId}` }}
+                variant="primary"
+                size="small"
+                className="mr-2"
+              >
                 {m.sign_in_2()}
               </LinkButton>
               {m.to_track_and_rate_this_title()}
             </p>
-          )}
+          </div>
+        )}
+
+        <div className="title-body">
+          {auth && <TrackingPanel {...log.panel} />}
 
           <div className="split">
             <div>

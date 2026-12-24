@@ -13,7 +13,7 @@ import { m } from "~/paraglide/messages";
 export async function finishCallback(
   search: { code?: string; state?: string; error?: string },
   queryClient: QueryClient,
-  prove: (proof: { code: string; state: string }) => Promise<{ to: "/" | "/settings" | null }>,
+  prove: (proof: { code: string; state: string }) => Promise<{ to: string | null }>,
 ): Promise<never> {
   if (search.error) throw new Refused(m.sign_in_was_canceled_or_failed_2());
   if (!search.code || !search.state) throw new Refused(m.missing_authorization_code());
@@ -22,7 +22,7 @@ export async function finishCallback(
   });
   if (!to) throw new Refused(m.sign_in_failed_try_again());
   queryClient.removeQueries({ queryKey: ["auth"] });
-  throw redirect({ to });
+  throw redirect({ href: to });
 }
 
 /**

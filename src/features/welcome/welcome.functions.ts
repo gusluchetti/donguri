@@ -1,20 +1,18 @@
 /** The welcome a person sees once, after their first sign-in: see routes/_authenticated/welcome.tsx. */
 import { createServerFn } from "@tanstack/react-start";
-import { eq } from "drizzle-orm";
 import * as z from "zod/mini";
 import { getDb } from "~/db";
-import { users } from "~/db/schema";
 import { WORK_TYPES } from "~/db/words";
-import { noteActivity } from "~/features/activity/activity.session";
 import { getAuthenticatedAgent } from "~/features/auth/auth.agent";
 import { requireAuth } from "~/features/auth/auth.session";
 import { alsoOnPds } from "~/features/entries/entries.also";
-import { saveEntry, trackedStatuses, workFor } from "~/features/entries/entries.data";
+import { trackedStatuses } from "~/features/entries/entries.data";
 import { pushEntry } from "~/features/entries/entries.pds";
 import { listWorkRows } from "~/features/works/works.data";
 import { withPosters } from "~/features/works/works.pictures";
 import { toWorkView } from "~/features/works/works.view";
 import { inTurn, MOST_PICKS, OFFERED } from "./welcome";
+import { addPick, endWelcome } from "./welcome.data";
 
 /**
  * The best-known titles of the given kinds, one of each kind in turn, leaving out what is
@@ -58,19 +56,13 @@ export const finishWelcome = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { userId, did } = await requireAuth();
     const db = getDb();
-    const tracked = await trackedStatuses(db, userId);
     let added = 0;
     for (const wikidataId of new Set(data.picks)) {
-      if (wikidataId in tracked || !(await workFor(db, wikidataId))) continue;
-      const entry = await saveEntry(db, userId, {
-        wikidataId,
-        status: "done",
-        marks: ["finished"],
-      });
-      await noteActivity(userId);
+      const entry = await addPick(db, userId, wikidataId);
+      if (!entry) continue;
       await alsoOnPds(did, async (d) => pushEntry(await getAuthenticatedAgent(d), d, entry));
       added++;
     }
-    await db.update(users).set({ welcomedAt: new Date() }).where(eq(users.id, userId));
+    await endWelcome(db, userId);
     return { added };
   });

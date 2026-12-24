@@ -36,7 +36,8 @@ import { displayOptions, useDisplay } from "~/features/display/display.queries";
 import { getMyFingerprint } from "~/features/entries/entries.functions";
 import { trackedIdsOptions } from "~/features/entries/entries.queries";
 import { FeedbackDialog } from "~/features/feedback/FeedbackDialog";
-import { InstallDialog } from "~/features/install/InstallOffer";
+import { InstallOffer } from "~/features/install/InstallOffer";
+import { OFFER_FROM } from "~/features/install/install";
 import { SearchField, useRandomTitle } from "~/features/works/components/SearchField";
 import { cn } from "~/lib/cn";
 import { useHotkey, useHotkeySequence } from "~/lib/hotkeys/use-hotkey";
@@ -240,6 +241,9 @@ function RootComponent() {
     select: (state) => state.location.pathname === "/welcome",
   });
   const [showFeedback, setShowFeedback] = useState(false);
+  // Decided as the visit begins, so the offer never lands on the welcome or on a first import.
+  const { trackedIds } = Route.useLoaderData();
+  const [settledIn] = useState(() => Object.keys(trackedIds).length >= OFFER_FROM);
 
   return (
     <RootDocument>
@@ -283,7 +287,7 @@ function RootComponent() {
       </div>
 
       {auth && showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
-      {auth && <InstallDialog />}
+      {auth && <InstallOffer unasked={settledIn && !welcoming} />}
     </RootDocument>
   );
 }
@@ -380,6 +384,17 @@ function TopBar() {
     select: (state) => (state.location.search as { step?: string }).step,
   });
 
+  // Signing in comes back to this page (the server checks the address: lib/back-to.ts); from
+  // the sign-in page, to where that was going.
+  const here = useRouterState({
+    select: ({ location }) =>
+      location.pathname === "/login"
+        ? (location.search as { to?: string }).to
+        : location.pathname === "/"
+          ? undefined
+          : location.href,
+  });
+
   // The welcome has nowhere else to go yet: the name, and how far along it is.
   if (pathname === "/welcome") {
     return (
@@ -452,7 +467,7 @@ function TopBar() {
           ) : (
             <span className="flex items-center gap-2">
               <SoundToggle />
-              <LinkButton to="/login" size="small" onClick={press()}>
+              <LinkButton to="/login" search={{ to: here }} size="small" onClick={press()}>
                 {m.sign_in_2()}
               </LinkButton>
             </span>

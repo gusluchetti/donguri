@@ -71,6 +71,7 @@ export function Landing() {
           </LinkButton>
           <LinkButton to="/search">{m.search_titles()}</LinkButton>
         </p>
+        <p className="meta m-0 mt-2">{m.import_from_elsewhere()}</p>
 
         <dl className="stats each" data-cols={kindsPerRow(KINDS.length)}>
           {KINDS.map((kind) => (

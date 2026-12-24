@@ -9,6 +9,7 @@ import {
   getSessionData,
   lastSignIn,
   readBrief,
+  rememberBack,
   requireAuth,
   setBrief,
   takeBrief,
@@ -49,10 +50,13 @@ export const initiateLogin = createServerFn({ method: "POST" })
       handle: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(253))),
       /** Add the sign-in to the account already signed in, rather than signing in. */
       connect: z.optional(z.boolean()),
+      /** The page to come back to. */
+      to: z.optional(z.string()),
     }),
   )
   .handler(async ({ data }) => {
     if (data.connect) await beginConnect();
+    rememberBack(data.to);
     try {
       const client = await getOAuthClient();
       // A handle says which server holds the account. Without one, start at Bluesky's own
@@ -95,11 +99,18 @@ export const getSignInMethods = createServerFn({ method: "GET" }).handler(() => 
 }));
 
 export const initiateOAuthLogin = createServerFn({ method: "POST" })
-  .validator(z.object({ provider: z.enum(OAUTH_PROVIDERS), connect: z.optional(z.boolean()) }))
+  .validator(
+    z.object({
+      provider: z.enum(OAUTH_PROVIDERS),
+      connect: z.optional(z.boolean()),
+      to: z.optional(z.string()),
+    }),
+  )
   .handler(async ({ data }) => {
     const envVar = ENV_FOR_PROVIDER[data.provider];
     if (!cleanEnv(process.env[envVar])) throw new Error(`${envVar} is not configured`);
     if (data.connect) await beginConnect();
+    rememberBack(data.to);
     const state = crypto.randomUUID();
     setBrief(BRIEF.oauthState, oauthStateValue(data.provider, state));
     return { url: getAuthUrl(data.provider, state) };

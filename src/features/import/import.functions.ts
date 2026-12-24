@@ -8,6 +8,7 @@ import { requireAuth } from "~/features/auth/auth.session";
 import { alsoOnPds } from "~/features/entries/entries.also";
 import { NOTE_MAX, ratingSchema, timesSchema } from "~/features/entries/entries.data";
 import { deleteEntryRecords, syncEntriesWithPds } from "~/features/entries/entries.pds";
+import { endWelcome } from "~/features/welcome/welcome.data";
 import { m } from "~/paraglide/messages";
 import { IMPORT_SOURCES, type Match } from "./import";
 import {
@@ -84,6 +85,8 @@ export const beginMyImport = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { userId } = await requireAuth();
     await beginImport(getDb(), userId, data.source);
+    // Somebody who brings their catalog needs no help starting one.
+    await endWelcome(getDb(), userId);
     return { ok: true };
   });
 
