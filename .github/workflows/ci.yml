@@ -226,7 +226,7 @@ jobs:
       # the site's own files come from the last published image when they can, so the server has
       # them already.
       - run: >-
-          docker build --cache-from "$IMAGE:latest" --cache-to type=inline
+          docker build --provenance=false --cache-from "$IMAGE:latest" --cache-to type=inline
           --build-arg "VERSION=$VERSION" --tag donguri:ci .
         env:
           VERSION: ${{ steps.version.outputs.version }}
