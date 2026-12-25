@@ -11,9 +11,9 @@
  *
  * Refuses to run on a database whose name does not contain "bench" or "test".
  *
- * CI keeps a snapshot of the result, keyed on this file, the seed catalog, the seed loader and
- * the title normalizer. A change anywhere else that alters the corpus needs a bump of the
- * "bench-corpus-v1" key in .github/workflows/ci.yml.
+ * CI keeps the resulting database, keyed on this file, scripts/ci-bench-db.sh, the seed catalog,
+ * the seed loader and the title normalizer. A change anywhere else that alters the corpus needs a bump of the
+ * "bench-db-v1" key in .github/workflows/ci.yml.
  */
 import { refreshSearchWords } from "~/catalog/search-words";
 import { sql } from "drizzle-orm";
@@ -38,11 +38,14 @@ if (real < 1000) {
   process.exit(1);
 }
 
-// Building five indexes row by row is most of the cost of a million inserts. Take the secondary
+// Building the indexes row by row is most of the cost of a million inserts. Take the secondary
 // ones off, insert, and put back exactly what the migrations had defined.
-const indexes = await db.execute<{ name: string; definition: string }>(sql`
-  select indexname as name, indexdef as definition from pg_indexes
-  where tablename = 'work_search' and indexname <> 'work_search_work_id_term_pk'`);
+const secondaryIndexes = (table: string, primaryKey: string) =>
+  db.execute<{ name: string; definition: string }>(sql`
+    select indexname as name, indexdef as definition from pg_indexes
+    where tablename = ${table} and indexname <> ${primaryKey}`);
+const indexes = await secondaryIndexes("work_search", "work_search_work_id_term_pk");
+const wordIndexes = await secondaryIndexes("work_search_words", "work_search_words_work_id_word_pk");
 
 await db.transaction(async (tx) => {
   for (const index of indexes) await tx.execute(sql.raw(`drop index "${index.name}"`));
@@ -132,7 +135,12 @@ await db.transaction(async (tx) => {
   for (const index of indexes) await tx.execute(sql.raw(index.definition));
 });
 
-await refreshSearchWords(db, "all");
+await db.transaction(async (tx) => {
+  for (const index of wordIndexes) await tx.execute(sql.raw(`drop index "${index.name}"`));
+  await refreshSearchWords(tx, "all");
+  await tx.execute(sql`set local maintenance_work_mem = '256MB'`);
+  for (const index of wordIndexes) await tx.execute(sql.raw(index.definition));
+});
 await db.execute(sql`vacuum analyze works, work_search, work_search_words`);
 const [{ works, terms }] = await db.execute<{ works: number; terms: number }>(
   sql`select (select count(*)::int from works) as works, (select count(*)::int from work_search) as terms`,

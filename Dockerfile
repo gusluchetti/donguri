@@ -13,13 +13,14 @@
 # from 128 MB to 170 MB overnight with no change here. Move both lines together, on purpose.
 FROM mirror.gcr.io/oven/bun:1.5.0-slim AS build
 WORKDIR /app
-COPY package.json bun.lock ./
-RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 COPY . .
 # The version the build carries (scripts/version.sh). Worked out before the build, because
 # the git history it is read from is not copied in.
 ARG VERSION=""
-RUN VERSION="$VERSION" bun run build
+# The packages are kept beside the image (a cache mount), not in a layer of it: only dist/ goes on
+# from here, and writing them all into a layer took longer than installing and building.
+RUN --mount=type=cache,target=/root/.bun/install/cache --mount=type=cache,target=/app/node_modules \
+  bun install --frozen-lockfile && VERSION="$VERSION" bun run build
 
 FROM mirror.gcr.io/oven/bun:1.5.0-alpine AS runtime
 WORKDIR /app
