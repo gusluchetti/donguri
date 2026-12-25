@@ -21,6 +21,23 @@ CREATE INDEX "new_work_popularity_type_oldest" ON "work_popularity_new" USING bt
 CREATE INDEX "idx_work_popularity_genres" ON "work_popularity_new" USING gin ("genres");--> statement-breakpoint
 ALTER TABLE "work_popularity_new" ADD CONSTRAINT "work_popularity_new_work_id_fk" FOREIGN KEY ("work_id") REFERENCES "public"."works"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ANALYZE "work_popularity_new";--> statement-breakpoint
+-- The swap needs both tables to itself for a moment, and the nightly backup reads them for minutes.
+-- Waiting in line for it would hold up every page asked for meanwhile, so ask for half a second at
+-- a time and let the pages through in between. After an hour, give up and leave all as it was.
+DO $$
+BEGIN
+  PERFORM set_config('lock_timeout', '500ms', true);
+  FOR attempt IN 1..1440 LOOP
+    BEGIN
+      LOCK TABLE "works", "work_popularity" IN ACCESS EXCLUSIVE MODE;
+      PERFORM set_config('lock_timeout', '0', true);
+      RETURN;
+    EXCEPTION WHEN lock_not_available THEN
+      PERFORM pg_sleep(2);
+    END;
+  END LOOP;
+  RAISE EXCEPTION 'works and work_popularity were in use for an hour; nothing was changed';
+END $$;--> statement-breakpoint
 DROP TABLE "work_popularity";--> statement-breakpoint
 ALTER TABLE "work_popularity_new" RENAME TO "work_popularity";--> statement-breakpoint
 ALTER TABLE "work_popularity" RENAME CONSTRAINT "work_popularity_new_pkey" TO "work_popularity_pkey";--> statement-breakpoint
