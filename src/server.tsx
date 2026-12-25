@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { JoseKey } from "@atproto/jwk-jose";
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 import { picturesDir } from "~/catalog/files";
 import { catalogStatus } from "~/catalog/runs";
@@ -21,6 +20,31 @@ const startHandler = createStartHandler((page) => {
   noteFailedRoute(page.router.state.matches);
   return defaultStreamHandler(page);
 });
+
+/** Pages and server functions answer in the reader's language (lib/language.ts). */
+const page = (request: Request) =>
+  paraglideMiddleware(request, async () => asRefused(await startHandler(request)));
+
+let drawing: Promise<boolean> | null = null;
+
+/**
+ * Whether this server draws pages, tried once on one that needs no database. The code of a page
+ * is read when the first is asked for: here that is the health check, not the first visitor
+ * after a deploy, and a build that cannot draw one is never sent any.
+ */
+function canDrawPages(): Promise<boolean> {
+  drawing ??= page(new Request(`${getPublicUrl()}/login`))
+    .then(async (response) => {
+      await response.text();
+      return response.ok;
+    })
+    .catch(() => false)
+    .then((drawn) => {
+      if (!drawn) drawing = null;
+      return drawn;
+    });
+  return drawing;
+}
 
 const respond = async (request: Request) => {
   const url = new URL(request.url);
@@ -49,6 +73,7 @@ const respond = async (request: Request) => {
   }
 
   if (url.pathname === "/api/health") {
+    if (!(await canDrawPages())) return Response.json({ status: "starting" }, { status: 503 });
     return Response.json({
       status: "ok",
       version: await serverVersion(),
@@ -107,6 +132,7 @@ const respond = async (request: Request) => {
 
   if (url.pathname === "/.well-known/jwks.json") {
     try {
+      const { JoseKey } = await import("@atproto/jwk-jose");
       const key = await JoseKey.fromImportable(
         cleanEnv(process.env.OAUTH_PRIVATE_KEY_JWK),
         "donguri-key",
@@ -124,8 +150,7 @@ const respond = async (request: Request) => {
     }
   }
 
-  // Pages and server functions answer in the reader's language (lib/language.ts).
-  return paraglideMiddleware(request, async () => asRefused(await startHandler(request)));
+  return page(request);
 };
 
 const fetch = (request: Request) => logged(request, respond);

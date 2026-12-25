@@ -2,16 +2,18 @@ import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { recordRun } from "~/catalog/runs";
 import { getDb } from "~/db";
-import { importRuns, users } from "~/db/schema";
+import { importRuns, users, works } from "~/db/schema";
 import { createSession, signInWithIdentity } from "~/features/auth/auth.store";
 import { saveEntry } from "~/features/entries/entries.data";
 import { productSamples } from "./metrics";
 
 const STAGE = "metrics-test";
+const WORK = "Q990000000091";
 let userId: string | undefined;
 
 afterAll(async () => {
   if (userId) await getDb().delete(users).where(eq(users.id, userId));
+  await getDb().delete(works).where(eq(works.wikidataId, WORK));
   await getDb().delete(importRuns).where(eq(importRuns.stage, STAGE));
 });
 
@@ -55,5 +57,17 @@ describe("productSamples", () => {
     expect(
       await value("donguri_catalog_last_success_timestamp_seconds", { stage: STAGE }),
     ).toBeUndefined();
+  });
+
+  it("counts the catalog again after an import, and not each time it is asked", async () => {
+    const podcasts = async () =>
+      (await productSamples()).find(({ labels }) => labels?.kind === "podcast")?.value ?? 0;
+    const before = await podcasts();
+    await getDb()
+      .insert(works)
+      .values({ wikidataId: WORK, kind: "podcast", type: "podcast", title: "Metrics test" });
+    expect(await podcasts()).toBe(before);
+    await recordRun({ stage: STAGE, startedAt: new Date(), durationMs: 1, ok: true, counts: {} });
+    expect(await podcasts()).toBe(before + 1);
   });
 });

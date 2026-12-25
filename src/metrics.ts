@@ -16,6 +16,28 @@ export interface Sample {
   value: number;
 }
 
+let counted: { after: string; kinds: Promise<{ kind: string; total: number }[]> } | null = null;
+
+/**
+ * Titles by kind. Counting them reads the whole table, and the collector asks all day long, so
+ * they are counted again only after another run of the importer, which alone changes them.
+ */
+function worksByKind(runs: Awaited<ReturnType<typeof lastRuns>>) {
+  const after = runs.map((run) => run.id).join();
+  if (counted?.after !== after) {
+    const kinds = getDb()
+      .select({ kind: works.kind, total: sql<number>`count(*)::int` })
+      .from(works)
+      .groupBy(works.kind);
+    counted = { after, kinds: kinds.execute() };
+    // A count that failed is not kept.
+    counted.kinds.catch(() => {
+      counted = null;
+    });
+  }
+  return counted.kinds;
+}
+
 const DAY_WINDOWS = [1, 7, 30];
 const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
 
@@ -27,7 +49,7 @@ export async function productSamples(): Promise<Sample[]> {
   const joinedWithin = (column: unknown, days: number) =>
     sql<number>`count(*) filter (where ${column} > now() - make_interval(days => ${days}))::int`;
 
-  const [[accounts], [seen], [library], kinds, runs, successes] = await Promise.all([
+  const [[accounts], [seen], [library], runs, successes] = await Promise.all([
     db
       .select({
         total: count,
@@ -51,7 +73,6 @@ export async function productSamples(): Promise<Sample[]> {
         d30: within(entries.updatedAt, 30),
       })
       .from(entries),
-    db.select({ kind: works.kind, total: count }).from(works).groupBy(works.kind),
     lastRuns(),
     db
       .select({
@@ -62,6 +83,8 @@ export async function productSamples(): Promise<Sample[]> {
       .where(sql`${importRuns.ok}`)
       .groupBy(importRuns.stage),
   ]);
+
+  const kinds = await worksByKind(runs);
 
   const perWindow = (name: string, help: string, row: { d1: number; d7: number; d30: number }) =>
     DAY_WINDOWS.map((days) => ({
