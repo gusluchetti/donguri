@@ -70,15 +70,15 @@ describe("title search", () => {
         .filter((id) => IDS.includes(id));
     const found = async (query: string, filter: WorkFilter) =>
       (await searchWorkRows(query, filter, { limit: 20 })).items.map((work) => work.wikidataId);
-    // The year beside the score is written with the scores, which this test does not run.
-    await db.execute(sql`update work_popularity p set year = extract(year from w.release_date)
-      from works w where w.id = p.work_id and w.wikidata_id = 'Q25188'`);
-
     const genres = ["sci-fi", "thriller"];
     await db
       .update(works)
       .set({ genres: ["sci-fi", "action", "thriller"] })
       .where(eq(works.wikidataId, "Q25188"));
+    // The facts beside the score are written with the scores, which this test does not run.
+    await db.execute(sql`
+      update work_popularity p set year = extract(year from w.release_date), genres = w.genres
+      from works w where w.id = p.work_id and w.wikidata_id = 'Q25188'`);
     for (const narrow of [listed, (filter: WorkFilter) => found("inception", filter)]) {
       expect(await narrow({ genres })).toContain("Q25188");
       expect(await narrow({ genres: [...genres, "western"] })).not.toContain("Q25188");

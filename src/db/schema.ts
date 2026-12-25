@@ -495,6 +495,11 @@ export const workPopularity = pgTable(
      * index, not picked out of every type's titles.
      */
     type: text("type", { enum: WORK_TYPES }).notNull(),
+    /**
+     * The work's genres, copied here as the type is: a list of one genre passes over every title
+     * without it, and does that far quicker in these short rows than in `works`.
+     */
+    genres: text("genres").array().notNull().default(sql`'{}'::text[]`),
   },
   // These serve listWorkRows, one for each order it offers, for every type together and for one;
   // its "order by" must name the columns as the index does ("desc nulls last") to use them. None
@@ -506,6 +511,8 @@ export const workPopularity = pgTable(
     index("idx_work_popularity_type_score").on(table.type, table.score.desc()),
     index("idx_work_popularity_type_newest").on(table.type, table.year.desc(), table.score.desc()),
     index("idx_work_popularity_type_oldest").on(table.type, table.year, table.score.desc()),
+    // Genres few titles have together: all of them are found and sorted.
+    index("idx_work_popularity_genres").using("gin", table.genres),
   ],
 );
 

@@ -206,8 +206,8 @@ export async function rescore(): Promise<Counts> {
       ) ranked`);
     const moved = await tx.execute(sql`
       with stored as (
-        insert into work_popularity as p (work_id, score, type)
-        select s.work_id, s.score, w.type
+        insert into work_popularity as p (work_id, score, type, genres)
+        select s.work_id, s.score, w.type, w.genres
         from scored s join works w on w.id = s.work_id
         where not exists (select 1 from work_popularity p where p.work_id = s.work_id)
         returning 1
@@ -220,14 +220,14 @@ export async function rescore(): Promise<Counts> {
         returning 1
       )
       select 1 from stored union all select 1 from replaced`);
-    // The lists read the year and the type from beside the score.
+    // The lists read the year, the type and the genres from beside the score.
     await tx.execute(sql`
       update work_popularity p
-      set year = extract(year from w.release_date), type = w.type
+      set year = extract(year from w.release_date), type = w.type, genres = w.genres
       from works w
       where w.id = p.work_id
         and (p.year is distinct from extract(year from w.release_date)
-          or p.type <> w.type)`);
+          or p.type <> w.type or p.genres <> w.genres)`);
     const [{ searchRows }] = await tx.execute<{ searchRows: number }>(sql`
       with written as (
         update work_search s set rank = ${searchRankSql}

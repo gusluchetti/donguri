@@ -78,9 +78,24 @@ export async function getEntry(db: Db, userId: string, wikidataId: string): Prom
  * A user's library, last logged first. Entries whose title is not in the catalog
  * (yet) are kept in the table but left out here: there is nothing to show for them.
  */
-export async function listEntries(db: Db, userId: string): Promise<{ entry: Entry; work: Work }[]> {
+export async function listEntries(db: Db, userId: string) {
+  // Only what a row of the catalog shows of its title: a person can have thousands.
   return db
-    .select({ entry: entries, work: works })
+    .select({
+      entry: entries,
+      work: {
+        wikidataId: works.wikidataId,
+        title: works.title,
+        kind: works.kind,
+        type: works.type,
+        episodeCount: works.episodeCount,
+        volumeCount: works.volumeCount,
+        runtimeMinutes: works.runtimeMinutes,
+        genres: works.genres,
+        countries: works.countries,
+        releaseDate: works.releaseDate,
+      },
+    })
     .from(entries)
     .innerJoin(works, eq(works.wikidataId, entries.wikidataId))
     .where(eq(entries.userId, userId))

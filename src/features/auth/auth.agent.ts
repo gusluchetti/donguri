@@ -1,4 +1,4 @@
-import { Agent } from "@atproto/api";
+import type { Agent } from "@atproto/api";
 import { getOAuthClient } from "./auth.oauth";
 import { endSession } from "./auth.session";
 
@@ -15,7 +15,8 @@ export function isSessionExpired(err: unknown): boolean {
 /** An agent acting as the user on their PDS. Signs the user out here if the PDS has. */
 export async function getAuthenticatedAgent(did: string): Promise<Agent> {
   try {
-    const client = await getOAuthClient();
+    // Read only here: a megabyte and a half of code that most requests have no use for.
+    const [{ Agent }, client] = await Promise.all([import("@atproto/api"), getOAuthClient()]);
     return new Agent(await client.restore(did));
   } catch (err) {
     if (isSessionExpired(err)) {

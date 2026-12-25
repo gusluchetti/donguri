@@ -60,20 +60,20 @@ describe("load stage", () => {
     expect(ids).toEqual([]);
   });
 
-  it("keeps a work's type beside its score, where one type's lists read it", async () => {
+  it("keeps a work's type and genres beside its score, where the lists read them", async () => {
     const db = getDb();
     const id = "Q999000003";
     const film = { ...realWork("Q25188"), wikidataId: id };
     try {
       await loadWorks([film]);
-      await loadWorks([{ ...film, kind: "tv" as const, type: "anime" }]);
+      await loadWorks([{ ...film, kind: "tv" as const, type: "anime", genres: ["western"] }]);
       const [row] = await db
-        .select({ type: workPopularity.type })
+        .select({ type: workPopularity.type, genres: workPopularity.genres })
         .from(workPopularity)
         .innerJoin(works, eq(works.id, workPopularity.workId))
         .where(eq(works.wikidataId, id));
-      expect(row).toEqual({ type: "anime" });
-      const listed = await listWorkRows({ type: "anime" }, { limit: 1000 });
+      expect(row).toEqual({ type: "anime", genres: ["western"] });
+      const listed = await listWorkRows({ type: "anime", genres: ["western"] }, { limit: 1000 });
       expect(listed.items.map((work) => work.wikidataId)).toContain(id);
       expect(listed.items.every((work) => work.type === "anime")).toBe(true);
     } finally {

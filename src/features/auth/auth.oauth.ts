@@ -1,5 +1,4 @@
-import { JoseKey } from "@atproto/jwk-jose";
-import { NodeOAuthClient, requestLocalLock } from "@atproto/oauth-client-node";
+import type { NodeOAuthClient } from "@atproto/oauth-client-node";
 import { cleanEnv, getPublicUrl } from "~/lib/env";
 import { log } from "~/lib/logger";
 import { PgSessionStore, PgStateStore } from "./auth.kv-stores";
@@ -28,7 +27,14 @@ export async function getOAuthClient(): Promise<NodeOAuthClient> {
     throw new Error(msg);
   }
 
-  let keyset: JoseKey[];
+  // Read at the first Bluesky sign-in, not with this file: every page asks who is signed in, and
+  // that must not cost a visitor (or the server's memory) three and a half megabytes of code.
+  const [{ JoseKey }, { NodeOAuthClient, requestLocalLock }] = await Promise.all([
+    import("@atproto/jwk-jose"),
+    import("@atproto/oauth-client-node"),
+  ]);
+
+  let keyset: InstanceType<typeof JoseKey>[];
   try {
     const key = await JoseKey.fromImportable(privateKeyJwk, "donguri-key");
     keyset = [key];

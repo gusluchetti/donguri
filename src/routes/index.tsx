@@ -32,20 +32,20 @@ export const Route = createFileRoute("/")({
   beforeLoad: ({ context }) => {
     if (context.auth && !context.auth.welcomed) throw redirect({ to: "/welcome" });
   },
-  loader: async ({ context }) => {
-    await context.queryClient.prefetchQuery(homepageSampleOptions());
-    if (context.auth) await context.queryClient.prefetchQuery(welcomeTitlesOptions([]));
-    if (!context.auth) return { entries: [] as CatalogEntry[] };
-    try {
-      await context.queryClient.ensureQueryData(trackedIdsOptions());
-      await context.queryClient.prefetchQuery(activityOptions());
-      const entries = await context.queryClient
-        .fetchQuery(watchlistOptions())
-        .catch(() => [] as CatalogEntry[]);
-      return { entries };
-    } catch {
+  loader: async ({ context: { auth, queryClient } }) => {
+    // A visitor gets the landing page, and only that page shows the sample of titles.
+    if (!auth) {
+      await queryClient.prefetchQuery(homepageSampleOptions());
       return { entries: [] as CatalogEntry[] };
     }
+    const [entries] = await Promise.all([
+      queryClient.fetchQuery(watchlistOptions()).catch(() => [] as CatalogEntry[]),
+      queryClient.prefetchQuery(trackedIdsOptions()),
+      queryClient.prefetchQuery(activityOptions()),
+    ]);
+    // Offered only where the catalog is empty.
+    if (entries.length === 0) await queryClient.prefetchQuery(welcomeTitlesOptions([]));
+    return { entries };
   },
   staleTime: 5 * 60 * 1000,
   head: () => ({
