@@ -113,6 +113,29 @@ describe("popularity scores", () => {
     expect(new Set(rows.map((row) => row.rank))).toEqual(new Set([searchRank(hit.score)]));
   });
 
+  it("puts right the genres kept beside a score", async () => {
+    const db = getDb();
+    const { id } = await stored(CLASSIC);
+    const beside = async () => {
+      const [row] = await db
+        .select({ genres: workPopularity.genres })
+        .from(workPopularity)
+        .where(eq(workPopularity.workId, id));
+      return row.genres;
+    };
+    const [{ genres }] = await db.select().from(works).where(eq(works.id, id));
+    // As a version from before the column leaves it: written on the work alone.
+    await db
+      .update(works)
+      .set({ genres: ["horror"] })
+      .where(eq(works.id, id));
+    await rescore();
+    expect(await beside()).toEqual(["horror"]);
+    await db.update(works).set({ genres }).where(eq(works.id, id));
+    await rescore();
+    expect(await beside()).toEqual(genres);
+  });
+
   it("leaves a stored score alone until the work has really moved", async () => {
     const db = getDb();
     const classic = await stored(CLASSIC);

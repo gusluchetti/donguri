@@ -37,22 +37,28 @@ const between = (value: SQL, [from, to]: Span): SQL =>
     to === null ? undefined : sql`${value} <= ${to}`,
   ) as SQL;
 
-/** What a filter asks of the work itself; undefined when it asks nothing. */
-function narrowed({ genres, years, mine }: WorkFilter): SQL | undefined {
+/**
+ * What a filter asks of a title's facts, read from the copies kept beside its score: those rows
+ * are a few bytes where a row of `works` is a page of text, and a filter reads many of them.
+ */
+function ofFacts({ genres, years }: WorkFilter): SQL | undefined {
   return and(
-    genres?.length ? arrayContains(works.genres, genres) : undefined,
-    years ? between(sql`extract(year from ${works.releaseDate})`, years) : undefined,
-    mine
-      ? sql`exists (
-          select 1 from ${entries}
-          where ${entries.wikidataId} = ${works.wikidataId} and ${entries.userId} = ${mine.userId}
-            and ${and(
-              sql`true`,
-              mine.status ? eq(entries.status, mine.status) : undefined,
-              mine.ratings ? between(sql`${entries.rating}`, mine.ratings) : undefined,
-            )})`
-      : undefined,
+    genres?.length ? arrayContains(workPopularity.genres, genres) : undefined,
+    years ? between(sql`${workPopularity.year}`, years) : undefined,
   );
+}
+
+/** What it asks of the person's own entry on the work. */
+function ofMine({ mine }: WorkFilter): SQL | undefined {
+  if (!mine) return undefined;
+  return sql`exists (
+    select 1 from ${entries}
+    where ${entries.wikidataId} = ${works.wikidataId} and ${entries.userId} = ${mine.userId}
+      and ${and(
+        sql`true`,
+        mine.status ? eq(entries.status, mine.status) : undefined,
+        mine.ratings ? between(sql`${entries.rating}`, mine.ratings) : undefined,
+      )})`;
 }
 
 export interface WorkPage {
@@ -76,9 +82,7 @@ export async function listWorkRows(
   const conditions: (SQL | undefined)[] = [];
   // The type is read beside the score, where the indexes for one type's lists have it.
   if (filter.type) conditions.push(eq(workPopularity.type, filter.type));
-  // The year is beside the score too, where a span of them is quicker to read.
-  conditions.push(narrowed({ ...filter, years: null }));
-  if (filter.years) conditions.push(between(sql`${year}`, filter.years));
+  conditions.push(ofFacts(filter), ofMine(filter));
   if (sort === "newest") conditions.push(lte(year, new Date().getUTCFullYear()));
   if (sort === "oldest") conditions.push(isNotNull(year));
   if (sort !== "popular") conditions.push(isNotNull(score));
@@ -119,7 +123,8 @@ export async function searchWorkRows(
   const wanted = sort === "popular" ? offset + limit + 1 : MAX_SEARCH_RESULTS;
   const found = await searchWorkIds(db, query, {
     type: filter.type,
-    works: narrowed(filter),
+    facts: ofFacts(filter),
+    works: ofMine(filter),
     limit: wanted,
   });
   if (found.length === 0) return { items: [], more: false };
@@ -234,7 +239,9 @@ export async function episodesOfSeason(seasonId: string): Promise<EpisodeInfo[]>
  * are TVmaze's; where it has none either, the series' own episode count is offered as a single
  * run so progress can still be tracked.
  */
-export async function seasonsOf(work: Work): Promise<SeasonRow[]> {
+export async function seasonsOf(
+  work: Pick<Work, "wikidataId" | "kind" | "episodeCount">,
+): Promise<SeasonRow[]> {
   if (work.kind === "podcast") {
     // Its feed's episodes as one run; before the feed is read, the count Wikidata gives.
     const episodeCount = (await storedEpisodeCount(work.wikidataId)) || work.episodeCount;

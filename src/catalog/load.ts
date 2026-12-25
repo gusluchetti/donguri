@@ -352,6 +352,7 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
         wikidataId: works.wikidataId,
         kind: works.kind,
         type: works.type,
+        genres: works.genres,
       });
 
     const idByQid = new Map(rows.map((r) => [r.wikidataId, r.id]));
@@ -363,10 +364,10 @@ async function upsertWorks(all: ClassifiedWork[], tally: Tally): Promise<void> {
     // `finish` scores it, and has its row here from the start so the browse lists show it.
     await tx
       .insert(workPopularity)
-      .values(rows.map((row) => ({ workId: row.id, type: row.type })))
+      .values(rows.map((row) => ({ workId: row.id, type: row.type, genres: row.genres })))
       .onConflictDoUpdate({
         target: workPopularity.workId,
-        set: { type: sql`excluded.type` },
+        set: { type: sql`excluded.type`, genres: sql`excluded.genres` },
       });
     const scores = await tx
       .select({ workId: workPopularity.workId, score: workPopularity.score })

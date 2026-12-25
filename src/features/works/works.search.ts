@@ -32,7 +32,9 @@ export const MAX_SEARCH_RESULTS = 100;
 
 export interface SearchFilter {
   type?: WorkType;
-  /** A condition on the work itself, over `works`: genres, years, a person's own. */
+  /** A condition on the facts kept beside its score, over `work_popularity`: genres, years. */
+  facts?: SQL;
+  /** A condition on the work itself, over `works`: a person's own. */
   works?: SQL;
   limit?: number;
 }
@@ -44,9 +46,14 @@ function prefixUpperBound(prefix: string): string {
   return points.join("") + String.fromCodePoint((last.codePointAt(0) as number) + 1);
 }
 
-function filters({ type, works }: SearchFilter): SQL {
+/** Added to a read of `work_search` or `work_search_words`, which each statement calls `t`. */
+function filters({ type, facts, works }: SearchFilter): SQL {
   const parts: SQL[] = [];
   if (type) parts.push(sql`and type = ${type}`);
+  if (facts)
+    parts.push(
+      sql`and exists (select 1 from work_popularity where work_popularity.work_id = t.work_id and ${facts})`,
+    );
   if (works)
     parts.push(sql`and exists (select 1 from works where works.id = work_id and ${works})`);
   return sql.join(parts, sql` `);
@@ -67,11 +74,11 @@ function shortPrefixQuery(key: string, length: number, filter: SearchFilter, lim
     from (
       select distinct on (work_id) work_id, rank, exact
       from (
-        (select work_id, false as exact, rank from work_search
+        (select work_id, false as exact, rank from work_search t
          where left(term, ${sql.raw(String(length))}) = ${key} and not shorthand ${filters(filter)}
          order by rank desc nulls last limit ${limit * 4})
         union all
-        (select work_id, not shorthand as exact, rank from work_search
+        (select work_id, not shorthand as exact, rank from work_search t
          where term = ${key} ${filters(filter)}
          order by rank desc nulls last limit ${limit * 2})
       ) candidates
@@ -88,7 +95,7 @@ function prefixQuery(key: string, filter: SearchFilter, limit: number): SQL {
       select work_id,
              min(case when term = ${key} and not shorthand then 0 else 1 end) as tier,
              max(rank) as rank
-      from work_search
+      from work_search t
       where term ~>=~ ${key} and term ~<~ ${prefixUpperBound(key)}
         and (not shorthand or term = ${key}) ${filters(filter)}
       group by work_id
@@ -102,7 +109,7 @@ function fuzzyQuery(key: string, filter: SearchFilter, limit: number): SQL {
     select work_id, rank, similarity
     from (
       select work_id, max(word_similarity(${key}, term)) as similarity, max(rank) as rank
-      from work_search
+      from work_search t
       where ${key} <% term and not shorthand ${filters(filter)}
       group by work_id
     ) matches
@@ -116,7 +123,7 @@ function fuzzyQuery(key: string, filter: SearchFilter, limit: number): SQL {
  */
 function wordQuery(key: string, filter: SearchFilter, limit: number): SQL {
   return sql`
-    select work_id, rank from work_search_words
+    select work_id, rank from work_search_words t
     where word = ${key} ${filters(filter)}
     order by rank desc nulls last
     limit ${limit}`;
@@ -144,7 +151,7 @@ function nearNameQuery(key: string, filter: SearchFilter, limit: number): SQL {
       limit ${NAMES_TRIED}
     ) n
     cross join lateral (
-      select work_id, rank from work_search_words
+      select work_id, rank from work_search_words t
       where word = n.search_key ${filters(filter)}
       order by rank desc nulls last
       limit ${limit}
