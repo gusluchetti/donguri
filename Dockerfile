@@ -25,13 +25,15 @@ FROM mirror.gcr.io/oven/bun:1.5.0-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=build /app/dist ./dist
-COPY drizzle ./drizzle
-COPY scripts/start.ts ./scripts/start.ts
 # igzip and ripgrep: the dump stage decompresses and filters about a terabyte of text through
 # them, several times faster than gzip and grep (src/catalog/dump.ts).
 # The importer keeps its working files in data unless DATA_DIR points elsewhere.
 RUN apk add --no-cache isa-l ripgrep && mkdir data && chown bun:bun data
+
+# What changes with every commit comes last, so a deploy downloads this and nothing above it.
+COPY --from=build /app/dist ./dist
+COPY drizzle ./drizzle
+COPY scripts/start.ts ./scripts/start.ts
 
 USER bun
 EXPOSE 3000

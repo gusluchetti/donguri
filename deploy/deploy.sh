@@ -3,6 +3,7 @@
 #
 #   deploy/deploy.sh            # pull the image CI published for IMAGE_TAG (default: latest)
 #   deploy/deploy.sh --build    # build the image on the VM from this checkout instead
+#   deploy/deploy.sh --pulled   # the image is on the machine already (deploy/autodeploy.sh)
 set -Eeuo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,32 +20,49 @@ compose() {
 
 if [ "${1:-}" = "--build" ]; then
   VERSION="$(scripts/version.sh)" compose build app migrate
-else
+elif [ "${1:-}" != "--pulled" ]; then
   compose pull app migrate
 fi
 
 docker network inspect web >/dev/null 2>&1 || docker network create web >/dev/null
 
-# The app is swapped without a gap: the new container starts beside the old one, and the old one
-# is stopped only once the new one answers. Caddy reaches both by the one name "donguri". For a
-# moment two versions share the database, so a migration must suit the version before it too.
-healthy() { # healthy <container>: wait up to a minute for its health check to pass
-  for _ in $(seq 1 60); do
-    [ "$(docker inspect --format '{{.State.Health.Status}}' "$1" 2>/dev/null)" = healthy ] && return 0
-    sleep 1
+# The app is swapped without a gap: the new container starts beside the old one, away from the
+# network Caddy is on. Once it answers it joins that network, where Caddy knows both by the one
+# name "donguri", and only then is the old one stopped: a new version that does not work is never
+# asked for a page. For a moment two versions share the database, so a migration must suit the
+# version before it too.
+address() { # address <container>: where the machine itself reaches it
+  docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$1" 2>/dev/null | awk '{ print $1 }'
+}
+# Asked by this script ten times a second, rather than waiting for Docker's own health check.
+healthy() { # healthy <container>: wait up to a minute for it to answer
+  local at deadline=$((SECONDS + 60))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    at="$(address "$1" || true)"
+    [ -n "$at" ] && curl -fs --noproxy '*' --max-time 5 -o /dev/null "http://$at:3000/api/health" && return 0
+    sleep 0.1
   done
   return 1
 }
 old="$(compose ps -q app)"
 if [ -n "$old" ]; then
+  # A container that an interrupted deploy left behind would be taken for the new one.
+  compose rm --force app >/dev/null 2>&1 || true
   compose run --rm migrate
-  compose up --detach --no-build --no-deps --no-recreate --scale app=$(($(wc -w <<<"$old") + 1)) app
-  new="$(compose ps -q app | grep -vxF "$old" || true)"
+  compose up --no-start --no-build --no-deps --no-recreate --scale app=$(($(wc -w <<<"$old") + 1)) app
+  new="$(compose ps --all --quiet app | grep -vxF "$old" || true)"
+  if [ -n "$new" ]; then
+    docker network disconnect web "$new"
+    docker start "$new" >/dev/null
+  fi
   if [ -z "$new" ] || ! healthy "$new"; then
     echo "the new app did not become healthy; the old one keeps serving. Its logs:" >&2
     [ -z "$new" ] || { docker logs --tail 50 "$new" >&2; docker rm -f "$new" >/dev/null; }
     exit 1
   fi
+  # The first page a server renders is its slowest: have it over with before a visitor asks.
+  curl -s --noproxy '*' --max-time 5 -o /dev/null "http://$(address "$new"):3000/" || true
+  docker network connect --alias donguri web "$new"
   # shellcheck disable=SC2086
   docker stop -t 30 $old >/dev/null
   # shellcheck disable=SC2086

@@ -33,21 +33,32 @@ async function staticFile(pathname: string): Promise<Response | null> {
   return new Response(file, { headers });
 }
 
+let stopping = false;
+
 const server = Bun.serve({
   port: Number.parseInt(process.env.PORT || "3000", 10),
   hostname: "0.0.0.0",
   async fetch(request) {
     const { pathname } = new URL(request.url);
-    return (await staticFile(pathname)) ?? handler.fetch(request);
+    const response = (await staticFile(pathname)) ?? (await handler.fetch(request));
+    if (!stopping) return response;
+    // A copy, because the headers of a redirect cannot be changed.
+    const last = new Response(response.body, response);
+    last.headers.set("Connection", "close");
+    return last;
   },
 });
 console.log(`listening on ${server.hostname}:${server.port}`);
 
-// Let requests in flight finish when the container is stopped: a deploy stops the old container
-// while the new one is already answering. One that outlasts the wait is cut off.
+// A deploy stops the old container while the new one is already answering, and nobody should
+// notice. For a second every answer tells Caddy not to use its connection again, so that Caddy
+// is not sending a request down one just as it closes: that request would be lost. Then the
+// server stops listening and the requests in flight finish. One that outlasts the wait is cut off.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
     setTimeout(() => process.exit(0), 25_000).unref();
-    server.stop().then(() => process.exit(0));
+    setTimeout(() => server.stop().then(() => process.exit(0)), 1000);
   });
 }
