@@ -46,17 +46,19 @@ docker run -d --name "$NAME-db" --network "$NAME" \
   -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=donguri \
   -v "$(cd "$(dirname "$0")/.." && pwd)/deploy/initdb:/docker-entrypoint-initdb.d:ro" \
   --tmpfs /var/lib/postgresql/data "${SMOKE_DB_IMAGE:-pgvector/pgvector:pg17}" >/dev/null
-# Over TCP on purpose: during first-run setup Postgres only listens on its socket.
-for _ in $(seq 1 60); do
-  docker exec "$NAME-db" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
-  sleep 1
-done
 
 echo "inside the image:"
 check "runs as a non-root user" test "$(docker run --rm "$IMAGE" id -u)" != 0
 check "carries no node_modules" docker run --rm "$IMAGE" sh -c '! find / -name node_modules -not -path "/proc/*" | grep -q .'
 contents_mb="$(docker run --rm "$IMAGE" sh -c 'du -skx / 2>/dev/null | cut -f1' | awk '{printf "%d", $1 / 1024}')"
 check "contents fit the size budget (${contents_mb} MB of ${IMAGE_MAX_MB:-200} MB)" test "$contents_mb" -le "${IMAGE_MAX_MB:-200}"
+
+# Postgres got ready meanwhile. Over TCP on purpose: during first-run setup it only listens on
+# its socket.
+for _ in $(seq 1 300); do
+  docker exec "$NAME-db" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+  sleep 0.2
+done
 check "migrations apply" in_image bun dist/migrate.js
 check "migrations are safe to run twice" in_image bun dist/migrate.js
 check "seed catalog loads" in_image bun dist/catalog.js seed
@@ -66,9 +68,9 @@ check "has the tools the dump stage pipes through" docker run --rm "$IMAGE" sh -
 docker run -d --name "$NAME-app" --network "$NAME" -p "127.0.0.1:$PORT:3000" \
   -e DATABASE_URL="$DB_URL" -e DATABASE_SSL=disable -e PUBLIC_URL="$BASE" \
   -e SESSION_SECRET=smoke-test-secret-smoke-test-secret "$IMAGE" >/dev/null
-for _ in $(seq 1 30); do
+for _ in $(seq 1 150); do
   [ "$(status /api/health)" = 200 ] && break
-  sleep 1
+  sleep 0.2
 done
 
 echo "over HTTP:"

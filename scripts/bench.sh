@@ -6,9 +6,9 @@
 #
 # Locally this uses the dev Postgres from docker-compose.yml, leaves dev_copy and prod_copy alone,
 # and drops its own database when it is done.
-# In CI the database is created by the workflow; set BENCH_SKIP_CREATE=1 and DATABASE_URL.
-# With BENCH_SKIP_BUILD=1 the catalog is taken as already there (CI restores a cached snapshot);
-# migrations still run, so a snapshot older than the newest migration is brought up to date.
+# In CI the database is created by scripts/ci-bench-db.sh; set BENCH_SKIP_CREATE=1 and DATABASE_URL.
+# With BENCH_SKIP_BUILD=1 the catalog is taken as already there (CI keeps its files between runs);
+# migrations still run, so a catalog older than the newest migration is brought up to date.
 set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 

@@ -14,12 +14,12 @@ concurrency:
 permissions:
   contents: read
 
-# Where the test jobs run. With the repository variable HOME_RUNNER set to "on", a run the
+# Where the test jobs run (all but the search benchmark). With the repository variable HOME_RUNNER set to "on", a run the
 # owner started goes to the home server (deploy/runner); everything else, and everything when
 # the variable is anything but "on", goes to GitHub's machines. The image jobs always do: they
-# need Docker and the right to publish, and the home server's runners have neither.
-# The search benchmark goes home for a pull request only, with a looser time limit: its strict
-# one is set for GitHub's processors, and holds on main, before anything is published.
+# need Docker and the right to publish, and the home server's runners have neither. So does the
+# search benchmark: its time limit is set for GitHub's processors, and the home server has three
+# runners, which the other three jobs fill.
 # There a job has no Postgres of its own to start: the image name below is empty, which starts
 # none, and scripts/ci-db.sh gives the job a database in the one that is already up.
 
@@ -71,9 +71,9 @@ jobs:
           - 5434:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 50
     steps:
       - uses: actions/checkout@v7
       # The home server's image carries Bun.
@@ -113,9 +113,9 @@ jobs:
           - 5434:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 10
+          --health-retries 50
     steps:
       - uses: actions/checkout@v7
       # The home server's image carries Bun.
@@ -167,76 +167,34 @@ jobs:
 
   bench:
     name: Search benchmark
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'donguri-home' || 'ubuntu-latest' }}
-    services:
-      postgres:
-        # From Google's mirror of Docker Hub, as is every image CI pulls (see the image jobs).
-        image: ${{ !(github.event_name == 'pull_request' && vars.HOME_RUNNER == 'on' && github.triggering_actor == github.repository_owner && github.event.pull_request.head.repo.fork != true) && 'mirror.gcr.io/pgvector/pgvector:pg17' || '' }}
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: donguri_bench
-        ports:
-          - 5435:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    runs-on: ubuntu-latest
     env:
       BENCH_SKIP_CREATE: "1"
     steps:
       - uses: actions/checkout@v7
-      - if: runner.environment == 'github-hosted'
-        uses: oven-sh/setup-bun@v2
+      # Fetched while the steps below run.
+      - run: nohup docker pull --quiet mirror.gcr.io/pgvector/pgvector:pg17 >/dev/null 2>&1 &
+      - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      # On the home server this is the whole of it: a copy of the catalog kept there, or an
-      # empty database to build it in.
-      - run: echo "BENCH_KEY=$KEY" >> "$GITHUB_ENV"
-        env:
-          KEY: ${{ hashFiles('scripts/bench-corpus.ts', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
-      - run: scripts/ci-db.sh take bench "$BENCH_KEY"
-      # The full-size made-up catalog takes about a minute to build and only changes when the
-      # things it is built from do, so a snapshot of the whole database is kept between runs.
-      # Migrations are not part of the key on purpose: they are applied on top of the snapshot.
+      # The full-size made-up catalog takes over a minute to build and only changes when the
+      # things it is built from do, so the database's own files are kept between runs.
+      # Migrations are not part of the key on purpose: they are applied on top of what was kept.
       - id: corpus
-        if: runner.environment == 'github-hosted'
         uses: actions/cache@v6
         with:
-          path: bench-corpus.dump
-          key: bench-corpus-v1-${{ env.BENCH_KEY }}
-      - name: Restore the catalog snapshot
-        if: steps.corpus.outputs.cache-hit == 'true'
-        env:
-          PG: ${{ job.services.postgres.id }}
-        # pg_restore runs inside the Postgres container so its version always matches the server.
-        run: |
-          docker cp bench-corpus.dump "$PG":/tmp/bench-corpus.dump
-          docker exec "$PG" pg_restore -U postgres -d donguri_bench -j 4 --no-owner /tmp/bench-corpus.dump
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qc "vacuum analyze"
-          echo "BENCH_SKIP_BUILD=1" >> "$GITHUB_ENV"
-      - name: Prepare an empty database
-        if: runner.environment == 'github-hosted' && steps.corpus.outputs.cache-hit != 'true'
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/initdb/01-extensions.sql
-      # Time, pages-read and query-plan checks (building the catalog first when there is no snapshot).
-      # The home server's processor is slower and busy with the other jobs: there the time limit
-      # only catches a search that got much slower. Pages read and query plans are exact anywhere.
+          path: bench-db
+          key: bench-db-v1-${{ hashFiles('scripts/bench-corpus.ts', 'scripts/ci-bench-db.sh', 'src/catalog/seed/**', 'src/catalog/load.ts', 'src/lib/search.ts') }}
+      - run: scripts/ci-bench-db.sh start bench-db
+      # Time, pages-read and query-plan checks (building the catalog first when none was kept).
       - run: bun run bench
         env:
-          BENCH_BUDGET_MS: ${{ runner.environment == 'github-hosted' && '50' || '80' }}
-      - run: scripts/ci-db.sh keep bench "$BENCH_KEY"
-      - if: always()
-        run: scripts/ci-db.sh drop bench
-      - name: Snapshot the catalog for later runs
-        if: runner.environment == 'github-hosted' && steps.corpus.outputs.cache-hit != 'true'
-        env:
-          PG: ${{ job.services.postgres.id }}
-        run: |
-          docker exec "$PG" pg_dump -U postgres -d donguri_bench -Fc -f /tmp/bench-corpus.dump
-          docker cp "$PG":/tmp/bench-corpus.dump bench-corpus.dump
-          ls -la bench-corpus.dump
+          BENCH_BUDGET_MS: "50"
+      # Stopped first: the cache takes the files when the job ends.
+      - name: Keep the catalog for later runs
+        if: steps.corpus.outputs.cache-hit != 'true'
+        run: scripts/ci-bench-db.sh stop bench-db
 
   # The image is built and smoke-tested (migrations, seed, pages and static files over HTTP)
   # beside the tests, not after them. On main it is then set aside under the name "candidate";
@@ -263,19 +221,15 @@ jobs:
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
       # The smoke test's Postgres is fetched while the image builds.
       - run: nohup docker pull --quiet mirror.gcr.io/pgvector/pgvector:pg17 >/dev/null 2>&1 &
-      # The build tool comes from Google's mirror: Docker Hub turns shared runners away with
-      # "429 Too Many Requests" often enough to stop a deploy.
-      - uses: docker/setup-buildx-action@v4
-        with:
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          load: true
-          tags: donguri:ci
-          build-args: VERSION=${{ steps.version.outputs.version }}
-          cache-from: type=gha,scope=runtime
-          cache-to: type=gha,scope=runtime,mode=max
+      # Built by the machine's own Docker with no cache of the build stage: setting up a separate
+      # builder and carrying that cache in and out took longer than the build. The layers under
+      # the site's own files come from the last published image when they can, so the server has
+      # them already.
+      - run: >-
+          docker build --cache-from "$IMAGE:latest" --cache-to type=inline
+          --build-arg "VERSION=$VERSION" --tag donguri:ci .
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
       - run: scripts/smoke-image.sh donguri:ci
         env:
           EXPECT_VERSION: ${{ steps.version.outputs.version }}
