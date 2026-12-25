@@ -46,20 +46,21 @@ image CI publishes rather than building on the VM, and see the sizing variables 
 ## Updating
 
 A merge to main deploys by itself. Every minute cron runs `deploy/autodeploy.sh`, which asks
-GitHub where main is (one small request). When main has moved and CI has published that
-commit's image, which it does only after every test has passed, the script moves the checkout
-to that commit and runs `deploy/deploy.sh`. That is usually three to five minutes after the
-merge. A commit that fails CI is never deployed. What it did is in
-`/var/log/donguri/deploy.log`.
+GitHub where main is (one small request). When main has moved, the script stays and asks for
+that commit's image every two seconds, while CI is still at work. CI publishes the image only
+after every test has passed; the script then moves the checkout to that commit and runs
+`deploy/deploy.sh`, so the site changes a few seconds after CI is done. A commit that fails CI
+is never deployed. What it did is in `/var/log/donguri/deploy.log`.
 
 CI's last job on main, "Deploy", waits until `/api/health` on the live site says the new
 version. When that does not happen within eight minutes (the deploy failed, the machine is
 down, or `IMAGE_TAG` holds the site at one version), the job fails and GitHub emails whoever
 merged, at the address their GitHub notifications go to.
 
-A deploy leaves no gap. The new app container starts beside the old one, and the old one is
-stopped, finishing the requests it has, only once the new one reports healthy; Caddy reaches
-both by the one name. If the new one never gets healthy it is removed, the old one keeps
+A deploy leaves no gap. The new app container starts beside the old one, where Caddy can't see it yet. Once
+it answers it joins the `web` network under the same name as the old one, and only then is the
+old one stopped, finishing the requests it has. For its last second the old one asks Caddy not to reuse its connections,
+so none closes under a request (`scripts/start.ts`). If the new one never gets healthy it is removed, the old one keeps
 serving and the deploy fails. For that moment two versions use one database, so a migration
 has to suit the version before it as well: add a column in one release, and remove what it
 replaces in a later one.

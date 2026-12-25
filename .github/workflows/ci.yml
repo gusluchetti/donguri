@@ -318,9 +318,9 @@ jobs:
       - name: Publish
         run: docker buildx imagetools create --tag "$IMAGE:latest" --tag "$IMAGE:$GITHUB_SHA" "$IMAGE@$DIGEST"
 
-  # On main, last of all: wait until the live site says it runs this build. The server looks for
-  # a new image every minute (deploy/autodeploy.sh). A deploy that fails, or never starts, fails
-  # this job, and GitHub emails whoever merged: that is the alarm.
+  # On main, last of all: wait until the live site says it runs this build. The server has been
+  # watching for this image since soon after the merge (deploy/autodeploy.sh). A deploy that
+  # fails, or never starts, fails this job, and GitHub emails whoever merged: that is the alarm.
   deployed:
     name: Deploy
     if: github.event_name == 'push'
@@ -332,18 +332,18 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - run: |
-          for _ in $(seq 1 96); do
+          for try in $(seq 0 479); do
             have="$(curl -fsS --max-time 5 https://donguri.app/api/health | jq -r .version || true)"
             if [ "$have" = "$WANT" ]; then
               echo "the site runs $have"
               exit 0
             fi
             # The server deploys only the newest commit of main: a later merge takes this one's place.
-            if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
+            if [ $((try % 10)) -eq 0 ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
               echo "main has moved on; the newer merge's run watches its own deploy"
               exit 0
             fi
-            sleep 5
+            sleep 1
           done
           echo "::error::The site still runs ${have:-nothing that answers}, not $WANT, eight minutes after the image was published. On the server: tail /var/log/donguri/deploy.log"
           exit 1
