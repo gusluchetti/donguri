@@ -221,40 +221,15 @@ jobs:
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
       # The smoke test's Postgres is fetched while the image builds.
       - run: nohup docker pull --quiet mirror.gcr.io/pgvector/pgvector:pg17 >/dev/null 2>&1 &
-      # The site is built here, as the Dockerfile's first stage does it and with the same Bun, and
-      # handed to Docker in that stage's place: fetching a second base image and writing the
-      # packages into a layer took longer than the build itself. A change to the Dockerfile or
-      # the packages is built by the Dockerfile alone, so that stage cannot break unseen.
-      - id: stage
-        run: |
-          whole=false
-          git diff --quiet HEAD^1 -- Dockerfile .dockerignore package.json bun.lock || whole=true
-          echo "whole=$whole" | tee -a "$GITHUB_OUTPUT"
-          echo "bun=$(sed -n 's/^FROM .*bun:\(.*\)-slim AS build$/\1/p' Dockerfile)" | tee -a "$GITHUB_OUTPUT"
-      - if: steps.stage.outputs.whole == 'false'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ steps.stage.outputs.bun }}
-      - name: Build the site
-        if: steps.stage.outputs.whole == 'false'
-        run: |
-          bun install --frozen-lockfile
-          bun run build
-          mkdir -p "$RUNNER_TEMP/stage/app"
-          mv dist "$RUNNER_TEMP/stage/app/dist"
+      # Built by the machine's own Docker with no cache of the build stage: setting up a separate
+      # builder and carrying that cache in and out took longer than the build. The layers under
+      # the site's own files come from the last published image when they can, so the server has
+      # them already.
+      - run: >-
+          docker build --provenance=false --cache-from "$IMAGE:latest" --cache-to type=inline
+          --build-arg "VERSION=$VERSION" --tag donguri:ci .
         env:
           VERSION: ${{ steps.version.outputs.version }}
-      # The layers under the site's own files come from the last published image when they can,
-      # so the server has them already.
-      - name: Build the image
-        run: |
-          stage=()
-          [ "$WHOLE" = true ] || stage=(--build-context "build=$RUNNER_TEMP/stage")
-          docker build "${stage[@]}" --provenance=false --cache-from "$IMAGE:latest" \
-            --cache-to type=inline --build-arg "VERSION=$VERSION" --tag donguri:ci .
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          WHOLE: ${{ steps.stage.outputs.whole }}
       - run: scripts/smoke-image.sh donguri:ci
         env:
           EXPECT_VERSION: ${{ steps.version.outputs.version }}
