@@ -142,7 +142,14 @@ export const getWork = createServerFn({ method: "GET" })
     // The page does not wait for the show's host: it opens now and asks again while that runs.
     const feedReading = found.work.kind === "podcast" && (await ensureFeed(found.work.wikidataId));
     const { wikidataId } = found.work;
-    const stored = (await picturesOf([wikidataId])).get(wikidataId);
+    const [pictures, entities, summary, seasons, related] = await Promise.all([
+      picturesOf([wikidataId]),
+      entitiesOf(wikidataId),
+      summaryOf(wikidataId, getLocale()),
+      seasonsOf(found.work),
+      relatedTo(found.work),
+    ]);
+    const stored = pictures.get(wikidataId);
     return {
       ...toWorkView(found.work, found.externalIds),
       posterUrl: stored ? pictureUrl(stored, "l") : null,
@@ -156,11 +163,11 @@ export const getWork = createServerFn({ method: "GET" })
         : null,
       feedReading,
       tags: tagRows(found.work.tags),
-      entities: await entitiesOf(found.work.wikidataId),
-      summary: await summaryOf(found.work.wikidataId, getLocale()),
+      entities,
+      summary,
       platforms: platformRows(found.work.platforms),
-      seasons: await seasonsOf(found.work),
-      related: await relatedTo(found.work),
+      seasons,
+      related,
     };
   });
 
