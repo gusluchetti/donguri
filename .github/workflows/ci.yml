@@ -71,9 +71,9 @@ jobs:
           - 5434:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
-          --health-interval 1s
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 50
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       # The home server's image carries Bun.
@@ -113,9 +113,9 @@ jobs:
           - 5434:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
-          --health-interval 1s
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 50
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       # The home server's image carries Bun.
