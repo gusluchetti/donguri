@@ -798,5 +798,14 @@
   "start_2": "Start",
   "end": "End",
   "tracks": "Tracks",
-  "picture": "Picture"
+  "picture": "Picture",
+  "share_your_year": "Share your {year}",
+  "anyone_with_the_link_can_see_your_year": "Anyone with the link can see your {year}.",
+  "anyone_with_the_link_can_see_your_year_and_card": "Anyone with the link can see your {year}, and the card from your profile.",
+  "link_to_your_year": "Link to your {year}",
+  "my_year_on_donguri": "My {year} on donguri",
+  "year_in_review_of": "{year} in review",
+  "year_in_review_free_for_now": "Year in review (free for everyone through January)",
+  "your_shared_year": "Your shared year",
+  "only_if_you_press_share_on_a_year": "Only if you press Share on a year in review: a page anyone with its link can open. It shows that year's figures, its months, types and genres, and the titles you rated highest with their ratings. Never your notes. It shares the card from your profile too. Stop sharing the year and its page is gone; stop sharing your profile and both are."
 }

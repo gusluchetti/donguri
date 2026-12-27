@@ -1,9 +1,12 @@
-import { and, desc, eq, inArray, notExists, sql } from "drizzle-orm";
+import { and, arrayContains, desc, eq, inArray, notExists, sql } from "drizzle-orm";
 import type { getDb } from "~/db";
 import { entries, userIdentities, users, works } from "~/db/schema";
+import { activeDays } from "~/features/activity/activity.data";
+import { catalogOf } from "~/features/entries/entries.catalog";
 import { doneIn, genreFigures, ratingCounts, typeCounts } from "~/features/entries/entries.stats";
+import { reviewOf } from "~/features/stats/stats";
 import { m } from "~/paraglide/messages";
-import { type SharedCard, shareNameFrom } from "./share";
+import { type SharedCard, type SharedYear, shareNameFrom } from "./share";
 
 type Db = ReturnType<typeof getDb>;
 
@@ -61,9 +64,71 @@ export async function startSharing(db: Db, userId: string): Promise<string> {
   throw new Error(m.no_free_name_for_this_card());
 }
 
-/** Takes the card down. Its address answers 404 from now on, and the name is free again. */
+/**
+ * Takes the card down, and every shared year with it. Their addresses answer 404 from now on,
+ * and the name is free again.
+ */
 export async function stopSharing(db: Db, userId: string): Promise<void> {
-  await db.update(users).set({ shareName: null }).where(eq(users.id, userId));
+  await db.update(users).set({ shareName: null, sharedYears: [] }).where(eq(users.id, userId));
+}
+
+/**
+ * Makes one year in review public, under the card's name: the card is shared too, if it was not.
+ * Says the name.
+ */
+export async function startSharingYear(db: Db, userId: string, year: number): Promise<string> {
+  const name = await startSharing(db, userId);
+  await db
+    .update(users)
+    .set({ sharedYears: sql`array_append(array_remove(${users.sharedYears}, ${year}), ${year})` })
+    .where(eq(users.id, userId));
+  return name;
+}
+
+/** Takes one year down. The card stays: it is stopped where it is shared, on the profile. */
+export async function stopSharingYear(db: Db, userId: string, year: number): Promise<void> {
+  await db
+    .update(users)
+    .set({ sharedYears: sql`array_remove(${users.sharedYears}, ${year})` })
+    .where(eq(users.id, userId));
+}
+
+/**
+ * The year in review at a name, or null when its owner does not share it. The figures are those
+ * of their own page. Of a title, only what a poster and its rating need goes out: never a note.
+ */
+export async function sharedYear(
+  db: Db,
+  name: string,
+  year: number,
+  now: Date = new Date(),
+): Promise<SharedYear | null> {
+  const [user] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.shareName, name), arrayContains(users.sharedYears, [year])));
+  if (!user) return null;
+  const [entries, days, handle] = await Promise.all([
+    catalogOf(db, user.id, { news: false, seasons: false }),
+    activeDays(db, user.id),
+    publicHandle(db, user.id),
+  ]);
+  const { best, ...figures } = reviewOf(entries, days, now.toISOString().slice(0, 10), year);
+  return {
+    name,
+    handle,
+    year,
+    ...figures,
+    best: best.map((entry) => ({
+      wikidataId: entry.workWikidataId,
+      title: entry.workTitle ?? entry.workWikidataId,
+      type: entry.type,
+      year: entry.startYear,
+      genre: entry.genre,
+      posterUrl: entry.posterUrl,
+      rating: entry.rating,
+    })),
+  };
 }
 
 /**

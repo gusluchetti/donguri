@@ -5,6 +5,7 @@ import { requireAuth } from "~/features/auth/auth.session";
 import { getPublicUrl } from "~/lib/env";
 import { m } from "~/paraglide/messages";
 import { isSelling, offersNow, openCheckout, openPortal, plansOnSale } from "./creem";
+import { isFree } from "./features";
 import { PLANS } from "./plus";
 import { currentPurchase } from "./plus.data";
 
@@ -14,6 +15,8 @@ export const getMyPlus = createServerFn({ method: "GET" }).handler(async () => {
   const [offers, mine] = await Promise.all([offersNow(), currentPurchase(getDb(), userId)]);
   return {
     selling: isSelling(),
+    /** The year in review is everyone's for now (FREE_UNTIL in features.ts). */
+    yearIsFree: isFree("year"),
     offers: isSelling() ? offers : PLANS.map((plan) => ({ plan, price: null, currency: "" })),
     mine: mine && {
       plan: mine.plan,

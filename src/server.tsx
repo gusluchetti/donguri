@@ -7,8 +7,8 @@ import { catalogStatus } from "~/catalog/runs";
 import { getDb } from "~/db";
 import { creemWebhook } from "~/features/plus/plus.access";
 import { SHARE_PICTURE_PATH } from "~/features/profile/share";
-import { sharedCard } from "~/features/profile/share.data";
-import { sharePicture } from "~/features/profile/share.picture";
+import { sharedCard, sharedYear } from "~/features/profile/share.data";
+import { sharePicture, shareYearPicture } from "~/features/profile/share.picture";
 import { cleanEnv, getPublicUrl } from "./lib/env";
 import { movedTo } from "./lib/moved";
 import { asRefused, logged, messageOf, note, noteFailedRoute } from "./lib/request-log";
@@ -76,12 +76,15 @@ const respond = async (request: Request) => {
     if (sitemap) return sitemap;
   }
 
-  // The picture a shared card's link shows where it is pasted. No card, no picture.
+  // The picture a shared card's or year's link shows where it is pasted. Not shared, no picture.
   const picture = url.pathname.match(SHARE_PICTURE_PATH);
   if (picture) {
-    const card = await sharedCard(getDb(), picture[1]);
-    if (!card) return new Response("Not found", { status: 404 });
-    return new Response(sharePicture(card), {
+    const [, name, year] = picture;
+    const drawn = year
+      ? await sharedYear(getDb(), name, Number(year)).then((it) => it && shareYearPicture(it))
+      : await sharedCard(getDb(), name).then((it) => it && sharePicture(it));
+    if (!drawn) return new Response("Not found", { status: 404 });
+    return new Response(drawn, {
       headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=600" },
     });
   }

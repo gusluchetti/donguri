@@ -3,7 +3,14 @@ import { afterAll, describe, expect, it } from "vitest";
 import { getDb } from "~/db";
 import { entries, users, works } from "~/db/schema";
 import { connectIdentity, deleteUser, signInWithIdentity } from "~/features/auth/auth.store";
-import { sharedCard, startSharing, stopSharing } from "./share.data";
+import {
+  sharedCard,
+  sharedYear,
+  startSharing,
+  startSharingYear,
+  stopSharing,
+  stopSharingYear,
+} from "./share.data";
 
 const db = getDb();
 const created: string[] = [];
@@ -21,7 +28,12 @@ async function person(handle: string, provider: "github" | "google" | "atproto" 
 
 afterAll(async () => {
   if (created.length) await db.delete(users).where(inArray(users.id, created));
-  await db.delete(works).where(inArray(works.wikidataId, [`Q-${tag}-1`, `Q-${tag}-2`]));
+  await db.delete(works).where(
+    inArray(
+      works.wikidataId,
+      [1, 2, 3].map((n) => `Q-${tag}-${n}`),
+    ),
+  );
 });
 
 describe("sharing a card", () => {
@@ -116,6 +128,57 @@ describe("sharing a card", () => {
       types: { movie: 1, anime: 1 },
     });
     expect([card?.ratings[80], card?.ratings[61], card?.ratings[70]]).toEqual([1, 1, 0]);
+  });
+
+  it("shows a year only while that year is shared, and never a note", async () => {
+    const id = await person(`years-${tag}`);
+    await db.insert(works).values({
+      wikidataId: `Q-${tag}-3`,
+      kind: "movie",
+      type: "movie",
+      title: "Three",
+      genres: ["drama"],
+    });
+    await db.insert(entries).values({
+      userId: id,
+      wikidataId: `Q-${tag}-3`,
+      status: "done",
+      rating: 90,
+      note: "for my eyes",
+      times: [{ done: true, finishedOn: "2026-03-01", rating: 90 }],
+      completedAt: new Date("2026-03-01"),
+    });
+    const now = new Date("2026-12-27");
+    const name = await startSharing(db, id);
+    expect(await sharedYear(db, name, 2026, now)).toBeNull();
+
+    expect(await startSharingYear(db, id, 2026)).toBe(name);
+    await startSharingYear(db, id, 2026);
+    const year = await sharedYear(db, name, 2026, now);
+    expect(year).toMatchObject({ name, year: 2026, done: 1 });
+    expect(year?.best).toEqual([
+      {
+        wikidataId: `Q-${tag}-3`,
+        title: "Three",
+        type: "movie",
+        year: null,
+        genre: "drama",
+        posterUrl: null,
+        rating: 90,
+      },
+    ]);
+    expect(JSON.stringify(year)).not.toContain("for my eyes");
+    expect(await sharedYear(db, name, 2025, now)).toBeNull();
+
+    // Stopping the year leaves the card; stopping the card takes every year with it.
+    await stopSharingYear(db, id, 2026);
+    expect(await sharedYear(db, name, 2026, now)).toBeNull();
+    expect(await sharedCard(db, name)).not.toBeNull();
+    await startSharingYear(db, id, 2026);
+    await stopSharing(db, id);
+    expect(await sharedYear(db, name, 2026, now)).toBeNull();
+    await startSharing(db, id);
+    expect(await sharedYear(db, name, 2026, now)).toBeNull();
   });
 
   it("goes with the account", async () => {

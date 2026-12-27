@@ -22,6 +22,7 @@ import {
   signInWithIdentity,
 } from "~/features/auth/auth.store";
 import { saveEntry } from "~/features/entries/entries.data";
+import { isFree } from "~/features/plus/features";
 import { applyChange } from "~/features/plus/plus.data";
 import { listWorkRows } from "~/features/works/works.data";
 
@@ -693,7 +694,10 @@ try {
       ["a locked theme", () => own.getByRole("link", { name: "Warm Paper" }).click()],
       ["a locked sound", () => own.getByRole("link", { name: "Fountain Pen" }).click()],
       ["the stats", () => own.goto(`${base}/stats`)],
-      ["a year in review", () => own.goto(`${base}/year/${new Date().getFullYear()}`)],
+      // Free for everyone until the date in features.ts, and locked again after it.
+      ...(isFree("year")
+        ? []
+        : [["a year in review", () => own.goto(`${base}/year/${new Date().getFullYear()}`)] as const]),
     ] as const) {
       await own.goto(`${base}/settings`, { waitUntil: "networkidle" });
       await open();
@@ -783,6 +787,20 @@ try {
     }
     await own.goto(`${base}/year/${new Date().getFullYear()}`, { waitUntil: "networkidle" });
     check((await row(mine.wikidataId).count()) > 0, "the year in review shows a title done this year");
+    // Shared, the year is a page for anyone with the link; stopped, it is gone.
+    const visitor = await browser.newPage();
+    await own.getByRole("button", { name: "Share", exact: true }).click();
+    await own.getByRole("button", { name: "Make the link" }).click();
+    const link = await own.getByLabel(/^Link to your \d{4}$/).inputValue();
+    await visitor.goto(link, { waitUntil: "networkidle" });
+    check(
+      (await visitor.locator(`a[href="/title/${mine.wikidataId}"]`).count()) > 0,
+      "a shared year shows its best rated titles to someone not signed in",
+    );
+    await own.getByRole("button", { name: "Stop sharing" }).click();
+    await own.getByRole("button", { name: "Make the link" }).waitFor();
+    check((await fetch(link)).status === 404, "and is gone when its owner stops sharing");
+    await visitor.close();
     // A film gone through twice, each time with its day and rating, and a note on it.
     await own.goto(`${base}/title/${mine.wikidataId}`, { waitUntil: "networkidle" });
     const before = await kept(mine.wikidataId);

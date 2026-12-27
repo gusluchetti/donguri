@@ -4,7 +4,7 @@ import { getDb } from "~/db";
 import { users } from "~/db/schema";
 import { mergeUsers, signInWithIdentity } from "~/features/auth/auth.store";
 import type { Change } from "./creem";
-import { FEATURES, type Feature, NEEDS_PLUS } from "./features";
+import { FEATURES, type Feature, isFree, NEEDS_PLUS } from "./features";
 import { canOf, requireFeature } from "./plus.access";
 import { applyChange, currentPurchase, openSubscriptions } from "./plus.data";
 
@@ -109,7 +109,7 @@ describe("purchases", () => {
 });
 
 describe("a feature that comes with Plus", () => {
-  const paidOnes = (Object.keys(FEATURES) as Feature[]).filter((one) => FEATURES[one] === "plus");
+  const paidOnes = (Object.keys(FEATURES) as Feature[]).filter((one) => !isFree(one));
 
   it("is given by the server to who has paid, and to nobody else", async () => {
     asking.userId = "";

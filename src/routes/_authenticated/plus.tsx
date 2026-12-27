@@ -23,9 +23,9 @@ export const Route = createFileRoute("/_authenticated/plus")({
   component: PlusPage,
 });
 
-const included = () => [
+const included = (yearIsFree: boolean) => [
   m.stats_on_your_ratings_genres_and(),
-  m.year_in_review(),
+  yearIsFree ? m.year_in_review_free_for_now() : m.year_in_review(),
   m.three_more_themes_warm_paper_midnight(),
   m.three_more_sound_packs(),
 ];
@@ -50,7 +50,7 @@ function PlusPage() {
   const arrived = useArrival(!!paid);
   const [going, setGoing] = useState<Plan | "manage" | null>(null);
   const [failed, setFailed] = useState(false);
-  const { selling, offers, mine } = data;
+  const { selling, offers, mine, yearIsFree } = data;
 
   const goTo = async (what: Plan | "manage") => {
     setGoing(what);
@@ -73,7 +73,7 @@ function PlusPage() {
           <section className="mt-4">
             <SectionHeading>{m.extras()}</SectionHeading>
             <ul className="mini">
-              {included().map((line) => (
+              {included(yearIsFree).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>

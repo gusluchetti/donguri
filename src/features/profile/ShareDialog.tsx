@@ -4,15 +4,11 @@ import { Button } from "~/components/Button";
 import { Dialog } from "~/components/Dialog";
 import { Field } from "~/components/Field";
 import { m } from "~/paraglide/messages";
-import { setSharing } from "./profile.functions";
+import { type ProfileData, setSharing, setYearSharing } from "./profile.functions";
 import { profileDataOptions } from "./profile.queries";
-import { sharePath } from "./share";
+import { sharePath, shareYearPath } from "./share";
 
-/**
- * Sharing your profile: makes the card's link, then gives it. A device with a share sheet (a
- * phone) offers it; every device can copy the link. What the card shows is on the privacy page
- * and on the card: Gustavo wanted few words here.
- */
+/** Sharing your profile. What the card shows is on the privacy page and on the card. */
 export function ShareDialog({
   shareName,
   onClose,
@@ -21,10 +17,92 @@ export function ShareDialog({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  return (
+    <LinkDialog
+      title={m.share_your_profile()}
+      about={m.anyone_with_the_link_can_see()}
+      label={m.link_to_your_card()}
+      sheetTitle={m.my_donguri()}
+      path={shareName && sharePath(shareName)}
+      onClose={onClose}
+      set={async (shared) => {
+        const name = await setSharing({ data: shared });
+        queryClient.setQueryData(
+          profileDataOptions().queryKey,
+          // The years go with the card.
+          (old) => old && { ...old, shareName: name, sharedYears: name ? old.sharedYears : [] },
+        );
+      }}
+    />
+  );
+}
+
+/** Sharing one year in review. Its address has the card's name in it, so the card comes along. */
+export function ShareYearDialog({
+  year,
+  profile: { shareName, sharedYears },
+  onClose,
+}: {
+  year: number;
+  profile: Pick<ProfileData, "shareName" | "sharedYears">;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const words = { year: String(year) };
+  return (
+    <LinkDialog
+      title={m.share_your_year(words)}
+      about={
+        shareName
+          ? m.anyone_with_the_link_can_see_your_year(words)
+          : m.anyone_with_the_link_can_see_your_year_and_card(words)
+      }
+      label={m.link_to_your_year(words)}
+      sheetTitle={m.my_year_on_donguri(words)}
+      path={shareName && sharedYears.includes(year) ? shareYearPath(shareName, year) : null}
+      onClose={onClose}
+      set={async (shared) => {
+        const name = await setYearSharing({ data: { year, shared } });
+        queryClient.setQueryData(profileDataOptions().queryKey, (old) => {
+          if (!old) return old;
+          const others = old.sharedYears.filter((other) => other !== year);
+          return name
+            ? { ...old, shareName: name, sharedYears: [...others, year] }
+            : { ...old, sharedYears: others };
+        });
+      }}
+    />
+  );
+}
+
+/**
+ * Makes a link, then gives it. A device with a share sheet (a phone) offers it; every device can
+ * copy the link. Gustavo wanted few words here.
+ */
+function LinkDialog({
+  title,
+  about,
+  label,
+  sheetTitle,
+  path,
+  set: save,
+  onClose,
+}: {
+  title: string;
+  /** Who will see what, said before the link is made. */
+  about: string;
+  /** What the link is, for a screen reader. */
+  label: string;
+  sheetTitle: string;
+  /** The link's path, or null while nothing is shared. */
+  path: string | null;
+  set: (shared: boolean) => Promise<void>;
+  onClose: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
-  const url = shareName ? `${window.location.origin}${sharePath(shareName)}` : "";
+  const url = path ? `${window.location.origin}${path}` : "";
   const hasSheet = typeof navigator.share === "function";
 
   const set = async (shared: boolean) => {
@@ -32,10 +110,7 @@ export function ShareDialog({
     setFailed(false);
     setCopied(false);
     try {
-      const name = await setSharing({ data: shared });
-      queryClient.setQueryData(profileDataOptions().queryKey, (old) =>
-        old ? { ...old, shareName: name } : old,
-      );
+      await save(shared);
     } catch {
       setFailed(true);
     }
@@ -43,18 +118,18 @@ export function ShareDialog({
   };
 
   return (
-    <Dialog title={m.share_your_profile()} onClose={onClose}>
+    <Dialog title={title} onClose={onClose}>
       <div className="flex flex-col gap-3">
-        {shareName ? (
+        {path ? (
           <Field
             readOnly
             value={url}
-            aria-label={m.link_to_your_card()}
+            aria-label={label}
             className="w-full"
             onFocus={(event) => event.target.select()}
           />
         ) : (
-          <p className="m-0">{m.anyone_with_the_link_can_see()}</p>
+          <p className="m-0">{about}</p>
         )}
 
         {failed && (
@@ -63,7 +138,7 @@ export function ShareDialog({
           </p>
         )}
 
-        {shareName ? (
+        {path ? (
           <div className="flex flex-wrap justify-end gap-2">
             <Button
               type="button"
@@ -79,7 +154,7 @@ export function ShareDialog({
                 type="button"
                 size="small"
                 // Closing the sheet without sharing is not a fault.
-                onClick={() => navigator.share({ title: m.my_donguri(), url }).catch(() => {})}
+                onClick={() => navigator.share({ title: sheetTitle, url }).catch(() => {})}
               >
                 {m.share()}
               </Button>
