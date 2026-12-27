@@ -13,13 +13,20 @@ donguri tracks movies, TV, anime, games, books, manga, comics, music and podcast
 
 The live order is one pinned issue: [Roadmap: order of work](https://github.com/gusluchetti/donguri/issues/207).
 
-**Now**
-- Trying out what went live on 2026-12-22, and fixing what turns up.
+**The goal**
 
-**Next**
-- Showing donguri to more people.
-- Public profiles, for those who opt in. [#43](https://github.com/gusluchetti/donguri/issues/43)
+10 people besides its maker use donguri in the same week, by 31 January 2027. Everything under Now is there to make donguri better with a friend.
+
+**Now**
+- A smoother first visit.
+- Public profiles, for those who opt in: favorites, what you are on now, what you finished. [#43](https://github.com/gusluchetti/donguri/issues/43)
+- Following people, and seeing what they add and rate. [#43](https://github.com/gusluchetti/donguri/issues/43)
+- An invite link for friends.
+- Preview pictures for links to titles.
+
+**After the goal**
 - A paid tier for extras. [#203](https://github.com/gusluchetti/donguri/issues/203)
+- News: what changed in donguri. [#377](https://github.com/gusluchetti/donguri/issues/377)
 - An API with personal tokens. [#45](https://github.com/gusluchetti/donguri/issues/45)
 - Achievements. [#125](https://github.com/gusluchetti/donguri/issues/125)
 
