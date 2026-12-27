@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "shared_years" integer[] DEFAULT '{}'::integer[] NOT NULL;

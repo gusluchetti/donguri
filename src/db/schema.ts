@@ -36,6 +36,8 @@ export const users = pgTable("users", {
    * again when they stop: the card is public only while this is set (features/profile/share.ts).
    */
   shareName: text("share_name").unique(),
+  /** The years in review they share beside the card, at /u/<name>/<year>. None without the card. */
+  sharedYears: integer("shared_years").array().notNull().default(sql`'{}'::integer[]`),
   /** When they finished or skipped the welcome. Empty until then: the welcome is shown once. */
   welcomedAt: timestamp("welcomed_at"),
 });

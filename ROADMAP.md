@@ -19,6 +19,7 @@ The live order is one pinned issue: [Roadmap: order of work](https://github.com/
 
 **Now**
 - A smoother first visit.
+- The year in review, free for everyone through January 2027, with a page you can share.
 - Public profiles, for those who opt in: favorites, what you are on now, what you finished. [#43](https://github.com/gusluchetti/donguri/issues/43)
 - Following people, and seeing what they add and rate. [#43](https://github.com/gusluchetti/donguri/issues/43)
 - An invite link for friends.

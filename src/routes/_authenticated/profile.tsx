@@ -23,7 +23,7 @@ import { averageRating, doneIn, ratingCounts, typeCounts } from "~/features/entr
 import { ImportButton } from "~/features/import/ImportButton";
 import { profileDataOptions } from "~/features/profile/profile.queries";
 import { ShareDialog } from "~/features/profile/ShareDialog";
-import { shortHandle } from "~/features/profile/share";
+import { shortHandle, yearToReview } from "~/features/profile/share";
 import { TypeBars } from "~/features/works/components/TypeWord";
 import { STATUS_LABELS, typeLabel } from "~/features/works/works.format";
 import { ogTags, pageTitle } from "~/lib/og";
@@ -75,6 +75,8 @@ function ProfilePage() {
   const { data: entries } = useSuspenseQuery(watchlistOptions());
   const { streak } = useSuspenseQuery(activityOptions()).data;
   const [sharing, setSharing] = useState(false);
+  const can = Route.useRouteContext().auth?.can;
+  const year = String(yearToReview());
 
   const figures = useMemo(() => {
     const done = entries.filter((entry) => entry.status === "done");
@@ -113,6 +115,11 @@ function ProfilePage() {
               <Button size="small" onClick={() => setSharing(true)}>
                 {m.share()}
               </Button>
+              {can?.year && (
+                <LinkButton to="/year/$year" params={{ year }} size="small">
+                  {m.year_in_review_of({ year })}
+                </LinkButton>
+              )}
               <LinkButton to="/stats" size="small">
                 {m.stats()}
               </LinkButton>

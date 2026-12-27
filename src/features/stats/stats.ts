@@ -69,7 +69,8 @@ export function yearsOf(
   };
 }
 
-function reviewOf(
+/** One year of a catalog in figures. */
+export function reviewOf(
   entries: readonly CatalogEntry[],
   days: readonly ActiveDay[],
   today: string,
@@ -94,3 +95,5 @@ function reviewOf(
       .slice(0, BEST_SHOWN),
   };
 }
+
+export type YearFigures = Omit<ReturnType<typeof reviewOf>, "best">;

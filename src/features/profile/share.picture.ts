@@ -9,7 +9,7 @@
  */
 import { deflateSync } from "node:zlib";
 import tokens from "../../../design/tokens.json";
-import { cardName, type SharedCard } from "./share";
+import { cardName, type SharedCard, type SharedYear } from "./share";
 import faces from "./share-glyphs.json";
 
 const W = 1200;
@@ -262,7 +262,23 @@ function png(pixels: Uint8Array): Uint8Array<ArrayBuffer> {
   );
 }
 
-export function sharePicture(card: SharedCard): Uint8Array<ArrayBuffer> {
+/** The picture of a card. */
+export const sharePicture = (card: SharedCard) =>
+  draw(cardName(card), [
+    ["top genre", card.topGenre ?? ""],
+    ["latest done", card.latest ?? ""],
+    [`done in ${card.year}`, String(card.thisYear)],
+  ]);
+
+/** The picture of a year in review. */
+export const shareYearPicture = (shared: SharedYear) =>
+  draw(cardName(shared), [
+    [`done in ${shared.year}`, String(shared.done)],
+    ["top genre", shared.genres[0]?.name ?? ""],
+    ["best rated", shared.best[0]?.title ?? ""],
+  ]);
+
+function draw(name: string, rows: [label: string, value: string][]): Uint8Array<ArrayBuffer> {
   const pixels = new Uint8Array(W * H * 3);
   const ground = color("bg");
   for (let i = 0; i < pixels.length; i += 3) pixels.set(ground, i);
@@ -274,14 +290,9 @@ export function sharePicture(card: SharedCard): Uint8Array<ArrayBuffer> {
   const { serif, sans } = FACES;
   acorn(pixels, MARGIN, 56, 72);
   write(pixels, serif, "donguri", [MARGIN + 88, 112], 54, room, ink);
-  write(pixels, serif, cardName(card), [MARGIN, 290], 150, room, ink);
+  write(pixels, serif, name, [MARGIN, 290], 150, room, ink);
   fill(pixels, [rect(MARGIN, 352, room, 2)], color("line-strong"));
 
-  const rows: [label: string, value: string][] = [
-    ["top genre", card.topGenre ?? ""],
-    ["latest done", card.latest ?? ""],
-    [`done in ${card.year}`, String(card.thisYear)],
-  ];
   rows.forEach(([label, value], i) => {
     const baseline = 432 + i * 70;
     write(pixels, sans, label, [MARGIN, baseline], 34, 250, quiet);

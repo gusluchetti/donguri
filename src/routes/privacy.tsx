@@ -70,6 +70,7 @@ function PrivacyPage() {
               {m.your_catalog_is_only_on_donguri()}
             </Item>
             <Item name={m.your_shared_card()}>{m.only_if_you_press_share_on()}</Item>
+            <Item name={m.your_shared_year()}>{m.only_if_you_press_share_on_a_year()}</Item>
             <Item name={m.feedback()}>{m.what_you_send_with_feedback_becomes()}</Item>
             <Item name={m.services_an_import_asks()}>{m.open_library_gets_the_isbns()}</Item>
             <Item name={m.the_services_you_sign_in_with()}>

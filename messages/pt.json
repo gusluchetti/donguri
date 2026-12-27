@@ -812,5 +812,14 @@
   "start_2": "Início",
   "end": "Fim",
   "tracks": "Faixas",
-  "picture": "Imagem"
+  "picture": "Imagem",
+  "share_your_year": "Compartilhe seu {year}",
+  "anyone_with_the_link_can_see_your_year": "Qualquer pessoa com o link pode ver seu {year}.",
+  "anyone_with_the_link_can_see_your_year_and_card": "Qualquer pessoa com o link pode ver seu {year} e o cartão do seu perfil.",
+  "link_to_your_year": "Link para seu {year}",
+  "my_year_on_donguri": "Meu {year} no donguri",
+  "year_in_review_of": "Retrospectiva {year}",
+  "year_in_review_free_for_now": "Retrospectiva do ano (grátis para todos até o fim de janeiro)",
+  "your_shared_year": "Seu ano compartilhado",
+  "only_if_you_press_share_on_a_year": "Só se você tocar em Compartilhar em uma retrospectiva: uma página que qualquer pessoa com o link pode abrir. Ela mostra os números daquele ano, seus meses, tipos e gêneros, e os títulos com suas maiores notas. Nunca suas anotações. O cartão do seu perfil também é compartilhado. Pare de compartilhar o ano e a página some; pare de compartilhar o perfil e as duas somem."
 }
