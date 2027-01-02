@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPrivateAddress, parseFeed } from "./feed";
+import { parseFeed } from "./feed";
 
 const rss = (items: string) =>
   `<?xml version="1.0"?><rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
@@ -47,29 +47,5 @@ describe("parseFeed", () => {
       rss("<item><guid>a</guid><itunes:duration>about an hour</itunes:duration></item>"),
     );
     expect(episode).toMatchObject({ title: null, publishedOn: null, durationSeconds: null });
-  });
-});
-
-describe("isPrivateAddress", () => {
-  it("refuses the machine itself and private networks, and lets public addresses through", () => {
-    for (const address of [
-      "127.0.0.1",
-      "10.1.2.3",
-      "172.16.0.9",
-      "192.168.50.173",
-      "169.254.169.254",
-      "100.85.176.90",
-      "0.0.0.0",
-      "::1",
-      "fd7a:115c:a1e0::1",
-      "fe80::1",
-      "::ffff:10.0.0.1",
-      "not-an-address",
-    ]) {
-      expect(isPrivateAddress(address), address).toBe(true);
-    }
-    for (const address of ["8.8.8.8", "172.32.0.1", "100.63.0.1", "2606:4700::1111"]) {
-      expect(isPrivateAddress(address), address).toBe(false);
-    }
   });
 });

@@ -13,7 +13,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { getDb } from "~/db";
-import { collectionMembers, works } from "~/db/schema";
+import { collectionMembers, oauthStates, works } from "~/db/schema";
 import { listWorkRows } from "~/features/works/works.data";
 
 const RENDER_BUDGET_MS = Number.parseInt(process.env.PAGE_BUDGET_MS || "100", 10);
@@ -93,6 +93,25 @@ for (const path of ["/title/Q999999999999", "/collection/Q999999999999"]) {
   console.log(`  ${path.padEnd(24)} ${response.status}`);
   if (response.status !== 404) fail(`${path} answered ${response.status}, not 404`);
 }
+
+// A Bluesky sign-in is finished only by the browser that started it: a link to the end of someone
+// else's is turned away before anything is asked of their server, and leaves it as it was.
+const state = `check-${crypto.randomUUID()}`;
+await db.insert(oauthStates).values({
+  key: state,
+  value: JSON.stringify({ appState: "the browser that started" }),
+  expiresAt: new Date(Date.now() + 60_000),
+});
+for (const cookie of ["", "donguri-atproto=another"]) {
+  const response = await handler.fetch(
+    new Request(`http://localhost/auth/callback?code=abc&state=${state}`, {
+      headers: { accept: "text/html", cookie },
+    }),
+  );
+  if (response.status !== 400) fail(`another browser's sign-in answered ${response.status}`);
+}
+const kept = await db.delete(oauthStates).where(eq(oauthStates.key, state)).returning();
+if (kept.length !== 1) fail("another browser's sign-in was used up");
 
 // The id is part of every query key. If the browser bundle does not hold the server's, every
 // query the server rendered is fetched a second time right after the page loads.

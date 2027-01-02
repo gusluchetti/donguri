@@ -6,11 +6,10 @@
  * A feed address comes from Wikidata, which anyone can edit, so it is fetched with care: web
  * addresses only, never a machine on a private network, a time limit and a size limit.
  */
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
 import { and, eq, gte, inArray, max, sql } from "drizzle-orm";
 import { getDb } from "~/db";
 import { entries, podcastEpisodes, podcastFeeds, workExternalIds, works } from "~/db/schema";
+import { assertPublic } from "~/lib/public-fetch";
 import type { Counts, StageOptions } from "./stages";
 
 export type FeedEpisode = {
@@ -117,50 +116,6 @@ export function parseFeed(xml: string): FeedEpisode[] {
     );
   }
   return episodes;
-}
-
-/** An address on the machine itself or a private network: never fetched. */
-export function isPrivateAddress(address: string): boolean {
-  const ip = address.toLowerCase().replace(/^\[|\]$/g, "");
-  if (isIP(ip) === 4) {
-    const [a, b] = ip.split(".").map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      a >= 224
-    );
-  }
-  if (isIP(ip) === 6) {
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
-    if (mapped) return isPrivateAddress(mapped[1]);
-    return (
-      ip === "::" ||
-      ip === "::1" ||
-      ip.startsWith("fc") ||
-      ip.startsWith("fd") ||
-      ip.startsWith("fe8") ||
-      ip.startsWith("fe9") ||
-      ip.startsWith("fea") ||
-      ip.startsWith("feb") ||
-      ip.startsWith("::ffff:")
-    );
-  }
-  return true;
-}
-
-/** Throws unless the address is a web one whose host is a public machine. */
-async function assertPublic(url: URL): Promise<void> {
-  if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("not a web address");
-  const host = url.hostname.replace(/^\[|\]$/g, "");
-  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map((a) => a.address);
-  if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
-    throw new Error("not a public address");
-  }
 }
 
 const FETCH_TIMEOUT_MS = 15_000;

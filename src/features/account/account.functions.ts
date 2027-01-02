@@ -102,10 +102,13 @@ export const handleOAuthCallback = createServerFn({ method: "GET" })
       console.error("[callback] OAuth error from PDS:", data.error, data.error_description);
       throw new Error(m.sign_in_was_canceled_or_failed());
     }
-    // No code, or a state this server did not hand out (or one used or expired): the caller's
+    // No code, a state this server did not hand out (or one used or expired), or one it handed to
+    // another browser, whose sign-in must not be finished in this one: the caller's
     // mistake, not a failure here. The page answers it with a 400. The AT client would throw
     // for the state too, but the same way it throws when the exchange itself fails.
-    if (!data.code || !data.state || !(await new PgStateStore().get(data.state))) {
+    const browser = takeBrief(BRIEF.atproto);
+    const started = data.state ? await new PgStateStore().get(data.state) : undefined;
+    if (!data.code || !data.state || !browser || started?.appState !== browser) {
       return { to: null };
     }
 

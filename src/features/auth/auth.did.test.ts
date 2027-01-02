@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { didDocumentUrl, handleFromDocument } from "./auth.did";
+import { didDocumentUrl, handleFromDocument, isHandle } from "./auth.did";
+
+it("takes a domain name for a handle, and no address", () => {
+  for (const handle of ["ann.bsky.social", "Ann.Example.com", "a-b.xn--p1ai"]) {
+    expect(isHandle(handle), handle).toBe(true);
+  }
+  for (const other of [
+    "https://internal.example",
+    "https://127.0.0.1:8443",
+    "127.0.0.1",
+    "localhost",
+    "ann.example/path",
+    "ann.example:8443",
+    "did:web:ann.example",
+    "-ann.example",
+    "ann..example",
+  ]) {
+    expect(isHandle(other), other).toBe(false);
+  }
+});
 
 describe("didDocumentUrl", () => {
   it("knows did:plc and did:web", () => {
