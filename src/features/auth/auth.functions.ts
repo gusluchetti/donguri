@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import * as z from "zod/mini";
 import { getDb } from "~/db";
+import { isHandle } from "~/features/auth/auth.did";
 import { getOAuthClient } from "~/features/auth/auth.oauth";
 import { getAuthUrl, oauthStateValue, type Provider } from "~/features/auth/auth.providers";
 import {
@@ -23,6 +25,7 @@ import {
 } from "~/features/auth/auth.store";
 import { cleanEnv } from "~/lib/env";
 import { log } from "~/lib/logger";
+import { rateLimit, visitorOf } from "~/lib/rate-limit";
 import { m } from "~/paraglide/messages";
 
 /** Mark the sign-in about to start as "add this to my account". */
@@ -33,6 +36,12 @@ async function beginConnect(): Promise<void> {
 // ── AT Protocol ─────────────────────────────────────────────────────────────
 
 const BLUESKY_SIGN_IN = "https://bsky.social";
+
+/** As long as the `state` of a sign-in is kept: making an account there first takes a while. */
+const BLUESKY_MINUTES = 60;
+
+/** Each try has this server ask others. Many people can share one address, so not too few. */
+const mayTry = rateLimit(20, 10 * 60 * 1000);
 
 /** An error and the chain of causes behind it, on one line. */
 function describeError(err: unknown): string {
@@ -52,12 +61,18 @@ export const initiateLogin = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
+    if (!mayTry(visitorOf(getRequestHeader("x-forwarded-for")))) {
+      throw new Error(m.too_many_sign_in_tries());
+    }
+    if (data.handle && !isHandle(data.handle)) throw new Error(m.could_not_sign_in_check_your());
     if (data.connect) await beginConnect();
     try {
       const client = await getOAuthClient();
+      const browser = crypto.randomUUID();
       // A handle says which server holds the account. Without one, start at Bluesky's own
       // sign-in page, which asks; that covers every account hosted by Bluesky.
-      const url = await client.authorize(data.handle ?? BLUESKY_SIGN_IN);
+      const url = await client.authorize(data.handle ?? BLUESKY_SIGN_IN, { state: browser });
+      setBrief(BRIEF.atproto, browser, BLUESKY_MINUTES);
       return { url: url.toString() };
     } catch (err) {
       console.error("[login] failed:", err);

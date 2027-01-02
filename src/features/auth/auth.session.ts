@@ -60,10 +60,12 @@ export async function requireAuth(): Promise<SessionData> {
 
 // ── Short-lived values carried across a redirect ────────────────────────────
 
-/** Ten-minute cookies: what a sign-in in progress has to remember while the browser is away. */
+/** Short-lived cookies: what a sign-in in progress has to remember while the browser is away. */
 export const BRIEF = {
   /** Google and GitHub: the `state` sent with the redirect. */
   oauthState: "donguri-oauth-state",
+  /** Bluesky: a random value kept here and beside the `state`, to know this browser by. */
+  atproto: "donguri-atproto",
   /** The user who asked to connect another sign-in, so the callback adds it to them. */
   connect: "donguri-connect",
   /** A signed ticket: that sign-in has its own account, and merging awaits a yes. */
@@ -71,12 +73,12 @@ export const BRIEF = {
 } as const;
 type Brief = (typeof BRIEF)[keyof typeof BRIEF];
 
-export function setBrief(name: Brief, value: string): void {
+export function setBrief(name: Brief, value: string, minutes = 10): void {
   setCookie(name, value, {
     httpOnly: true,
     secure: secure(),
     sameSite: "lax",
-    maxAge: 10 * 60,
+    maxAge: minutes * 60,
     path: "/",
   });
 }

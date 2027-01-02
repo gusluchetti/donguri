@@ -97,7 +97,10 @@ export const submitFeedback = createServerFn({ method: "POST" })
     const authLabel =
       session.authMethod === "atproto"
         ? `@${session.handle}`
-        : `${session.handle} (${session.authMethod})`;
+        : session.authMethod === "github"
+          ? `${session.handle} (github)`
+          : // A Google handle is the start of an email address, and this issue is public.
+            "someone signed in with Google";
 
     const body = `${data.description}\n\n---\n*Submitted via in-app feedback by ${authLabel}*`;
 

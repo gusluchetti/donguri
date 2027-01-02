@@ -2,6 +2,7 @@ import { JoseKey } from "@atproto/jwk-jose";
 import { NodeOAuthClient, requestLocalLock } from "@atproto/oauth-client-node";
 import { cleanEnv, getPublicUrl } from "~/lib/env";
 import { log } from "~/lib/logger";
+import { publicFetch } from "~/lib/public-fetch";
 import { PgSessionStore, PgStateStore } from "./auth.kv-stores";
 
 const HANDLE_RESOLVER = "https://bsky.social";
@@ -68,6 +69,8 @@ export async function getOAuthClient(): Promise<NodeOAuthClient> {
     // answer cannot sign anyone in as someone else: the library still checks that the account's
     // own identity document names the handle.
     handleResolver: HANDLE_RESOLVER,
+    // An account says for itself which server it is on, and that may be any address.
+    fetch: process.env.NODE_ENV === "development" ? undefined : (publicFetch as typeof fetch),
     allowHttp: process.env.NODE_ENV === "development",
   });
 

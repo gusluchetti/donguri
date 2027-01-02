@@ -1,4 +1,13 @@
 /** DID documents: turning a DID into the handle its owner currently uses. */
+import { publicFetch } from "~/lib/public-fetch";
+
+/**
+ * Whether text has the form of a handle, which is a domain name. The sign-in library also takes
+ * any web address there, and would have this server visit it for whoever typed it.
+ */
+export const isHandle = (text: string): boolean =>
+  text.length <= 253 &&
+  /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/i.test(text);
 
 /** Where a DID's document lives, or null for a DID method we do not know. */
 export function didDocumentUrl(did: string): string | null {
@@ -27,7 +36,7 @@ export async function resolveHandle(did: string): Promise<string> {
   const url = didDocumentUrl(did);
   if (!url) return did;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    const res = await publicFetch(url, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) return did;
     return handleFromDocument(await res.json()) ?? did;
   } catch (err) {
